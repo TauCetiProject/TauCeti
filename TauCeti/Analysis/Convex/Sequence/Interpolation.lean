@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Topology.MetricSpace.Lipschitz
 public import Mathlib.Topology.Instances.Real.Lemmas
-public import Mathlib.Topology.LocallyFinite
 public import TauCeti.Analysis.Convex.Sequence.Basic
 import Mathlib.Tactic.Linarith
 
@@ -391,39 +390,41 @@ theorem isConvexSeq_iff_convexOn_Ici {l : ℕ} (hdom : ∀ n, h n ≠ ⊤ ↔ l 
     IsConvexSeq h ↔ ConvexOn ℝ (Ici (l : ℝ)) (linearInterpolate fun n => (h n).untop₀) := by
   rw [isConvexSeq_iff_convexOn_linearInterpolate, interpolationDomain_eq_Ici hdom]
 
+/-- Across two different unit intervals, the interpolation of a monotone sequence increases by at
+least what it gains on the rest of the first interval. -/
+private theorem mul_sub_le_linearInterpolate_sub {f : ℕ → ℝ} (hf : Monotone f) {x y : ℝ}
+    (h : ⌊x⌋₊ < ⌊y⌋₊) : (⌊x⌋₊ + 1 - x) * (f (⌊x⌋₊ + 1) - f ⌊x⌋₊) ≤
+      linearInterpolate f y - linearInterpolate f x := by
+  rw [linearInterpolate_def, linearInterpolate_def]
+  have hy : 0 ≤ y := (Nat.pos_of_floor_pos (Nat.zero_lt_of_lt h)).le
+  have h₂ : 0 ≤ y - ⌊y⌋₊ := sub_nonneg.2 (Nat.floor_le hy)
+  have h₃ : f (⌊x⌋₊ + 1) ≤ f ⌊y⌋₊ := hf h
+  have h₄ := mul_nonneg h₂ (sub_nonneg.2 (hf ⌊y⌋₊.le_succ))
+  linear_combination h₃ + h₄
+
 end TauCeti
 
 /-- The interpolation of a monotone sequence is monotone. -/
 theorem Monotone.linearInterpolate {f : ℕ → ℝ} (hf : Monotone f) :
     Monotone (TauCeti.linearInterpolate f) := by
   intro x y hxy
-  rw [TauCeti.linearInterpolate_def, TauCeti.linearInterpolate_def]
-  have hd (n : ℕ) : 0 ≤ f (n + 1) - f n := sub_nonneg.2 (hf n.le_succ)
+  have hd : 0 ≤ f (⌊x⌋₊ + 1) - f ⌊x⌋₊ := sub_nonneg.2 (hf ⌊x⌋₊.le_succ)
   rcases (Nat.floor_mono hxy).eq_or_lt with h | h
-  · rw [← h]
+  · rw [TauCeti.linearInterpolate_def, TauCeti.linearInterpolate_def, ← h]
     gcongr
-    exact hd _
-  have hy : 0 ≤ y := (Nat.pos_of_floor_pos (Nat.zero_lt_of_lt h)).le
-  have h₁ : x - ⌊x⌋₊ ≤ 1 := by linarith [Nat.lt_floor_add_one x]
-  have h₂ : 0 ≤ y - ⌊y⌋₊ := sub_nonneg.2 (Nat.floor_le hy)
-  have h₃ : f (⌊x⌋₊ + 1) ≤ f ⌊y⌋₊ := hf h
-  nlinarith [hd ⌊x⌋₊, hd ⌊y⌋₊]
+  have h₁ : 0 ≤ ⌊x⌋₊ + 1 - x := by linarith [Nat.lt_floor_add_one x]
+  linarith [TauCeti.mul_sub_le_linearInterpolate_sub hf h, mul_nonneg h₁ hd]
 
 /-- The interpolation of a strictly increasing sequence is strictly increasing. -/
 theorem StrictMono.linearInterpolate {f : ℕ → ℝ} (hf : StrictMono f) :
     StrictMono (TauCeti.linearInterpolate f) := by
   intro x y hxy
-  rw [TauCeti.linearInterpolate_def, TauCeti.linearInterpolate_def]
-  have hd (n : ℕ) : 0 < f (n + 1) - f n := sub_pos.2 (hf n.lt_succ_self)
+  have hd : 0 < f (⌊x⌋₊ + 1) - f ⌊x⌋₊ := sub_pos.2 (hf ⌊x⌋₊.lt_succ_self)
   rcases (Nat.floor_mono hxy.le).eq_or_lt with h | h
-  · rw [← h]
+  · rw [TauCeti.linearInterpolate_def, TauCeti.linearInterpolate_def, ← h]
     gcongr
-    exact hd _
-  have hy : 0 ≤ y := (Nat.pos_of_floor_pos (Nat.zero_lt_of_lt h)).le
-  have h₁ : x - ⌊x⌋₊ < 1 := by linarith [Nat.lt_floor_add_one x]
-  have h₂ : 0 ≤ y - ⌊y⌋₊ := sub_nonneg.2 (Nat.floor_le hy)
-  have h₃ : f (⌊x⌋₊ + 1) ≤ f ⌊y⌋₊ := hf.monotone h
-  nlinarith [hd ⌊x⌋₊, hd ⌊y⌋₊]
+  have h₁ : 0 < ⌊x⌋₊ + 1 - x := by linarith [Nat.lt_floor_add_one x]
+  linarith [TauCeti.mul_sub_le_linearInterpolate_sub hf.monotone h, mul_pos h₁ hd]
 
 /-- The interpolation depends continuously on the argument and on a parameter of the sequence. -/
 theorem Continuous.linearInterpolate {P : Type*} [TopologicalSpace P] {x : P → ℝ}

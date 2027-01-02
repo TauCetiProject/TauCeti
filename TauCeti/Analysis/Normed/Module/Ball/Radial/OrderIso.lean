@@ -5,13 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.Topology.Homeomorph.Defs
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import TauCeti.Analysis.Normed.Module.Ball.Radial.Rescaling
-import Mathlib.Topology.Algebra.Order.Field
-import Mathlib.Topology.Order.IntermediateValue
-import Mathlib.Topology.Order.MonotoneContinuity
 
 /-!
 # Radial homeomorphisms from order isomorphisms of the real line

@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain.InnerRadius
 public import TauCeti.Analysis.Convex.Sequence.Interpolation
+public import TauCeti.Analysis.Normed.Module.Ball.Radial.Rescaling
 public import TauCeti.Topology.ContinuousLimit
-public import TauCeti.Topology.Kister.Radial
+public import TauCeti.Topology.Kister.Family
 public import TauCeti.Topology.UnitInterval.DyadicRamp
 
 /-!
@@ -16,13 +18,12 @@ public import TauCeti.Topology.UnitInterval.DyadicRamp
 For a self-embedding `g` of a finite dimensional real normed space fixing `0`, the inner radii of
 `g` on the balls of integer radius, interpolated linearly, give a profile `stretch g`. The radial
 map with this profile maps the ball of radius `m` into `g` of that ball. On the nonnegative reals
-the profile is joined to the identity by profiles `shrink g t`, strictly increasing when the space
-is nontrivial, continuously in `g` and `t`.
+the profile is joined to the identity by profiles `shrink g t`, continuously in `g` and `t`; when
+the space is nontrivial they increase strictly.
 
 ## Main definitions
 
-* `TauCeti.Kister.ZeroEmbedding`: the continuous injections fixing `0`.
-* `TauCeti.Kister.stretch`, `TauCeti.Kister.shrink`: the profile and its isotopy to the identity.
+* `TauCeti.Kister.stretch`, `TauCeti.Kister.shrink`: the profile and its homotopy to the identity.
 * `TauCeti.Kister.stretchFamily`: the continuous family of radial maps with profile `stretch g`.
 
 ## References
@@ -41,38 +42,7 @@ open Set Topology Filter Metric Function
 
 namespace TauCeti.Kister
 
-variable {E : Type*} [NormedAddCommGroup E]
-
-/-- The continuous injections of `E` into itself fixing the origin, with the compact-open
-topology. For a finite dimensional real normed space these are open embeddings
-(`ZeroEmbedding.isOpenEmbedding`). -/
-abbrev ZeroEmbedding (E : Type*) [NormedAddCommGroup E] : Type _ :=
-  {g : C(E, E) // Injective g ∧ g 0 = 0}
-
-namespace ZeroEmbedding
-
-variable (E) in
-/-- The tautological continuous family parametrised by all injections fixing the origin. -/
-def toFamily [LocallyCompactPair E E] : EmbeddingFamily E (ZeroEmbedding E) where
-  toFun g x := g.val x
-  continuous_uncurry := continuous_eval.comp
-    ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
-  injective g := g.property.1
-  map_zero g := g.property.2
-
-@[simp]
-theorem toFamily_apply [LocallyCompactPair E E] (g : ZeroEmbedding E) (x : E) :
-    toFamily E g x = g.val x :=
-  (rfl)
-
-variable [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-
-theorem isOpenEmbedding (g : ZeroEmbedding E) : IsOpenEmbedding g.val :=
-  g.val.continuous.isOpenEmbedding_of_injective (E := E) (F := E) g.property.1 rfl
-
-end ZeroEmbedding
-
-variable [NormedSpace ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The inner radius of `g` on the ball of radius `i`. -/
 def radiusAt (g : ZeroEmbedding E) (i : ℕ) : ℝ := innerRadius g.val i
@@ -112,14 +82,17 @@ theorem stretch_nonneg (g : ZeroEmbedding E) (s : ℝ) : 0 ≤ stretch g s := by
 
 variable [FiniteDimensional ℝ E]
 
-theorem continuous_radiusAt (i : ℕ) : Continuous fun g : ZeroEmbedding E => radiusAt g i :=
-  continuous_const.innerRadius (fun _ => Nat.cast_nonneg i)
+theorem continuous_radiusAt (i : ℕ) : Continuous fun g : ZeroEmbedding E => radiusAt g i := by
+  simp only [radiusAt_def]
+  refine continuous_const.innerRadius (fun _ => Nat.cast_nonneg i) ?_
+  simpa only [ZeroEmbedding.toFamily_apply] using
     (ZeroEmbedding.toFamily E).continuous_uncurry.continuousOn
 
 theorem radiusAt_lt_radiusAt_succ [Nontrivial E] (g : ZeroEmbedding E) (i : ℕ) :
     radiusAt g i < radiusAt g (i + 1) :=
-  innerRadius_lt_of_lt rfl (Nat.cast_nonneg i) (by exact_mod_cast i.lt_succ_self)
-    g.val.continuous.continuousOn g.property.1.injOn g.property.2
+  innerRadius_lt_of_lt rfl (by exact_mod_cast i.lt_succ_self)
+    g.val.continuous.continuousOn g.property.1.injOn
+    ⟨0, mem_closedBall_self (Nat.cast_nonneg i), g.val_apply_zero⟩
 
 theorem monotone_radiusAt (g : ZeroEmbedding E) : Monotone (radiusAt g) := by
   cases subsingleton_or_nontrivial E
@@ -129,8 +102,8 @@ theorem monotone_radiusAt (g : ZeroEmbedding E) : Monotone (radiusAt g) := by
 
 theorem closedBall_radiusAt_subset (g : ZeroEmbedding E) (i : ℕ) :
     closedBall 0 (radiusAt g i) ⊆ g.val '' closedBall 0 i :=
-  closedBall_innerRadius_subset rfl (Nat.cast_nonneg i) g.val.continuous.continuousOn
-    g.property.1.injOn g.property.2
+  closedBall_innerRadius_subset rfl g.val.continuous.continuousOn
+    g.property.1.injOn ⟨0, mem_closedBall_self (Nat.cast_nonneg i), g.val_apply_zero⟩
 
 theorem continuous_stretch : Continuous fun w : ZeroEmbedding E × ℝ => stretch w.1 w.2 := by
   simp only [stretch_def]
@@ -138,7 +111,7 @@ theorem continuous_stretch : Continuous fun w : ZeroEmbedding E × ℝ => stretc
     (f := fun w : ZeroEmbedding E × ℝ => radiusAt w.1)
     fun n => (continuous_radiusAt n).comp continuous_fst
 
-/-- The profile `stretch g` increases strictly on the nonnegative reals. -/
+/-- On a nontrivial space the profile `stretch g` increases strictly on the nonnegative reals. -/
 theorem stretch_lt_of_lt [Nontrivial E] (g : ZeroEmbedding E) {s s' : ℝ} (hs : 0 ≤ s)
     (h : s < s') : stretch g s < stretch g s' := by
   rw [stretch_def, stretch_def, max_eq_left hs, max_eq_left (hs.trans h.le)]
@@ -199,7 +172,7 @@ private theorem interpolate_succ (g : ZeroEmbedding E) (t : ℝ) (M : ℕ) (s : 
     interpolate g t (M + 1) s =
       interpolate g t M s + dyadicRamp M t * (stage g (M + 1) s - stage g M s) := (rfl)
 
-/-- The isotopy of profiles from `stretch g` at time `0` to, on the nonnegative reals, the identity
+/-- The homotopy of profiles from `stretch g` at time `0` to, on the nonnegative reals, the identity
 at time `1`. -/
 def shrink (g : ZeroEmbedding E) (t s : ℝ) : ℝ := interpolate g t ⌈s⌉₊ s
 
@@ -212,6 +185,20 @@ private theorem interpolate_stable (g : ZeroEmbedding E) (t : ℝ) {s : ℝ} {M 
     have h₁ : s ≤ (k : ℝ) := h.trans (by exact_mod_cast hk)
     have h₂ : s ≤ ((k + 1 : ℕ) : ℝ) := h₁.trans (by exact_mod_cast k.le_succ)
     rw [interpolate_succ, ih, stage_of_le g h₁, stage_of_le g h₂, sub_self, mul_zero, add_zero]
+
+omit [FiniteDimensional ℝ E] in
+/-- The profile `shrink g t` at `s` is `stretch g s` plus the increments of the successive stages,
+each weighted by its dyadic ramp at time `t`. -/
+theorem shrink_def (g : ZeroEmbedding E) (t s : ℝ) :
+    shrink g t s = stretch g s + ∑ m ∈ Finset.range ⌈s⌉₊, dyadicRamp m t *
+      ((min s (m + 1 : ℕ) + (stretch g (max s (m + 1 : ℕ)) - radiusAt g (m + 1))) -
+        (min s m + (stretch g (max s m) - radiusAt g m))) := by
+  have h (M : ℕ) : interpolate g t M s = stretch g s +
+      ∑ m ∈ Finset.range M, dyadicRamp m t * (stage g (m + 1) s - stage g m s) := by
+    induction M with
+    | zero => rw [interpolate_zero, Finset.sum_range_zero, add_zero]
+    | succ M ih => rw [interpolate_succ, ih, Finset.sum_range_succ, add_assoc]
+  exact h _
 
 omit [FiniteDimensional ℝ E] in
 private theorem shrink_eq (g : ZeroEmbedding E) (t : ℝ) {s : ℝ} {M : ℕ} (h : s ≤ M) :
@@ -233,7 +220,8 @@ private theorem continuous_interpolate (M : ℕ) :
 
 theorem continuous_shrink :
     Continuous fun w : ZeroEmbedding E × ℝ × ℝ => shrink w.1 w.2.1 w.2.2 :=
-  continuous_of_forall_le_eq continuous_interpolate (continuous_snd.comp continuous_snd)
+  continuous_of_forall_le_eq continuous_interpolate
+    (fun _ => (continuous_snd.comp continuous_snd).continuousAt.isBoundedUnder_le)
     fun _ w hw => shrink_eq w.1 w.2.1 hw
 
 private theorem interpolate_spec [Nontrivial E] (g : ZeroEmbedding E) (t : ℝ) {s s' : ℝ}
@@ -272,7 +260,7 @@ omit [FiniteDimensional ℝ E] in
 theorem shrink_of_nonpos (g : ZeroEmbedding E) (t : ℝ) {s : ℝ} (hs : s ≤ 0) : shrink g t s = 0 := by
   rw [shrink, Nat.ceil_eq_zero.mpr hs, interpolate_zero, stretch_of_nonpos g hs]
 
-/-- The profiles `shrink g t` increase strictly on the nonnegative reals. -/
+/-- On a nontrivial space the profiles `shrink g t` increase strictly on the nonnegative reals. -/
 theorem shrink_lt_of_lt [Nontrivial E] (g : ZeroEmbedding E) (t : ℝ) {s s' : ℝ} (hs : 0 ≤ s)
     (h : s < s') : shrink g t s < shrink g t s' := by
   obtain ⟨M, hM⟩ := exists_nat_gt s'
@@ -284,7 +272,7 @@ theorem shrink_zero_right (g : ZeroEmbedding E) (t : ℝ) : shrink g t 0 = 0 := 
   rw [shrink_eq g t (M := 0) (by simp), interpolate_zero, stretch_zero]
 
 omit [FiniteDimensional ℝ E] in
-/-- At time `0` the isotopy of profiles is `stretch g`. -/
+/-- At time `0` the homotopy of profiles is `stretch g`. -/
 @[simp]
 theorem shrink_zero_left (g : ZeroEmbedding E) : shrink g 0 = stretch g := by
   funext s
@@ -295,7 +283,7 @@ theorem shrink_zero_left (g : ZeroEmbedding E) : shrink g 0 = stretch g := by
   exact h _
 
 omit [FiniteDimensional ℝ E] in
-/-- At time `1` the isotopy of profiles is the identity on the nonnegative reals. -/
+/-- At time `1` the homotopy of profiles is the identity on the nonnegative reals. -/
 @[simp]
 theorem shrink_one_left (g : ZeroEmbedding E) {s : ℝ} (hs : 0 ≤ s) : shrink g 1 s = s := by
   have h (M : ℕ) : interpolate g 1 M s = stage g M s := by
@@ -348,11 +336,45 @@ theorem stretch_sub_radiusAt_le_shrink (g : ZeroEmbedding E) {t : ℝ} {M : ℕ}
     ((Nat.le_ceil _).trans (by exact_mod_cast le_max_right _ _)), hstab]
   exact stretch_sub_le_interpolate g t hs
 
-private theorem radialMap_stretch_injective (g : ZeroEmbedding E) :
-    Injective (radialMap (E := E) (stretch g)) := by
+/-- On a nontrivial space the profile of a surjective embedding is unbounded. -/
+theorem exists_le_stretch [Nontrivial E] (g : ZeroEmbedding E) (hg : Surjective g.val) (R : ℝ) :
+    ∃ s, 0 ≤ s ∧ R ≤ stretch g s := by
+  have hK : IsCompact (closedBall (0 : E) (max R 0)) := isCompact_closedBall _ _
+  obtain ⟨m, hm⟩ := hK.elim_directed_cover (fun m : ℕ => g.val '' ball 0 m)
+    (fun m => (ZeroEmbedding.isOpenEmbedding g).isOpenMap _ isOpen_ball)
+    (fun y _ => by
+      obtain ⟨x, rfl⟩ := hg y
+      obtain ⟨m, hm⟩ := exists_nat_gt ‖x‖
+      exact mem_iUnion.mpr ⟨m, x, mem_ball_zero_iff.mpr hm, rfl⟩)
+    (Monotone.directed_le fun a b hab =>
+      image_mono (ball_subset_ball (by exact_mod_cast hab)))
+  refine ⟨m, Nat.cast_nonneg m, (le_max_left R 0).trans ?_⟩
+  rw [stretch_natCast, radiusAt_def]
+  exact (closedBall_subset_image_iff_le_innerRadius rfl
+    g.val.continuous.continuousOn g.property.1.injOn
+    ⟨0, mem_closedBall_self (Nat.cast_nonneg m), g.val_apply_zero⟩).mp
+    (hm.trans (image_mono ball_subset_closedBall))
+
+/-- The radial map with profile `shrink g t` is injective. -/
+theorem radialMap_shrink_injective (g : ZeroEmbedding E) (t : ℝ) :
+    Injective (radialMap (E := E) (shrink g t)) := by
   cases subsingleton_or_nontrivial E
   · exact injective_of_subsingleton _
-  exact radialMap_injective (stretch_zero g) fun s hs _ _ h => stretch_lt_of_lt g hs h
+  exact radialMap_injective (shrink_zero_right g t).ge fun _ hs _ _ h => shrink_lt_of_lt g t hs h
+
+/-- Up to time `1`, the radial map with profile `shrink g t` is surjective if `g` is. -/
+theorem radialMap_shrink_surjective (g : ZeroEmbedding E) (hg : Surjective g.val) {t : ℝ}
+    (ht : t ≤ 1) : Surjective (radialMap (E := E) (shrink g t)) := by
+  rcases ht.lt_or_eq with h | rfl
+  swap
+  · exact fun y => ⟨y, radialMap_eq_self (shrink_one_left g (norm_nonneg y))⟩
+  cases subsingleton_or_nontrivial E
+  · exact fun y => ⟨y, Subsingleton.elim _ _⟩
+  refine radialMap_surjective (shrink_zero_right g t).le (continuous_shrink.comp
+    (continuous_const.prodMk (continuous_const.prodMk continuous_id))).continuousOn fun R => ?_
+  obtain ⟨M, hM⟩ := exists_le_one_sub_inv_two_pow h
+  obtain ⟨s, hs, hR⟩ := exists_le_stretch g hg (R + radiusAt g M)
+  exact ⟨s, hs, by linarith [stretch_sub_radiusAt_le_shrink g hM s]⟩
 
 variable (E) in
 /-- The radial maps with profile `stretch g`: `x` is sent radially to norm `stretch g ‖x‖`. -/
@@ -361,7 +383,7 @@ def stretchFamily : EmbeddingFamily E (ZeroEmbedding E) where
   continuous_uncurry := continuous_snd.radialMap
     (continuous_stretch.comp (continuous_fst.prodMk continuous_snd.norm))
     fun w _ => stretch_zero w.1
-  injective := radialMap_stretch_injective
+  injective g := shrink_zero_left g ▸ radialMap_shrink_injective g 0
   map_zero _ := radialMap_zero _
 
 @[simp]
@@ -378,32 +400,11 @@ theorem image_stretchFamily_closedBall_subset (g : ZeroEmbedding E) (k : ℕ) :
   rw [stretchFamily_apply, norm_radialMap (stretch_zero g) (stretch_nonneg g _), ← stretch_natCast]
   exact monotone_stretch g hx
 
-/-- The profile of a surjective embedding is unbounded. -/
-theorem exists_le_stretch [Nontrivial E] (g : ZeroEmbedding E) (hg : Surjective g.val) (R : ℝ) :
-    ∃ s, 0 ≤ s ∧ R ≤ stretch g s := by
-  have hK : IsCompact (closedBall (0 : E) (max R 0)) := isCompact_closedBall _ _
-  obtain ⟨m, hm⟩ := hK.elim_directed_cover (fun m : ℕ => g.val '' ball 0 m)
-    (fun m => (ZeroEmbedding.isOpenEmbedding g).isOpenMap _ isOpen_ball)
-    (fun y _ => by
-      obtain ⟨x, rfl⟩ := hg y
-      obtain ⟨m, hm⟩ := exists_nat_gt ‖x‖
-      exact mem_iUnion.mpr ⟨m, x, mem_ball_zero_iff.mpr hm, rfl⟩)
-    (Monotone.directed_le fun a b hab =>
-      image_mono (ball_subset_ball (by exact_mod_cast hab)))
-  refine ⟨m, Nat.cast_nonneg m, (le_max_left R 0).trans ?_⟩
-  rw [stretch_natCast, radiusAt_def]
-  exact (closedBall_subset_image_iff_le_innerRadius rfl (Nat.cast_nonneg m)
-    g.val.continuous.continuousOn g.property.1.injOn g.property.2).mp
-    (hm.trans (image_mono ball_subset_closedBall))
-
 /-- The radial family of a surjective embedding is surjective. -/
 theorem stretchFamily_surjective (g : ZeroEmbedding E) (hg : Surjective g.val) :
     Surjective (stretchFamily E g) := by
-  cases subsingleton_or_nontrivial E
-  · exact fun y => ⟨y, Subsingleton.elim _ _⟩
-  rw [funext (stretchFamily_apply g)]
-  exact radialMap_surjective (stretch_zero g)
-    (continuous_stretch.comp (Continuous.prodMk_right g)).continuousOn (exists_le_stretch g hg)
+  rw [funext (stretchFamily_apply g), ← shrink_zero_left]
+  exact radialMap_shrink_surjective g hg zero_le_one
 
 omit [FiniteDimensional ℝ E] in
 /-- Near the origin the radial map with profile `stretch g` is the dilation by

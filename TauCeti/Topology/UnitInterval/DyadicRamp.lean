@@ -5,20 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecificLimits.Basic
 public import TauCeti.Analysis.SpecialFunctions.Ramp
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
-public import Mathlib.Topology.Algebra.Order.Field
 
 /-!
 # Ramps on the dyadic intervals
 
 `TauCeti.dyadicRamp m` is `0` up to time `1 - 2⁻ᵐ`, is `1` from time `1 - 2⁻⁽ᵐ⁺¹⁾` on, and is
-affine in between. Running the `m`-th of a sequence of isotopies along the `m`-th ramp composes
-infinitely many of them in the time interval `[0, 1]`.
+affine in between. The ramps schedule successive isotopies, the `m`-th one running between the
+times `1 - 2⁻ᵐ` and `1 - 2⁻⁽ᵐ⁺¹⁾`, all before time `1`. Extending the result to time `1` needs
+further control, such as the local stabilisation in Kister's construction.
 
 ## Main definitions
 

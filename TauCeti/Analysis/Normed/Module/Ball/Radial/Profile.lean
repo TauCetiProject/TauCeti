@@ -5,13 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Archimedean.Real.Basic
-public import Mathlib.Topology.Algebra.Order.Field
 public import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
+import TauCeti.Analysis.Convex.Segment.Basic
 
 /-!
 # The piecewise linear radial profile
@@ -34,6 +29,8 @@ outside the ball of radius `d`.
 -/
 
 public section
+
+open Set
 
 namespace TauCeti
 
@@ -67,8 +64,11 @@ theorem radialProfile_self (a b d r : ℝ) : radialProfile a b b d r = r := by
   rw [radialProfile_def, sub_self, zero_mul, add_zero]
 
 /-- On `[a, b]` the profile is the affine function from `a` to `c`. -/
-theorem radialProfile_of_mem_left (hab : a < b) (hbd : b < d) (h₁ : a ≤ r) (h₂ : r ≤ b) :
+theorem radialProfile_of_mem_left (hab : a ≤ b) (hbd : b < d) (h₁ : a ≤ r) (h₂ : r ≤ b) :
     radialProfile a b c d r = a + (r - a) * ((c - a) / (b - a)) := by
+  rcases hab.eq_or_lt with rfl | hab
+  · obtain rfl := le_antisymm h₂ h₁
+    rw [radialProfile_of_le le_rfl le_rfl, sub_self, zero_mul, add_zero]
   have hb : 0 < b - a := by linarith
   have hd : 0 < d - b := by linarith
   have h0 : 0 ≤ (r - a) / (b - a) := div_nonneg (by linarith) hb.le
@@ -92,23 +92,31 @@ theorem radialProfile_of_mem_right (hab : a < b) (hbd : b < d) (h₁ : b ≤ r) 
 
 /-- The profile sends `b` to `c`. -/
 @[simp]
-theorem radialProfile_apply_knot (hab : a < b) (hbd : b < d) :
+theorem radialProfile_apply_knot (hab : b - a ≠ 0) (hbd : d - b ≠ 0) :
     radialProfile a b c d b = c := by
-  rw [radialProfile_of_mem_left hab hbd hab.le le_rfl,
-    mul_div_cancel₀ _ (sub_pos.mpr hab).ne', add_sub_cancel]
+  rw [radialProfile_def, div_self hab, div_self hbd, min_self, max_eq_right zero_le_one, mul_one,
+    add_sub_cancel]
 
-/-- The affine function on `[u, v]` with values `p` at `u` and `q` at `v` stays between them when
-`p ≤ q`. -/
-private theorem affine_mem_Icc {u v p q : ℝ} (huv : u < v) (hpq : p ≤ q) (h₁ : u ≤ r)
-    (h₂ : r ≤ v) : p + (r - u) * ((q - p) / (v - u)) ∈ Set.Icc p q := by
-  have hv : 0 < v - u := by linarith
-  have hslope : 0 ≤ (q - p) / (v - u) := div_nonneg (by linarith) hv.le
-  refine ⟨le_add_of_nonneg_right (mul_nonneg (by linarith) hslope), ?_⟩
-  have := mul_le_mul_of_nonneg_right (show r - u ≤ v - u by linarith) hslope
-  rw [mul_div_cancel₀ _ hv.ne'] at this
-  linarith
+/-- For `a ≤ c`, the profile maps `[a, b]` into `[a, c]`. -/
+theorem radialProfile_mem_Icc_of_mem_left (hab : a ≤ b) (hbd : b < d) (hac : a ≤ c) (h₁ : a ≤ r)
+    (h₂ : r ≤ b) : radialProfile a b c d r ∈ Icc a c := by
+  have h := lineMap_div_mem_uIcc (a := a) (b := c) (sub_nonneg.2 h₁) (sub_le_sub_right h₂ a)
+  rw [uIcc_of_le hac, AffineMap.lineMap_apply_ring'] at h
+  rw [radialProfile_of_mem_left hab hbd h₁ h₂]
+  convert h using 1
+  ring
+
+/-- For `c ≤ d`, the profile maps `[b, d]` into `[c, d]`. -/
+theorem radialProfile_mem_Icc_of_mem_right (hab : a < b) (hbd : b < d) (hcd : c ≤ d)
+    (h₁ : b ≤ r) (h₂ : r ≤ d) : radialProfile a b c d r ∈ Icc c d := by
+  have h := lineMap_div_mem_uIcc (a := c) (b := d) (sub_nonneg.2 h₁) (sub_le_sub_right h₂ b)
+  rw [uIcc_of_le hcd, AffineMap.lineMap_apply_ring'] at h
+  rw [radialProfile_of_mem_right hab hbd h₁ h₂]
+  convert h using 1
+  ring
 
 /-- The profiles with `b` and `c` exchanged are inverse to one another. -/
+@[simp]
 theorem radialProfile_radialProfile (hab : a < b) (hbd : b < d) (hac : a < c) (hcd : c < d)
     (r : ℝ) : radialProfile a c b d (radialProfile a b c d r) = r := by
   -- the four slopes are nonzero
@@ -119,52 +127,55 @@ theorem radialProfile_radialProfile (hab : a < b) (hbd : b < d) (hac : a < c) (h
   rcases le_total r a with h | h
   · rw [radialProfile_of_le hab.le h, radialProfile_of_le hac.le h]
   rcases le_total r b with h' | h'
-  · obtain ⟨h₁, h₂⟩ := affine_mem_Icc hab hac.le h h'
-    rw [radialProfile_of_mem_left hab hbd h h', radialProfile_of_mem_left hac hcd h₁ h₂]
+  · obtain ⟨h₁, h₂⟩ := radialProfile_mem_Icc_of_mem_left (c := c) hab.le hbd hac.le h h'
+    rw [radialProfile_of_mem_left hab.le hbd h h'] at h₁ h₂ ⊢
+    rw [radialProfile_of_mem_left hac.le hcd h₁ h₂]
     field_simp
     ring
   rcases le_total r d with h'' | h''
-  · obtain ⟨h₁, h₂⟩ := affine_mem_Icc hbd hcd.le h' h''
-    rw [radialProfile_of_mem_right hab hbd h' h'', radialProfile_of_mem_right hac hcd h₁ h₂]
+  · obtain ⟨h₁, h₂⟩ := radialProfile_mem_Icc_of_mem_right (c := c) hab hbd hcd.le h' h''
+    rw [radialProfile_of_mem_right hab hbd h' h''] at h₁ h₂ ⊢
+    rw [radialProfile_of_mem_right hac hcd h₁ h₂]
     field_simp
     ring
   · rw [radialProfile_of_ge hbd.le h'', radialProfile_of_ge hcd.le h'']
 
-/-- The profile maps `(-∞, b]` into `(-∞, c]`. -/
-theorem radialProfile_le_of_le (hab : a < b) (hbd : b < d) (hac : a ≤ c) (hr : r ≤ b) :
+/-- For `a ≤ c`, the profile maps `(-∞, b]` into `(-∞, c]`. -/
+theorem radialProfile_le_of_le (hab : a ≤ b) (hbd : b < d) (hac : a ≤ c) (hr : r ≤ b) :
     radialProfile a b c d r ≤ c := by
   rcases le_total r a with h | h
-  · rw [radialProfile_of_le hab.le h]
+  · rw [radialProfile_of_le hab h]
     exact h.trans hac
-  rw [radialProfile_of_mem_left hab hbd h hr]
-  exact (affine_mem_Icc hab hac h hr).2
+  exact (radialProfile_mem_Icc_of_mem_left hab hbd hac h hr).2
 
-/-- The profile vanishes at `0` if `a` is nonnegative. -/
+/-- The profile vanishes at `0` if `0 ≤ a ≤ b`. -/
 @[simp]
 theorem radialProfile_zero (ha : 0 ≤ a) (hab : a ≤ b) : radialProfile a b c d 0 = 0 :=
   radialProfile_of_le hab ha
 
-/-- The profile is positive on the positive reals. -/
-theorem radialProfile_pos (ha : 0 ≤ a) (hab : a < b) (hbd : b < d) (hac : a < c) (hr : 0 < r) :
+/-- The profile is positive on the positive reals if `0 ≤ a ≤ b ≤ d` and `0 < c`. -/
+theorem radialProfile_pos (ha : 0 ≤ a) (hab : a ≤ b) (hbd : b ≤ d) (hc : 0 < c) (hr : 0 < r) :
     0 < radialProfile a b c d r := by
-  rcases le_total r a with h | h
-  · rwa [radialProfile_of_le hab.le h]
+  rcases hbd.eq_or_lt with rfl | hbd
+  · rwa [radialProfile_def, sub_self, div_zero, max_eq_left (min_le_right _ _), mul_zero, add_zero]
+  rcases le_or_gt b c with hbc | hbc
+  · rw [radialProfile_def]
+    exact add_pos_of_pos_of_nonneg hr (mul_nonneg (sub_nonneg.2 hbc) (le_max_left _ _))
+  rcases le_or_gt r a with h | h
+  · rwa [radialProfile_of_le hab h]
   rcases le_total r b with h' | h'
-  · rw [radialProfile_of_mem_left hab hbd h h']
-    rcases ha.lt_or_eq with ha' | ha'
-    · exact add_pos_of_pos_of_nonneg ha'
-        (mul_nonneg (by linarith) (div_nonneg (by linarith) (by linarith)))
-    · exact add_pos_of_nonneg_of_pos ha
-        (mul_pos (by linarith) (div_pos (by linarith) (by linarith)))
-  rcases le_total r d with h'' | h''
-  · rcases le_total c d with hcd | hcd
-    · rw [radialProfile_of_mem_right hab hbd h' h'']
-      exact add_pos_of_pos_of_nonneg (by linarith)
-        (mul_nonneg (by linarith) (div_nonneg (by linarith) (by linarith)))
-    · rw [radialProfile_def]
-      exact add_pos_of_pos_of_nonneg hr
-        (mul_nonneg (by linarith) (le_max_left _ _))
-  · rwa [radialProfile_of_ge hbd.le h'']
+  · have hba : 0 < b - a := by linarith
+    have e : a + (r - a) * ((c - a) / (b - a)) = (a * (b - r) + c * (r - a)) / (b - a) := by
+      field_simp
+      ring
+    rw [radialProfile_of_mem_left hab hbd h.le h', e]
+    exact div_pos (add_pos_of_nonneg_of_pos (mul_nonneg ha (sub_nonneg.2 h'))
+      (mul_pos hc (sub_pos.2 h))) hba
+  · have hm : max 0 (min ((r - a) / (b - a)) ((d - r) / (d - b))) ≤ 1 :=
+      max_le zero_le_one ((min_le_right _ _).trans ((div_le_one (sub_pos.2 hbd)).2 (by linarith)))
+    have := mul_le_mul_of_nonpos_left hm (sub_nonpos.2 hbc.le)
+    rw [radialProfile_def]
+    linarith
 
 end TauCeti
 

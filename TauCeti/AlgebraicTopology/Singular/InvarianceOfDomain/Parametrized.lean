@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
 import TauCeti.Analysis.Normed.Module.Ball.ImageContainment
+import TauCeti.Topology.UniformSpace.HeineCantor
 
 /-!
 # Invariance of domain with parameters
@@ -74,20 +75,18 @@ theorem IsOpen.image_fst_prodMk_of_continuousOn_of_injOn {O : Set (B × E)} (hO 
   have hopen : ∀ b ∈ U, IsOpen ((fun y => f (b, y)) '' ball y₀ ε) := fun b hb =>
     isOpen_ball.image_of_continuousOn_of_injOn ((hcont b hb).mono ball_subset_closedBall)
       ((hinjb b hb).mono ball_subset_closedBall) hEF
-  obtain ⟨δ, hδ, hδy⟩ := nhds_basis_closedBall.mem_iff.mp
+  obtain ⟨δ, hδ, hδy⟩ := nhds_basis_ball.mem_iff.mp
     ((hopen b₀ hbU).mem_nhds (mem_image_of_mem _ (mem_ball_self hε)))
   have htube : ∀ᶠ b in 𝓝 b₀, ∀ y ∈ closedBall y₀ ε, dist (f (b, y)) (f (b₀, y)) < δ / 2 := by
-    refine (isCompact_closedBall y₀ ε).eventually_forall_of_forall_eventually fun y hy => ?_
-    have h₁ : ContinuousAt f (b₀, y) := hf.continuousAt (hO.mem_nhds (hsub b₀ hbU y hy))
-    have h₂ : ContinuousAt (fun w : B × E => f (b₀, w.2)) (b₀, y) :=
-      ContinuousAt.comp (g := f) (f := fun w : B × E => (b₀, w.2)) h₁
-        (continuousAt_const.prodMk continuousAt_snd)
-    exact (h₁.dist h₂).eventually_lt continuousAt_const (by simpa using half_pos hδ)
+    rw [← hU.nhdsWithin_eq hbU]
+    exact (isCompact_closedBall y₀ ε).eventually_forall_dist_lt_of_continuousOn
+      (f := fun b y => f (b, y)) (hf.mono fun w hw => hsub w.1 hw.1 w.2 hw.2) hbU (half_pos hδ)
   obtain ⟨V, hV, hVo, hbV⟩ := mem_nhds_iff.mp (inter_mem (hU.mem_nhds hbU) htube)
   refine mem_of_superset (prod_mem_nhds (hVo.mem_nhds hbV)
     (ball_mem_nhds (f (b₀, y₀)) (half_pos hδ))) ?_
   rintro ⟨b, u⟩ ⟨hb, hu⟩
   have hbU' := (hV hb).1
-  obtain ⟨y, hy, hyu⟩ := TauCeti.ball_subset_image_of_dist_lt hε (hcont b hbU') (hinjb b₀ hbU)
-    (hopen b hbU') hδy (hV hb).2 hu
+  obtain ⟨y, hy, hyu⟩ := TauCeti.ball_subset_image_of_dist_lt (hcont b hbU') (hinjb b₀ hbU)
+    (hopen b hbU') hδy ((hV hb).2 y₀ (mem_closedBall_self hε.le))
+    (fun y hy => (hV hb).2 y (sphere_subset_closedBall hy)) hu
   exact ⟨(b, y), hsub b hbU' y (ball_subset_closedBall hy), Prod.ext rfl hyu⟩

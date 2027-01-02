@@ -13,8 +13,10 @@ import TauCeti.Topology.Homeomorph.Extend
 /-!
 # Conjugating radial maps by self-embeddings
 
-A radial map conjugated by a member of a continuous family of self-embeddings, and extended by the
-identity, depends continuously on all data. With the piecewise linear profile this gives the
+On a finite dimensional real normed space, a radial map conjugated by a member of a continuous
+family of self-embeddings and extended by the identity depends continuously on all data, provided
+the profiles are jointly continuous on the nonnegative reals, vanish at `0` and are the identity
+beyond a continuously varying radius. With the piecewise linear profile this gives the
 homeomorphisms used in Kister's theorem to push the image of one ball onto the image of another
 while fixing everything outside a larger one.
 
@@ -51,6 +53,10 @@ def conj (p : P) (f : ℝ → ℝ) : E → E :=
 @[simp, grind =]
 theorem conj_apply (p : P) (f : ℝ → ℝ) (x : E) : e.conj p f (e p x) = e p (radialMap f x) :=
   (e.injective p).extend_apply _ _ _
+
+@[simp]
+theorem conj_apply_zero (p : P) (f : ℝ → ℝ) : e.conj p f 0 = 0 := by
+  simpa using e.conj_apply p f 0
 
 theorem conj_of_notMem {p : P} (f : ℝ → ℝ) {y : E} (hy : y ∉ range (e p)) : e.conj p f y = y :=
   Function.extend_apply' _ _ _ hy
@@ -141,9 +147,9 @@ def profileHomeomorph (p : P) {a b c d : ℝ} (ha : 0 ≤ a) (hab : a < b) (hbd 
     (hac : a < c) (hcd : c < d) : E ≃ₜ E where
   toFun := e.conj p (radialProfile a b c d)
   invFun := e.conj p (radialProfile a c b d)
-  left_inv y := e.conj_conj (fun _ hs => radialProfile_pos ha hab hbd hac hs)
+  left_inv y := e.conj_conj (fun _ hs => radialProfile_pos ha hab.le hbd.le (ha.trans_lt hac) hs)
     (fun s _ => radialProfile_radialProfile hab hbd hac hcd s) y
-  right_inv y := e.conj_conj (fun _ hs => radialProfile_pos ha hac hcd hab hs)
+  right_inv y := e.conj_conj (fun _ hs => radialProfile_pos ha hac.le hcd.le (ha.trans_lt hab) hs)
     (fun s _ => radialProfile_radialProfile hac hcd hab hbd s) y
   continuous_toFun := e.continuous_conj_radialProfile (Q := E) (g := fun _ => p) continuous_const
     continuous_const continuous_const continuous_const continuous_const (fun _ => ha)
@@ -152,6 +158,17 @@ def profileHomeomorph (p : P) {a b c d : ℝ} (ha : 0 ≤ a) (hab : a < b) (hbd 
     continuous_const continuous_const continuous_const continuous_const (fun _ => ha)
     (fun _ => hac) (fun _ => hcd) (y := id) continuous_id
 
+theorem profileHomeomorph_apply (p : P) {a b c d : ℝ} (ha : 0 ≤ a) (hab : a < b) (hbd : b < d)
+    (hac : a < c) (hcd : c < d) (y : E) :
+    e.profileHomeomorph p ha hab hbd hac hcd y = e.conj p (radialProfile a b c d) y :=
+  (rfl)
+
+@[simp]
+theorem profileHomeomorph_apply_zero (p : P) {a b c d : ℝ} (ha : 0 ≤ a) (hab : a < b)
+    (hbd : b < d) (hac : a < c) (hcd : c < d) :
+    e.profileHomeomorph p ha hab hbd hac hcd 0 = 0 := by
+  rw [profileHomeomorph_apply, conj_apply_zero]
+
 /-- `profileHomeomorph` depends continuously on the parameter of the family, the four radii and
 the point. -/
 theorem continuous_profileHomeomorph_apply {Q : Type*} [TopologicalSpace Q] {g : Q → P}
@@ -159,21 +176,24 @@ theorem continuous_profileHomeomorph_apply {Q : Type*} [TopologicalSpace Q] {g :
     (hc : Continuous c) (hd : Continuous d) (h0 : ∀ q, 0 ≤ a q) (hab : ∀ q, a q < b q)
     (hbd : ∀ q, b q < d q) (hac : ∀ q, a q < c q) (hcd : ∀ q, c q < d q) {y : Q → E}
     (hy : Continuous y) : Continuous fun q =>
-      e.profileHomeomorph (g q) (h0 q) (hab q) (hbd q) (hac q) (hcd q) (y q) :=
-  e.continuous_conj_radialProfile hg ha hb hc hd h0 hab hbd hy
+      e.profileHomeomorph (g q) (h0 q) (hab q) (hbd q) (hac q) (hcd q) (y q) := by
+  simp only [profileHomeomorph_apply]
+  exact e.continuous_conj_radialProfile hg ha hb hc hd h0 hab hbd hy
 
 variable {p : P} {a b c d : ℝ} (ha : 0 ≤ a) (hab : a < b) (hbd : b < d) (hac : a < c)
   (hcd : c < d)
-
-theorem profileHomeomorph_apply (y : E) :
-    e.profileHomeomorph p ha hab hbd hac hcd y = e.conj p (radialProfile a b c d) y :=
-  (rfl)
 
 @[simp]
 theorem profileHomeomorph_symm :
     (e.profileHomeomorph p ha hab hbd hac hcd).symm =
       e.profileHomeomorph p ha hac hcd hab hbd :=
   (rfl)
+
+/-- The profile homeomorphisms with the radii `b` and `c` exchanged cancel. -/
+@[simp]
+theorem profileHomeomorph_profileHomeomorph (y : E) :
+    e.profileHomeomorph p ha hac hcd hab hbd (e.profileHomeomorph p ha hab hbd hac hcd y) = y := by
+  rw [← profileHomeomorph_symm, Homeomorph.symm_apply_apply]
 
 theorem profileHomeomorph_apply_of_notMem {y : E} (hy : y ∉ e p '' closedBall 0 d) :
     e.profileHomeomorph p ha hab hbd hac hcd y = y :=
@@ -194,10 +214,10 @@ theorem mapsTo_profileHomeomorph :
   have h0 : radialProfile a b c d 0 = 0 := radialProfile_zero ha hab.le
   have hnn : 0 ≤ radialProfile a b c d ‖x‖ := by
     rcases (norm_nonneg x).lt_or_eq with hs | hs
-    · exact (radialProfile_pos ha hab hbd hac hs).le
+    · exact (radialProfile_pos ha hab.le hbd.le (ha.trans_lt hac) hs).le
     · rw [← hs, h0]
   rw [norm_radialMap h0 hnn]
-  exact radialProfile_le_of_le hab hbd hac.le (mem_closedBall_zero_iff.mp hx)
+  exact radialProfile_le_of_le hab.le hbd hac.le (mem_closedBall_zero_iff.mp hx)
 
 /-- `profileHomeomorph` maps the image of the ball of radius `b` onto that of radius `c`. -/
 theorem image_profileHomeomorph_closedBall :

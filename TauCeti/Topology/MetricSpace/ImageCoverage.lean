@@ -12,17 +12,40 @@ import Mathlib.Topology.Connected.Basic
 # Ball coverage by images in metric spaces
 
 A lower distance bound on a compact closed ball forces its open ball's image to contain a
-controlled preconnected ball.
+controlled preconnected ball. If a map sends an open ball to an open set and the closed ball to a
+closed set, a preconnected set meeting the image of the open ball and missing the image of the
+boundary sphere lies in the image of the open ball (`IsPreconnected.subset_image_ball`).
 
 ## References
 
 * [Lean evaluation submissions](https://github.com/frenzymath/lean-eval-submissions).
 * [Poincaré Conjecture in Lean](https://github.com/frenzymath/PoincareConjecture).
+* J. M. Kister, *Microbundles are fibre bundles*, Ann. of Math. 80 (1964), 190–199.
+* `IsPreconnected.subset_image_ball` is ported from `Novikov/Microbundle/Germ.lean` of
+  <https://github.com/FireflySentinel/novikov-conjecture> at commit `e7d14b0`, by Alex Gu,
+  and generalised to a pseudometric source and an arbitrary target.
 -/
 
 public section
 
 open Metric Set
+
+/-- Suppose `k` maps the open ball `ball x r` to an open set and the closed ball to a closed set.
+If a preconnected set meets the image of the open ball and misses the image of the sphere, then it
+lies in the image of the open ball. -/
+theorem IsPreconnected.subset_image_ball {E F : Type*} [PseudoMetricSpace E] [TopologicalSpace F]
+    {s : Set F} (hs : IsPreconnected s) {k : E → F} {x : E} {r : ℝ}
+    (hopen : IsOpen (k '' ball x r)) (hclosed : IsClosed (k '' closedBall x r))
+    (hmeet : (s ∩ k '' ball x r).Nonempty) (hsphere : ∀ z ∈ sphere x r, k z ∉ s) :
+    s ⊆ k '' ball x r := by
+  refine hs.subset_left_of_subset_union hopen hclosed.isOpen_compl
+    (disjoint_compl_right.mono_left (image_mono ball_subset_closedBall)) (fun v hv => ?_) hmeet
+  by_cases h : v ∈ k '' closedBall x r
+  · obtain ⟨z, hz, rfl⟩ := h
+    rcases (mem_closedBall.mp hz).lt_or_eq with hlt | heq
+    · exact Or.inl ⟨z, hlt, rfl⟩
+    · exact absurd hv (hsphere z heq)
+  · exact Or.inr h
 
 namespace TauCeti
 

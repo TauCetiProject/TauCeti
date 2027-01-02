@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Kister.Stretch
-public import Mathlib.Topology.Homotopy.Basic
 import TauCeti.Data.Set.Function
 import TauCeti.Topology.Kister.Isotopy
 
@@ -191,7 +190,8 @@ private theorem continuous_moving (M : ℕ) :
 
 private theorem continuous_alpha :
     Continuous fun w : ZeroEmbedding E × ℝ × E => alpha w.1 w.2.1 w.2.2 :=
-  continuous_of_forall_le_eq continuous_moving (continuous_snd.comp continuous_snd).norm
+  continuous_of_forall_le_eq continuous_moving
+    (fun _ => (continuous_snd.comp continuous_snd).norm.continuousAt.isBoundedUnder_le)
     fun _ w hw => alpha_eq w.1 w.2.1 hw
 
 private theorem moving_injective (g : ZeroEmbedding E) (t : ℝ) (M : ℕ) :
@@ -276,11 +276,6 @@ private theorem continuous_beta :
       ((continuous_fst.comp continuous_snd).prodMk (continuous_snd.comp continuous_snd).norm)))
     fun _ _ => shrink_zero_right _ _
 
-private theorem injective_beta (g : ZeroEmbedding E) (t : ℝ) : Injective (beta g t) := by
-  cases subsingleton_or_nontrivial E
-  · exact injective_of_subsingleton _
-  exact radialMap_injective (shrink_zero_right g t) fun _ hs _ _ h => shrink_lt_of_lt g t hs h
-
 private theorem beta_zero_left (g : ZeroEmbedding E) (x : E) :
     beta g 0 x = stretchFamily E g x := by
   rw [beta, shrink_zero_left, stretchFamily_apply]
@@ -288,19 +283,6 @@ private theorem beta_zero_left (g : ZeroEmbedding E) (x : E) :
 omit [FiniteDimensional ℝ E] in
 private theorem beta_one_left (g : ZeroEmbedding E) (x : E) : beta g 1 x = x :=
   radialMap_eq_self (shrink_one_left g (norm_nonneg x))
-
-private theorem surjective_beta (g : ZeroEmbedding E) (hg : Surjective g.val) {t : ℝ}
-    (ht : t ≤ 1) : Surjective (beta g t) := by
-  rcases ht.lt_or_eq with h | rfl
-  swap
-  · exact fun y => ⟨y, beta_one_left g y⟩
-  cases subsingleton_or_nontrivial E
-  · exact fun y => ⟨y, Subsingleton.elim _ _⟩
-  refine radialMap_surjective (shrink_zero_right g t) (continuous_shrink.comp
-    (continuous_const.prodMk (continuous_const.prodMk continuous_id))).continuousOn fun R => ?_
-  obtain ⟨M, hM⟩ := exists_le_one_sub_inv_two_pow h
-  obtain ⟨s, hs, hR⟩ := exists_le_stretch g hg (R + radiusAt g M)
-  exact ⟨s, hs, by linarith [stretch_sub_radiusAt_le_shrink g hM s]⟩
 
 /-- The limit family `alpha g 1`. -/
 private def final : EmbeddingFamily E (ZeroEmbedding E) :=
@@ -311,29 +293,28 @@ private def final : EmbeddingFamily E (ZeroEmbedding E) :=
 private theorem final_apply (g : ZeroEmbedding E) (x : E) : final g x = alpha g 1 x := (rfl)
 
 /-- `g` read in the coordinates of `alpha g 1`, which has the same image. -/
-private def reparam (g : ZeroEmbedding E) (x : E) : E := final.inv g (g.val x)
+private def reparam (g : ZeroEmbedding E) (x : E) : E := final.pull (ZeroEmbedding.toFamily E) g x
 
-private theorem mem_range_final (g : ZeroEmbedding E) (x : E) : g.val x ∈ range (final g) := by
-  rw [funext (final_apply g), range_alpha_one]
+private theorem mem_range_final (g : ZeroEmbedding E) (x : E) :
+    ZeroEmbedding.toFamily E g x ∈ range (final g) := by
+  rw [ZeroEmbedding.toFamily_apply, funext (final_apply g), range_alpha_one]
   exact mem_range_self x
 
 private theorem alpha_reparam (g : ZeroEmbedding E) (x : E) :
     alpha g 1 (reparam g x) = g.val x := by
-  rw [← final_apply, reparam, final.apply_inv (mem_range_final g x)]
+  rw [← final_apply, reparam, final.apply_pull (mem_range_final g x), ZeroEmbedding.toFamily_apply]
 
 private theorem continuous_reparam :
     Continuous fun w : ZeroEmbedding E × E => reparam w.1 w.2 := by
-  have hg : Continuous fun w : ZeroEmbedding E × E => w.1.val w.2 :=
-    continuous_eval.comp ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
-  exact final.continuousOn_inv.comp_continuous (continuous_fst.prodMk hg) fun w =>
-    final.mem_totalRange_iff.2 (mem_range_final w.1 w.2)
+  rw [← continuousOn_univ]
+  exact final.continuousOn_pull.mono fun w _ => mem_range_final w.1 w.2
 
-private theorem reparam_zero (g : ZeroEmbedding E) : reparam g 0 = 0 := by
-  rw [reparam, g.property.2, final.inv_zero]
+private theorem reparam_zero (g : ZeroEmbedding E) : reparam g 0 = 0 :=
+  final.pull_zero _ g
 
 private theorem bijective_reparam (g : ZeroEmbedding E) : Bijective (reparam g) := by
-  refine ⟨fun x y h => g.property.1 ?_, fun y => ?_⟩
-  · rw [← alpha_reparam, ← alpha_reparam, h]
+  refine ⟨fun x y h => final.injOn_pull g (mem_range_final g x) (mem_range_final g y) h,
+    fun y => ?_⟩
   have : alpha g 1 y ∈ range g.val := range_alpha_one g ▸ mem_range_self y
   obtain ⟨x, hx⟩ := this
   exact ⟨x, injective_alpha g 1 (by rw [alpha_reparam, hx])⟩
@@ -343,6 +324,15 @@ surjective if the embedding being deformed is. -/
 private def Slice (h : C(ZeroEmbedding E × E, E)) : Prop :=
   ∀ g : ZeroEmbedding E, Injective (fun x => h (g, x)) ∧ h (g, 0) = 0 ∧
     (Surjective g.val → Surjective fun x => h (g, x))
+
+/-- A family of maps which is injective, fixes `0`, and is surjective if the embedding is, keeps
+these properties after precomposition with `reparam`. -/
+private theorem slice_reparam (g : ZeroEmbedding E) {f : E → E} (hf : Injective f) (h0 : f 0 = 0)
+    (hs : Surjective g.val → Surjective f) :
+    Injective (fun x => f (reparam g x)) ∧ f (reparam g 0) = 0 ∧
+      (Surjective g.val → Surjective fun x => f (reparam g x)) :=
+  ⟨hf.comp (bijective_reparam g).1, by rw [reparam_zero, h0],
+    fun hg => (hs hg).comp (bijective_reparam g).2⟩
 
 /-- `alpha` precomposed with `reparam`, as a map of pairs. -/
 private def alphaMap (s : ℝ) : C(ZeroEmbedding E × E, E) :=
@@ -359,14 +349,14 @@ private def alphaHomotopy :
   continuous_toFun := continuous_alpha.comp ((continuous_fst.comp continuous_snd).prodMk
     ((continuous_subtypeVal.comp continuous_fst).prodMk
       (continuous_reparam.comp continuous_snd)))
-  map_zero_left _ := (rfl)
-  map_one_left _ := (rfl)
-  prop' t g := ⟨fun _ _ h => (bijective_reparam g).1 (injective_alpha g t h),
-    (congrArg (alpha g t) (reparam_zero g)).trans (alpha_zero_right g t),
-    fun hg y => by
-      obtain ⟨z, hz⟩ := surjective_alpha g hg t.property.2 y
-      obtain ⟨x, hx⟩ := (bijective_reparam g).2 z
-      exact ⟨x, (congrArg (alpha g t) hx).trans hz⟩⟩
+  map_zero_left w := by
+    dsimp only
+    rw [Set.Icc.coe_zero, alphaMap_apply]
+  map_one_left w := by
+    dsimp only
+    rw [Set.Icc.coe_one, alphaMap_apply]
+  prop' t g := slice_reparam g (injective_alpha g t) (alpha_zero_right g t)
+    fun hg => surjective_alpha g hg t.property.2
 
 /-- `reparam` as a map of pairs, the end of the deformation. -/
 private def reparamMap : C(ZeroEmbedding E × E, E) :=
@@ -382,14 +372,14 @@ private def betaHomotopy :
   continuous_toFun := continuous_beta.comp ((continuous_fst.comp continuous_snd).prodMk
     ((continuous_subtypeVal.comp continuous_fst).prodMk
       (continuous_reparam.comp continuous_snd)))
-  map_zero_left w := (beta_zero_left _ _).trans (alpha_zero_left _ _).symm
-  map_one_left _ := beta_one_left _ _
-  prop' t g := ⟨fun _ _ h => (bijective_reparam g).1 (injective_beta g t h),
-    (congrArg (beta g t) (reparam_zero g)).trans (radialMap_zero _),
-    fun hg y => by
-      obtain ⟨z, hz⟩ := surjective_beta g hg t.property.2 y
-      obtain ⟨x, hx⟩ := (bijective_reparam g).2 z
-      exact ⟨x, (congrArg (beta g t) hx).trans hz⟩⟩
+  map_zero_left w := by
+    dsimp only
+    rw [Set.Icc.coe_zero, alphaMap_apply, beta_zero_left, alpha_zero_left]
+  map_one_left w := by
+    dsimp only
+    rw [Set.Icc.coe_one, reparamMap_apply, beta_one_left]
+  prop' t g := slice_reparam g (radialMap_shrink_injective g t) (radialMap_zero _)
+    fun hg => radialMap_shrink_surjective g hg t.property.2
 
 end
 

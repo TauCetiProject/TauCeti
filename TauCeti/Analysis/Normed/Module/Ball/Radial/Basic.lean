@@ -10,10 +10,11 @@ public import Mathlib.Analysis.Normed.Module.RCLike.Real
 /-!
 # Radial rescalings of a real normed space
 
-For a *radial profile* `b : ℝ → ℝ`, the radial rescaling `TauCeti.radialRescale b` of a real
-normed space `E` is `x ↦ b ‖x‖ • x`: it moves each point along its ray from the origin, to `b r`
-times its position at radius `r = ‖x‖`. Only the values of `b` on `[0, ∞)` matter. Derivatives of
-these maps are in `TauCeti.Analysis.InnerProductSpace.Radial.Rescale`.
+For a *radial profile* `b : ℝ → ℝ`, the radial rescaling `TauCeti.radialRescale b` of a real normed
+space `E` is `x ↦ b ‖x‖ • x`: it scales each point by the factor `b r` given by its radius `r =
+‖x‖`, moving it along the line through it and the origin, and along its ray when `b r ≥ 0`. Only the
+values of `b` on `[0, ∞)` matter. Derivatives of these maps are in
+`TauCeti.Analysis.InnerProductSpace.Radial.Rescale`.
 
 ## Main declarations
 
@@ -28,7 +29,8 @@ these maps are in `TauCeti.Analysis.InnerProductSpace.Radial.Rescale`.
 
 public section
 
-open Set Metric
+open Set Metric Filter
+open scoped Topology
 
 namespace TauCeti
 
@@ -36,7 +38,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {b : ℝ → ℝ
 
 /-- The radial rescaling `x ↦ b ‖x‖ • x` of a real normed space with radial profile
 `b : ℝ → ℝ`. Only the values of `b` on `[0, ∞)` matter. -/
-@[expose]
 noncomputable def radialRescale (b : ℝ → ℝ) (x : E) : E := b ‖x‖ • x
 
 theorem radialRescale_apply (b : ℝ → ℝ) (x : E) : radialRescale b x = b ‖x‖ • x := (rfl)
@@ -53,6 +54,14 @@ theorem radialRescale_of_eq_zero (h : b ‖x‖ = 0) : radialRescale b x = 0 := 
 
 theorem radialRescale_of_eq_one (h : b ‖x‖ = 1) : radialRescale b x = x := by
   simp [radialRescale_apply, h]
+
+/-- A profile vanishing near `0` (on the right) gives a rescaling vanishing near the origin. -/
+theorem radialRescale_eventuallyEq_zero (h0 : b =ᶠ[𝓝[≥] 0] 0) :
+    radialRescale b =ᶠ[𝓝 (0 : E)] 0 := by
+  have : Tendsto (fun h : E => ‖h‖) (𝓝 0) (𝓝[≥] 0) := by
+    simpa using tendsto_norm_sub_self_nhdsGE (0 : E)
+  filter_upwards [this.eventually h0] with y hy
+  exact radialRescale_of_eq_zero hy
 
 /-- A profile vanishing on `[0, δ]` collapses the closed ball of radius `δ` to the origin. -/
 theorem eqOn_radialRescale_closedBall {δ : ℝ} (h : ∀ r ∈ Icc 0 δ, b r = 0) :

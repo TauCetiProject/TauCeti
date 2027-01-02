@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain.Parametrized
-public import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain.InnerRadius
 public import TauCeti.Topology.Constructions.ClippedProjection
 
 /-!
@@ -21,6 +20,8 @@ family is open and that the inverses depend continuously on the parameter.
 
 * `TauCeti.Kister.EmbeddingFamily`: a continuous family of injective self-maps fixing `0`.
 * `TauCeti.Kister.EmbeddingFamily.pull`: one family read in the coordinates of another.
+* `TauCeti.Kister.ZeroEmbedding`: the continuous injections fixing `0`, with the tautological
+  family `ZeroEmbedding.toFamily`.
 
 ## References
 
@@ -38,12 +39,14 @@ open Set Topology Filter Metric Function
 
 namespace TauCeti.Kister
 
-variable {E P : Type*} [NormedAddCommGroup E] [TopologicalSpace P]
+section General
+
+variable {E P : Type*} [TopologicalSpace E] [Zero E] [TopologicalSpace P]
 
 /-- A continuous family, parametrised by `P`, of injective self-maps of `E` fixing the origin. For a
 finite dimensional real normed space `E` each member is an open embedding
 (`EmbeddingFamily.isOpenMap`). -/
-structure EmbeddingFamily (E P : Type*) [NormedAddCommGroup E] [TopologicalSpace P] where
+structure EmbeddingFamily (E P : Type*) [TopologicalSpace E] [Zero E] [TopologicalSpace P] where
   /-- the map belonging to a parameter -/
   toFun : P → E → E
   /-- the family is jointly continuous -/
@@ -128,6 +131,47 @@ theorem injOn_pull (p : P) : InjOn (e.pull h p) {x | h p x ∈ range (e p)} := f
   rw [e.apply_pull hx, e.apply_pull hy] at this
   exact h.injective p this
 
+end EmbeddingFamily
+
+/-- The continuous injections of `E` into itself fixing the origin, with the compact-open
+topology. For a finite dimensional real normed space these are open embeddings
+(`ZeroEmbedding.isOpenEmbedding`). -/
+abbrev ZeroEmbedding (E : Type*) [TopologicalSpace E] [Zero E] : Type _ :=
+  {g : C(E, E) // Injective g ∧ g 0 = 0}
+
+namespace ZeroEmbedding
+
+/-- Every member of `ZeroEmbedding E` fixes the origin. -/
+@[simp]
+theorem val_apply_zero (g : ZeroEmbedding E) : g.val 0 = 0 :=
+  g.property.2
+
+variable (E) in
+/-- The tautological continuous family parametrised by all injections fixing the origin. -/
+def toFamily [LocallyCompactPair E E] : EmbeddingFamily E (ZeroEmbedding E) where
+  toFun g x := g.val x
+  continuous_uncurry := continuous_eval.comp
+    ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
+  injective g := g.property.1
+  map_zero g := g.property.2
+
+@[simp]
+theorem toFamily_apply [LocallyCompactPair E E] (g : ZeroEmbedding E) (x : E) :
+    toFamily E g x = g.val x :=
+  (rfl)
+
+end ZeroEmbedding
+
+end General
+
+section Normed
+
+variable {E P : Type*} [NormedAddCommGroup E] [TopologicalSpace P]
+
+namespace EmbeddingFamily
+
+variable (e : EmbeddingFamily E P)
+
 theorem isClosed_image_closedBall [ProperSpace E] {b : P → ℝ} (hb : Continuous b) :
     IsClosed {w : P × E | w.2 ∈ e w.1 '' closedBall 0 (b w.1)} := by
   have heq : {w : P × E | w.2 ∈ e w.1 '' closedBall 0 (b w.1)} =
@@ -178,12 +222,23 @@ theorem continuousOn_inv : ContinuousOn (fun w : P × E => e.inv w.1 w.2) e.tota
       (f := fun w : P × E => (w.1, e w.1 w.2)) (finv := fun w => (w.1, e.inv w.1 w.2))
       (fun _ => e.isOpen_image_fst_prodMk_uncurry) fun w => Prod.ext rfl (e.inv_apply w.1 w.2))
 
-theorem continuousOn_pull :
+theorem continuousOn_pull {h : EmbeddingFamily E P} :
     ContinuousOn (fun w : P × E => e.pull h w.1 w.2) {w | h w.1 w.2 ∈ range (e w.1)} := by
   simp only [pull_def]
   exact e.continuousOn_inv.comp (continuous_fst.prodMk h.continuous_uncurry).continuousOn
     fun _ hw => hw
 
 end EmbeddingFamily
+
+namespace ZeroEmbedding
+
+variable [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+
+theorem isOpenEmbedding (g : ZeroEmbedding E) : IsOpenEmbedding g.val :=
+  g.val.continuous.isOpenEmbedding_of_injective (E := E) (F := E) g.property.1 rfl
+
+end ZeroEmbedding
+
+end Normed
 
 end TauCeti.Kister

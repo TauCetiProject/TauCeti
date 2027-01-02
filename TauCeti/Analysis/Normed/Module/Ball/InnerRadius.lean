@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Ball.Pointwise
-public import Mathlib.Analysis.Normed.Module.RCLike.Real
-public import Mathlib.Topology.Order.Compact
+import TauCeti.Analysis.Normed.Module.Ball.Rescale.Basic
 
 /-!
 # The inner radius of a map on a sphere
@@ -82,44 +81,44 @@ theorem innerRadius_zero (h0 : k 0 = 0) : innerRadius k 0 = 0 := by
   refine le_antisymm ?_ (innerRadius_nonneg _ _)
   simpa [h0] using innerRadius_le (k := k) (x := (0 : E)) norm_zero
 
-private theorem mapsTo_smul_sphere (ha : 0 ≤ a) :
-    MapsTo (fun u : E => a • u) (sphere 0 1) (sphere 0 a) := fun u hu => by
-  rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_of_nonneg ha,
-    mem_sphere_zero_iff_norm.mp hu, mul_one]
-
-/-- The inner radius is the greatest lower bound of the norms of the values on the sphere. -/
+/-- On a nontrivial space and for `a ≥ 0`, the inner radius is the greatest lower bound of the norms
+of the values on the sphere. -/
 theorem le_innerRadius_iff [Nontrivial E] (ha : 0 ≤ a) {r : ℝ} :
     r ≤ innerRadius k a ↔ ∀ x : E, ‖x‖ = a → r ≤ ‖k x‖ := by
   refine ⟨fun h x hx => h.trans (innerRadius_le hx), fun h => ?_⟩
   rw [innerRadius_def]
   refine le_csInf ((NormedSpace.sphere_nonempty.mpr zero_le_one).image _) ?_
   rintro _ ⟨u, hu, rfl⟩
-  exact h _ (mem_sphere_zero_iff_norm.mp (mapsTo_smul_sphere ha hu))
+  exact h _ (mem_sphere_zero_iff_norm.mp
+    (by simpa using add_smul_mem_sphere_one (c := (0 : E)) ha hu))
 
-/-- A map continuous on the sphere of radius `a ≥ 0` attains its inner radius there. -/
+/-- On a nontrivial proper space, a map continuous on the sphere of radius `a ≥ 0` attains its inner
+radius there. -/
 theorem exists_innerRadius_eq [Nontrivial E] [ProperSpace E] (ha : 0 ≤ a)
     (hk : ContinuousOn k (sphere 0 a)) : ∃ x : E, ‖x‖ = a ∧ ‖k x‖ = innerRadius k a := by
+  have hm : MapsTo (fun u : E => a • u) (sphere 0 1) (sphere 0 a) := fun u hu => by
+    simpa using add_smul_mem_sphere_one (c := (0 : E)) ha hu
   have hc : IsCompact ((fun u => ‖k (a • u)‖) '' sphere (0 : E) 1) :=
     (isCompact_sphere _ _).image_of_continuousOn
-      (hk.comp (continuous_const_smul a).continuousOn (mapsTo_smul_sphere ha)).norm
+      (hk.comp (continuous_const_smul a).continuousOn hm).norm
   obtain ⟨u, hu, h⟩ := hc.sInf_mem ((NormedSpace.sphere_nonempty.mpr zero_le_one).image _)
-  exact ⟨a • u, mem_sphere_zero_iff_norm.mp (mapsTo_smul_sphere ha hu), h⟩
+  exact ⟨a • u, mem_sphere_zero_iff_norm.mp (hm hu), h⟩
 
-/-- The inner radius is positive if the map is continuous and does not vanish on a sphere of
-positive radius. -/
-theorem innerRadius_pos [Nontrivial E] [ProperSpace E] (ha : 0 < a)
+/-- On a nontrivial proper space the inner radius is positive if the map is continuous and does not
+vanish on the sphere of radius `a ≥ 0`. -/
+theorem innerRadius_pos [Nontrivial E] [ProperSpace E] (ha : 0 ≤ a)
     (hk : ContinuousOn k (sphere 0 a)) (h0 : ∀ x ∈ sphere (0 : E) a, k x ≠ 0) :
     0 < innerRadius k a := by
-  obtain ⟨x, hx, h⟩ := exists_innerRadius_eq ha.le hk
+  obtain ⟨x, hx, h⟩ := exists_innerRadius_eq ha hk
   rw [← h, norm_pos_iff]
   exact h0 x (mem_sphere_zero_iff_norm.mpr hx)
 
-/-- A continuous injection of the closed ball of positive radius `a` fixing `0` has positive inner
-radius. -/
+/-- On a nontrivial proper space, a continuous injection of the closed ball of positive radius `a`
+fixing `0` has positive inner radius. -/
 theorem innerRadius_pos_of_injOn [Nontrivial E] [ProperSpace E] (ha : 0 < a)
     (hk : ContinuousOn k (closedBall 0 a)) (hi : InjOn k (closedBall 0 a)) (h0 : k 0 = 0) :
     0 < innerRadius k a := by
-  refine innerRadius_pos ha (hk.mono sphere_subset_closedBall) fun x hx hkx => ?_
+  refine innerRadius_pos ha.le (hk.mono sphere_subset_closedBall) fun x hx hkx => ?_
   have : x = 0 :=
     hi (sphere_subset_closedBall hx) (mem_closedBall_self ha.le) (hkx.trans h0.symm)
   rw [this, mem_sphere_zero_iff_norm, norm_zero] at hx
@@ -127,8 +126,9 @@ theorem innerRadius_pos_of_injOn [Nontrivial E] [ProperSpace E] (ha : 0 < a)
 
 end TauCeti
 
-/-- The inner radius depends continuously on a parameter: the radius `a p` is a continuous
-nonnegative function and the maps are jointly continuous on the spheres of these radii. -/
+/-- On a proper space the inner radius depends continuously on a parameter, if the radius `a p` is a
+continuous nonnegative function and the maps are jointly continuous on the spheres of these
+radii. -/
 theorem Continuous.innerRadius {E F P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [ProperSpace E] [NormedAddCommGroup F] [TopologicalSpace P] {k : P → E → F} {a : P → ℝ}
     (ha : Continuous a) (ha0 : ∀ p, 0 ≤ a p)

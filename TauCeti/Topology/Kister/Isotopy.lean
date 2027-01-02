@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Kister.Radial
+import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain.InnerRadius
 import TauCeti.Analysis.SpecialFunctions.Ramp
-import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Data.Set.Function
 
 /-!
@@ -73,8 +73,8 @@ private theorem image_closedBall_subset_iff {a r : ℝ} (ha : 0 ≤ a) (hab : a 
     exact image_congr fun x hx =>
       (g.apply_pull (hmem p x (closedBall_subset_closedBall hab hx))).symm
   rw [e, image_subset_image_iff (g.injective p)]
-  exact closedBall_subset_image_iff_le_innerRadius rfl ha (continuousOn_pull_apply g h hmem p hab)
-    (injOn_pull_ball g h hmem p hab) (g.pull_zero h p)
+  exact closedBall_subset_image_iff_le_innerRadius rfl (continuousOn_pull_apply g h hmem p hab)
+    (injOn_pull_ball g h hmem p hab) ⟨0, mem_closedBall_self ha, g.pull_zero h p⟩
 
 omit [Nontrivial E] in
 private theorem continuous_innerRadius_pull {a : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
@@ -112,7 +112,8 @@ private theorem exists_radius_image_subset {a : ℝ} (ha : 0 < a) (hab : a ≤ b
   have hr0 (p : P) : 0 < r p :=
     innerRadius_pos_of_injOn (hpos p) (hk p) (hki p) (h.pull_zero g p)
   have hsubk (p : P) : closedBall 0 (r p) ⊆ h.pull g p '' closedBall 0 (a' p) :=
-    closedBall_innerRadius_subset rfl (ha'0 p) (hk p) (hki p) (h.pull_zero g p)
+    closedBall_innerRadius_subset rfl (hk p) (hki p)
+      ⟨0, mem_closedBall_self (ha'0 p), h.pull_zero g p⟩
   have happly (p : P) (x : E) (hx : x ∈ closedBall (0 : E) (a' p)) :
       h p (h.pull g p x) = g p x :=
     h.apply_pull (image_subset_range _ _ (hgh p x (mem_closedBall_zero_iff.mp hx)))
@@ -170,16 +171,13 @@ private theorem exists_expandHomeomorph (g : EmbeddingFamily E P) {a b : P → �
       (∀ p t, ∀ y ∉ g p '' closedBall 0 d, ψ p t y = y) ∧
       ∀ p t, ∀ y ∈ g p '' closedBall 0 (a p), ψ p t y = y := by
   let τ : ℝ → ℝ := ramp 0 1
-  have hτ0 (t : ℝ) : 0 ≤ τ t := ramp_nonneg _ _ _
-  have hτ1 (t : ℝ) : τ t ≤ 1 := ramp_le_one _ _ _
   have hτc : Continuous τ := continuous_ramp _ _
   let r : P → ℝ → ℝ := fun p t => b p + τ t * (c - b p)
-  have hbr (p : P) (t : ℝ) : b p ≤ r p t :=
-    le_add_of_nonneg_right (mul_nonneg (hτ0 t) (sub_nonneg.mpr (hb p)))
-  have hrc (p : P) (t : ℝ) : r p t ≤ c := by
-    have := mul_le_mul_of_nonneg_right (hτ1 t) (sub_nonneg.mpr (hb p))
-    simp only [r]
-    linarith
+  have hr_mem (p : P) (t : ℝ) : r p t ∈ Icc (b p) c :=
+    (convex_Icc (b p) c).add_smul_sub_mem (left_mem_Icc.2 (hb p)) (right_mem_Icc.2 (hb p))
+      ⟨ramp_nonneg _ _ _, ramp_le_one _ _ _⟩
+  have hbr (p : P) (t : ℝ) : b p ≤ r p t := (hr_mem p t).1
+  have hrc (p : P) (t : ℝ) : r p t ≤ c := (hr_mem p t).2
   have har (p : P) (t : ℝ) : a p < r p t := (hab p).trans_le (hbr p t)
   have hrd (p : P) (t : ℝ) : r p t < d := (hrc p t).trans_lt hcd
   have hbd (p : P) : b p < d := (hb p).trans_lt hcd
@@ -227,9 +225,9 @@ theorem exists_isotopy (g h : EmbeddingFamily E P) {a b c d : ℝ} (ha : 0 ≤ a
     image_subset_range _ _ (hbc p (mem_image_of_mem _ hx))
   let a' : P → ℝ := fun p => innerRadius (g.pull h p) a
   let b' : P → ℝ := fun p => innerRadius (g.pull h p) b
-  have hab' (p : P) : a' p < b' p := innerRadius_lt_of_lt rfl ha hab
+  have hab' (p : P) : a' p < b' p := innerRadius_lt_of_lt rfl hab
     (continuousOn_pull_apply g h hmem p le_rfl) (injOn_pull_ball g h hmem p le_rfl)
-    (g.pull_zero h p)
+    ⟨0, mem_closedBall_self ha, g.pull_zero h p⟩
   have hgb' (p : P) : g p '' closedBall 0 (b' p) ⊆ h p '' closedBall 0 b :=
     (image_closedBall_subset_iff g h hmem hb0 le_rfl p).mpr le_rfl
   have hb'c (p : P) : b' p ≤ c := by
