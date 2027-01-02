@@ -114,6 +114,18 @@ def couplingForm (Ψ : LinearMap.BilinForm R 𝔟) :
 theorem couplingForm_tmul (Ψ : LinearMap.BilinForm R 𝔟) (p q : O) (x y : 𝔟) :
     couplingForm Ψ (p ⊗ₜ[R] x) (q ⊗ₜ[R] y) = Ψ x y • q • d p := (rfl)
 
+/-- The contraction of `Ψ(dt, u)` with a derivation `D` is the function `Ψ(D t, u)`. -/
+theorem liftKaehlerDifferential_couplingForm (Ψ : LinearMap.BilinForm R 𝔟) (D : 𝒟)
+    (t u : O ⊗[R] 𝔟) :
+    D.liftKaehlerDifferential (couplingForm Ψ t u) =
+      Ψ.baseChange O (D.toLinearMap.rTensor 𝔟 t) u := by
+  induction t with
+  | add t t' h h' => simp only [map_add, LinearMap.add_apply, h, h']
+  | tmul p x =>
+    induction u with
+    | add u u' h h' => simp only [map_add, h, h']
+    | tmul q y => simp [mul_comm, Algebra.smul_def]
+
 /-- The state in `F ⊗ W` of a polynomial vector field `D`, a one-form `ω` and a function `t` with
 values in `𝔟`: the lift of `D` corrected by `ω`, plus the state of `t`. -/
 def wakimotoState [Fintype ι] (B : FormalVertexAxioms R W) (j : 𝔟 →ₗ[R] W) :

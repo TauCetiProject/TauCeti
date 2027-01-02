@@ -45,8 +45,8 @@ converge on a punctured disc: there is no variable here.
 * `TauCeti.RamifiedWittVector.puncturedDiscToInterval`: restriction `B_(0,r] → B_[s,t]`.
 * `TauCeti.RamifiedWittVector.puncturedDiscLift`: the universal property of the inverse limit.
 * `TauCeti.RamifiedWittVector.puncturedDiscUniformizer`: the uniformizer `π` as a unit of `B_(0,r]`.
-* `TauCeti.RamifiedWittVector.toPuncturedDisc`: the map `W(A⁺) → B_(0,r]` for a subalgebra `A⁺` of
-  `{f ≤ 1}`.
+* `TauCeti.RamifiedWittVector.toPuncturedDisc`: the map `W(A⁺) → B_(0,r]` for an `O`-algebra
+  `A⁺` whose image in `A` lies in `{f ≤ 1}`.
 
 ## Main results
 
@@ -597,25 +597,28 @@ theorem puncturedDiscToInterval_puncturedDiscUniformizer_inv {s t : ℝ} (hs : 0
     puncturedDiscToInterval_puncturedDiscUniformizer_zpow_inv hs hst htr 1
 
 variable (hpow hπ hc r) in
-/-- The map `W(A⁺) → B_(0,r]`, for a subalgebra `A⁺` of `A` on which `f ≤ 1`. -/
-noncomputable def toPuncturedDisc {A' : Subalgebra O A} (hA' : ∀ a ∈ A', f a ≤ 1) :
-    RamifiedWittVector π A' →ₐ[O] D r :=
-  (IsScalarTower.toAlgHom O Wᵇ (D r)).comp (mapBounded _ _ hπ hA')
+/-- The map `W(A⁺) → B_(0,r]`, for an `O`-algebra `A⁺` over which `A` is an algebra, such that
+`f ≤ 1` on the image of `A⁺`. -/
+noncomputable def toPuncturedDisc {S : Type*} [CommRing S] [Algebra O S] [Algebra S A]
+    [IsScalarTower O S A] (hS : ∀ a, f (algebraMap S A a) ≤ 1) :
+    RamifiedWittVector π S →ₐ[O] D r :=
+  (IsScalarTower.toAlgHom O Wᵇ (D r)).comp (mapBounded _ hπ hS)
 
 section ToPuncturedDisc
 
-variable {A' : Subalgebra O A} {hA' : ∀ a ∈ A', f a ≤ 1}
+variable {S : Type*} [CommRing S] [Algebra O S] [Algebra S A]
+  [IsScalarTower O S A] {hS : ∀ a, f (algebraMap S A a) ≤ 1}
 
-theorem toPuncturedDisc_apply (x : RamifiedWittVector π A') :
-    toPuncturedDisc hpow hπ hc r hA' x = algebraMap Wᵇ (D r) (mapBounded _ _ hπ hA' x) :=
+theorem toPuncturedDisc_apply (x : RamifiedWittVector π S) :
+    toPuncturedDisc hpow hπ hc r hS x = algebraMap Wᵇ (D r) (mapBounded _ hπ hS x) :=
   (rfl)
 
 /-- On each annulus, the map `W(A⁺) → B_(0,r]` is the map `W(A⁺) → B_[s,t]`. -/
 @[simp]
 theorem puncturedDiscToInterval_toPuncturedDisc (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r)
-    (x : RamifiedWittVector π A') :
-    puncturedDiscToInterval hs hst htr (toPuncturedDisc hpow hπ hc r hA' x) =
-      toIntervalRing hpow hπ hc hs (hs.trans_le hst) hA' x := by
+    (x : RamifiedWittVector π S) :
+    puncturedDiscToInterval hs hst htr (toPuncturedDisc hpow hπ hc r hS x) =
+      toIntervalRing hpow hπ hc hs (hs.trans_le hst) hS x := by
   rw [toPuncturedDisc_apply, AlgHom.commutes, toIntervalRing_apply]
 
 end ToPuncturedDisc
