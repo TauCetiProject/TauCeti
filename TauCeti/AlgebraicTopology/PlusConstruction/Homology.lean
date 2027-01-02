@@ -7,9 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Limits.HasExactLimitsOfShape
 public import TauCeti.AlgebraicTopology.PlusConstruction.Basic
-public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Sphere
-public import TauCeti.AlgebraicTopology.Homotopy.Relative.Hurewicz
 public import TauCeti.AlgebraicTopology.Singular.Triple
+import TauCeti.AlgebraicTopology.Cellular.AttachCells
 import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.AttachCells
 import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.TwoCellAttachment
 
@@ -41,12 +40,8 @@ arbitrary triples of spaces in `TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Atta
 * `TauCeti.PlusConstruction.isIso_singularHomologyMap_incl`: `X → X⁺` induces isomorphisms on
   singular homology.
 * `TauCeti.PlusConstruction.isZero_singularHomology_topPairOf_incl`: `Hₙ(X⁺, X; R) = 0`.
-* `TauCeti.PlusConstruction.hurewicz_attachingSphere_comp_singularHomologyπ`: the attaching
-  sphere of a 3-cell has the same class in `H₂(Y, X; R)` as its 2-cell.
-* `TauCeti.PlusConstruction.singularHomologyMap_threeCellPairMap_comp_singularHomologyδ`: the
-  connecting morphism of the triple `X ⊆ Y ⊆ X⁺` sends each 3-cell to its 2-cell.
-* `TauCeti.PlusConstruction.isIso_singularHomologyδ_triple`: hence `H₃(X⁺, Y; R) ⟶ H₂(Y, X; R)` is
-  an isomorphism.
+* `TauCeti.PlusConstruction.isIso_singularHomologyδ_triple`: the connecting morphism
+  `H₃(X⁺, Y; R) ⟶ H₂(Y, X; R)` of the triple `X ⊆ Y ⊆ X⁺` is an isomorphism.
 
 ## References
 
@@ -73,37 +68,13 @@ variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A] (R : A)
   {X ι : Type w} [TopologicalSpace X] {x : X} (γ : ι → Path x x)
   [Group.IsPerfect (TwoCellAttachment.loopNormalClosure γ)]
 
-/-- **The attaching sphere of a 3-cell is homologous to its 2-cell relative to `X`**: the image in
-`H₂(Y, X; R)` of the Hurewicz class of `attachingSphere γ i` is the relative Hurewicz class of the
-`i`-th 2-cell, since the two differ by commutators in `π₂(Y, X, x)`. -/
-@[reassoc]
-lemma hurewicz_attachingSphere_comp_singularHomologyπ (i : ι) :
-    GenLoop.hurewicz R (attachingSphere γ i) ≫
-        (TwoCellAttachment.basedPair γ).pair.singularHomologyπ R 2 =
-      RelGenLoop.hurewicz R (TwoCellAttachment.cellRelGenLoop γ i) :=
-  hurewicz_comp_singularHomologyπ_eq_of_ofHomotopyGroup_mul_eq R
-    (exists_ofHomotopyGroup_attachingSphere_mul_eq γ i)
-
-/-- **Each 3-cell cancels its 2-cell**: the connecting morphism `H₃(X⁺, Y; R) ⟶ H₂(Y, X; R)` of the
-triple sends the class of the `i`-th 3-cell to the relative Hurewicz class of the `i`-th 2-cell. -/
-@[reassoc]
-theorem singularHomologyMap_threeCellPairMap_comp_singularHomologyδ (i : ι) :
-    TopPair.singularHomologyMap (threeCellPairMap γ i) R 3 ≫
-        (triple γ).singularHomologyδ R 3 2 rfl =
-      (singularHomologyDiskBoundaryPairHurewiczIso.{w} 1 R).hom ≫
-        RelGenLoop.hurewicz R (TwoCellAttachment.cellRelGenLoop γ i) :=
-  -- The inner pair of `triple γ` is the pair of `basedPair γ` (`innerPair_obj_triple`).
-  singularHomologyMap_comp_singularHomologyδ_eq_hurewicz R (triple γ)
-    ((threeCellPairMap_snd γ i).trans (attachingMap_def γ i))
-    (exists_ofHomotopyGroup_attachingSphere_mul_eq γ i)
-
 /-- **The 3-cells cancel the 2-cells**: the connecting morphism `H₃(X⁺, Y; R) ⟶ H₂(Y, X; R)` of the
 triple is an isomorphism, as it matches the bases given by the 3-cells and the 2-cells. -/
 theorem isIso_singularHomologyδ_triple [T2Space X] [HasExactColimitsOfShape (Discrete ι) A] :
     IsIso ((triple γ).singularHomologyδ R 3 2 rfl) := by
   -- The ambient space of `triple γ` is `X⁺`, by definition.
   have : T2Space (triple γ).fst := inferInstanceAs (T2Space (PlusConstruction γ))
-  refine isIso_singularHomologyδ_of_cancelling_cells R (TwoCellAttachment.attachCells γ)
+  refine isIso_singularHomologyδ_of_cancelling_cells (n := 0) R (TwoCellAttachment.attachCells γ)
     (attachCells γ) (TwoCellAttachment.attachCellsEquiv γ).symm (attachCellsEquiv γ).symm
     (b := fun _ ↦ x) (TwoCellAttachment.cellRelGenLoop γ) (attachingSphere γ) (fun i ↦ ?_)
     (fun i ↦ ?_) (exists_ofHomotopyGroup_attachingSphere_mul_eq γ)
@@ -126,8 +97,9 @@ theorem isZero_singularHomology_topPairOf_incl [T2Space X]
     (Discrete.equivalence (attachCellsEquiv γ).symm)
   have : T2Space (triple γ).fst := inferInstanceAs (T2Space (PlusConstruction γ))
   rw [← totalPair_obj_triple]
-  exact isZero_singularHomology_totalPair_of_isIso_singularHomologyδ R
-    (TwoCellAttachment.attachCells γ) (attachCells γ) (isIso_singularHomologyδ_triple R γ) n
+  -- By definition, the inner and outer maps of `triple γ` are those of the two cell attachments.
+  exact HomotopicalAlgebra.AttachCells.isZero_singularHomology_totalPair_of_isIso_singularHomologyδ
+    R (TwoCellAttachment.attachCells γ) (attachCells γ) (isIso_singularHomologyδ_triple R γ) n
 
 /-- **The plus construction does not change homology.** If `X` is Hausdorff, the inclusion
 `X → X⁺` induces an isomorphism `Hₙ(X; R) ≅ Hₙ(X⁺; R)` in every degree, for every coefficient object

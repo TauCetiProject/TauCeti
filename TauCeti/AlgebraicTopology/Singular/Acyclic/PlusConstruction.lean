@@ -64,7 +64,8 @@ are functorial up to homotopy.
 * `ContinuousMap.IsPlusConstruction.isWeakHomotopyEquivalence_lift_iff`: the induced map `Y → Z` is
   a weak homotopy equivalence exactly when `X → Z` is a plus construction relative to `P`.
 * `ContinuousMap.IsPlusConstruction.contractibleSpace_iff`: the target of a plus construction
-  relative to the whole fundamental group is contractible exactly when the source is acyclic.
+  relative to the whole fundamental group, if it has CW type, is contractible exactly when the
+  source is acyclic.
 * `ContinuousMap.IsPlusConstruction.map_id_homotopic`,
   `ContinuousMap.IsPlusConstruction.map_comp_map_homotopic`: functoriality up to homotopy.
 

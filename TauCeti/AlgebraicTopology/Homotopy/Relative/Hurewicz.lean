@@ -62,6 +62,8 @@ Hurewicz map, splits its relative Hurewicz class into those of `p` and `q`.
   morphisms `R ⟶ Hₙ₊₂(X, A; R)`.
 * `TauCeti.RelHomotopyGroup.hurewicz_eq_zero_of_mem_commutator`: it kills the commutator subgroup
   of `π₂(X, A, a₀)`.
+* `TauCeti.hurewicz_comp_singularHomologyπ_eq_of_ofHomotopyGroup_mul_eq`: so an absolute and a
+  relative class that agree up to commutators have the same image in `Hₙ₊₂(X, A; R)`.
 * `TauCeti.RelHomotopyGroup.hurewicz_transport`: basepoint transport in the subspace preserves
   the relative Hurewicz class.
 * `TauCeti.RelHomotopyGroup.hurewiczIntHom`: with integer coefficients, the relative Hurewicz
@@ -504,6 +506,24 @@ end RelHomotopyGroup
 
 variable {n : ℕ} {X : BasedTopPair.{w}} {b : X.pair.snd}
   {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
+
+/-- Let `ω` be a sphere in `X` whose class in `π_{n+2}(X, A, a₀)` agrees with that of a relative
+cube `ρ` up to an element of the commutator subgroup. Then `ω` and `ρ` have the same class in
+`Hₙ₊₂(X, A; R)`. -/
+lemma hurewicz_comp_singularHomologyπ_eq_of_ofHomotopyGroup_mul_eq
+    {ω : Ω^ (Fin (n + 2)) X.pair.fst (X.pair.map X.basepoint)} {ρ : RelGenLoop (Fin (n + 1)) X}
+    (h : ∃ c ∈ commutator (RelHomotopyGroup (Fin (n + 1)) X),
+      RelHomotopyGroup.ofHomotopyGroup (HomotopyGroup.congrEquiv (finSuccEquiv (n + 1)) ⟦ω⟧) * c =
+        .mk ρ) :
+    GenLoop.hurewicz R ω ≫ X.pair.singularHomologyπ R (n + 2) = RelGenLoop.hurewicz R ρ := by
+  obtain ⟨c, hc, h⟩ := h
+  have h' := congrArg (RelHomotopyGroup.hurewicz R (n + 1)) h
+  rw [RelHomotopyGroup.hurewicz_mul, RelHomotopyGroup.hurewicz_eq_zero_of_mem_commutator R n hc,
+    add_zero, RelHomotopyGroup.hurewicz_mk, RelHomotopyGroup.hurewicz_ofHomotopyGroup] at h'
+  -- The class of `ω` is read on `I^(Option (Fin (n + 1)))` and back, which changes nothing.
+  exact Eq.trans (congrArg (· ≫ X.pair.singularHomologyπ R (n + 2)) <|
+    (HomotopyGroup.hurewicz_mk R (n + 1) _).symm.trans (congrArg (HomotopyGroup.hurewicz R (n + 1))
+      ((HomotopyGroup.congrEquiv (finSuccEquiv (n + 1))).symm_apply_apply ⟦ω⟧)).symm) h'
 
 /-- A homotopy along a subspace path preserves the relative Hurewicz class. -/
 theorem RelGenLoop.HomotopyAlong.hurewicz_eq {γ : Path X.basepoint b}

@@ -81,15 +81,6 @@ lemma cellPairMap_snd (i : ι) : TopPair.Hom.snd (cellPairMap γ i) = attachingM
   rw [cellPairMap_fst]
   exact (incl_attachingMap_apply γ i s).symm
 
-/-- The relative Hurewicz class of the `i`-th cell is the image of the generator of `H₂(D², S¹; R)`
-under the characteristic map of the cell. -/
-@[reassoc]
-lemma hurewicz_cellRelGenLoop (i : ι) :
-    RelGenLoop.hurewicz R (cellRelGenLoop γ i) =
-      (singularHomologyDiskBoundaryPairIso R 2).inv ≫
-        TopPair.singularHomologyMap (cellPairMap γ i) R 2 :=
-  RelGenLoop.hurewicz_eq_singularHomologyDiskBoundaryPairIso_inv_comp R _
-
 /-- **The attached 2-cells form a basis of the relative homology.** If `X` is Hausdorff and
 coproducts indexed by the cells are exact in the coefficient category, the relative Hurewicz
 classes `R ⟶ H₂(Y, X; R)` of the attached cells induce an isomorphism `∐ᵢ R ≅ H₂(Y, X; R)`. -/

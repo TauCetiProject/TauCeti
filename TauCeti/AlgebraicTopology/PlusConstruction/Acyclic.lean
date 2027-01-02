@@ -8,9 +8,11 @@ module
 public import TauCeti.AlgebraicTopology.PlusConstruction.Homology
 public import TauCeti.AlgebraicTopology.Singular.Acyclic.LocalCoefficients
 public import TauCeti.AlgebraicTopology.Singular.Acyclic.PlusConstruction
+import TauCeti.AlgebraicTopology.Cellular.AttachCells
 import TauCeti.AlgebraicTopology.FundamentalGroup.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.AttachCells
 import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.TwoCellAttachment
+import TauCeti.AlgebraicTopology.Homotopy.Relative.Covering
 import TauCeti.Topology.CWComplex.Abstract.Covering
 import TauCeti.Topology.CWComplex.Comparison
 import TauCeti.Topology.Category.TopCat.Pullback
@@ -100,6 +102,12 @@ private def liftPairHom (hi : IsEmbedding i) (b : X') (hb : p b = x) :
     (⟨TopPair.of i hi, b⟩ : BasedTopPair) ⟶ TwoCellAttachment.basedPair γ :=
   ⟨TopPair.ofHom r p sqX.w.symm, hb⟩
 
+omit [Group.IsPerfect (TwoCellAttachment.loopNormalClosure γ)] in
+/-- The ambient map of `liftPairHom` is the covering `r`. -/
+private lemma fst_liftPairHom (hi : IsEmbedding i) (b : X') (hb : p b = x) :
+    TopPair.Hom.fst (liftPairHom γ sqX hi b hb).toTopPairHom = r :=
+  rfl
+
 variable {b : ι × q ⁻¹' {incl γ x} → X'} (hbx : ∀ k, p (b k) = x) (hbe : ∀ k, j (i (b k)) = k.2)
 
 include sqX sqY hbe in
@@ -119,7 +127,8 @@ private lemma exists_attachCells_two (hr : IsCoveringMap r) (hi : IsEmbedding i)
       (TwoCellAttachment.attachCells γ).cell ((TwoCellAttachment.attachCellsEquiv γ).symm k.1) := by
     rw [TwoCellAttachment.attachCells_cell, ← TwoCellAttachment.cellPairMap_fst,
       TwoCellAttachment.cellPairMap_def, ← hρ, RelGenLoop.toCubeBoundaryPairHom_map]
-    -- The ambient map of `liftPairHom` is `r`, and `Hom.fst` respects composition, by definition.
+    -- The ambient map of `liftPairHom` is `r` (`fst_liftPairHom`), and `Hom.fst` respects
+    -- composition, by definition.
     rfl
   -- The corner of the square that the relative cubes send to the base point.
   let z : TopCat.disk.{w} 2 := (diskHomeomorphCube 2).symm 1
@@ -201,7 +210,10 @@ private theorem isZero_singularHomology_topPairOf_comp (hq : IsCoveringMap q)
     obtain ⟨b, rfl, hb⟩ := Types.exists_of_isPullback (sqX.map (forget TopCat)) y x hy'
     exact ⟨b, hb, hy⟩
   choose b hbx hbe using hb
-  have hφ (k) := exists_lift_ofHomotopyGroup_mul_eq (liftPairHom γ sqX hi (b k) (hbx k)) hr
+  -- The ambient map of `liftPairHom` is `r` (`fst_liftPairHom`). The types of the lifted spheres
+  -- `ω k` depend on it, so in the range condition and in `hω` it is replaced by unfolding.
+  have hφ (k) := IsCoveringMap.exists_lift_ofHomotopyGroup_mul_eq
+    (φ := liftPairHom γ sqX hi (b k) (hbx k)) (by rwa [fst_liftPairHom])
     (fun y ⟨x', hx'⟩ ↦ (Types.exists_of_isPullback (sqX.map (forget TopCat)) y x' hx'.symm).imp
       fun _ ↦ And.left) (exists_ofHomotopyGroup_attachingSphere_mul_eq γ k.1)
   choose ω ρ hω hρ h using hφ
@@ -211,8 +223,12 @@ private theorem isZero_singularHomology_topPairOf_comp (hq : IsCoveringMap q)
   have : T2Space T.fst := hq.t2Space
   have := HasExactColimitsOfShape.of_domain_equivalence A (Discrete.equivalence e₂)
   have := HasExactColimitsOfShape.of_domain_equivalence A (Discrete.equivalence e₃)
-  exact isZero_singularHomology_totalPair_of_isIso_singularHomologyδ R (T := T) c₂ c₃
-    (isIso_singularHomologyδ_of_cancelling_cells R (T := T) c₂ c₃ e₂ e₃ ρ ω hc₂ hc₃ h) n
+  -- The inner and outer maps of `T` are `i` and `j` (`TopTriple.of_innerMap`,
+  -- `TopTriple.of_outerMap`), so `c₂` and `c₃` are cells of `T`.
+  have hT : TopTriple.totalPair.obj T = TopPair.of (i ≫ j) (hj.comp hi) := rfl
+  rw [← hT]
+  exact c₂.isZero_singularHomology_totalPair_of_isIso_singularHomologyδ R (T := T) c₃
+    (isIso_singularHomologyδ_of_cancelling_cells (n := 0) R (T := T) c₂ c₃ e₂ e₃ ρ ω hc₂ hc₃ h) n
 
 /-- **The plus construction does not change the homology of coverings**: for every covering map
 `q : E ⟶ X⁺`, the base change `X ×_{X⁺} E ⟶ E` of `X ⟶ X⁺` is an isomorphism on homology with
@@ -224,6 +240,7 @@ theorem isIso_singularHomologyMap_of_isPullback {f : X' ⟶ E}
   let r := TopCat.pullbackFst (TopCat.ofHom (twoCellIncl γ)) q
   have sqY : IsPullback j r q (TopCat.ofHom (twoCellIncl γ)) :=
     TopCat.isPullback_pullbackSnd_pullbackFst _ q
+  -- The morphism `TopCat.pullbackFst` is the projection `Function.Pullback.fst`, by definition.
   have hr : IsCoveringMap r := hq.pullback_fst (twoCellIncl γ).continuous
   have hfac : TopCat.ofHom (TwoCellAttachment.incl γ) ≫ TopCat.ofHom (twoCellIncl γ) =
       TopCat.ofHom (incl γ) := by
