@@ -25,6 +25,11 @@ This file records that notion, `TauCeti.IsArcBetween x y σ`, and the operations
 images and preimages, cutting at an interior point, gluing at a common endpoint, and closing up two
 arcs to a Jordan curve. The proofs translate the corresponding facts about injective paths.
 
+In a Hausdorff space, suppose two arcs meet only at their common endpoints and a preconnected
+subset of their union contains both endpoints. If the subset omits a point of each arc, splitting
+at those points gives two closed unions that cover the subset, one incident to each endpoint.
+The unions meet only at the omitted points, contradicting preconnectedness.
+
 ## Main definitions
 
 * `TauCeti.IsArcBetween`: `σ` is the range of an injective path from `x` to `y`.
@@ -33,6 +38,9 @@ arcs to a Jordan curve. The proofs translate the corresponding facts about injec
 
 * `TauCeti.IsArcBetween.exists_split`: an interior point cuts an arc into two arcs that meet only
   there.
+* `TauCeti.IsArcBetween.subset_or_subset_of_isPreconnected` says that in a Hausdorff space, a
+  preconnected subset of the union of two arcs meeting only at their common endpoints contains
+  one of the arcs if it contains both endpoints.
 * `TauCeti.IsArcBetween.exists_subset_union`: the union of an arc from `x` to `y` and an arc from
   `y` to `z ≠ x` contains an arc from `x` to `z`.
 * `TauCeti.IsArcBetween.inter_inter_nonempty`: in a Hausdorff space, if there is only one arc from
@@ -222,6 +230,38 @@ theorem exists_split (h : IsArcBetween x y σ) (hz : z ∈ σ) (hzx : z ≠ x) (
   refine ⟨_, _, e₁, e₂, ?_, ?_⟩
   · rw [← image_union, Icc_union_Icc_eq_Icc ht0 ht1, ← unitInterval.univ_eq_Icc, image_univ]
   · rw [← image_inter hγ, Icc_inter_Icc_eq_singleton ht0 ht1, image_singleton]
+
+/-- In a Hausdorff space, a preconnected subset of the union of two arcs meeting only at their
+common endpoints contains one of the arcs if it contains both endpoints. -/
+theorem subset_or_subset_of_isPreconnected {A B S : Set X} [T2Space X]
+    (hA : IsArcBetween x y A) (hB : IsArcBetween x y B) (hAB : A ∩ B ⊆ {x, y})
+    (hpre : IsPreconnected S) (hS : S ⊆ A ∪ B) (hxyS : {x, y} ⊆ S) : A ⊆ S ∨ B ⊆ S := by
+  by_contra h
+  obtain ⟨hAS, hBS⟩ := not_or.mp h
+  obtain ⟨a, haA, haS⟩ := not_subset.mp hAS
+  obtain ⟨b, hbB, hbS⟩ := not_subset.mp hBS
+  obtain ⟨hx, hy⟩ := pair_subset_iff.mp hxyS
+  obtain ⟨A₁, A₂, hA₁, hA₂, hAu, hAi⟩ := hA.exists_split haA
+    (fun h ↦ haS (h.symm ▸ hx)) (fun h ↦ haS (h.symm ▸ hy))
+  obtain ⟨B₁, B₂, hB₁, hB₂, hBu, hBi⟩ := hB.exists_split hbB
+    (fun h ↦ hbS (h.symm ▸ hx)) (fun h ↦ hbS (h.symm ▸ hy))
+  obtain ⟨hA₁A, hA₂A⟩ := union_subset_iff.mp hAu.subset
+  obtain ⟨hB₁B, hB₂B⟩ := union_subset_iff.mp hBu.subset
+  have hcover : S ⊆ (A₁ ∪ B₁) ∪ (A₂ ∪ B₂) := by
+    rwa [union_union_union_comm, hAu, hBu]
+  -- Preconnectedness forces the two closed sets incident to the endpoints to meet in S.
+  obtain ⟨p, hpS, hp₁, hp₂⟩ := isPreconnected_closed_iff.mp hpre _ _
+    (hA₁.isClosed.union hB₁.isClosed) (hA₂.isClosed.union hB₂.isClosed) hcover
+    ⟨x, hx, mem_union_left _ hA₁.left_mem⟩ ⟨y, hy, mem_union_left _ hA₂.right_mem⟩
+  rcases hp₁ with hpA₁ | hpB₁ <;> rcases hp₂ with hpA₂ | hpB₂
+  · exact haS (mem_singleton_iff.mp (hAi.subset ⟨hpA₁, hpA₂⟩) ▸ hpS)
+  · rcases hAB ⟨hA₁A hpA₁, hB₂B hpB₂⟩ with rfl | rfl
+    · exact hB₁.ne (mem_singleton_iff.mp (hBi.subset ⟨hB₁.left_mem, hpB₂⟩))
+    · exact hA₂.ne.symm (mem_singleton_iff.mp (hAi.subset ⟨hpA₁, hA₂.right_mem⟩))
+  · rcases hAB ⟨hA₂A hpA₂, hB₁B hpB₁⟩ with rfl | rfl
+    · exact hA₁.ne (mem_singleton_iff.mp (hAi.subset ⟨hA₁.left_mem, hpA₂⟩))
+    · exact hB₂.ne.symm (mem_singleton_iff.mp (hBi.subset ⟨hpB₁, hB₂.right_mem⟩))
+  · exact hbS (mem_singleton_iff.mp (hBi.subset ⟨hpB₁, hpB₂⟩) ▸ hpS)
 
 /-- **Arcs can be concatenated**, after cutting off a superfluous part: in a Hausdorff space the
 union of an arc from `x` to `y` and an arc from `y` to `z ≠ x` contains an arc from `x` to `z`. -/
