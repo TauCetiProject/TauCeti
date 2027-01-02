@@ -42,7 +42,7 @@ variable [Fintype ι]
 common law `π` is bounded by the sample size times the suboptimality of `π`. The joint law
 `κ` may correlate the pairs. The original plan must have finite cost, but the cost function
 may take the value `∞`. -/
-theorem IsCoupling.lintegral_rerouting_gain_le (hπ : IsCoupling π μ ν) (hc : Measurable c)
+theorem IsCoupling.lintegral_sum_sub_sum_permute_le (hπ : IsCoupling π μ ν) (hc : Measurable c)
     (hfin : (∫⁻ z, c z ∂π) ≠ ∞)
     (hκ : Measure.IsMultiCoupling κ (fun _ : ι ↦ π)) (σ : Equiv.Perm ι) :
     (∫⁻ w, (∑ i, c (w i)) - ∑ i, c ((w i).1, (w (σ i)).2) ∂κ) ≤
