@@ -5,43 +5,35 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.CharacterTable.VirtualCharacter
-public import TauCeti.RepresentationTheory.Induction.Clifford.Multiplicity
-public import TauCeti.RepresentationTheory.Induction.Clifford.Orbit.Index
-import TauCeti.GroupTheory.Index.Basic
+public import TauCeti.RepresentationTheory.CharacterTable.Table
+public import TauCeti.RepresentationTheory.Induction.Inertia
+import Mathlib.GroupTheory.Complement
+import TauCeti.RepresentationTheory.Character.Translation
 import TauCeti.RepresentationTheory.CharacterTable.Automorphism
-import TauCeti.RepresentationTheory.Intertwining
-import TauCeti.RepresentationTheory.Simple.Basic
+import TauCeti.RepresentationTheory.Induction.Clifford.Equivalence
 
 /-!
 # The character form of Clifford's theorem
 
-Let `N` be a normal subgroup of a finite group `G`, and let `W` be an irreducible
-finite-dimensional representation of `G` over a splitting field.  The restriction of `W` to `N`
-has irreducible constituents in one `G`-orbit, indexed by the left cosets of the inertia group of
-any constituent `V`, and every constituent occurs with one common positive multiplicity `e`.
-Consequently
+Let `N` be a normal subgroup of a group `G`, and let `W` be an irreducible finite-dimensional
+representation of `G` over any field `k`. By `FDRep.exists_resFDRep_iso_cliffordSum`, the
+restriction of `W` to `N` is a direct sum of `e` copies of each conjugate of a simple constituent
+`V`, indexed by the left cosets of `inertia V`. Taking characters gives
 
-`W.character n = e * ∑ g in reps, (conjNormalFDRep g V).character n`
+`W.character n = (e : k) * ∑ g ∈ reps, (conjNormalFDRep g V).character n`
 
-for a left transversal `reps` of `inertia V`.
-
-The orbit, its inertia-coset indexing and the common Hom-space dimension are already provided by
-`TauCeti/RepresentationTheory/Induction/Clifford/Orbit/Basic.lean`,
-`TauCeti/RepresentationTheory/Induction/Clifford/Orbit/Index.lean` and
-`TauCeti/RepresentationTheory/Induction/Clifford/Multiplicity.lean`.  This file assembles them
-using the irreducible-character basis: pairing either side with an irreducible character counts
-the same constituent, and a transversal contains exactly one representative when it occurs, so
-the two sides agree by `TauCeti.ClassFunction.eq_of_forall_characterPairing_ofCharacter_eq`.
+for a finite left transversal `reps` of `inertia V`. The inertia quotient is finite by finite
+dimensionality. The character identity alone need not recover the decomposition: in positive
+characteristic even a positive number of copies can contribute zero to the character.
 
 ## Main results
 
-* `TauCeti.clifford_restrict_character`: **Clifford's theorem, character form**.  It supplies a
-  simple constituent, its positive common multiplicity, a genuine inertia-group transversal, and
-  the restriction-character formula indexed by that transversal.
+* `FDRep.clifford_restrict_character`: **Clifford's theorem, character form**. It supplies a
+  simple representation `V`, a positive natural coefficient `e` and a finite left transversal
+  of `inertia V` satisfying the character identity.
 * `TauCeti.exists_restrict_eq_natCast_mul_of_mem_irreducibleCharactersOver`: **the invariant
-  case**.  An irreducible character of `G` lying over a `G`-invariant irreducible character `θ` of
-  `N` restricts to `N` as a positive multiple `e • θ`.
+  case**. An irreducible character of `G` lying over a `G`-invariant irreducible character `θ` of
+  `N` restricts to `N` as a positive integral multiple of `θ`.
 
 ## References
 
@@ -53,7 +45,6 @@ the two sides agree by `TauCeti.ClassFunction.eq_of_forall_characterPairing_ofCh
 public section
 
 open CategoryTheory
-open scoped MonoidAlgebra
 
 universe u v
 
@@ -62,297 +53,66 @@ namespace TauCeti
 variable {k : Type u} {G : Type v} [Field k] [Group G]
   {N : Subgroup G} [N.Normal]
 
-private noncomputable def inertiaTransversal (A : FDRep k N) [Fintype G] : Finset G := by
-  classical
-  let _ : Fintype (G ⧸ inertia A) := Fintype.ofFinite _
-  exact Finset.univ.image fun q : G ⧸ inertia A => Quotient.out q
+/-- **Clifford's theorem, character form.** Over any field, the character of the restriction of
+an irreducible representation to a normal subgroup is a positive integral multiple of a sum of
+characters of conjugates of a simple representation `V`. The finite set `reps` contains exactly
+one representative of each left coset of `inertia V`, even when `G` is infinite.
 
-private theorem inertiaTransversal_spec (A : FDRep k N) [Fintype G] :
-    ∀ g : G, ∃! r, r ∈ inertiaTransversal A ∧ g⁻¹ * r ∈ inertia A := by
-  classical
-  let _ : Fintype (G ⧸ inertia A) := Fintype.ofFinite _
-  intro g
-  let q : G ⧸ inertia A := QuotientGroup.mk g
-  refine ⟨Quotient.out q, ⟨?_, ?_⟩, ?_⟩
-  · exact Finset.mem_image.mpr ⟨q, Finset.mem_univ _, rfl⟩
-  · rw [← QuotientGroup.eq]
-    exact (Quotient.out_eq' q).symm
-  · rintro r ⟨hr, hgr⟩
-    obtain ⟨p, -, rfl⟩ := Finset.mem_image.mp (by simpa only [inertiaTransversal] using hr)
-    exact congrArg Quotient.out
-      ((QuotientGroup.eq.mpr hgr).trans (Quotient.out_eq' p)).symm
-
-private theorem nonempty_iso_conjNormalFDRep_of_coset {A : FDRep k N} {g r : G}
-    (hgr : g⁻¹ * r ∈ inertia A) :
-    Nonempty (conjNormalFDRep g A ≅ conjNormalFDRep r A) := by
-  have hstab : (g⁻¹ * r) • toSkeleton A = toSkeleton A := by
-    obtain ⟨i⟩ := mem_inertia_iff.mp hgr
-    rw [smul_toSkeleton]
-    exact congr_toSkeleton_of_iso i
-  have horbit : g • toSkeleton A = r • toSkeleton A := by
-    calc
-      g • toSkeleton A = g • ((g⁻¹ * r) • toSkeleton A) := congrArg (g • ·) hstab.symm
-      _ = r • toSkeleton A := by rw [← mul_smul]; simp
-  rw [smul_toSkeleton, smul_toSkeleton, toSkeleton_eq_toSkeleton_iff] at horbit
-  exact horbit
-
-private theorem eq_of_mem_inertiaTransversal_of_nonempty_iso {A U : FDRep k N} [Fintype G]
-    {r s : G} (hr : r ∈ inertiaTransversal A) (hs : s ∈ inertiaTransversal A)
-    (hir : Nonempty (U ≅ conjNormalFDRep r A))
-    (his : Nonempty (U ≅ conjNormalFDRep s A)) : r = s := by
-  obtain ⟨ir⟩ := hir
-  obtain ⟨is⟩ := his
-  have hrs : r • toSkeleton A = s • toSkeleton A := by
-    rw [smul_toSkeleton, smul_toSkeleton]
-    exact congr_toSkeleton_of_iso (ir.symm ≪≫ is)
-  have hfix : (r⁻¹ * s) • toSkeleton A = toSkeleton A := by
-    calc
-      (r⁻¹ * s) • toSkeleton A = r⁻¹ • (s • toSkeleton A) := mul_smul _ _ _
-      _ = r⁻¹ • (r • toSkeleton A) := congrArg (r⁻¹ • ·) hrs.symm
-      _ = toSkeleton A := by rw [← mul_smul]; simp
-  have hrsInertia : r⁻¹ * s ∈ inertia A := by
-    rw [mem_inertia_iff, ← toSkeleton_eq_toSkeleton_iff, ← smul_toSkeleton]
-    exact hfix
-  exact ((inertiaTransversal_spec A r).unique ⟨hs, hrsInertia⟩ ⟨hr, by simp⟩).symm
-
-private theorem simple_conjNormalFDRep (A : FDRep k N) [Simple A] (g : G) :
-    Simple (conjNormalFDRep g A) := by
-  rw [conjNormalFDRep, ← conjNormalFDRepEquiv_functor]
-  exact CategoryTheory.simple_obj _ A
-
-private theorem finrank_intertwiningMap_eq_common_of_iso
-    {Y : Type u} [AddCommGroup Y] [Module k Y]
-    (rho : Representation k G Y) [FiniteDimensional k Y]
-    (sigma : Subrepresentation (rho.comp N.subtype)) (hsigma : IsAtom sigma)
-    (U : FDRep k N) (g : G) (e : Nat)
-    (hcommon : ∀ tau : Subrepresentation (rho.comp N.subtype), IsAtom tau →
-      Module.finrank k
-        (tau.asSubmodule →ₗ[k[N]] _root_.Representation.asModule (rho.comp N.subtype)) = e)
-    (hiso : Nonempty (U ≅ conjNormalFDRep g (FDRep.of sigma.toRepresentation))) :
-    Module.finrank k (Representation.IntertwiningMap U.ρ (rho.comp N.subtype)) = e := by
-  let tau := Representation.conjSubrep rho g sigma
-  have htau : IsAtom tau := Representation.isAtom_conjSubrep_iff.mpr hsigma
-  obtain ⟨i⟩ := hiso
-  let j : U ≅ FDRep.of tau.toRepresentation :=
-    i ≪≫ (Representation.fdRepIsoConjSubrep rho g sigma).symm
-  obtain ⟨jrep⟩ := nonempty_fdRepIso_iff.mp ⟨j⟩
-  let jmodule : _root_.Representation.asModule U.ρ ≃ₗ[k[N]] tau.asSubmodule :=
-    (Representation.asModuleLinearEquivOfEquiv jrep).trans
-      (_root_.Subrepresentation.asModuleEquivAsSubmodule tau)
-  calc
-    Module.finrank k (Representation.IntertwiningMap U.ρ (rho.comp N.subtype)) =
-        Module.finrank k
-          (_root_.Representation.asModule U.ρ →ₗ[k[N]]
-            _root_.Representation.asModule (rho.comp N.subtype)) :=
-      (Representation.IntertwiningMap.equivLinearMapAsModule U.ρ
-        (rho.comp N.subtype)).finrank_eq
-    _ = Module.finrank k
-        (tau.asSubmodule →ₗ[k[N]] _root_.Representation.asModule (rho.comp N.subtype)) :=
-      (LinearEquiv.congrLeft
-        (_root_.Representation.asModule (rho.comp N.subtype)) k jmodule).finrank_eq
-    _ = e := hcommon tau htau
-
-private theorem exists_nonempty_iso_conjNormalFDRep_of_ne_zero
-    {Y : Type u} [AddCommGroup Y] [Module k Y]
-    (rho : Representation k G Y) [FiniteDimensional k Y] [rho.IsIrreducible]
-    (sigma : Subrepresentation (rho.comp N.subtype)) (hsigma : IsAtom sigma)
-    (U : FDRep k N) [Simple U]
-    (f : Representation.IntertwiningMap U.ρ (rho.comp N.subtype)) (hf : f ≠ 0) :
-    ∃ g : G, Nonempty (U ≅ conjNormalFDRep g (FDRep.of sigma.toRepresentation)) := by
-  let _ : Representation.IsIrreducible U.ρ := FDRep.isIrreducible_of_simple U
-  have hinj : Function.Injective f :=
-    (Representation.IsIrreducible.injective_or_eq_zero f).resolve_right hf
-  let tau := f.range
-  let eRange : Representation.Equiv U.ρ tau.toRepresentation :=
-    f.equivOfRange hinj (by rfl)
-  let eModule : _root_.Representation.asModule U.ρ ≃ₗ[k[N]] tau.asSubmodule :=
-    (Representation.asModuleLinearEquivOfEquiv eRange).trans
-      (_root_.Subrepresentation.asModuleEquivAsSubmodule tau)
-  let _ : IsSimpleModule k[N] tau.asSubmodule := IsSimpleModule.congr eModule.symm
-  obtain ⟨g, ⟨eg⟩⟩ :=
-    Representation.exists_nonempty_linearEquiv_asSubmodule_conjSubrep
-      (N := N) rho hsigma tau.asSubmodule
-  let tauG := Representation.conjSubrep rho g sigma
-  let eUG : _root_.Representation.asModule U.ρ ≃ₗ[k[N]] tauG.asSubmodule :=
-    eModule.trans eg
-  let iUG : U ≅ FDRep.of tauG.toRepresentation :=
-    fdRepIsoOfAsModuleLinearEquiv
-      (eUG.trans (_root_.Subrepresentation.asModuleEquivAsSubmodule tauG).symm)
-  exact ⟨g, ⟨iUG ≪≫ Representation.fdRepIsoConjSubrep rho g sigma⟩⟩
-
-open scoped Classical in
-private theorem characterPairing_smul_sum_conjNormalFDRep [Fintype G] [Fintype N]
-    [IsAlgClosed k] [Invertible (Nat.card N : k)]
-    (A U : FDRep k N) [Simple A] [Simple U] (e : ℕ) :
-    ClassFunction.characterPairing (ClassFunction.ofFDRep U)
-        ((e : k) • ∑ g ∈ inertiaTransversal A,
-          ClassFunction.ofFDRep (conjNormalFDRep g A)) =
-      if ∃ r ∈ inertiaTransversal A, Nonempty (U ≅ conjNormalFDRep r A)
-      then (e : k) else 0 := by
-  classical
-  simp only [map_smul, map_sum]
-  by_cases hocc : ∃ r ∈ inertiaTransversal A, Nonempty (U ≅ conjNormalFDRep r A)
-  · rw [ite_eq_left hocc]
-    obtain ⟨r, hr, hir⟩ := hocc
-    rw [Finset.sum_eq_single r]
-    · let _ : Simple (conjNormalFDRep r A) := simple_conjNormalFDRep A r
-      rw [ClassFunction.characterPairing_ofFDRep_orthonormal,
-        ite_eq_left hir, smul_eq_mul, mul_one]
-    · intro s hs hsr
-      let _ : Simple (conjNormalFDRep s A) := simple_conjNormalFDRep A s
-      rw [ClassFunction.characterPairing_ofFDRep_orthonormal, ite_eq_right]
-      intro his
-      exact hsr (eq_of_mem_inertiaTransversal_of_nonempty_iso
-        (A := A) (U := U) (r := r) (s := s) hr hs hir his).symm
-    · exact fun hnr ↦ (hnr hr).elim
-  · rw [ite_eq_right hocc]
-    apply smul_eq_zero.mpr
-    right
-    apply Finset.sum_eq_zero
-    intro r hr
-    let _ : Simple (conjNormalFDRep r A) := simple_conjNormalFDRep A r
-    rw [ClassFunction.characterPairing_ofFDRep_orthonormal, ite_eq_right]
-    exact fun hir ↦ hocc ⟨r, hr, hir⟩
-
-open scoped Classical in
-private theorem characterPairing_resFDRep_eq_ite [Fintype G] [Fintype N]
-    [Invertible (Nat.card N : k)] (W : FDRep k G) [Simple W]
-    (sigma : Subrepresentation (W.ρ.comp N.subtype)) (hsigma : IsAtom sigma)
-    (U : FDRep k N) [Simple U] (e : ℕ)
-    (hcommon : ∀ tau : Subrepresentation (W.ρ.comp N.subtype), IsAtom tau →
-      Module.finrank k
-        (tau.asSubmodule →ₗ[k[N]] _root_.Representation.asModule (W.ρ.comp N.subtype)) = e) :
-    ClassFunction.characterPairing (ClassFunction.ofFDRep U)
-        (ClassFunction.ofFDRep (Subgroup.resFDRep N W)) =
-      if ∃ r ∈ inertiaTransversal (FDRep.of sigma.toRepresentation),
-        Nonempty (U ≅ conjNormalFDRep r (FDRep.of sigma.toRepresentation))
-      then (e : k) else 0 := by
-  classical
-  let _ : Representation.IsIrreducible W.ρ := FDRep.isIrreducible_of_simple W
-  by_cases hocc : ∃ r ∈ inertiaTransversal (FDRep.of sigma.toRepresentation),
-      Nonempty (U ≅ conjNormalFDRep r (FDRep.of sigma.toRepresentation))
-  · rw [ite_eq_left hocc]
-    obtain ⟨r, -, hir⟩ := hocc
-    rw [ClassFunction.ofFDRep_eq_ofCharacter, ClassFunction.ofFDRep_eq_ofCharacter,
-      ClassFunction.characterPairing_symm,
-      ClassFunction.characterPairing_ofCharacter_eq_finrank]
-    exact congrArg (fun m : ℕ ↦ (m : k))
-      (finrank_intertwiningMap_eq_common_of_iso W.ρ sigma hsigma U r e hcommon hir)
-  · rw [ite_eq_right hocc, ClassFunction.ofFDRep_eq_ofCharacter,
-      ClassFunction.ofFDRep_eq_ofCharacter, ClassFunction.characterPairing_symm,
-      ClassFunction.characterPairing_ofCharacter_eq_finrank]
-    have hsub : Subsingleton
-        (Representation.IntertwiningMap U.ρ (W.ρ.comp N.subtype)) := by
-      constructor
-      intro f g
-      apply sub_eq_zero.mp
-      by_contra hfg
-      obtain ⟨a, hUa⟩ := exists_nonempty_iso_conjNormalFDRep_of_ne_zero
-        W.ρ sigma hsigma U (f - g) hfg
-      obtain ⟨r, ⟨hr, har⟩, -⟩ :=
-        inertiaTransversal_spec (FDRep.of sigma.toRepresentation) a
-      exact hocc ⟨r, hr, hUa.map fun i ↦
-        i ≪≫ (nonempty_iso_conjNormalFDRep_of_coset har).some⟩
-    let _ : Subsingleton
-        (Representation.IntertwiningMap U.ρ (W.ρ.comp N.subtype)) := hsub
-    have hzero : Module.finrank k
-        (Representation.IntertwiningMap U.ρ (W.ρ.comp N.subtype)) = 0 :=
-      Module.finrank_zero_of_subsingleton
-    calc
-      (Module.finrank k
-          (Representation.IntertwiningMap U.ρ (Subgroup.resFDRep N W).ρ) : k) =
-          (Module.finrank k
-            (Representation.IntertwiningMap U.ρ (W.ρ.comp N.subtype)) : k) := rfl
-      _ = ((0 : ℕ) : k) := congrArg (fun m : ℕ ↦ (m : k)) hzero
-      _ = 0 := Nat.cast_zero
-
--- Clifford's theorem, class-function form: if `σ` is an irreducible constituent of `Res_N W` and
--- every irreducible constituent occurs with multiplicity `e`, then the class function of
--- `Res_N W` is `e` times the sum of the class functions of the conjugates of `σ` over a left
--- transversal of its inertia group.
-private theorem ofFDRep_resFDRep_eq_smul_sum [Fintype G] [IsAlgClosed k]
-    [Invertible (Nat.card N : k)] (W : FDRep k G) [Simple W]
-    (sigma : Subrepresentation (W.ρ.comp N.subtype)) (hsigma : IsAtom sigma) (e : ℕ)
-    (hcommon : ∀ tau : Subrepresentation (W.ρ.comp N.subtype), IsAtom tau → Module.finrank k
-      (tau.asSubmodule →ₗ[k[N]] _root_.Representation.asModule (W.ρ.comp N.subtype)) = e) :
-    ClassFunction.ofFDRep (Subgroup.resFDRep N W) =
-      (e : k) • ∑ g ∈ inertiaTransversal (FDRep.of sigma.toRepresentation),
-        ClassFunction.ofFDRep (conjNormalFDRep g (FDRep.of sigma.toRepresentation)) := by
-  -- Pairing either side with an irreducible character `χ_U` gives `e` if `U` is a conjugate of
-  -- `σ` and `0` otherwise.
-  let _ : Fintype N := Fintype.ofFinite N
-  let _ : Representation.IsIrreducible (FDRep.of sigma.toRepresentation).ρ :=
-    Representation.isIrreducible_toRepresentation_of_isAtom hsigma
-  refine ClassFunction.eq_of_forall_characterPairing_ofCharacter_eq (irreducibleRepresentation k)
-    (pairwise_isEmpty_equiv_irreducibleRepresentation k) (by simp) fun i ↦ ?_
-  let U : FDRep k N := FDRep.of (irreducibleRepresentation k i)
-  have hρU : U.ρ = irreducibleRepresentation k i := FDRep.of_ρ' _
-  let _ : Representation.IsIrreducible U.ρ := by
-    rw [hρU]
-    infer_instance
-  have hU : ClassFunction.ofCharacter (irreducibleRepresentation k i) =
-      ClassFunction.ofFDRep U := by
-    rw [ClassFunction.ofFDRep_eq_ofCharacter, hρU]
-  rw [hU]
-  exact (characterPairing_resFDRep_eq_ite W sigma hsigma U e hcommon).trans
-    (characterPairing_smul_sum_conjNormalFDRep _ U e).symm
-
-/-- **Clifford's theorem, character form.**  The character of the restriction of an irreducible
-representation to a normal subgroup is a positive common multiple of the sum of the distinct
-conjugates of a fixed irreducible constituent, indexed by representatives of the left cosets of its
-inertia group.  The finite set `reps` is a genuine left transversal for the inertia group: for every
-`g`, it contains a unique `r` with `g⁻¹ * r ∈ inertia V`.
-
-The hypothesis on `Nat.card G` is Maschke's condition.  Algebraic closure makes `k` a splitting
-field, so irreducible characters form an orthonormal basis and their pairings compute
-multiplicities. -/
-theorem clifford_restrict_character [Finite G] [IsAlgClosed k]
-    (hG : IsUnit (Nat.card G : k)) (W : FDRep k G) [Simple W] :
+The coefficient `e` need not be nonzero in `k`. For a constituent and its actual multiplicity
+in the restriction, use `FDRep.exists_resFDRep_iso_cliffordSum`. -/
+theorem _root_.FDRep.clifford_restrict_character (W : FDRep k G) [Simple W] :
     ∃ (V : FDRep k N) (_ : Simple V) (e : ℕ) (reps : Finset G),
       e ≠ 0 ∧
       (∀ g : G, ∃! r, r ∈ reps ∧ g⁻¹ * r ∈ inertia V) ∧
       ∀ n : N, W.character (n : G) =
         (e : k) * ∑ g ∈ reps, (conjNormalFDRep g V).character n := by
-  let _ : Fintype G := Fintype.ofFinite G
-  let _ : Invertible (Nat.card N : k) := (isUnit_natCard_subgroup N hG).invertible
-  let _ : Representation.IsIrreducible W.ρ := FDRep.isIrreducible_of_simple W
-  obtain ⟨sigma, hsigma, -⟩ :=
-    Representation.exists_isAtom_forall_nonempty_linearEquiv_conjSubrep (N := N) W.ρ
-  let V : FDRep k N := FDRep.of sigma.toRepresentation
-  let _ : Representation.IsIrreducible V.ρ :=
-    Representation.isIrreducible_toRepresentation_of_isAtom hsigma
-  obtain ⟨e, he, hcommon⟩ := Representation.exists_forall_finrank_linearMap_eq (N := N) W.ρ
-  refine ⟨V, inferInstance, e, inertiaTransversal V, Nat.ne_of_gt he, inertiaTransversal_spec V,
-    fun n ↦ ?_⟩
-  -- Evaluate the class-function identity at `n`.
-  simpa only [ClassFunction.ofFDRep_apply, FDRep.character_actionRes, Subgroup.coe_subtype,
-    Submodule.coe_smul, Submodule.coe_sum, Pi.smul_apply, Finset.sum_apply, smul_eq_mul] using
-    congrArg (fun f : ClassFunction k N ↦ f.val n)
-      (ofFDRep_resFDRep_eq_smul_sum W sigma hsigma e hcommon)
+  obtain ⟨V, hV, hfinite, e, he, ⟨iso⟩⟩ := W.exists_resFDRep_iso_cliffordSum (N := N)
+  let _ : Fintype (G ⧸ inertia V) := Fintype.ofFinite _
+  let rep : (G ⧸ inertia V) ↪ G := ⟨Quotient.out, Quotient.out_injective⟩
+  refine ⟨V, hV, e, Finset.univ.map rep, he, ?_, fun n ↦ ?_⟩
+  · intro g
+    have hrep : Subgroup.IsComplement (Finset.univ.map rep : Set G) (inertia V) := by
+      rw [Finset.coe_map, Finset.coe_univ, Set.image_univ]
+      exact Subgroup.isComplement_range_left (f := rep) QuotientGroup.out_eq'
+    obtain ⟨r, hr, hu⟩ :=
+      Subgroup.isComplement_subgroup_right_iff_existsUnique_quotientGroupMk.mp hrep
+        (QuotientGroup.mk g)
+    refine ⟨r.val, ⟨r.property, QuotientGroup.eq.mp hr.symm⟩, ?_⟩
+    rintro s ⟨hs, hgs⟩
+    exact congrArg Subtype.val (hu ⟨s, hs⟩ (QuotientGroup.eq.mpr hgs).symm)
+  · have h := congrFun (FDRep.char_iso iso) n
+    rw [FDRep.character_actionRes, FDRep.character_cliffordSum, finsum_eq_sum_of_fintype] at h
+    rw [Finset.sum_map]
+    exact h
 
 /-- **Clifford's theorem for an invariant character.** If an irreducible character `θ` of the
 normal subgroup `N` is invariant under conjugation by `G`, then every irreducible character `χ` of
-`G` lying over `θ` restricts to `N` as a positive multiple of `θ`: `χ n = e * θ n` for a natural
-number `e ≠ 0`, the multiplicity of `θ` in the restriction.
+`G` lying over `θ` restricts to `N` as a positive integral multiple of `θ`.
 
-In the decomposition of `TauCeti.clifford_restrict_character` the constituents are the conjugates
-of one irreducible constituent; since `χ` lies over `θ`, that constituent affords `θ`, and the
-invariance of `θ` makes all its conjugates afford `θ` as well. -/
-theorem exists_restrict_eq_natCast_mul_of_mem_irreducibleCharactersOver [Finite G]
-    [IsAlgClosed k] [NeZero (Nat.card G : k)] {θ : N → k} (hθ : θ ∈ irreducibleCharacters k N)
+Here lying over means that the sum in `TauCeti.irreducibleCharactersOver` is nonzero. This
+forces `N` to be finite but does not require `G` to be finite. In positive characteristic the
+sum can vanish even for a constituent. -/
+theorem exists_restrict_eq_natCast_mul_of_mem_irreducibleCharactersOver
+    {θ : N → k} (hθ : θ ∈ irreducibleCharacters k N)
     (hinv : ∀ g : G, θ ∘ MulAut.conjNormal g = θ) {χ : G → k}
     (hχ : χ ∈ irreducibleCharactersOver k N θ) :
     ∃ e : ℕ, e ≠ 0 ∧ ∀ n : N, χ n = e * θ n := by
-  classical
-  let _ : Fintype G := Fintype.ofFinite G
-  obtain ⟨hχirr, hsum⟩ := mem_irreducibleCharactersOver_iff_sum.mp hχ
-  obtain ⟨d, ρ, hρ, rfl⟩ := mem_irreducibleCharacters_iff.mp hχirr
-  have : Simple (FDRep.of ρ) := FDRep.simple_of_of_isIrreducible ρ
-  obtain ⟨V, _, e, reps, -, -, hW⟩ := clifford_restrict_character (N := N)
-    (NeZero.ne (Nat.card G : k)).isUnit (FDRep.of ρ)
+  obtain ⟨hχirr, hsum⟩ := mem_irreducibleCharactersOver.mp hχ
+  obtain ⟨_, ρ, hρ, rfl⟩ := mem_irreducibleCharacters_iff.mp hχirr
+  have : Finite N := by
+    obtain ⟨_, σ, -, rfl⟩ := mem_irreducibleCharacters_iff.mp hθ
+    let τ := Representation.linHom σ (ρ.comp N.subtype)
+    have hτ : ∑ᶠ n, τ.character n ≠ 0 := by
+      simpa only [τ, Representation.char_linHom, Representation.character_comp,
+        Function.comp_apply, Subgroup.subtype_apply, mul_comm] using hsum
+    exact τ.finite_of_finite_support_character (hasFiniteSupport_of_finsum_ne_zero hτ)
+      fun hzero ↦ hτ (by simp [hzero])
+  let _ : Fintype N := Fintype.ofFinite _
+  rw [finsum_eq_sum_of_fintype] at hsum
+  obtain ⟨V, _, e, reps, he, hreps, hW⟩ :=
+    (FDRep.of ρ).clifford_restrict_character (N := N)
   simp only [FDRep.character_of, char_conjNormalFDRep] at hW
-  -- The constituent `V` affords `θ`: otherwise each of its conjugates is an irreducible character
-  -- of `N` other than `θ`, hence orthogonal to `θ`, and `χ` would not lie over `θ`.
+  -- Otherwise all the conjugates of `V` would be orthogonal to `θ`.
   have hVθ : V.character = θ := by
     by_contra hne
     refine hsum ?_
@@ -365,13 +125,9 @@ theorem exists_restrict_eq_natCast_mul_of_mem_irreducibleCharactersOver [Finite 
     · simpa [Finset.mul_sum, mul_assoc] using congrArg ((e : k) * ·) h
     · funext n
       simpa using congrFun (congrArg (· ∘ MulAut.conjNormal g) h) n |>.trans (congrFun (hinv g) n)
-  -- So every conjugate of `V` affords `θ` too, and `χ` is `e * |reps|` times `θ` on `N`.
   have hinv' (g : G) (n : N) : θ (MulAut.conjNormal g n) = θ n := congrFun (hinv g) n
-  have hres (n : N) : ρ.character n = (e * reps.card : ℕ) * θ n := by
-    simp only [hW n, hVθ, hinv', Finset.sum_const, nsmul_eq_mul]
-    push_cast
-    ring
-  refine ⟨e * reps.card, fun he => hsum ?_, hres⟩
-  simp [hres, he]
+  obtain ⟨g, ⟨hg, -⟩, -⟩ := hreps 1
+  refine ⟨e * reps.card, mul_ne_zero he (Finset.card_ne_zero.mpr ⟨g, hg⟩), fun n ↦ ?_⟩
+  simp only [hW n, hVθ, hinv', Finset.sum_const, nsmul_eq_mul, Nat.cast_mul, mul_assoc]
 
 end TauCeti
