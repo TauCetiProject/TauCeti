@@ -60,13 +60,6 @@ theorem mem_torsion_of_forall_log_norm_embeddings_eq_zero
   rw [← w.norm_embedding_eq]
   exact Real.eq_one_of_pos_of_log_eq_zero (by simp) (hv w.embedding)
 
-/-- In a semireal number field, a unit whose absolute value is one under every complex
-embedding is `1` or `-1`. -/
-theorem eq_one_or_neg_one_of_forall_log_norm_embeddings_eq_zero [IsSemireal K]
-    (v : (𝓞 K)ˣ) (hv : ∀ σ : K →+* ℂ, Real.log ‖σ (v : K)‖ = 0) : v = 1 ∨ v = -1 :=
-  torsion_eq_one_or_neg_one_of_isSemireal
-    ⟨v, mem_torsion_of_forall_log_norm_embeddings_eq_zero v hv⟩
-
 /-- In a Galois number field, the logarithms of the absolute values of all Galois conjugates of
 a unit sum to zero. -/
 theorem sum_log_norm_algEquiv_eq_zero [IsGalois ℚ K] [Fintype (K ≃ₐ[ℚ] K)]

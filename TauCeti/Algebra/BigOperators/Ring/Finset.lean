@@ -458,12 +458,13 @@ theorem prod_eq_prod_or_eq_neg_prod {M : Type*} [CommMonoid M] [HasDistribNeg M]
     exact TauCeti.mul_eq_mul_or_eq_neg_mul (h i (Finset.mem_insert_self i s))
       (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
 
-/-- In a commutative monoid with distributive negation, a finite product of elements each
-equal to `1` or `-1` is equal to `1` or `-1`. -/
+/-- A finite product of elements each equal to `1` or `-1` is equal to `1` or `-1`. -/
 theorem prod_eq_one_or_neg_one {ι M : Type*} [CommMonoid M] [HasDistribNeg M]
     (s : Finset ι) {f : ι → M} (hf : ∀ i ∈ s, f i = 1 ∨ f i = -1) :
-    ∏ i ∈ s, f i = 1 ∨ ∏ i ∈ s, f i = -1 := by
-  simpa using prod_eq_prod_or_eq_neg_prod s f (fun _ ↦ 1) hf
+    ∏ i ∈ s, f i = 1 ∨ ∏ i ∈ s, f i = -1 :=
+  prod_induction f (fun x ↦ x = 1 ∨ x = -1)
+    (fun _ _ ha hb ↦ by rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> simp)
+    (Or.inl rfl) hf
 
 /-- A finite product of elements each equal to `1` or `-1` differs from `1` exactly when it equals
 `-1`, provided `-1 ≠ 1`. -/

@@ -205,9 +205,9 @@ private theorem GaloisData.exists_inc {k : Fin 3 → IntermediateField ℚ K} (D
     ∃ η : (𝓞 (k i))ˣ, inc (k i) η = x := by
   simp only [inc_eq]
   apply TauCeti.NumberField.Units.exists_unitsMap_algebraMap_ringOfIntegers_eq (F := k i)
-  refine ⟨⟨(x : K), ?_⟩, rfl⟩
-  rw [D.mem_iff]
-  rw [← NumberField.algebraMap_smul_eq_apply, ← Units.coe_smul, hx]
+  refine ⟨⟨(x : K), ?_⟩, ?_⟩
+  · rw [D.mem_iff, ← NumberField.algebraMap_smul_eq_apply, ← Units.coe_smul, hx]
+  · rw [IntermediateField.algebraMap_apply]
 
 /-- In a quartic number field with three distinct quadratic subfields, the square of every
 integral unit is a product of integral units from those subfields. -/
@@ -256,10 +256,10 @@ private theorem GaloisData.lg_fixed {k : Fin 3 → IntermediateField ℚ K} (D :
   have h : D.σ i ((inc (k i) η : (𝓞 K)ˣ) : K) = ((inc (k i) η : (𝓞 K)ˣ) : K) := by
     rw [← D.mem_iff]
     have hcoe : ((inc (k i) η : (𝓞 K)ˣ) : K) = algebraMap (k i) K (η : k i) := by
-      rw [inc_eq]
-      exact TauCeti.NumberField.Units.val_unitsMap_algebraMap_ringOfIntegers_subfield
-        (k i).toSubfield η
-    rw [hcoe]
+      rw [inc_eq, Units.coe_map]
+      exact (IsScalarTower.algebraMap_apply (𝓞 (k i)) (𝓞 K) K _).symm.trans
+        (IsScalarTower.algebraMap_apply (𝓞 (k i)) (k i) K _)
+    rw [hcoe, IntermediateField.algebraMap_apply]
     exact (η : k i).property
   simp only [lg, AlgEquiv.mul_apply, h]
 
@@ -524,8 +524,8 @@ section Definitions
 variable (K)
 
 /-- The homomorphism sending a unit of a totally real biquadratic field to the parity vector of
-the factors of its square. Its value is the trivial homomorphism when the field and the three
-subfields do not satisfy the totally real biquadratic hypotheses. -/
+the factors of its square. Outside the totally real quartic case with three distinct
+quadratic intermediate fields, the homomorphism is trivial. -/
 noncomputable def unitTypeHom (k : Fin 3 → IntermediateField ℚ K) :
     (𝓞 K)ˣ →* Multiplicative (Fin 3 → ZMod 2) := by
   classical
@@ -535,7 +535,8 @@ noncomputable def unitTypeHom (k : Fin 3 → IntermediateField ℚ K) :
     (exists_unitType_hom_aux h.2.1 (k := k) h.2.2.1 h.2.2.2).choose
   else 1
 
-/-- The additive subgroup of parity vectors obtained as the image of the unit-type homomorphism. -/
+/-- The image of the unit-type homomorphism as an additive subgroup. Its carrier agrees with
+`unitType` for a totally real quartic field and three distinct quadratic intermediate fields. -/
 noncomputable def unitTypeAddSubgroup (k : Fin 3 → IntermediateField ℚ K) :
     AddSubgroup (Fin 3 → ZMod 2) :=
   Subgroup.toAddSubgroup' (unitTypeHom K k).range

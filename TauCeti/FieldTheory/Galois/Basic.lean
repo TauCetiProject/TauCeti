@@ -356,8 +356,10 @@ theorem exists_algEquiv_ne_one_forall_mem_iff {E K : Type*} [Field E] [Field K] 
     ← Algebra.IsQuadraticExtension.mem_range_algebraMap_iff_apply_eq_self F K hσ]
   constructor
   · intro hx
-    exact ⟨⟨x, hx⟩, rfl⟩
-  · rintro ⟨y, rfl⟩
+    exact ⟨⟨x, hx⟩, IntermediateField.algebraMap_apply _ _⟩
+  · rintro ⟨y, hy⟩
+    rw [IntermediateField.algebraMap_apply] at hy
+    rw [← hy]
     exact y.property
 
 section Biquadratic
