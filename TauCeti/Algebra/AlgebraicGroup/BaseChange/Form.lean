@@ -36,6 +36,8 @@ coordinate map `e` from `L ⊗[k] H₁` to `L ⊗[k] H`, the pullback along `ψ`
 
 ## Main results
 
+* `CategoryTheory.Iso.formCocycle_trans` and `CategoryTheory.Iso.formCocycle_symm`: the cocycles of
+  a composite and of an inverse.
 * `TauCeti.NonabelianH1.Cocycle.exists_formCocycle_eq`: every cocycle is the cocycle of a form.
 * `CategoryTheory.Iso.exists_mapIso_eq_of_formCocycle_eq`: two forms with the same cocycle are
   isomorphic over `k`, compatibly with the isomorphisms over `L`.
@@ -150,6 +152,16 @@ theorem formCocycle_trans_symm (e : baseChange (K := L) H₁ ≅ baseChange (K :
     Iso.trans_inv, Aut.inv_asIso, Iso.symm_hom, Iso.symm_inv, Iso.symm_symm_eq,
     ofHom_scalarConj_comp, Category.assoc, Iso.hom_inv_id_assoc]
 
+/-- **The cocycle of a composite.** If `f` and `e` are the coordinate maps of `η : G₁_L ≅ G₂_L` and
+`ψ : G_L ≅ G₁_L`, then the cocycle of `η ∘ ψ` is the product of the transport of the cocycle of `η`
+along `ψ` and the cocycle of `ψ`. -/
+theorem formCocycle_trans (f : baseChange (K := L) H₂ ≅ baseChange (K := L) H₁)
+    (e : baseChange (K := L) H₁ ≅ baseChange (K := L) H) (σ : Gal(L/k)) :
+    (f ≪≫ e).formCocycle σ = e.conjAut (f.formCocycle σ) * e.formCocycle σ := by
+  refine Aut.ext_asIso_hom ?_
+  simp only [Aut.mul_asIso, Iso.conjAut_apply, formCocycle_asIso_hom, Iso.trans_hom,
+    Iso.trans_inv, Iso.symm_hom, ofHom_scalarConj_comp, Category.assoc, Iso.hom_inv_id_assoc]
+
 /-- The cocycle of a form is trivial at `σ` exactly when the isomorphism is fixed by `σ`. -/
 theorem formCocycle_apply_eq_one_iff {e : baseChange (K := L) H₁ ≅ baseChange (K := L) H}
     {σ : Gal(L/k)} : e.formCocycle σ = 1 ↔ e.hom.hom.scalarConj σ = e.hom.hom := by
@@ -162,6 +174,12 @@ theorem formCocycle_apply_eq_one_iff {e : baseChange (K := L) H₁ ≅ baseChang
 theorem formCocycle_refl : (Iso.refl (baseChange (K := L) H)).formCocycle = 1 :=
   NonabelianH1.Cocycle.ext fun σ ↦ formCocycle_apply_eq_one_iff.2 <| by
     rw [Iso.refl_hom, hom_id_eq_bialgHom_id, AlgEquiv.scalarConj_bialgHom_id]
+
+/-- The cocycle of the inverse isomorphism is the inverse, transported to the form. -/
+theorem formCocycle_symm (e : baseChange (K := L) H₁ ≅ baseChange (K := L) H) (σ : Gal(L/k)) :
+    e.symm.formCocycle σ = e.symm.conjAut (e.formCocycle σ)⁻¹ := by
+  have h := formCocycle_trans_symm (Iso.refl _) e σ
+  rwa [Iso.refl_trans, formCocycle_refl, NonabelianH1.Cocycle.one_apply, one_mul] at h
 
 /-- Changing a form by an isomorphism over `k` does not change its cocycle. -/
 @[simp]

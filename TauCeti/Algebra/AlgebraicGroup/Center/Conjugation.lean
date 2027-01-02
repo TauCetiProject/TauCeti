@@ -42,11 +42,13 @@ In coordinates `p` is the morphism `f : H ⟶ K`, with `G = Spec K` and `Q = Spe
   action `Q × G → G` in coordinates.
 * `TauCeti.CommHopfAlgCat.centralQuotientConj`: the action of `Q(B)` on `G(B)`. It is computed by
   lifts (`TauCeti.CommHopfAlgCat.mapValue_centralQuotientConj_of_mapDomain_eq`) and it is natural
-  in `B` and in the affine group.
+  in `B` and in the affine group. It is compatible with extension of the base ring
+  (`TauCeti.CommHopfAlgCat.centralQuotientConj_baseChangePointsMulEquiv`).
 * `TauCeti.CommHopfAlgCat.centralQuotientAut`: the action of `Q(R)` by automorphisms of `G`, with
   `TauCeti.CommHopfAlgCat.pointsAction_centralQuotientAut` for its effect on points. After a base
   change over which a point of `Q` lifts, it is inner
-  (`TauCeti.CommHopfAlgCat.baseChangeAction_centralQuotientAut`).
+  (`TauCeti.CommHopfAlgCat.baseChangeAction_centralQuotientAut`). It is natural under isomorphisms
+  (`TauCeti.CommHopfAlgCat.conjAut_centralQuotientAut`).
 * `CommHopfAlgCat.centerQuotientAut`: the action of the rational points of the
   adjoint group. It is faithful
   (`CommHopfAlgCat.centerQuotientAut_injective`), and its range is normal in
@@ -68,7 +70,7 @@ open scoped TensorProduct
 
 namespace TauCeti.CommHopfAlgCat
 
-universe u v w w'
+universe u u' v w w'
 
 section Points
 
@@ -264,6 +266,35 @@ theorem mapDomain_hom_centralQuotientConj {H' K' : _root_.CommHopfAlgCat.{v} R} 
 
 end Action
 
+/-- **The action on points is compatible with extension of the base ring.** Let `S` be an extension
+of `R`. For points with values in an `S`-algebra `B`, the action of `Q_S` on `G_S` is the action of
+`Q` on `G`. -/
+theorem centralQuotientConj_baseChangePointsMulEquiv {S : Type u'} [CommRing S] [Algebra R S]
+    (hf' : (baseChangeMap (K := S) f).hom.toAlgHom.toRingHom.FaithfullyFlat)
+    (hker' : (kernelHopfIdeal (baseChangeMap (K := S) f)).IsCentral) {B : Type w} [CommRing B]
+    [Algebra R B] [Algebra S B] [IsScalarTower R S B] (x : WithConv (H →ₐ[R] B))
+    (g : WithConv (K →ₐ[R] B)) :
+    centralQuotientConj hf' hker' B (AlgHom.baseChangePointsMulEquiv x)
+        (AlgHom.baseChangePointsMulEquiv g) =
+      AlgHom.baseChangePointsMulEquiv (centralQuotientConj hf hker B x g) := by
+  obtain ⟨C, _, _, i, a, hi, ha⟩ := exists_faithfullyFlat_mapDomain_eq_mapValue f hf x
+  let _ : Algebra S C := (i.toRingHom.comp (algebraMap S B)).toAlgebra
+  have : IsScalarTower R S C := .of_algebraMap_eq fun r ↦ by
+    rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, ← IsScalarTower.algebraMap_apply]
+    exact (i.commutes r).symm
+  let j : B →ₐ[S] C := { i.toRingHom with commutes' := fun _ ↦ rfl }
+  have hji : j.restrictScalars R = i := AlgHom.ext fun _ ↦ rfl
+  have hj (A : _root_.CommHopfAlgCat.{v} R) (y : WithConv (A →ₐ[R] B)) :
+      AlgHom.mapValue j (AlgHom.baseChangePointsMulEquiv (K := S) y) =
+        AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue i y) := by
+    rw [AlgHom.mapValue_baseChangePointsMulEquiv, hji]
+  apply AlgHom.mapValue_injective (φ := j) hi.injective
+  rw [hj, mapValue_centralQuotientConj_of_mapDomain_eq hf hker ha,
+    mapValue_centralQuotientConj_of_mapDomain_eq hf' hker'
+      (a := AlgHom.baseChangePointsMulEquiv a) (by
+        rw [hj, ← ha, hom_baseChangeMap, BialgHom.baseChangePointsMulEquiv_mapDomain]), hj,
+    map_mul, map_mul, map_inv]
+
 end Points
 
 section Aut
@@ -383,17 +414,33 @@ theorem centralQuotientAut_injective
     centralQuotientConj_mapDomain, MulAut.conj_apply] at h
   exact mul_inv_eq_iff_eq_mul.mp h
 
+/-- **The action of a central quotient is natural under isomorphisms.** Let `e` and `τ` be the
+coordinate maps of an isomorphism `G' ≅ G` and of a compatible homomorphism `Q → Q'` of central
+quotients. Conjugation with the isomorphism carries the automorphism of `G` given by a point of `Q`
+to the automorphism of `G'` given by its image in `Q'`. -/
+theorem conjAut_centralQuotientAut {H' K' : _root_.CommHopfAlgCat.{u} R} {f' : H' ⟶ K'}
+    (hf' : f'.hom.toAlgHom.toRingHom.FaithfullyFlat) (hker' : (kernelHopfIdeal f').IsCentral)
+    {e : K ≅ K'} {τ : H' ⟶ H} (h : f' ≫ e.inv = τ ≫ f) (x : WithConv (H →ₐ[R] R)) :
+    e.conjAut (centralQuotientAut hf hker x) =
+      centralQuotientAut hf' hker' (BialgHom.mapDomain τ.hom x) := by
+  refine aut_ext_of_mapDomain fun A _ _ g ↦ ?_
+  simp only [Iso.conjAut_apply, Iso.trans_hom, Iso.symm_hom, _root_.CommHopfAlgCat.hom_comp,
+    BialgHom.mapDomain_comp, MonoidHom.comp_apply, mapDomain_centralQuotientAut]
+  rw [mapDomain_hom_centralQuotientConj hf hker hf' hker' h, ← map_inv,
+    BialgHom.mapDomain_mapValue_apply, ← MonoidHom.comp_apply (BialgHom.mapDomain e.inv.hom),
+    ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp, e.inv_hom_id,
+    hom_id_eq_bialgHom_id, BialgHom.mapDomain_id, MonoidHom.id_apply]
+
 /-- If an automorphism `σ` of `G` induces the endomorphism `τ` of the quotient, then it carries the
 automorphism given by the point `x ∘ τ` to the one given by `x`. -/
 theorem mul_centralQuotientAut_mapDomain {σ : Aut K} {τ : H ⟶ H}
     (h : f ≫ σ.asIso.hom = τ ≫ f) (x : WithConv (H →ₐ[R] R)) :
     σ * centralQuotientAut hf hker (BialgHom.mapDomain τ.hom x) =
       centralQuotientAut hf hker x * σ := by
-  refine aut_ext_of_mapDomain fun A _ _ g ↦ ?_
-  simp only [Aut.mul_asIso, Iso.trans_hom, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
-    MonoidHom.comp_apply, mapDomain_centralQuotientAut]
-  rw [mapDomain_hom_centralQuotientConj hf hker hf hker h, ← map_inv,
-    BialgHom.mapDomain_mapValue_apply]
+  rw [← conjAut_centralQuotientAut hf hker hf hker (e := σ.asIso.symm) h]
+  refine Aut.ext ?_
+  simp only [Aut.mul_asIso, Iso.conjAut_apply, Iso.symm_symm_eq, Iso.trans_assoc, Iso.symm_self_id,
+    Iso.trans_refl]
 
 /-- **Two points conjugate in the same way exactly when they agree in the quotient by the center.**
 The points `a` and `b` of `G` have values in an `R`-algebra `S`, and their inner automorphisms are
