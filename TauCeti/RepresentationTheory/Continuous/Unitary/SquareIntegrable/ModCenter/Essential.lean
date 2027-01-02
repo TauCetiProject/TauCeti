@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Continuous.Unitary.SquareIntegrable.ModCenter.Basic
-import Mathlib.Topology.Algebra.Group.Units
-import TauCeti.RepresentationTheory.Continuous.Unitary.UnitarilyEquivalent
 
 /-!
 # Essentially square-integrable representations
@@ -71,39 +69,26 @@ theorem isEssentiallySquareIntegrableMod_iff_exists_charTwist :
     π.IsEssentiallySquareIntegrableMod Z μ ↔
       ∃ χ : G →* 𝕜ˣ, Continuous χ ∧ (charTwist χ π).IsUnitary ∧
         (charTwist χ π).IsSquareIntegrableMod Z μ := by
-  constructor
-  · rintro ⟨δ, hδ, -, hu, hs⟩
-    exact ⟨_, (Units.continuous_map (RCLike.continuous_ofReal (K := 𝕜))).comp hδ, hu, hs⟩
-  · rintro ⟨χ, hχ, hu, hs⟩
-    obtain ⟨δ, hd, hp, u, hnorm, htwist⟩ := π.exists_pos_charTwist_eq hχ
-    refine ⟨δ, hd, hp, ?_, ?_⟩
-    · exact htwist ▸ hu.charTwist hnorm
-    · exact htwist ▸ hs.charTwist hnorm
+  exact exists_pos_charTwist_iff (fun σ ↦ σ.IsSquareIntegrableMod Z μ)
+    fun h hσ ↦ hσ.charTwist h
 
 /-- **Invariance under twists**: twisting by any continuous character preserves and reflects
 essential square integrability modulo `Z`. -/
+@[simp]
 theorem isEssentiallySquareIntegrableMod_charTwist_iff {χ : G →* 𝕜ˣ} (hχ : Continuous χ) :
     (charTwist χ π).IsEssentiallySquareIntegrableMod Z μ ↔
       π.IsEssentiallySquareIntegrableMod Z μ := by
   simp only [isEssentiallySquareIntegrableMod_iff_exists_charTwist]
-  constructor
-  · rintro ⟨ψ, hψ, h⟩
-    exact ⟨ψ * χ, hψ.mul hχ, by rwa [← charTwist_charTwist]⟩
-  · rintro ⟨ψ, hψ, h⟩
-    exact ⟨ψ * χ⁻¹, hψ.mul hχ.inv, by rwa [← charTwist_charTwist, charTwist_inv_charTwist]⟩
+  exact π.exists_charTwist_charTwist_iff (fun σ ↦ σ.IsUnitary ∧ σ.IsSquareIntegrableMod Z μ) hχ
 
 /-- For a unitary representation, essential square integrability modulo `Z` is square integrability
 modulo `Z`. -/
 theorem IsUnitary.isEssentiallySquareIntegrableMod_iff (hu : π.IsUnitary) :
     π.IsEssentiallySquareIntegrableMod Z μ ↔ π.IsSquareIntegrableMod Z μ := by
-  rw [isEssentiallySquareIntegrableMod_iff_exists_charTwist]
-  refine ⟨?_, fun h ↦ ⟨1, continuous_const, by simpa using ⟨hu, h⟩⟩⟩
-  rintro ⟨χ, -, hχu, hs⟩
-  rcases subsingleton_or_nontrivial V with hV | hV
-  · convert hs using 1
-    exact DFunLike.ext _ _ fun g ↦ Subsingleton.elim _ _
-  · refine (isSquareIntegrableMod_charTwist_iff fun g ↦ ?_).1 hs
-    simpa using norm_eq_of_isUnitary_charTwist (χ' := 1) hχu (by simpa using hu) g
+  constructor
+  · rintro ⟨δ, -, hd, ht, hs⟩
+    rwa [hu.charTwist_eq_self_of_pos hd ht] at hs
+  · exact fun h ↦ ⟨1, continuous_const, fun g ↦ by simp, by simpa using ⟨hu, h⟩⟩
 
 /-- **Invariance under unitary equivalence**: essential square integrability modulo `Z` is invariant
 under equivalences that preserve norms. -/

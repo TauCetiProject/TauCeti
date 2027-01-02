@@ -44,7 +44,8 @@ group, in `TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.BaseChange`.
   `SymmetricAlgebra.instIsDomainTensorProduct`: the scalar extension of the symmetric algebra of a
   free module to a domain is a domain.
 
-* `LinearMap.scalarTensorBialgEquiv_comp_map`: naturality under linear maps.
+* `LinearMap.scalarTensorBialgEquiv_comp_map` and
+  `LinearMap.map_baseChange_scalarTensorBialgEquiv`: naturality under linear maps.
 
 ## References
 
@@ -352,5 +353,17 @@ theorem scalarTensorBialgEquiv_comp_map {N : Type*} [AddCommMonoid N] [Module R 
   · apply SymmetricAlgebra.algHom_ext
     ext m
     simp
+
+/-- The map of symmetric algebras induced by an extension of scalars `S ⊗ f`, read through the
+scalar-extension comparison, is the extension of scalars of the map induced by `f`. -/
+@[simp]
+theorem map_baseChange_scalarTensorBialgEquiv {N : Type*} [AddCommMonoid N] [Module R N]
+    (f : M →ₗ[R] N) (z : S ⊗[R] SymmetricAlgebra R M) :
+    SymmetricAlgebra.map S (f.baseChange S) (scalarTensorBialgEquiv (k := R) (K := S) z) =
+      scalarTensorBialgEquiv (k := R) (K := S)
+        ((SymmetricAlgebra.map R f).toLinearMap.baseChange S z) := by
+  induction z with
+  | tmul s p => simpa using congr($(scalarTensorBialgEquiv_comp_map (S := S) f) (s ⊗ₜ p)).symm
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 end LinearMap

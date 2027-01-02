@@ -17,8 +17,8 @@ import Mathlib.Data.Fintype.EquivFin
 
 This module extends `Mathlib.CategoryTheory.Retract` with two composition lemmas, the
 uniqueness of the retract that splits an idempotent, the vanishing of morphisms from a retract, the
-finiteness of the endomorphisms of a retract, and the reflection of retracts along a fully faithful
-functor.
+nonvanishing of the two morphisms of a nonzero retract, the finiteness of the endomorphisms of a
+retract, and the reflection of retracts along a fully faithful functor.
 
 * `CategoryTheory.Retract.r_comp_i_idempotent`: the ambient idempotence equation of a retract.
 * `CategoryTheory.Retract.isoOfIso`: an isomorphism that identifies the idempotents of two retracts
@@ -27,6 +27,8 @@ functor.
   between objects in the image of a fully faithful functor that share a common retract.
 * `CategoryTheory.Retract.hom_eq_zero`: if every morphism from `Y` to `Z` vanishes, then so does
   every morphism to `Z` from a retract of `Y`.
+* `CategoryTheory.Retract.i_ne_zero` and `CategoryTheory.Retract.r_ne_zero`: the inclusion and the
+  retraction of a nonzero retract are nonzero.
 * `CategoryTheory.Retract.finite_end`: a retract of an object with finitely many endomorphisms has
   finitely many endomorphisms.
 * `CategoryTheory.Functor.FullyFaithful.preimageRetract`: if `G.obj X` is a retract of `G.obj Y`
@@ -97,6 +99,16 @@ of `Y`. -/
 theorem hom_eq_zero [HasZeroMorphisms C] {X Y Z : C} (r : Retract X Y) (h : ∀ φ : Y ⟶ Z, φ = 0)
     (φ : X ⟶ Z) : φ = 0 :=
   zero_of_epi_comp r.r (h (r.r ≫ φ))
+
+open Limits in
+/-- The inclusion of a nonzero retract is nonzero. -/
+theorem i_ne_zero [HasZeroMorphisms C] {X Y : C} (r : Retract X Y) (hX : ¬IsZero X) : r.i ≠ 0 :=
+  fun h ↦ hX (IsZero.of_mono_eq_zero r.i h)
+
+open Limits in
+/-- The retraction onto a nonzero retract is nonzero. -/
+theorem r_ne_zero [HasZeroMorphisms C] {X Y : C} (r : Retract X Y) (hX : ¬IsZero X) : r.r ≠ 0 :=
+  fun h ↦ hX (IsZero.of_epi_eq_zero r.r h)
 
 /-- A retract `X` of an object `Y` with finitely many endomorphisms has finitely many endomorphisms:
 `φ ↦ r.r ≫ φ ≫ r.i` embeds `End X` into `End Y`. -/

@@ -93,7 +93,7 @@ theorem roots_map_comp_heckeRingEquivOfMulComm_glnHeckePolynomial [IsDomain R]
   -- `ι(T^{(j)}) T^{(n)} = (T^{(n)})⁻¹ T^{(n - j)} T^{(n)} = T^{(n - j)}`
   rw [RingHom.comp_apply, RingEquiv.coe_toRingHom,
     HeckeAntiInvolution.heckeRingEquivOfMulComm_apply,
-    heckeLinearEquiv_inv_single_minusculeCoset S π j.is_le, ← map_mul, Fin.val_last,
+    heckeLinearEquiv_inv_single_minusculeCoset S π j, ← map_mul, Fin.val_last,
     ← val_scalarCosetUnit, mul_comm_integralGLHeckeRing R K n S _ (scalarCosetUnit R S π n : _),
     Units.mul_inv_cancel_left, Fin.val_rev, Nat.add_sub_add_right]
 

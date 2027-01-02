@@ -154,12 +154,4 @@ theorem exists_norm_eq_and_inner_eq (h : π.UnitarilyEquivalent ρ) (v : V) :
 
 end UnitarilyEquivalent
 
-/-- An equivalence that preserves norms preserves unitarity. -/
-theorem Equiv.isUnitary_iff_of_norm_map (e : π.Equiv ρ) (he : ∀ v, ‖e v‖ = ‖v‖) :
-    π.IsUnitary ↔ ρ.IsUnitary := by
-  have h : π.UnitarilyEquivalent ρ :=
-    unitarilyEquivalent_iff.mpr ⟨⟨e.toContinuousLinearEquiv.toLinearEquiv, he⟩,
-      e.toContIntertwiningMap.isIntertwining⟩
-  exact h.isUnitary_iff
-
 end ContRepresentation

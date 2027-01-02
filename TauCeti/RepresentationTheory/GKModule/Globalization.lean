@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.GroupLieAlgebra
 public import TauCeti.RepresentationTheory.Continuous.LieSmoothVector
 public import TauCeti.RepresentationTheory.GKModule.Hom
 public import TauCeti.RepresentationTheory.Intertwining
+import TauCeti.RepresentationTheory.Continuous.Intertwining
 
 /-!
 # Realizing a (𝔤, K)-module in a normed representation
@@ -154,6 +155,56 @@ theorem comp (h : M.IsGlobalization ι π f) (e : N.Hom M) (he : Function.Biject
   · intro X u
     rw [heq]
     exact (h.mfderiv_orbit_eq X (e u)).trans (congrArg f (e.map_lie (ι X) u).symm)
+
+/-- A continuous equivalence on the ambient spaces transports a globalization.
+The original identification of the compact-finite vectors is followed by the equivalence. -/
+theorem postcomp {W' : Type*} [NormedAddCommGroup W'] [NormedSpace ℝ W'] [Module k W']
+    {ρ : ContRepresentation k G W'} (h : M.IsGlobalization ι π f) (e : π.Equiv ρ) :
+    M.IsGlobalization ι ρ ((e.toContIntertwiningMap.restrict j).toIntertwiningMap.comp f) := by
+  let T := e.toContIntertwiningMap
+  have ht : ⇑(T.restrict j).toIntertwiningMap = e := by
+    funext x
+    rw [ContIntertwiningMap.toIntertwiningMap_apply, ContIntertwiningMap.restrict_apply]
+    exact congrFun e.coe_toContIntertwiningMap x
+  have heq : ⇑((T.restrict j).toIntertwiningMap.comp f) = e ∘ f := by
+    funext v
+    rw [Representation.IntertwiningMap.comp_apply, ht, Function.comp_apply]
+  have horbit (w : W) : (fun g ↦ ρ g (e w)) = T.toRealContinuousLinearMap ∘ fun g ↦ π g w := by
+    funext g
+    rw [Function.comp_apply, T.toRealContinuousLinearMap_apply, T.isIntertwining,
+      show ⇑T = e from e.coe_toContIntertwiningMap]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · have hc := e.toContinuousLinearEquiv.continuous.comp
+      (h.continuous.comp (continuous_fst.prodMk
+        (e.toContinuousLinearEquiv.symm.continuous.comp continuous_snd)))
+    refine hc.congr fun ⟨g, w⟩ ↦ ?_
+    change e (π g (e.symm w)) = ρ g w
+    rw [← e.coe_toContIntertwiningMap, ContIntertwiningMap.isIntertwining,
+      e.coe_toContIntertwiningMap, e.apply_symm_apply]
+  · rw [heq]
+    exact (EquivLike.injective e).comp h.injective
+  · rw [heq]
+    exact (EquivLike.surjective e).denseRange.comp h.dense e.toContinuousLinearEquiv.continuous
+  · intro w hw
+    obtain ⟨u, rfl⟩ := EquivLike.surjective e w
+    have hi : Function.Injective (T.restrict j).toIntertwiningMap := ht ▸ EquivLike.injective e
+    obtain ⟨v, rfl⟩ := h.exists_eq_of_isGFinite u
+      (Representation.IsGFinite.of_injective _ hi (by rwa [ht]))
+    exact ⟨v, by rw [heq, Function.comp_apply]⟩
+  · intro v
+    rw [heq, Function.comp_apply, ← e.coe_toContIntertwiningMap]
+    exact T.isLieSmoothVector_map (h.smooth v)
+  · intro X v
+    have hd := ((ContRepresentation.isLieSmoothVector_iff I π).mp
+      (h.smooth v)).mdifferentiableAt (x := 1) (by simp)
+    rw [heq, Function.comp_apply, Function.comp_apply]
+    -- The target is a normed vector space, so we identify each tangent space with it.
+    change mvfderiv I (fun g ↦ ρ g (e (f v))) 1 X = _
+    rw [horbit, mvfderiv_comp_apply (1 : G)
+      T.toRealContinuousLinearMap.mdifferentiableAt hd, h.mfderiv_orbit_eq,
+      mvfderiv_eq_fderiv, T.toRealContinuousLinearMap.hasFDerivAt.fderiv]
+    exact (T.toRealContinuousLinearMap_apply (f ⁅ι X, v⁆)).trans
+      (congrFun e.coe_toContIntertwiningMap _)
 
 end IsGlobalization
 

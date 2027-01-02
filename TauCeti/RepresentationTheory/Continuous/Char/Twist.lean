@@ -98,6 +98,18 @@ theorem charTwist_inv_charTwist (χ : G →* Rˣ) (π : ContRepresentation R G V
     charTwist χ⁻¹ (charTwist χ π) = π := by
   rw [charTwist_charTwist, (inv_mul_cancel χ : χ⁻¹ * χ = 1), charTwist_one]
 
+/-- The existence of a continuous character twist satisfying a predicate is unchanged
+by a further continuous character twist. -/
+theorem exists_charTwist_charTwist_iff [TopologicalSpace R] [ContinuousMul R]
+    [TopologicalSpace G] (π : ContRepresentation R G V) (P : ContRepresentation R G V → Prop)
+    {χ : G →* Rˣ} (hχ : Continuous χ) :
+    (∃ ψ : G →* Rˣ, Continuous ψ ∧ P (charTwist ψ (charTwist χ π))) ↔
+      ∃ ψ : G →* Rˣ, Continuous ψ ∧ P (charTwist ψ π) := by
+  refine (_root_.Equiv.mulRight χ).exists_congr fun ψ ↦ ?_
+  rw [_root_.Equiv.coe_mulRight, charTwist_charTwist]
+  refine and_congr_left' ⟨fun h ↦ h.mul hχ, fun h ↦ ?_⟩
+  simpa using h.mul hχ.inv
+
 /-- An equivalence of continuous representations is an equivalence of their twists by a common
 character, with the same underlying map. -/
 def Equiv.charTwist {π : ContRepresentation R G V} {ρ : ContRepresentation R G W}
@@ -152,27 +164,27 @@ theorem isKFinite_charTwist_iff {k G V : Type*} [Field k] [Group G] [AddCommGrou
     toRepresentation_charTwist, Representation.charTwist_comp]
   exact Representation.isGFinite_charTwist_iff _ _ _
 
-/-- Given a twist by a continuous character, a further twist by a unitary character
-gives a twist of the original representation by a continuous positive character. -/
-theorem exists_pos_charTwist_eq {𝕜 G V : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
-    [Monoid G] [TopologicalSpace G] [AddCommGroup V] [TopologicalSpace V]
-    [IsTopologicalAddGroup V] [Module 𝕜 V] [ContinuousConstSMul 𝕜 V]
-    (π : ContRepresentation 𝕜 G V) {χ : G →* 𝕜ˣ} (hχ : Continuous χ) :
-    ∃ δ : G →* ℝˣ, Continuous δ ∧ (∀ g, 0 < (δ g : ℝ)) ∧ ∃ u : G →* 𝕜ˣ,
-      (∀ g, ‖(u g : 𝕜)‖ = 1) ∧
-      charTwist ((Units.map (algebraMap ℝ 𝕜 : ℝ →* 𝕜)).comp δ) π =
-        charTwist u (charTwist χ π) := by
-  let δ : G →* ℝˣ := (Units.map (normHom : 𝕜 →*₀ ℝ).toMonoidHom).comp χ
+/-- The modulus of a continuous character is a continuous positive character. After
+embedding its values into the scalar field, it differs from the original character
+by a continuous character of norm one. -/
+theorem _root_.MonoidHom.exists_pos_eq_mul_of_continuous {𝕜 G : Type*}
+    [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [Monoid G] [TopologicalSpace G]
+    {χ : G →* 𝕜ˣ} (hχ : Continuous χ) :
+    ∃ δ : G →* ℝˣ, Continuous δ ∧ (∀ g, 0 < (δ g : ℝ)) ∧
+      (∀ g, (δ g : ℝ) = ‖(χ g : 𝕜)‖) ∧ ∃ u : G →* 𝕜ˣ, Continuous u ∧
+        (∀ g, ‖(u g : 𝕜)‖ = 1) ∧ (Units.map (algebraMap ℝ 𝕜 : ℝ →* 𝕜)).comp δ = u * χ := by
+  let δ := (Units.map (normHom : 𝕜 →*₀ ℝ).toMonoidHom).comp χ
   let δ' := (Units.map (algebraMap ℝ 𝕜 : ℝ →* 𝕜)).comp δ
-  have hδ (g : G) : (δ g : ℝ) = ‖(χ g : 𝕜)‖ := by simp [δ]
-  have hδ' (g : G) : ‖(δ' g : 𝕜)‖ = ‖(χ g : 𝕜)‖ := by
-    simp [δ', hδ, norm_algebraMap']
-  refine ⟨δ, (Units.continuous_map continuous_norm).comp hχ, fun g ↦ ?_, δ' * χ⁻¹, ?_, ?_⟩
-  · rw [hδ]
+  have hd : Continuous δ := (Units.continuous_map continuous_norm).comp hχ
+  have hd' : Continuous δ' := (Units.continuous_map (continuous_algebraMap ℝ 𝕜)).comp hd
+  have hn (g : G) : (δ g : ℝ) = ‖(χ g : 𝕜)‖ := by simp [δ]
+  refine ⟨δ, hd, ?_, hn, δ' * χ⁻¹, hd'.mul hχ.inv, ?_, (inv_mul_cancel_right δ' χ).symm⟩
+  · intro g
+    rw [hn]
     exact norm_pos_iff.mpr (χ g).ne_zero
   · intro g
-    simp [hδ']
-  · rw [← charTwist_charTwist, charTwist_inv_charTwist]
+    have h (g : G) : ‖(δ' g : 𝕜)‖ = ‖(χ g : 𝕜)‖ := by simp [δ', hn, norm_algebraMap']
+    simp [h]
 
 section Unitary
 
@@ -205,6 +217,36 @@ theorem eq_of_isUnitary_charTwist [Nontrivial V] {δ δ' : G →* ℝˣ} (hδ : 
     (h' : (charTwist ((Units.map (algebraMap ℝ 𝕜 : ℝ →* 𝕜)).comp δ') π).IsUnitary) : δ = δ' := by
   ext g
   simpa [abs_of_pos (hδ g), abs_of_pos (hδ' g)] using norm_eq_of_isUnitary_charTwist h h' g
+
+/-- A positive twist that preserves unitarity fixes the action, even on the zero space. -/
+theorem IsUnitary.charTwist_eq_self_of_pos (hπ : π.IsUnitary) {δ : G →* ℝˣ}
+    (hδ : ∀ g, 0 < (δ g : ℝ))
+    (hu : (ContRepresentation.charTwist
+      ((Units.map (algebraMap ℝ 𝕜 : ℝ →* 𝕜)).comp δ) π).IsUnitary) :
+    ContRepresentation.charTwist ((Units.map (algebraMap ℝ 𝕜 : ℝ →* 𝕜)).comp δ) π = π := by
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · exact DFunLike.ext _ _ fun _ ↦ ContinuousLinearMap.ext fun _ ↦ Subsingleton.elim _ _
+  have hd : δ = 1 := eq_of_isUnitary_charTwist hδ (fun _ ↦ by simp) hu (by simpa using hπ)
+  rw [hd, MonoidHom.comp_one, charTwist_one]
+
+/-- For a test preserved by unitary twists, one may replace a continuous character
+making the action unitary and passing the test by a positive one. This is the
+argument of `isEssentiallySquareIntegrableMod_iff_exists_charTwist` for a general test. -/
+theorem exists_pos_charTwist_iff [TopologicalSpace G] (P : ContRepresentation 𝕜 G V → Prop)
+    (hP : ∀ {σ : ContRepresentation 𝕜 G V} {u : G →* 𝕜ˣ},
+      (∀ g, ‖(u g : 𝕜)‖ = 1) → P σ → P (charTwist u σ)) :
+    (∃ δ : G →* ℝˣ, Continuous δ ∧ (∀ g, 0 < (δ g : ℝ)) ∧
+      (charTwist ((Units.map (algebraMap ℝ 𝕜 : ℝ →* 𝕜)).comp δ) π).IsUnitary ∧
+      P (charTwist ((Units.map (algebraMap ℝ 𝕜 : ℝ →* 𝕜)).comp δ) π)) ↔
+    ∃ χ : G →* 𝕜ˣ, Continuous χ ∧ (charTwist χ π).IsUnitary ∧ P (charTwist χ π) := by
+  constructor
+  · rintro ⟨δ, hδ, -, hu, hs⟩
+    exact ⟨_, (Units.continuous_map (RCLike.continuous_ofReal (K := 𝕜))).comp hδ, hu, hs⟩
+  · rintro ⟨χ, hχ, hu, hs⟩
+    obtain ⟨δ, hd, hp, -, u, -, hn, he⟩ := MonoidHom.exists_pos_eq_mul_of_continuous hχ
+    refine ⟨δ, hd, hp, ?_⟩
+    rw [he, ← charTwist_charTwist]
+    exact ⟨hu.charTwist hn, hP hn hs⟩
 
 end Unitary
 
