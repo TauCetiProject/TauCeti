@@ -72,16 +72,7 @@ example : comb.criticalProb = 1 ∧ comb.lowerGrowth = 2 ^ (1 / 2 : ℝ) := by
 `n`. -/
 theorem generationSize_prune_length_add_one (n : ℕ) :
     (prune fun u ↦ u.length + 1).generationSize n = n ! := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have hs := isSphericallySymmetric_prune_comp_length (· + 1)
-    have hne : (prune fun u ↦ u.length + 1).generationSize n ≠ 0 := ih ▸ n.factorial_ne_zero
-    rw [Ne, generationSize_eq_zero_iff] at hne
-    push Not at hne
-    obtain ⟨x, hx, rfl⟩ := hne
-    rw [hs.generationSize_succ_eq_mul hx, ih, val_prune_apply, ite_eq_left (isVertex_prune.1 hx),
-      Nat.factorial_succ, mul_comm]
+  rw [generationSize_prune_comp_length (· + 1), Finset.prod_range_add_one_eq_factorial]
 
 /-- The tree in which every vertex of depth `n` has `n + 1` children has infinite branching
 number. -/
@@ -129,7 +120,7 @@ private theorem isFlow_binary (c : ℝ≥0) :
 
 private theorem strength_binary (c : ℝ≥0) :
     (prune fun _ ↦ 2).strength (fun x ↦ c / 2 ^ x.length) = c := by
-  simp [strength_eq, mul_div_cancel₀]
+  simpa using strength_div_generationSize (T := prune fun _ ↦ 2) (by simp) c
 
 /-- With the uniform flow of strength `1` and `t = 2`, the second-moment bound shows that on the
 binary tree at `p = 7 / 10` the root percolates with probability at least `2 / 7`. -/

@@ -106,6 +106,12 @@ theorem IsFlow.const_mul (hθ : T.IsFlow θ) (a : ℝ≥0) : T.IsFlow fun x ↦ 
 theorem strength_const_mul (a : ℝ≥0) : T.strength (fun x ↦ a * θ x) = a * T.strength θ := by
   simp only [strength_eq, Finset.mul_sum]
 
+/-- If the root has a child, the function that assigns equal shares of `c` to the vertices of each
+generation has strength `c`. -/
+theorem strength_div_generationSize (hd : T.rootDegree ≠ 0) (c : ℝ≥0) :
+    T.strength (fun x ↦ c / T.generationSize x.length) = c := by
+  simp [strength_eq, mul_div_cancel₀ c (Nat.cast_ne_zero.2 hd)]
+
 /-- A flow restricts to a flow on the subtree at a child `[j]` of the root. -/
 theorem IsFlow.child (hθ : T.IsFlow θ) (j : ℕ) : (T.child j).IsFlow fun u ↦ θ (j :: u) := by
   refine isFlow_iff.2 fun u hu hu0 ↦ ?_
