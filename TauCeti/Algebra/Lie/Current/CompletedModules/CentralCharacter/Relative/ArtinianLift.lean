@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.BasePoint
+public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.FirstOrder.Transport
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.PointLift
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.Family
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Relative.Pullback
@@ -35,11 +36,14 @@ This file defines the types of two kinds of coherent and linear data of this for
 Data over `Art_k` restrict to jets, and have a value at the residue field `k`, which is a linear
 lift of the character fibers of `Û` itself (`TauCeti.CurrentAlgebra.PointLift`). No lift is
 constructed, and none is asserted to exist. The hypotheses require the loops to fix the center,
-which holds for `SLₙ` over a field of characteristic zero
-(`baseChangeLoopCompletedEnvelopingRingAut_forget_specialLinear_tmul_of_mem_center`).
+which holds over a field of characteristic zero for `SLₙ`
+(`baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero`) and for
+simply connected Chevalley groups
+(`baseChangeLoopCompletedEnvelopingRingAut_chevalley_tmul_of_mem_center`).
 
 ## Main definitions
 
+* `TauCeti.CurrentAlgebra.ArtinianLoopsFixCenter`: the hypothesis that the loops fix the center.
 * `TauCeti.CurrentAlgebra.ArtinianLift`, `TauCeti.CurrentAlgebra.JetLift`: the two types of lifts.
 * `TauCeti.CurrentAlgebra.ArtinianLift.toJetLift`,
   `TauCeti.CurrentAlgebra.ArtinianLift.toPointLift`: the forgetful maps. The transport functors of
@@ -51,6 +55,10 @@ which holds for `SLₙ` over a field of characteristic zero
 * `TauCeti.CurrentAlgebra.ArtinianLift.exists_linear_equivalence`,
   `TauCeti.CurrentAlgebra.JetLift.exists_linear_equivalence`: a lift gives `R`-linear equivalences
   between the character fibers at isomorphic parameters.
+* `TauCeti.CurrentAlgebra.ArtinianLift.transportExtClass_sub_extClass_mem_range_mapExtAddHom`: if
+  the character at the target of an arrow is `χ₀ + e (χ₀ ∘ D)`, for a continuous derivation `D` of
+  `Û`, the class of a first-order deformation transported along that arrow by a lift differs from
+  that of the self-extension given by `D` by the class of an extension with central character `χ₀`.
 
 ## References
 
@@ -66,7 +74,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Bicategory MonoidalCategory MonoidalLeftAction
+open CategoryTheory Bicategory Abelian MonoidalCategory MonoidalLeftAction
 open TauCeti.Deformation TauCeti.UniversalEnvelopingAlgebra
 open scoped LaurentSeries TensorProduct ModuleCat.Algebra
 
@@ -81,7 +89,7 @@ attribute [local instance 1100] CommRing.toCommSemiring
 
 namespace TauCeti.CurrentAlgebra
 
-universe v u v₁ u₁
+universe w' v u v₁ u₁
 
 variable {k : Type u} [Field k] {H : Type v} [CommRing H] [HopfAlgebra k H]
   [Module.Finite k (Bialgebra.CotangentSpace k H)]
@@ -93,15 +101,25 @@ variable {k : Type u} [Field k] {H : Type v} [CommRing H] [HopfAlgebra k H]
 
 section Artinian
 
+/-- **The loops with Artinian coefficients fix the center**: for every local Artinian `k`-algebra
+`R` with residue field `k`, the loops with coefficients in `R` fix the image of the center of `Û` in
+the base change of `Û` to `R`. -/
+-- This is a structure, and not the statement for all `R`, so that the types of lifts for a given
+-- group contain it with the instances of that group. The statement itself contains the instances
+-- in a different form there, and comparing the two exceeds the default recursion depth.
+structure ArtinianLoopsFixCenter : Prop where
+  /-- The loops with coefficients in `R` fix `1 ⊗ z`, for `z` in the center. -/
+  one_tmul (R : ArtinLocalAlg k k)
+    (g : Derivation.adjointFormStabilizer ((ArtinLocalAlg.forget k k).obj R)⸨X⸩ Φ)
+    (z : Subalgebra.center k (CompletedEnveloping Φ hΦ hΦs a)) :
+    baseChangeLoopCompletedEnvelopingRingAut ((ArtinLocalAlg.forget k k).obj R) hΦ hΦs a g
+      ((1 : (ArtinLocalAlg.forget k k).obj R) ⊗ₜ[k] (z : CompletedEnveloping Φ hΦ hΦs a)) =
+        1 ⊗ₜ[k] (z : CompletedEnveloping Φ hΦ hΦs a)
+
 variable {Γ : ArtinLocalAlg k k ⥤ Cat.{v₁, u₁}}
   (χ : ∀ R, Γ.obj R →
     (Subalgebra.center k (CompletedEnveloping Φ hΦ hΦs a) →ₐ[k] (ArtinLocalAlg.forget k k).obj R))
-  (hz : ∀ (R : ArtinLocalAlg k k)
-    (g : Derivation.adjointFormStabilizer ((ArtinLocalAlg.forget k k).obj R)⸨X⸩ Φ)
-    (z : Subalgebra.center k (CompletedEnveloping Φ hΦ hΦs a)),
-    baseChangeLoopCompletedEnvelopingRingAut ((ArtinLocalAlg.forget k k).obj R) hΦ hΦs a g
-      ((1 : (ArtinLocalAlg.forget k k).obj R) ⊗ₜ[k] (z : CompletedEnveloping Φ hΦ hΦs a)) =
-        1 ⊗ₜ[k] (z : CompletedEnveloping Φ hΦ hΦs a))
+  (hz : ArtinianLoopsFixCenter hΦ hΦs a)
   (hχ : ∀ {R S : ArtinLocalAlg k k} (f : R ⟶ S) (p : Γ.obj R),
     ((ArtinLocalAlg.forget k k).map f).hom.comp (χ R p) = χ S ((Γ.map f).toFunctor.obj p))
 
@@ -111,12 +129,19 @@ field `k`, whose transport functors over `R` are `R`-linear. -/
 @[ext]
 structure ArtinianLift where
   /-- The underlying relative equivariant lift. -/
-  val : RelativeEquivariantLift (loopCharacterFamily hΦ hΦs a χ hz hχ)
+  val : RelativeEquivariantLift (loopCharacterFamily hΦ hΦs a χ hz.one_tmul hχ)
   /-- The transport functors over `R` are `R`-linear. -/
   isLinear : val.IsLinear fun R ↦ (ArtinLocalAlg.forget k k).obj R
 
 /-- The categories prescribed over the algebras `R` with `𝔪 ^ (n + 1) = 0` are `R`-linear. -/
-instance linearFiberJet (n : ℕ)
+-- The hypothesis on the loops is stated for all `R` here: instance search does not find a proof of
+-- `ArtinianLoopsFixCenter`, as it is determined only up to proof irrelevance.
+instance linearFiberJet (hz : ∀ (R : ArtinLocalAlg k k)
+      (g : Derivation.adjointFormStabilizer ((ArtinLocalAlg.forget k k).obj R)⸨X⸩ Φ)
+      (z : Subalgebra.center k (CompletedEnveloping Φ hΦ hΦs a)),
+      baseChangeLoopCompletedEnvelopingRingAut ((ArtinLocalAlg.forget k k).obj R) hΦ hΦs a g
+        ((1 : (ArtinLocalAlg.forget k k).obj R) ⊗ₜ[k] (z : CompletedEnveloping Φ hΦ hΦs a)) =
+          1 ⊗ₜ[k] (z : CompletedEnveloping Φ hΦ hΦs a)) (n : ℕ)
     (R : (ArtinLocalAlg.maximalIdealPowEqBot k k (n + 1)).FullSubcategory)
     (p : ((ArtinLocalAlg.maximalIdealPowEqBot k k (n + 1)).ι ⋙ Γ).obj R) :
     CategoryTheory.Linear ((ArtinLocalAlg.forget k k).obj R.obj) (EquivariantGroupoidLift.fiber
@@ -136,7 +161,7 @@ structure JetLift (n : ℕ) where
   val : RelativeEquivariantLift
     ((prescribedParametersPre
       (ArtinLocalAlg.maximalIdealPowEqBot k k (n + 1)).ι).toPseudofunctor.comp
-        (loopCharacterFamily hΦ hΦs a χ hz hχ))
+        (loopCharacterFamily hΦ hΦs a χ hz.one_tmul hχ))
   /-- The transport functors over `R` are `R`-linear. -/
   isLinear : val.IsLinear fun R ↦ (ArtinLocalAlg.forget k k).obj R.obj
 
@@ -161,7 +186,8 @@ variable {hΦ hΦs a χ hz hχ} (L : ArtinianLift hΦ hΦs a χ hz hχ)
 
 /-- The restriction of a lift over all Artinian coefficients to the coefficients of jets of order
 `n`, the algebras whose maximal ideal has `(n + 1)`-st power zero. -/
-def toJetLift (n : ℕ) : JetLift hΦ hΦs a χ hz hχ n :=
+-- Exposed so that the values over coefficients of jets can be compared with those of `L`.
+@[expose] def toJetLift (n : ℕ) : JetLift hΦ hΦs a χ hz hχ n :=
   have := L.isLinear
   ⟨L.val.pullback (ArtinLocalAlg.maximalIdealPowEqBot k k (n + 1)).ι,
     RelativeEquivariantLift.isLinear_pullback (ArtinLocalAlg.maximalIdealPowEqBot k k (n + 1)).ι
@@ -235,7 +261,7 @@ theorem residueCharacter_comp_centerCongr_symm (p : Γ.obj (ArtinLocalAlg.residu
   Subalgebra.comp_centerCongr_symm_of_one_tmul
     (Algebra.TensorProduct.includeRight_bijective
       (ArtinLocalAlg.algebraMap_forget_residue_bijective k)).injective
-    (hz (ArtinLocalAlg.residue k k) g)
+    (hz.one_tmul (ArtinLocalAlg.residue k k) g)
     (baseChangeLoopCompletedEnvelopingRingAut_forget_residue_one_tmul hΦ hΦs a g) _
 
 namespace ArtinianLift
@@ -320,5 +346,60 @@ theorem toPointLiftTransportIso_inv_app {p q : Γ.obj (ArtinLocalAlg.residue k k
 end ArtinianLift
 
 end Artinian
+
+/-! ### Extension classes -/
+
+section ExtensionClass
+
+variable {k : Type u} [Field k] {H : Type u} [CommRing H] [HopfAlgebra k H]
+  [Module.Finite k (Bialgebra.CotangentSpace k H)]
+  {Φ : LinearMap.BilinForm k (Module.Dual k (Bialgebra.CotangentSpace k H))}
+  {hΦ : Φ.lieInvariant (Module.Dual k (Bialgebra.CotangentSpace k H))}
+  {hΦs : Φ.IsSymm} {a : k}
+  {Γ : ArtinLocalAlg k k ⥤ Cat.{v₁, u₁}}
+  {χ : ∀ R, Γ.obj R →
+    (Subalgebra.center k (CompletedEnveloping Φ hΦ hΦs a) →ₐ[k] (ArtinLocalAlg.forget k k).obj R)}
+  {hz : ArtinianLoopsFixCenter hΦ hΦs a}
+  {hχ : ∀ {R S : ArtinLocalAlg k k} (f : R ⟶ S) (p : Γ.obj R),
+    ((ArtinLocalAlg.forget k k).map f).hom.comp (χ R p) = χ S ((Γ.map f).toFunctor.obj p)}
+  (L : ArtinianLift hΦ hΦs a χ hz hχ)
+
+/-- **The extension classes given by a lift.** Let `R ⟶ S` be a first-order thickening in `Art_k`
+with parameter `e`, let `g : p ⟶ p'` be an isomorphism of `Γ R` whose image in `Γ S` is an identity,
+and let `N` be a discrete `Û`-module with central character `χ₀ : Z → k`. Suppose that the character
+of `p'` is `χ₀ + e (χ₀ ∘ D)` for a continuous derivation `D` of `Û`. Every lift over all Artinian
+coefficients carries a first-order deformation `M` of `N` over `p` to one over `p'`. The class of
+the latter in `Ext¹(N, N)` and that of the self-extension of `N` given by `D` differ by the class of
+an extension with central character `χ₀`. -/
+theorem ArtinianLift.transportExtClass_sub_extClass_mem_range_mapExtAddHom
+    {D : derivationLieAlgebra k (CompletedEnveloping Φ hΦ hΦs a)}
+    (hD : Continuous (D : Module.End k (CompletedEnveloping Φ hΦ hΦs a)))
+    {R S : ArtinLocalAlg k k} {f : R ⟶ S} {e : (ArtinLocalAlg.forget k k).obj R}
+    (hf : CommAlgCat.IsFirstOrderThickening ((ArtinLocalAlg.forget k k).map f) e)
+    {p p' : Γ.obj R} {q : Γ.obj S} (h : (Γ.map f).toFunctor.obj p = q)
+    (h' : (Γ.map f).toFunctor.obj p' = q) (g : p ⟶ p') [IsIso g]
+    (hg : (Γ.map f).toFunctor.map g ≫ eqToHom h' = eqToHom h)
+    {χ₀ : Subalgebra.center k (CompletedEnveloping Φ hΦ hΦs a) →ₐ[k] k}
+    [HasExt.{w'} (discreteCentralCharacterModules.{u} χ₀).FullSubcategory]
+    {N : (discreteCentralCharacterModules.{u} χ₀).FullSubcategory}
+    (hχ₀ : (derivationLieAlgebra.restrictCenter k (CompletedEnveloping Φ hΦ hΦs a)
+      D).firstOrderCharacter e hf.mul_self
+        ((Algebra.ofId k ((ArtinLocalAlg.forget k k).obj R)).comp χ₀) = χ R p')
+    {M : (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory}
+    (hM : IsFlatToFirstOrder hf.mul_self M.obj)
+    (θ : (relativeDiscreteCentralCharacterModulesInclusion (χ R p) ⋙
+      CommAlgCat.discreteReduction (CompletedEnveloping Φ hΦ hΦs a)
+        ((ArtinLocalAlg.forget k k).map f)).obj M ≅
+          (ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules χ₀)).obj N) :
+    L.val.transportExtClass (hL := L.isLinear) h h' g hg hf hM θ -
+        DerivationExtension.extClass.{u, u} hD _ ∈
+      ((ObjectProperty.ιOfLE
+        (discreteCentralCharacterModules_le_discreteModules χ₀)).mapExtAddHom N N 1).range :=
+  -- The linearity is given explicitly: instance search does not identify the linear structures on
+  -- the fibers of `loopCharacterFamily` with those of `prescribedCharacterFamily`.
+  L.val.transportExtClass_sub_extClass_mem_range_mapExtAddHom (hL := L.isLinear) hf hD h h' g hg
+    hχ₀ hM θ
+
+end ExtensionClass
 
 end TauCeti.CurrentAlgebra

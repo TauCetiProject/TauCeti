@@ -25,8 +25,9 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 The derivative of `t ↦ sin (c t)` is `c cos (c t)` (`TauCeti.deriv_sin_mul`), so for `c ≠ 0`
 that of `t ↦ sin (c t) / c` is `cos (c t)` (`TauCeti.deriv_sin_mul_div`). The first and
 second derivatives of `t ↦ cos (c t)` are `-c sin (c t)` and `-c² cos (c t)`
-(`TauCeti.deriv_cos_mul`, `TauCeti.deriv_deriv_cos_mul`). For a `C²` function `ζ`, the second
-derivative of `t ↦ ζ(t) cos(k t + θ)` is
+(`TauCeti.deriv_cos_mul`, `TauCeti.deriv_deriv_cos_mul`), and the second derivative of
+`t ↦ sin (c t)` is `-c² sin (c t)` (`TauCeti.deriv_deriv_sin_mul`). For a `C²` function `ζ`, the
+second derivative of `t ↦ ζ(t) cos(k t + θ)` is
 `ζ'' cos(k t + θ) - 2 k ζ' sin(k t + θ) - k² ζ cos(k t + θ)` (`TauCeti.iteratedDeriv_two_mul_cos`).
 The shifted waves `t ↦ sin (c (t - a))` and `t ↦ cos (c (t - a))` have derivatives
 `c cos (c (t - a))` and `-c sin (c (t - a))` (`TauCeti.hasDerivAt_sin_mul_sub`,
@@ -58,7 +59,8 @@ For every real exponent `p`, the map `(k, θ) ↦ (1 - k² sin² θ) ^ p` is smo
 `-2 p k sin² θ (1 - k² sin² θ) ^ (p - 1)`. The exponents `p = -1/2` and `p = 1/2` give the
 integrands of Legendre's elliptic integrals of the first and second kind.
 
-Every iterated derivative of `sin` is `±sin` or `±cos`. Hence it is bounded by `1`
+Every iterated derivative of `sin` is a translate of `sin` by quarter periods
+(`TauCeti.iteratedDeriv_sin_eq_sin_add`), and so is `±sin` or `±cos`. Hence it is bounded by `1`
 (`TauCeti.nnnorm_iteratedDeriv_sin_le_one`, `TauCeti.norm_iteratedFDeriv_sin_le_one`), `1`-Lipschitz
 (`TauCeti.lipschitzWith_iteratedDeriv_sin`), changes sign under the shift by `π`
 (`TauCeti.iteratedDeriv_sin_add_pi`) and attains the absolute value `1`
@@ -278,6 +280,12 @@ theorem deriv_deriv_cos_mul (c t : ℝ) :
     Real.deriv_sin, smul_eq_mul]
   ring
 
+/-- The second derivative of `t ↦ sin (c t)` is `-c² sin (c t)`. -/
+theorem deriv_deriv_sin_mul (c t : ℝ) :
+    deriv (deriv fun s ↦ sin (c * s)) t = -(c ^ 2 * sin (c * t)) := by
+  rw [funext (deriv_sin_mul c), deriv_const_mul _ (by fun_prop), deriv_cos_mul]
+  ring
+
 /-- The second derivative of a `C²` function modulated by a cosine, `t ↦ ζ(t) cos(k t + θ)`, is
 `ζ'' cos(k t + θ) - 2 k ζ' sin(k t + θ) - k² ζ cos(k t + θ)`. -/
 theorem iteratedDeriv_two_mul_cos {ζ : ℝ → ℝ} (hζ : ContDiff ℝ 2 ζ) (k θ t : ℝ) :
@@ -337,6 +345,17 @@ theorem norm_iteratedFDeriv_sin_le_one (n : ℕ) (x : ℝ) : ‖iteratedFDeriv �
 theorem lipschitzWith_iteratedDeriv_sin (n : ℕ) : LipschitzWith 1 (iteratedDeriv n sin) :=
   lipschitzWith_of_nnNorm_deriv_le (differentiable_iteratedDeriv_sin n) fun x ↦ by
     simpa [iteratedDeriv_succ] using nnnorm_iteratedDeriv_sin_le_one (n + 1) x
+
+/-- The `n`-th derivative of `sin` is its translate by `n` quarter periods. -/
+theorem iteratedDeriv_sin_eq_sin_add (n : ℕ) (x : ℝ) :
+    iteratedDeriv n sin x = sin (x + n * (π / 2)) := by
+  induction n generalizing x with
+  | zero => simp
+  | succ n ih =>
+    rw [iteratedDeriv_succ, funext ih, deriv_comp_add_const, Real.deriv_sin, ← sin_add_pi_div_two]
+    push_cast
+    congr 1
+    ring
 
 /-- Every iterated derivative of `sin` changes sign under the shift by `π`. -/
 theorem iteratedDeriv_sin_add_pi (n : ℕ) (x : ℝ) :

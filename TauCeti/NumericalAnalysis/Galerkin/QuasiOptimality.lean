@@ -33,6 +33,8 @@ trial space.
   inf-sup constants bounded below converge whenever the best approximation errors tend to zero.
 * `ContinuousLinearMap.norm_sub_le_of_coercive`: **Céa's lemma**. For a coercive real form
   `α ‖v‖ ^ 2 ≤ B v v` and `Y = X`, `‖u - u_h‖ ≤ ‖B‖ / α * infDist u X`.
+* `LinearMap.norm_map_sub_sq_eq_of_orthogonal`: the squared energy error splits into the
+  squared discretization and solver errors under Galerkin orthogonality.
 * `ContinuousLinearMap.apply_sub_sub_le_of_symm`: for a symmetric form that is nonnegative on
   `X`, the Galerkin approximation minimises the energy `B (u - x) (u - x)` over `x ∈ X`.
 * `ContinuousLinearMap.norm_sub_le_of_coercive_of_symm`: for a symmetric coercive form the
@@ -219,3 +221,23 @@ theorem norm_sub_le_of_le_norm_starProjection (B : H →L[𝕜] H) (X : Submodul
 end InnerProductSpace
 
 end ContinuousLinearMap
+
+namespace LinearMap
+
+open scoped InnerProductSpace
+
+variable {𝕜 E H : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E]
+  [SeminormedAddCommGroup H] [InnerProductSpace 𝕜 H] (G : E →ₗ[𝕜] H)
+  {u : E} {W : Submodule 𝕜 E} {w : W}
+
+/-- **Galerkin error splitting.** If `u - w` is orthogonal to the trial space in the
+energy induced by `G`, the squared total error of a trial vector is the sum of the squared
+discretization and solver errors. -/
+theorem norm_map_sub_sq_eq_of_orthogonal (horth : ∀ v ∈ W, ⟪G (u - w.val), G v⟫_𝕜 = 0)
+    (x : W) :
+    ‖G (u - x.val)‖ ^ 2 = ‖G (u - w.val)‖ ^ 2 + ‖G (w.val - x.val)‖ ^ 2 := by
+  simpa only [← map_add, sub_add_sub_cancel, sq] using
+    norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _
+      (horth _ (W.sub_mem w.property x.property))
+
+end LinearMap

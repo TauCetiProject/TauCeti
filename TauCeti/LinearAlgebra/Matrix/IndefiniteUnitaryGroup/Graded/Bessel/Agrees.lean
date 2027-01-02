@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Bessel.StringMap
+import TauCeti.LinearAlgebra.Matrix.Triangular.TwoSided
 
 /-!
 # Maps that agree with the string map, and twists by the Bessel groups
@@ -91,17 +92,10 @@ theorem AgreesWithStringMap.mul_mul_apply {w : Matrix (X' ⊕ Fin s) (X ⊕ Fin 
     (hG : RaisesDegree (gradedGrade X (s + 1)) 0 G) {k : X' ⊕ Fin s} {l : X ⊕ Fin (s + 1)}
     (hl : 0 < gradedGrade X (s + 1) l) (hkl : gradedGrade X' s k < gradedGrade X (s + 1) l) :
     (D * w * G) k l = (D * stringMap X X' s N c * G) k l := by
-  -- Only the columns `z` of `w` of grade at least that of `l` meet `G`, and only the rows `y` of
-  -- grade at most that of `k` meet `D`; there `w` agrees with the string map.
-  simp only [Matrix.mul_apply]
-  refine Finset.sum_congr rfl fun z _ ↦ ?_
-  rcases lt_or_ge (gradedGrade X (s + 1) z) (gradedGrade X (s + 1) l) with hz | hz
-  · rw [hG.apply_eq_zero (by omega), mul_zero, mul_zero]
-  congr 1
-  refine Finset.sum_congr rfl fun y _ ↦ ?_
-  rcases lt_or_ge (gradedGrade X' s k) (gradedGrade X' s y) with hy | hy
-  · rw [hD.apply_eq_zero (by omega), zero_mul, zero_mul]
-  · rw [hw y z (by omega) (by omega)]
+  refine (raisesDegree_zero_iff_blockTriangular.mp hD).mul_mul_apply_congr
+    (raisesDegree_zero_iff_blockTriangular.mp hG) fun y z hy hz ↦ ?_
+  simp only [Function.comp_apply, OrderDual.toDual_le_toDual] at hy hz
+  exact agreesWithStringMap_iff.mp hw y z (by omega) (by omega)
 
 end Ring
 

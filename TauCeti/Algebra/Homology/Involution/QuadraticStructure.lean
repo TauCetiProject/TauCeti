@@ -151,6 +151,15 @@ theorem quadraticPairingComplexMap_comp (φ : K'' ⟶ K') (φ' : K' ⟶ K) :
   simp only [quadraticPairingComplexMap, pairingComplexMap_comp]
   exact ChainComplex.homotopyOrbitsMap_comp _ _ _ _
 
+/-- Pulling back a quadratic class along `φ'` and then along `φ` is pulling it back along the
+composite `φ ≫ φ'`. -/
+theorem homologyMap_quadraticPairingComplexMap_comp_apply (φ : K'' ⟶ K') (φ' : K' ⟶ K) {n : ℤ}
+    (q : (J.quadraticPairingComplex K).homology n) :
+    (homologyMap (J.quadraticPairingComplexMap φ) n).hom
+        ((homologyMap (J.quadraticPairingComplexMap φ') n).hom q) =
+      (homologyMap (J.quadraticPairingComplexMap (φ ≫ φ')) n).hom q := by
+  rw [quadraticPairingComplexMap_comp, homologyMap_comp, AddCommGrpCat.comp_apply]
+
 /-- The pullback of `f ⊗ e_s`, for a pairing `f`, is the pullback of `f` tensored with `e_s`. -/
 @[reassoc (attr := simp)]
 theorem quadraticPairingIncl_quadraticPairingComplexMap_f (φ : K' ⟶ K) (s : ℕ) {p n : ℤ}
@@ -301,6 +310,16 @@ theorem quadraticPairingComplexMap_comp_symmetrization (φ : K' ⟶ K) :
       J.symmetrization K ≫ J.symmetricPairingComplexMap φ := by
   rw [quadraticPairingComplexMap_def, symmetricPairingComplexMap_def]
   exact ChainComplex.homotopyOrbitsMap_comp_homotopyOrbitsNorm _ _
+
+/-- Symmetrization of quadratic classes commutes with pulling back along a chain map. -/
+theorem homologyMap_symmetrization_homologyMap_quadraticPairingComplexMap (φ : K' ⟶ K) {n : ℤ}
+    (q : (J.quadraticPairingComplex K).homology n) :
+    (homologyMap (J.symmetrization K') n).hom
+        ((homologyMap (J.quadraticPairingComplexMap φ) n).hom q) =
+      (homologyMap (J.symmetricPairingComplexMap φ) n).hom
+        ((homologyMap (J.symmetrization K) n).hom q) := by
+  rw [← AddCommGrpCat.comp_apply, ← homologyMap_comp,
+    quadraticPairingComplexMap_comp_symmetrization, homologyMap_comp, AddCommGrpCat.comp_apply]
 
 /-- **The symmetrization of the quadratic structure `b ⊗ e₀` of a closed pairing `b`** is the class
 of the closed symmetric pairing `b + T b`. -/
@@ -475,8 +494,7 @@ the symmetric form `b + bᵗ`. -/
 theorem homologyMap_symmetrization_singleQuadraticFormClass (b : P →ₗ[R] J.FormDual P) :
     (homologyMap (J.symmetrization ((single (ModuleCat.{v} R) (down ℤ) 0).obj P)) 0).hom
         (J.singleQuadraticFormClass b) =
-      singleFormClass (b + J.formTranspose b)
-        (by rw [map_add, formTranspose_formTranspose, add_comm]) := by
+      singleFormClass (b + J.formTranspose b) (J.formTranspose_add_formTranspose_self b) := by
   have hd (f : (J.pairingComplex (singleComplex P) (singleComplex P)).X 0) :
       ((J.pairingComplex (singleComplex P) (singleComplex P)).d 0 (0 - 1)).hom f = 0 := by
     rw [pairingComplex_single_d_eq_zero, AddCommGrpCat.zero_apply]
@@ -491,8 +509,7 @@ theorem homologyMap_symmetrization_singleQuadraticFormClass (b : P →ₗ[R] J.F
     apply addCommGrpCat_iCycles_injective
     rw [iCycles_addCommGrpCatCyclesMk, iCycles_addCommGrpCatCyclesMk,
       ChainComplex.homotopyOrbitsι_f]
-  have hs : J.formTranspose (b + J.formTranspose b) = b + J.formTranspose b := by
-    rw [map_add, formTranspose_formTranspose, add_comm]
+  have hs := J.formTranspose_add_formTranspose_self b
   have ht : ((J.pairingTranspose (singleComplex P) (singleComplex P)).f 0).hom
       (J.singlePairingEquiv P P (b + J.formTranspose b)) =
         J.singlePairingEquiv P P (b + J.formTranspose b) := by
@@ -518,7 +535,8 @@ theorem not_surjective_homologyMap_symmetrization {S : Type u} [CommRing S] (h :
       ((single (ModuleCat.{u} S) (down ℤ) 0).obj (.of S S))) 0).hom := by
   intro hs
   obtain ⟨q, hq⟩ := hs (singleFormClass (P := .of S S)
-    ((formDualTrivialEquiv (S := S) S).symm.toLinearMap ∘ₗ LinearMap.mul S S) (by ext; simp))
+    ((formDualEquivDual S (secondAction_trivial S S)).symm.toLinearMap ∘ₗ LinearMap.mul S S)
+    (by ext; simp))
   refine wuClass_singleFormClass_mul_ne_zero h ?_
   rw [← hq, wuClass_homologyMap_symmetrization_eq_zero]
 

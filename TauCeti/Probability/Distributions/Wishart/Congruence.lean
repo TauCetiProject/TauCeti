@@ -228,8 +228,8 @@ private theorem isProbabilityMeasure_nonsingularWishartMeasure_inv_two_smul_one
       ∫⁻ A in {A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) |
         (A : Matrix (Fin p) (Fin p) ℝ).PosDef}, nonsingularWishartPDF n S₀ A
           ∂symmetricLebesgue p := by
-    rw [← lintegral_add_compl _ (measurableSet_posDefMatrix p),
-      setLIntegral_eq_zero (measurableSet_posDefMatrix p).compl
+    rw [← lintegral_add_compl _ Matrix.measurableSet_setOf_posDef_selfAdjoint,
+      setLIntegral_eq_zero Matrix.measurableSet_setOf_posDef_selfAdjoint.compl
         (fun A hA => nonsingularWishartPDF_of_not_posDef n S₀ hA), add_zero]
   -- on the cone the density is the multivariate Gamma integrand over its own constant
   have hpt : ∀ A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ),
@@ -247,7 +247,7 @@ private theorem isProbabilityMeasure_nonsingularWishartMeasure_inv_two_smul_one
   constructor
   rw [nonsingularWishartMeasure_of_posDef hS₀ hn, withDensity_apply _ MeasurableSet.univ,
     Measure.restrict_univ, hcone,
-    setLIntegral_congr_fun (measurableSet_posDefMatrix p) hpt,
+    setLIntegral_congr_fun Matrix.measurableSet_setOf_posDef_selfAdjoint hpt,
     lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
     lintegral_posDef_multivariateGamma (by linarith : ((p : ℝ) - 1) / 2 < n / 2),
     ← ENNReal.ofReal_mul (by positivity), inv_mul_cancel₀ hΓ.ne', ENNReal.ofReal_one]

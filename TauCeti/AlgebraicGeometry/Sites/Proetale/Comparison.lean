@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.Ulift
+public import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Universe
 public import TauCeti.Algebra.Category.ModuleCat.ULift
 public import TauCeti.AlgebraicGeometry.Sites.Etale.ULift

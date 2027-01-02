@@ -128,6 +128,10 @@ def toPrismHom (f : Hom P Q) : Prism.Hom P.toPrism Q.toPrism where
 theorem toPrismHom_toRingHom (f : Hom P Q) : f.toPrismHom.toRingHom = f.ringHom :=
   (rfl)
 
+@[simp]
+theorem toPrismHom_apply (f : Hom P Q) (x : A) : f.toPrismHom x = f.ringHom x :=
+  (rfl)
+
 /-- A map of prelog prisms carries the ideal of the source into the ideal of the target. -/
 theorem map_mem (f : Hom P Q) {x : A} (hx : x ∈ P.ideal) : f.ringHom x ∈ Q.ideal :=
   f.map_ideal_le (Ideal.mem_map_of_mem _ hx)

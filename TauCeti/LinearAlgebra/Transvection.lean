@@ -110,6 +110,38 @@ theorem existsUnique_transvection_of_sub_mem_span {v : M}
     simp only [comp_apply, mkQ_apply, liftQSpanSingleton_apply, hd, hf, transvection.apply,
       add_sub_cancel_left]
 
+/-- A unique edge coefficient exists exactly when the map fixes the kernel of the
+conormal pointwise and its displacements lie in the edge submodule.
+The specialization to integral edge monodromy uses the normalization of Gross–Siebert,
+*From real affine geometry to complex geometry*, equation (1.1). -/
+theorem existsUnique_transvection_smul_iff {f : Dual R M} (hf : Function.Surjective f) {d : M}
+    (hd : Function.Injective fun r : R ↦ r • d) (T : M →ₗ[R] M) :
+    (∃! κ : R, T = transvection f (κ • d)) ↔
+      (∀ x, f x = 0 → T x = x) ∧ (∀ x, T x - x ∈ R ∙ d) := by
+  constructor
+  · rintro ⟨κ, rfl, -⟩
+    constructor
+    · intro x hx
+      simp [transvection.apply, hx]
+    · intro x
+      rw [transvection.apply, add_sub_cancel_left]
+      exact smul_mem _ _ (smul_mem _ _ (mem_span_singleton_self d))
+  · rintro ⟨hfix, hdir⟩
+    obtain ⟨u, hu⟩ := hf 1
+    obtain ⟨κ, hk⟩ := mem_span_singleton.mp (hdir u)
+    refine ⟨κ, ?_, ?_⟩
+    · ext x
+      let δ := T - LinearMap.id
+      have h : δ (x - f x • u) = 0 := by
+        simpa only [δ, LinearMap.sub_apply, LinearMap.id_apply, sub_eq_zero] using
+          hfix (x - f x • u) (by simp [hu])
+      rw [map_sub, map_smul, sub_eq_zero] at h
+      rw [transvection.apply, hk, add_comm, ← sub_eq_iff_eq_add]
+      simpa only [δ, LinearMap.sub_apply, LinearMap.id_apply] using h
+    · intro r hr
+      apply hd
+      simpa [hr, transvection.apply, hu] using hk.symm
+
 end
 
 namespace transvection

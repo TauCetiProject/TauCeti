@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Symmetric.Stable.Macdonald.SelfAdjoint
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Eigenpolynomial
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Stable
 import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.LinearAlgebra.Matrix.Triangular.Eigenvector
@@ -27,7 +26,8 @@ strictly dominates. The diagonal coefficient at `m_λ` is `t^{-n}` times the eig
 `∑_i q^{λ_i} t^{n-1-i}` of Macdonald's first difference operator `D_n^1` in `n` variables
 (`TauCeti.Macdonald.eigenvalue`) minus a constant independent of `λ`, so differences of diagonal
 coefficients are `t^{-n}` times differences of eigenvalues, and the condition is stated through
-these. In that case the member of `P_λ` in `N` variables is the Macdonald polynomial of `λ` in `N`
+these. For uniqueness alone it is enough that these differences are nonzero. Under the separation by
+units the member of `P_λ` in `N` variables is the Macdonald polynomial of `λ` in `N`
 variables, the unique monic dominance-triangular joint eigenvector of the operators `D_N^r`; it is
 zero exactly when `λ` has more than `N` parts. If the condition holds for all partitions `λ` of `n`,
 then the `P_λ` form a basis of the symmetric functions of degree `n`.
@@ -65,8 +65,8 @@ For the least partition `(1ⁿ)` the triangularity condition is empty, and `P_{(
   dominance-triangular and an eigenvector of `E`.
 * `TauCeti.Macdonald.stableMsymmBasis_repr_stableMacdonaldP_self`: when the eigenvalues of `D_n^1`
   separate `λ` by units from the partitions that it strictly dominates (`hsep`), `P_λ` is monic.
-* `TauCeti.Macdonald.eq_stableMacdonaldP`: under the same hypothesis `hsep`, these properties
-  characterize `P_λ`.
+* `TauCeti.Macdonald.eq_stableMacdonaldP`: these properties characterize `P_λ` as soon as the
+  eigenvalue of `D_n^1` at `λ` differs from those at the partitions that `λ` strictly dominates.
 * `TauCeti.Macdonald.stableMacdonaldP_spec`, `TauCeti.Macdonald.stableMacdonaldP_eq_zero`: for
   arbitrary parameters, `P_λ` is monic, dominance-triangular and an eigenvector of `E` as soon as
   some symmetric function is, and `P_λ = 0` otherwise.
@@ -84,6 +84,8 @@ For the least partition `(1ⁿ)` the triangularity condition is empty, and `P_{(
   `e_r(q^{λ_0} t^{N-1}, …, q^{λ_{N-1}})` for `D_N^r`.
 * `TauCeti.Macdonald.stableSymmetricMap_stableMacdonaldP`: under the hypothesis `hsep`, `P_λ` is
   compatible with a change of coefficients.
+  `TauCeti.Macdonald.stableSymmetricMap_stableMacdonaldP_of_isLocalHom` is the case where the
+  separation is checked after a local homomorphism to a field.
 * `TauCeti.Macdonald.macdonaldHallInner_of_stableMacdonaldP_of_stableMacdonaldP_of_ne`: over a field
   of characteristic zero in which neither `q` nor `t` is a root of unity, `P_λ` and `P_μ` are
   orthogonal for the `(q, t)`-scalar product when the eigenvalues at `λ` and `μ` are different.
@@ -163,14 +165,21 @@ private theorem differenceMatrix_commute (q : R) (t : Rˣ) :
     ∀ i j, Commute (differenceMatrix q t n i) (differenceMatrix q t n j) := fun _ _ ↦
   Commute.refl _
 
+/-- The diagonal entries of the matrix of `E` differ by `t^{-n}` times the difference of the
+eigenvalues of `D_n^1`. -/
+private theorem differenceMatrix_sub (q : R) (t : Rˣ) (lam ν : n.Partition) (i : Unit) :
+    differenceMatrix q t n i lam lam - differenceMatrix q t n i ν ν =
+      (↑t⁻¹ : R) ^ n * (eigenvalue q (t : R) n 1 lam - eigenvalue q (t : R) n 1 ν) := by
+  simp only [LinearMap.toMatrix_apply, stableMsymmBasis_apply,
+    stableMsymmBasis_repr_stableDifference_stableMsymm_self_eq_mul_eigenvalue_sub,
+    sub_sub_sub_cancel_right, ← mul_sub]
+
 /-- The diagonal entries of the matrix of `E` separate `λ` from `ν` by units when the eigenvalues of
 `D_n^1` do. -/
 private theorem isUnit_differenceMatrix_sub {q : R} {t : Rˣ} {lam ν : n.Partition}
     (h : IsUnit (eigenvalue q (t : R) n 1 lam - eigenvalue q (t : R) n 1 ν)) (i : Unit) :
     IsUnit (differenceMatrix q t n i lam lam - differenceMatrix q t n i ν ν) := by
-  simp only [LinearMap.toMatrix_apply, stableMsymmBasis_apply,
-    stableMsymmBasis_repr_stableDifference_stableMsymm_self_eq_mul_eigenvalue_sub,
-    sub_sub_sub_cancel_right, ← mul_sub]
+  rw [differenceMatrix_sub]
   exact ((t⁻¹).isUnit.pow n).mul h
 
 private theorem exists_isUnit_differenceMatrix_sub {q : R} {t : Rˣ} {lam : n.Partition}
@@ -193,14 +202,15 @@ private theorem mulVec_repr_eq_smul_iff {q : R} {t : Rˣ} {c : R}
 unit `t` of a commutative domain `R`: the symmetric function `m_λ + ∑_{μ ◁ λ} c_{λμ} m_μ` of degree
 `n` that is an eigenvector of Macdonald's operator `E`.
 
-It is characterized by these properties as soon as the eigenvalues of `D_n^1` separate `λ` by units
-from the partitions that it strictly dominates (`TauCeti.Macdonald.eq_stableMacdonaldP`), for
-instance over a field in which `q` and `t` are algebraically independent. For special parameters
+It exists and is characterized by these properties as soon as the eigenvalues of `D_n^1` separate
+`λ` by units from the partitions that it strictly dominates, for instance over a field in which `q`
+and `t` are algebraically independent. If the eigenvalues only differ, it is still unique whenever
+it exists (`TauCeti.Macdonald.eq_stableMacdonaldP`). For special parameters
 for which no such eigenvector exists, it is `0`. When such eigenvectors exist but are not unique,
 as at `q = 1` where `E = 0`, it is an unspecified choice among them
 (`TauCeti.Macdonald.stableMacdonaldP_spec`, `TauCeti.Macdonald.stableMacdonaldP_eq_zero`).
-Agreement with the classical `P_λ(q, t)` is guaranteed under the separation hypothesis and can
-fail without it. -/
+Agreement with the classical `P_λ(q, t)` is guaranteed when the eigenvalues separate `λ` by units
+and can fail otherwise. -/
 noncomputable def stableMacdonaldP (q : R) (t : Rˣ) (lam : n.Partition) :
     stableSymmetricSubmodule R n :=
   (stableMsymmBasis R n).equivFun.symm (triangularEigenvector (differenceMatrix q t n) lam)
@@ -360,6 +370,31 @@ theorem difference_one_stableSymmetricProj_stableMacdonaldP (q : R) (t : Rˣ) (l
     ⟨_, difference_one_stableSymmetricProj_of_stableDifference_eq_smul N
       (stableDifference_stableMacdonaldP q t lam)⟩
 
+/-- **Uniqueness of `P_λ`**: when the eigenvalue of `D_n^1` at `λ` differs from those at the
+partitions that `λ` strictly dominates, a symmetric function of degree `n` that is monic in `m_λ`,
+dominance-triangular, and an eigenvector of Macdonald's operator `E` for some eigenvalue, is `P_λ`.
+The differences need not be units, since the eigenvector is given. -/
+theorem eq_stableMacdonaldP {q : R} {t : Rˣ} {lam : n.Partition}
+    (hsep : ∀ ν, lam.StrictlyDominates ν →
+      eigenvalue q (t : R) n 1 lam ≠ eigenvalue q (t : R) n 1 ν)
+    {f : stableSymmetricSubmodule R n} {c : R}
+    (hf : (stableMsymmBasis R n).repr f lam = 1)
+    (hdom : ∀ μ, (stableMsymmBasis R n).repr f μ ≠ 0 → lam.Dominates μ)
+    (hE : stableDifference q t n f = c • f) : f = stableMacdonaldP q t lam := by
+  have hX := differenceMatrix_apply_eq_zero (n := n) q t
+  have hfX := (mulVec_repr_eq_smul_iff R).2 hE
+  -- The eigenvalue `c` is the diagonal entry at `λ`, since `λ` is minimal in the support of `f`.
+  have hc := eq_differenceMatrix_apply_self_of_stableDifference_eq_smul hf hdom hE
+  have hreg (ν : n.Partition) (hν : lam < ν) :
+      IsLeftRegular (differenceMatrix q t n () lam lam - differenceMatrix q t n () ν ν) := by
+    rw [differenceMatrix_sub]
+    exact (IsRegular.of_ne_zero (mul_ne_zero (pow_ne_zero n (t⁻¹).ne_zero)
+      (sub_ne_zero.2 (hsep ν (reverseDominance_lt_iff.1 hν))))).left
+  refine (stableMsymmBasis R n).repr.injective (DFunLike.coe_injective ?_)
+  rw [stableMsymmBasis_repr_stableMacdonaldP]
+  exact eq_triangularEigenvector hX (fun ν hν ↦ ⟨(), hreg ν hν⟩) hf
+    (fun s hs ↦ by_contra fun hne ↦ hs (hdom _ hne)) fun _ ↦ hc ▸ hfX
+
 variable {q : R} {t : Rˣ} {lam : n.Partition}
   (hsep : ∀ ν, lam.StrictlyDominates ν →
     IsUnit (eigenvalue q (t : R) n 1 lam - eigenvalue q (t : R) n 1 ν))
@@ -372,23 +407,6 @@ theorem stableMsymmBasis_repr_stableMacdonaldP_self :
   rw [stableMsymmBasis_repr_stableMacdonaldP]
   exact triangularEigenvector_apply_self (differenceMatrix_apply_eq_zero q t)
     (differenceMatrix_commute q t) (exists_isUnit_differenceMatrix_sub hsep)
-
-/-- **Uniqueness of `P_λ`**: when the eigenvalues of `D_n^1` separate `λ` by units from the
-partitions that it strictly dominates, a symmetric function of degree `n` that is monic in `m_λ`,
-dominance-triangular, and an eigenvector of Macdonald's operator `E` for some eigenvalue, is
-`P_λ`. -/
-theorem eq_stableMacdonaldP {f : stableSymmetricSubmodule R n} {c : R}
-    (hf : (stableMsymmBasis R n).repr f lam = 1)
-    (hdom : ∀ μ, (stableMsymmBasis R n).repr f μ ≠ 0 → lam.Dominates μ)
-    (hE : stableDifference q t n f = c • f) : f = stableMacdonaldP q t lam := by
-  have hX := differenceMatrix_apply_eq_zero (n := n) q t
-  have hfX := (mulVec_repr_eq_smul_iff R).2 hE
-  -- The eigenvalue `c` is the diagonal entry at `λ`, since `λ` is minimal in the support of `f`.
-  have hc := eq_differenceMatrix_apply_self_of_stableDifference_eq_smul hf hdom hE
-  refine (stableMsymmBasis R n).repr.injective (DFunLike.coe_injective ?_)
-  rw [stableMsymmBasis_repr_stableMacdonaldP]
-  exact eq_triangularEigenvector hX (exists_isUnit_differenceMatrix_sub hsep) hf
-    (fun s hs ↦ by_contra fun hne ↦ hs (hdom _ hne)) fun _ ↦ hc ▸ hfX
 
 /-- **`P_λ` vanishes in `N` variables exactly when `λ` has more than `N` parts**, when the
 eigenvalues of `D_n^1` separate `λ` by units from the partitions that it strictly dominates. -/
@@ -461,11 +479,27 @@ partitions that it strictly dominates. -/
 theorem stableSymmetricMap_stableMacdonaldP {S : Type*} [CommRing S] [IsDomain S] (φ : R →+* S) :
     stableSymmetricMap φ n (stableMacdonaldP q t lam) =
       stableMacdonaldP (φ q) (Units.map φ t) lam := by
-  refine eq_stableMacdonaldP (fun ν hν ↦ by simpa using (hsep ν hν).map φ)
+  refine eq_stableMacdonaldP
+    (fun ν hν ↦ sub_ne_zero.1 (by simpa using ((hsep ν hν).map φ).ne_zero))
     (by simp [stableMsymmBasis_repr_stableMacdonaldP_self hsep]) (fun μ hμ ↦ ?_)
     (by rw [← stableSymmetricMap_stableDifference, stableDifference_stableMacdonaldP, map_smulₛₗ])
   refine not_imp_comm.1 (stableMsymmBasis_repr_stableMacdonaldP_eq_zero q t) fun h ↦ hμ ?_
   rw [stableMsymmBasis_repr_stableSymmetricMap, h, map_zero]
+
+omit hsep in
+/-- **Changing the coefficients of `P_λ(q, t)`, with the separation checked at a specialization**:
+let `ψ` be a local homomorphism from `R` to a field such that at `ψ q, ψ t` the eigenvalue of
+`D_n^1` at `λ` differs from those at the partitions that `λ` strictly dominates. Then every
+homomorphism `φ` from `R` to a domain, for instance `ψ` or the inclusion of `R` in its fraction
+field, sends `P_λ(q, t)` to `P_λ(φ q, φ t)`. -/
+theorem stableSymmetricMap_stableMacdonaldP_of_isLocalHom {S k : Type*} [CommRing S] [IsDomain S]
+    [Field k] (ψ : R →+* k) [IsLocalHom ψ]
+    (hψ : ∀ ν, lam.StrictlyDominates ν →
+      eigenvalue (ψ q) (ψ t) n 1 lam ≠ eigenvalue (ψ q) (ψ t) n 1 ν) (φ : R →+* S) :
+    stableSymmetricMap φ n (stableMacdonaldP q t lam) =
+      stableMacdonaldP (φ q) (Units.map φ t) lam :=
+  stableSymmetricMap_stableMacdonaldP (fun ν hν ↦
+    (isUnit_eigenvalue_sub_map_iff ψ).1 (sub_ne_zero.2 (hψ ν hν)).isUnit) φ
 
 end Domain
 
@@ -479,7 +513,7 @@ variable {R : Type*} [CommRing R] [IsDomain R]
 theorem stableMacdonaldP_ones (q : R) (t : Rˣ) (n : ℕ) :
     stableMacdonaldP q t (Nat.Partition.ones n) = stableEsymm R n := by
   have hsep : ∀ ν, (Nat.Partition.ones n).StrictlyDominates ν →
-      IsUnit (eigenvalue q (t : R) n 1 (Nat.Partition.ones n) - eigenvalue q (t : R) n 1 ν) :=
+      eigenvalue q (t : R) n 1 (Nat.Partition.ones n) ≠ eigenvalue q (t : R) n 1 ν :=
     fun ν h ↦ absurd (Nat.Partition.ones_dominates_iff.1
       (Nat.Partition.strictlyDominates_iff.1 h).1) (Nat.Partition.strictlyDominates_iff.1 h).2.symm
   refine (eq_stableMacdonaldP hsep (by simp) (fun μ hμ ↦ ?_)
@@ -517,16 +551,6 @@ end Basis
 section Field
 
 variable {K : Type*} [Field K] {q : K} {t : Kˣ}
-
-/-- **Pairwise distinct eigenvalues separate comparable partitions by units** over a field, in the
-form taken by `TauCeti.Macdonald.stableMacdonaldPBasis` and the characterization of `P_λ`. The
-hypothesis holds when `q` and `t` are algebraically independent over a nontrivial commutative ring,
-by `TauCeti.Macdonald.eigenvalue_one_injective`. -/
-theorem isUnit_eigenvalue_one_sub_of_strictlyDominates
-    (hinj : Function.Injective (eigenvalue q (t : K) n 1 : n.Partition → K))
-    (lam ν : n.Partition) (h : lam.StrictlyDominates ν) :
-    IsUnit (eigenvalue q (t : K) n 1 lam - eigenvalue q (t : K) n 1 ν) :=
-  isUnit_iff_ne_zero.2 (sub_ne_zero.2 (hinj.ne (Nat.Partition.strictlyDominates_iff.1 h).2))
 
 variable [CharZero K] (hq : ∀ k, 0 < k → q ^ k ≠ 1) (ht : ∀ k, 0 < k → (t : K) ^ k ≠ 1)
 include hq ht

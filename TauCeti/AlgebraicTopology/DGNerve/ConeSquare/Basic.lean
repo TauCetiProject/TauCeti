@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.DGNerve.Basic
+public import TauCeti.AlgebraicTopology.DGNerve.Equivalence
 public import TauCeti.AlgebraicTopology.SimplicialSet.ProdStdSimplex.Square
-public import TauCeti.CategoryTheory.DG.CochainComplex.HomotopyCategory
+public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Square
 public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCocone.Basic
 
 /-!
@@ -19,6 +19,12 @@ with corners `X, Y, 0, mappingCone f` and the candidate fiber square with corner
 first square carries `mappingCone.inl f`; the triangle through `X` in the second carries
 `-mappingCocone.snd f`. The triangles through zero are both instances of
 `TauCeti.dgNerve.zeroTriangle` and carry zero homotopies.
+
+Suppose the category has a zero object and the map has a homotopy cofibre. The edge and
+vertex formulas compute all four sides and corners of both squares in the dg nerve. The
+four equivalence criteria compare the edges for `f`, `mappingCone.inr f` and `mappingCocone.fst f`
+with their images in the homotopy category. In particular,
+`isEquivalence_edgeFst_mappingCoconeSquare_zero_iff` treats the cocone projection.
 
 These are coherent diagrams, with both triangles specified. No universal property of
 either square is asserted here.
@@ -319,6 +325,180 @@ lemma mappingCoconeSquare_diagonal :
   rw [← prodStdSimplex₁.δ_one_ι_zero_eq_lift_assoc,
     ι_zero_mappingCoconeSquare, stdSimplex.δ_comp_yonedaEquiv_symm,
     δ_one_zeroTriangle]
+
+/-! ### Edges and vertices of the two squares -/
+
+/-- The edge from (0,0) to (1,0) of the cone square as a simplex of the dg nerve. -/
+@[simp]
+lemma edgeFst_mappingConeSquare_zero_edge :
+    (square.edgeFst (mappingConeSquare R f) 0).edge =
+      DGNerve.Simplex.edge (cochainHomLinearEquivDGCycles R _ _ f) := by
+  rw [square.edgeFst_zero_edge_eq_δ, ι_one_mappingConeSquare,
+    Equiv.apply_symm_apply, δ_two_mappingConeTriangle]
+
+/-- The (0,0) vertex of the cone square. -/
+@[simp]
+lemma vertex_mappingConeSquare_zero_zero :
+    square.vertex (mappingConeSquare R f) 0 0 =
+      (dgNerveEquiv R (CochainComplex C ℤ)).symm X := by
+  rw [← (square.edgeFst (mappingConeSquare R f) 0).src_eq,
+    edgeFst_mappingConeSquare_zero_edge, ← edgeMk_edge R (CochainComplex C ℤ)]
+  exact Edge.src_eq _
+
+/-- The (1,0) vertex of the cone square. -/
+@[simp]
+lemma vertex_mappingConeSquare_one_zero :
+    square.vertex (mappingConeSquare R f) 1 0 =
+      (dgNerveEquiv R (CochainComplex C ℤ)).symm Y := by
+  rw [← (square.edgeFst (mappingConeSquare R f) 0).tgt_eq,
+    edgeFst_mappingConeSquare_zero_edge, ← edgeMk_edge R (CochainComplex C ℤ)]
+  exact Edge.tgt_eq _
+
+/-- The right edge of the cone square as a simplex of the dg nerve. -/
+@[simp]
+lemma edgeSnd_mappingConeSquare_one_edge :
+    (square.edgeSnd (mappingConeSquare R f) 1).edge =
+      DGNerve.Simplex.edge (cochainHomLinearEquivDGCycles R _ _ (mappingCone.inr f)) := by
+  rw [square.edgeSnd_one_edge_eq_δ, ι_one_mappingConeSquare,
+    Equiv.apply_symm_apply, δ_zero_mappingConeTriangle]
+
+/-- The (1,1) vertex of the cone square. -/
+@[simp]
+lemma vertex_mappingConeSquare_one_one :
+    square.vertex (mappingConeSquare R f) 1 1 =
+      (dgNerveEquiv R (CochainComplex C ℤ)).symm (mappingCone f) := by
+  rw [← (square.edgeSnd (mappingConeSquare R f) 1).tgt_eq,
+    edgeSnd_mappingConeSquare_one_edge, ← edgeMk_edge R (CochainComplex C ℤ)]
+  exact Edge.tgt_eq _
+
+/-- The left edge of the cone square as a simplex of the dg nerve. -/
+@[simp]
+lemma edgeSnd_mappingConeSquare_zero_edge :
+    (square.edgeSnd (mappingConeSquare R f) 0).edge =
+      DGNerve.Simplex.edge (0 : dgCycles R X (0 : CochainComplex C ℤ)) := by
+  rw [square.edgeSnd_zero_edge_eq_δ, ι_zero_mappingConeSquare,
+    Equiv.apply_symm_apply, δ_two_zeroTriangle]
+
+/-- The (0,1) vertex of the cone square. -/
+@[simp]
+lemma vertex_mappingConeSquare_zero_one :
+    square.vertex (mappingConeSquare R f) 0 1 =
+      (dgNerveEquiv R (CochainComplex C ℤ)).symm (0 : CochainComplex C ℤ) := by
+  rw [← (square.edgeSnd (mappingConeSquare R f) 0).tgt_eq,
+    edgeSnd_mappingConeSquare_zero_edge, ← edgeMk_edge R (CochainComplex C ℤ)]
+  exact Edge.tgt_eq _
+
+/-- The edge from (0,1) to (1,1) of the cone square as a simplex of the dg nerve. -/
+@[simp]
+lemma edgeFst_mappingConeSquare_one_edge :
+    (square.edgeFst (mappingConeSquare R f) 1).edge =
+      DGNerve.Simplex.edge (0 : dgCycles R (0 : CochainComplex C ℤ) (mappingCone f)) := by
+  rw [square.edgeFst_one_edge_eq_δ, ι_zero_mappingConeSquare,
+    Equiv.apply_symm_apply, δ_zero_zeroTriangle]
+
+/-- The edge from (0,0) to (1,0) of the cocone square as a simplex of the dg nerve. -/
+@[simp]
+lemma edgeFst_mappingCoconeSquare_zero_edge :
+    (square.edgeFst (mappingCoconeSquare R f) 0).edge =
+      DGNerve.Simplex.edge (cochainHomLinearEquivDGCycles R _ _ (mappingCocone.fst f)) := by
+  rw [square.edgeFst_zero_edge_eq_δ, ι_one_mappingCoconeSquare,
+    Equiv.apply_symm_apply, δ_two_mappingCoconeTriangle]
+
+/-- The (0,0) vertex of the cocone square. -/
+@[simp]
+lemma vertex_mappingCoconeSquare_zero_zero :
+    square.vertex (mappingCoconeSquare R f) 0 0 =
+      (dgNerveEquiv R (CochainComplex C ℤ)).symm (mappingCocone f) := by
+  rw [← (square.edgeFst (mappingCoconeSquare R f) 0).src_eq,
+    edgeFst_mappingCoconeSquare_zero_edge, ← edgeMk_edge R (CochainComplex C ℤ)]
+  exact Edge.src_eq _
+
+/-- The (1,0) vertex of the cocone square. -/
+@[simp]
+lemma vertex_mappingCoconeSquare_one_zero :
+    square.vertex (mappingCoconeSquare R f) 1 0 =
+      (dgNerveEquiv R (CochainComplex C ℤ)).symm X := by
+  rw [← (square.edgeFst (mappingCoconeSquare R f) 0).tgt_eq,
+    edgeFst_mappingCoconeSquare_zero_edge, ← edgeMk_edge R (CochainComplex C ℤ)]
+  exact Edge.tgt_eq _
+
+/-- The right edge of the cocone square as a simplex of the dg nerve. -/
+@[simp]
+lemma edgeSnd_mappingCoconeSquare_one_edge :
+    (square.edgeSnd (mappingCoconeSquare R f) 1).edge =
+      DGNerve.Simplex.edge (cochainHomLinearEquivDGCycles R _ _ f) := by
+  rw [square.edgeSnd_one_edge_eq_δ, ι_one_mappingCoconeSquare,
+    Equiv.apply_symm_apply, δ_zero_mappingCoconeTriangle]
+
+/-- The (1,1) vertex of the cocone square. -/
+@[simp]
+lemma vertex_mappingCoconeSquare_one_one :
+    square.vertex (mappingCoconeSquare R f) 1 1 =
+      (dgNerveEquiv R (CochainComplex C ℤ)).symm Y := by
+  rw [← (square.edgeSnd (mappingCoconeSquare R f) 1).tgt_eq,
+    edgeSnd_mappingCoconeSquare_one_edge, ← edgeMk_edge R (CochainComplex C ℤ)]
+  exact Edge.tgt_eq _
+
+/-- The left edge of the cocone square as a simplex of the dg nerve. -/
+@[simp]
+lemma edgeSnd_mappingCoconeSquare_zero_edge :
+    (square.edgeSnd (mappingCoconeSquare R f) 0).edge =
+      DGNerve.Simplex.edge (0 : dgCycles R (mappingCocone f) (0 : CochainComplex C ℤ)) := by
+  rw [square.edgeSnd_zero_edge_eq_δ, ι_zero_mappingCoconeSquare,
+    Equiv.apply_symm_apply, δ_two_zeroTriangle]
+
+/-- The (0,1) vertex of the cocone square. -/
+@[simp]
+lemma vertex_mappingCoconeSquare_zero_one :
+    square.vertex (mappingCoconeSquare R f) 0 1 =
+      (dgNerveEquiv R (CochainComplex C ℤ)).symm (0 : CochainComplex C ℤ) := by
+  rw [← (square.edgeSnd (mappingCoconeSquare R f) 0).tgt_eq,
+    edgeSnd_mappingCoconeSquare_zero_edge, ← edgeMk_edge R (CochainComplex C ℤ)]
+  exact Edge.tgt_eq _
+
+/-- The edge from (0,1) to (1,1) of the cocone square as a simplex of the dg nerve. -/
+@[simp]
+lemma edgeFst_mappingCoconeSquare_one_edge :
+    (square.edgeFst (mappingCoconeSquare R f) 1).edge =
+      DGNerve.Simplex.edge (0 : dgCycles R (0 : CochainComplex C ℤ) Y) := by
+  rw [square.edgeFst_one_edge_eq_δ, ι_zero_mappingCoconeSquare,
+    Equiv.apply_symm_apply, δ_zero_zeroTriangle]
+
+/-- The edge from `X` to `Y` in the cone square is an equivalence precisely when
+`f` becomes invertible in the homotopy category. -/
+lemma isEquivalence_edgeFst_mappingConeSquare_zero_iff :
+    (square.edgeFst (mappingConeSquare R f) 0).IsEquivalence ↔
+      IsIso ((_root_.HomotopyCategory.quotient C (.up ℤ)).map f) :=
+  (Edge.isEquivalence_iff_of_edge_eq ((edgeFst_mappingConeSquare_zero_edge R f).trans
+    (edgeMk_edge R (CochainComplex C ℤ) _).symm)).trans
+      (isEquivalence_edgeMk_cochainComplex_iff f)
+
+/-- The edge from `Y` to `mappingCone f` in the cone square is an equivalence precisely when
+`mappingCone.inr f` becomes invertible in the homotopy category. -/
+lemma isEquivalence_edgeSnd_mappingConeSquare_one_iff :
+    (square.edgeSnd (mappingConeSquare R f) 1).IsEquivalence ↔
+      IsIso ((_root_.HomotopyCategory.quotient C (.up ℤ)).map (mappingCone.inr f)) :=
+  (Edge.isEquivalence_iff_of_edge_eq ((edgeSnd_mappingConeSquare_one_edge R f).trans
+    (edgeMk_edge R (CochainComplex C ℤ) _).symm)).trans
+      (isEquivalence_edgeMk_cochainComplex_iff (mappingCone.inr f))
+
+/-- The edge from the mapping cocone to the source of `f` is an equivalence precisely when
+the cocone projection becomes invertible in the homotopy category. -/
+lemma isEquivalence_edgeFst_mappingCoconeSquare_zero_iff :
+    (square.edgeFst (mappingCoconeSquare R f) 0).IsEquivalence ↔
+      IsIso ((_root_.HomotopyCategory.quotient C (.up ℤ)).map (mappingCocone.fst f)) :=
+  (Edge.isEquivalence_iff_of_edge_eq ((edgeFst_mappingCoconeSquare_zero_edge R f).trans
+    (edgeMk_edge R (CochainComplex C ℤ) _).symm)).trans
+      (isEquivalence_edgeMk_cochainComplex_iff (mappingCocone.fst f))
+
+/-- The edge from `X` to `Y` in the cocone square is an equivalence precisely when
+`f` becomes invertible in the homotopy category. -/
+lemma isEquivalence_edgeSnd_mappingCoconeSquare_one_iff :
+    (square.edgeSnd (mappingCoconeSquare R f) 1).IsEquivalence ↔
+      IsIso ((_root_.HomotopyCategory.quotient C (.up ℤ)).map f) :=
+  (Edge.isEquivalence_iff_of_edge_eq ((edgeSnd_mappingCoconeSquare_one_edge R f).trans
+    (edgeMk_edge R (CochainComplex C ℤ) _).symm)).trans
+      (isEquivalence_edgeMk_cochainComplex_iff f)
 
 /-! ### The filling cochains and the edges in terms of inclusions and projections -/
 

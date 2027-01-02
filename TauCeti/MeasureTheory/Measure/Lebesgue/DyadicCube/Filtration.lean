@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Shifted
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Partition
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative.Partition
 import TauCeti.MeasureTheory.MeasurableSpace.Comap
 import TauCeti.MeasureTheory.Measure.Trim
 

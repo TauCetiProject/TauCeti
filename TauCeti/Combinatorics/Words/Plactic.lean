@@ -7,7 +7,11 @@ module
 
 public import Mathlib.Algebra.PresentedMonoid.Basic
 public import Mathlib.Data.List.Perm.Basic
+public import Mathlib.Data.List.Sort
 public import Mathlib.Order.Interval.Set.OrdConnected
+import Mathlib.Data.List.Chain
+import Mathlib.Order.Cover
+public import TauCeti.Data.List.Standardize
 
 /-!
 # Knuth equivalence and the plactic monoid
@@ -35,10 +39,17 @@ the **plactic monoid** `TauCeti.Plactic α` of Lascoux and Schützenberger.
 ## Main statements
 
 * `List.KnuthEquiv.append`: Knuth equivalence is compatible with concatenation.
+* `List.KnuthEquiv.eq_of_isChain_not_gt`: a word without descents is the only word of its class.
 * `List.KnuthEquiv.map`: it is preserved by a strictly monotone relabelling of the letters.
+* `List.KnuthEquiv.stdWord`: it is preserved by standardization.
 * `List.KnuthEquiv.filter`: it is preserved by keeping only the letters in an order-connected set,
   in particular the letters below a bound (`List.KnuthEquiv.filter_lt`) or those from a bound on
   (`List.KnuthEquiv.filter_le`).
+* `List.KnuthEquiv.pairwise_not_gt_iff` and `List.KnuthEquiv.pair_sublist_iff`: it preserves
+  whether a word has inversions, and the inversions between neighbouring letters.
+* `List.KnuthEquiv.eq_of_sortedLE`: a weakly increasing word is Knuth equivalent only to itself.
+* `List.KnuthEquiv.pairwise_iff`: for a monotone map `f`, whether the letters of each fibre of `f`
+  occur in weakly increasing order is invariant under Knuth equivalence.
 * `TauCeti.knuthCon_iff` and `TauCeti.Plactic.mk_eq_mk_iff`: the congruence `TauCeti.knuthCon` is
   Knuth equivalence, so two words have the same class in the plactic monoid exactly when they are
   Knuth equivalent.
@@ -49,7 +60,7 @@ the **plactic monoid** `TauCeti.Plactic α` of Lascoux and Schützenberger.
 * A. Lascoux, M.-P. Schützenberger, *Le monoïde plaxique*, Quad. Ric. Sci. 109 (1981).
 * W. Fulton, *Young Tableaux*, Cambridge University Press (1997), Section 2.1.
 * R. P. Stanley, *Enumerative Combinatorics*, vol. 2, Cambridge University Press (1999),
-  Definition A1.1.3.
+  Lemma 7.11.6, pp. 321--322, and Definition A1.1.3.
 * C. Defant, AxiomMath/EnumerativeCombinatorics,
   https://github.com/AxiomMath/EnumerativeCombinatorics, commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0. The definitions follow
@@ -61,6 +72,14 @@ the **plactic monoid** `TauCeti.Plactic α` of Lascoux and Schützenberger.
   `EnumerativeCombinatorics/YoungTableau/RowColumnInsertion.lean`, and `List.KnuthEquiv.filter_le`
   follows `EnumerativeCombinatorics.KnuthEquiv.filter_ge` in
   `EnumerativeCombinatorics/YoungTableau/Evacuation/PermSharp.lean`.
+  `List.KnuthEquiv.pair_sublist_iff` corresponds to
+  `EnumerativeCombinatorics.filter_eq_of_knuthEquiv` in
+  `EnumerativeCombinatorics/YoungTableau/JeuDeTaquin/DescentSet.lean`, which says that Knuth
+  equivalent words, for the relations with strict inequalities, have the same subword of letters
+  `k` and `k + 1`.
+  `List.KnuthEquiv.eq_of_isChain_not_gt` is `EnumerativeCombinatorics.eq_of_knuthEquiv_of_pairwise`
+  in `EnumerativeCombinatorics/YoungTableau/JeuDeTaquin/ReadingOrder.lean`, there for strictly
+  increasing words.
 -/
 
 public section
@@ -132,6 +151,17 @@ theorem KnuthMove.perm (h : KnuthMove u v) : u.Perm v := by
 theorem KnuthEquiv.perm (h : KnuthEquiv u v) : u.Perm v :=
   Relation.eqvGen_le (r' := Perm) (fun _ _ => KnuthMove.perm) _ _ h
 
+/-- **A word without descents is the only word of its Knuth class.** A descent is a letter followed
+immediately by a smaller one. -/
+theorem KnuthEquiv.eq_of_isChain_not_gt (h : KnuthEquiv u v)
+    (hu : u.IsChain fun x y => ¬ y < x) : u = v := by
+  rw [knuthEquiv_iff_eqvGen, ← Relation.reflTransGen_symmGen] at h
+  refine ((Relation.reflTransGen_iff_eq fun w hw => ?_).mp h).symm
+  -- Both sides of a Knuth relation have a descent.
+  obtain hw | hw := hw <;> cases hw with
+  | xzy u v hxy hyz => simp [isChain_append, hyz, hxy.trans_lt hyz] at hu
+  | yxz u v hxy hyz => simp [isChain_append, hxy, hxy.trans_le hyz] at hu
+
 /-- Knuth equivalence is preserved by putting the same word in front. -/
 theorem KnuthEquiv.append_left (p : List α) (h : KnuthEquiv u v) :
     KnuthEquiv (p ++ u) (p ++ v) := by
@@ -182,6 +212,76 @@ theorem KnuthEquiv.filter_le [DecidableLE α] (k : α) (h : KnuthEquiv u v) :
     KnuthEquiv (u.filter (k ≤ ·)) (v.filter (k ≤ ·)) :=
   h.filter (by simpa only [decide_eq_true_eq, Set.Ici_def] using Set.ordConnected_Ici)
 
+/-- **Knuth equivalence preserves whether a word has inversions**: of two Knuth equivalent words,
+either both or neither contain a letter with a smaller letter somewhere to its right. -/
+theorem KnuthEquiv.pairwise_not_gt_iff (h : KnuthEquiv u v) :
+    u.Pairwise (fun x y => ¬ y < x) ↔ v.Pairwise (fun x y => ¬ y < x) := by
+  refine Relation.eqvGen_le (r' := InvImage Iff fun w : List α => w.Pairwise fun x y => ¬ y < x)
+    (fun u v h => ?_) _ _ (knuthEquiv_iff_eqvGen.mp h)
+  -- Both sides of a Knuth relation have an inversion.
+  cases h with
+  | xzy u v hxy hyz => simp [InvImage, pairwise_append, hyz, hxy.trans_lt hyz]
+  | yxz u v hxy hyz => simp [InvImage, pairwise_append, hxy, hxy.trans_le hyz]
+
+/-- Neither side of a Knuth relation is weakly increasing: each has two adjacent letters in
+strictly decreasing order. -/
+theorem KnuthMove.not_sortedLE (h : KnuthMove u v) : ¬u.SortedLE ∧ ¬v.SortedLE := by
+  have key {u v l : List α} (h : (u ++ l ++ v).SortedLE) : l.Pairwise (· ≤ ·) :=
+    (pairwise_append.mp (pairwise_append.mp (sortedLE_iff_pairwise.mp h)).1).2.1
+  cases h with
+  | xzy u v hxy hyz =>
+    refine ⟨fun h => ?_, fun h => ?_⟩ <;> have := key h <;> simp only [pairwise_cons] at this
+    · exact not_le_of_gt hyz (this.2.1 _ (mem_singleton_self _))
+    · exact not_le_of_gt hyz ((this.1 _ (by simp)).trans hxy)
+  | yxz u v hxy hyz =>
+    refine ⟨fun h => ?_, fun h => ?_⟩ <;> have := key h <;> simp only [pairwise_cons] at this
+    · exact not_le_of_gt hxy (this.1 _ (by simp))
+    · exact not_le_of_gt hxy (hyz.trans (this.2.1 _ (mem_singleton_self _)))
+
+/-- **A weakly increasing word is Knuth equivalent only to itself.** -/
+theorem KnuthEquiv.eq_of_sortedLE (h : KnuthEquiv u v) (hv : v.SortedLE) : u = v := by
+  -- A class containing a weakly increasing word admits no Knuth relation, in either direction.
+  suffices ∀ u v : List α, Relation.EqvGen KnuthMove u v → (u.SortedLE ∨ v.SortedLE) → u = v from
+    this u v h (.inr hv)
+  intro u v h
+  induction h with
+  | rel u v h => exact fun h' => h'.elim (absurd · h.not_sortedLE.1) (absurd · h.not_sortedLE.2)
+  | refl => exact fun _ => rfl
+  | symm u v _ ih => exact fun h' => (ih h'.symm).symm
+  | trans u v w _ _ ih₁ ih₂ =>
+    rintro (hu | hw)
+    · obtain rfl := ih₁ (.inl hu)
+      exact ih₂ (.inl hu)
+    · obtain rfl := ih₂ (.inr hw)
+      exact ih₁ (.inr hw)
+
+/-- **Knuth equivalence preserves the order of the letters within the fibres of a monotone map**:
+for a monotone `f`, the letters of each fibre of `f` occur in weakly increasing order in one of two
+Knuth equivalent words exactly when they do in the other. -/
+theorem KnuthEquiv.pairwise_iff {β : Type*} [PartialOrder β] {f : α → β} (hf : Monotone f)
+    (h : KnuthEquiv u v) :
+    (u.Pairwise fun a b => f a = f b → a ≤ b) ↔ v.Pairwise fun a b => f a = f b → a ≤ b := by
+  classical
+  suffices key : ∀ {u v : List α}, KnuthEquiv u v →
+      (v.Pairwise fun a b => f a = f b → a ≤ b) → u.Pairwise fun a b => f a = f b → a ≤ b from
+    ⟨key h.symm, key h⟩
+  intro u v h hv
+  refine pairwise_iff_forall_sublist.mpr fun {a b} hab hfab => ?_
+  -- Restrict both words to the fibre of `f a`, which contains `a` and `b`. A fibre is an
+  -- order-connected set of letters, to which Knuth equivalent words restrict to Knuth equivalent
+  -- words, and a weakly increasing word is Knuth equivalent only to itself.
+  have hp : {x | decide (f x = f a)}.OrdConnected := ⟨fun x hx y hy z hz => by
+    simp only [Set.mem_ofPred_eq, decide_eq_true_eq] at hx hy ⊢
+    exact le_antisymm (hy ▸ hf hz.2) (hx ▸ hf hz.1)⟩
+  have hsorted : (v.filter fun x => decide (f x = f a)).SortedLE :=
+    sortedLE_iff_pairwise.mpr <| pairwise_filter.mpr <| hv.imp fun h hx hy => h <| by
+      simp only [decide_eq_true_eq] at hx hy
+      rw [hx, hy]
+  have hsub := hab.filter fun x => decide (f x = f a)
+  rw [(h.filter hp).eq_of_sortedLE hsorted] at hsub
+  simp only [filter_cons, decide_true, ↓reduceIte, hfab.symm, filter_nil] at hsub
+  exact pairwise_iff_forall_sublist.mp (sortedLE_iff_pairwise.mp hsorted) hsub
+
 end Preorder
 
 /-- **Knuth equivalence is preserved by a strictly monotone relabelling** of the letters. -/
@@ -193,6 +293,87 @@ theorem KnuthEquiv.map [PartialOrder α] [Preorder β] {f : α → β} (hf : Str
     simpa using (KnuthMove.xzy (u.map f) (v.map f) (hf.monotone hxy) (hf hyz)).knuthEquiv
   | yxz u v hxy hyz =>
     simpa using (KnuthMove.yxz (u.map f) (v.map f) (hf hxy) (hf.monotone hyz)).knuthEquiv
+
+/-- **Knuth equivalence preserves the inversions between neighbouring letters**: if there is no
+letter between `a < b`, then in Knuth equivalent words `b` occurs somewhere before `a` in both or in
+neither. This fails for letters with another one between them, since `0 2 1 ≡ 2 0 1`, and for `a`
+before `b`, since `1 0 1 ≡ 1 1 0`. -/
+theorem KnuthEquiv.pair_sublist_iff [PartialOrder α] {u v : List α} {a b : α}
+    (h : KnuthEquiv u v) (hab : a ⋖ b) : [b, a] <+ u ↔ [b, a] <+ v := by
+  classical
+  -- Only the letters in `[a, b] = {a, b}` matter, and among these the only inversion is `b a`.
+  have hmem (x : α) : x ∈ Set.Icc a b ↔ x = a ∨ x = b := by simp [hab.Icc_eq]
+  have key (w : List α) : [b, a] <+ w ↔
+      ¬ (w.filter (· ∈ Set.Icc a b)).Pairwise fun x y => ¬ y < x := by
+    rw [pairwise_filter, pairwise_iff_forall_sublist]
+    simp only [decide_eq_true_eq, hmem]
+    refine ⟨fun h h' => h' h (.inr rfl) (.inl rfl) hab.lt, fun h => ?_⟩
+    push Not at h
+    obtain ⟨x, y, hxy, rfl | rfl, rfl | rfl, hlt⟩ := h
+    · exact absurd hlt (lt_irrefl _)
+    · exact absurd hlt hab.lt.not_gt
+    · exact hxy
+    · exact absurd hlt (lt_irrefl _)
+  have hf := h.filter (p := (· ∈ Set.Icc a b)) <| by
+    simpa only [decide_eq_true_eq, Set.ofPred_mem_eq] using Set.ordConnected_Icc
+  rw [key, key, hf.pairwise_not_gt_iff]
+
+/-- The ranks of three consecutive letters compare as the letters themselves do. -/
+private theorem exists_stdWord_append_triple [LinearOrder α] (p q : List α) (a b c : α) :
+    ∃ (P Q : List ℕ) (A B C : ℕ), P.length = p.length ∧
+      (p ++ a :: b :: c :: q).stdWord = P ++ A :: B :: C :: Q ∧
+      (B < A ↔ b < a) ∧ (A ≤ C ↔ a ≤ c) ∧ (C < B ↔ c < b) := by
+  set w := p ++ a :: b :: c :: q
+  have hlen : w.length = p.length + 3 + q.length := by simp [w]; omega
+  have h₀ : p.length < w.stdWord.length := by simp; omega
+  have h₁ : p.length + 1 < w.stdWord.length := by simp; omega
+  have h₂ : p.length + 2 < w.stdWord.length := by simp; omega
+  let P := w.stdWord.take p.length
+  let Q := w.stdWord.drop (p.length + 3)
+  have hP : P.length = p.length := by simp [P]; omega
+  have hsplit : w.stdWord =
+      P ++ w.stdWord[p.length] :: w.stdWord[p.length + 1] :: w.stdWord[p.length + 2] :: Q := by
+    dsimp only [P, Q]
+    rw [← drop_eq_getElem_cons h₂, ← drop_eq_getElem_cons h₁,
+      ← drop_eq_getElem_cons h₀, take_append_drop]
+  have ha : w[p.length]'(by omega) = a := by simp [w]
+  have hb : w[p.length + 1]'(by omega) = b := by simp [w]
+  have hc : w[p.length + 2]'(by omega) = c := by simp [w]
+  refine ⟨P, Q, _, _, _, hP, hsplit, ?_, ?_, ?_⟩
+  · simpa only [ha, hb] using
+      (getElem_stdWord_lt_getElem_stdWord_iff_of_lt (w := w) (i := p.length)
+        (j := p.length + 1) (by omega) (by omega))
+  · simpa only [ha, hc] using
+      (getElem_stdWord_le_getElem_stdWord_iff (w := w) (i := p.length)
+        (j := p.length + 2) (by omega) (by omega))
+  · simpa only [hb, hc] using
+      (getElem_stdWord_lt_getElem_stdWord_iff_of_lt (w := w) (i := p.length + 1)
+        (j := p.length + 2) (by omega) (by omega))
+
+/-- **Standardization preserves Knuth equivalence.** If two words `u` and `v` over a linearly
+ordered alphabet are Knuth equivalent, then their standardizations are Knuth equivalent. Each
+Knuth relation exchanges two distinct adjacent letters, and their ranks satisfy the same
+inequalities as the letters themselves. -/
+theorem KnuthEquiv.stdWord [LinearOrder α] {u v : List α} (h : KnuthEquiv u v) :
+    KnuthEquiv u.stdWord v.stdWord := by
+  refine h.lift List.stdWord fun u v hmove => ?_
+  cases hmove with
+  | @xzy p q x y z hxy hyz =>
+    obtain ⟨P, Q, X, Z, Y, hP, h₁, -, hXY, hYZ⟩ := exists_stdWord_append_triple p q x z y
+    have h₂ := stdWord_append_cons_cons_swap (q := y :: q) (hxy.trans_lt hyz).ne hP h₁
+    simp only [append_assoc, cons_append, nil_append]
+    rw [h₁, h₂]
+    simpa only [append_assoc, cons_append, nil_append] using
+      (KnuthMove.xzy P Q (hXY.mpr hxy) (hYZ.mpr hyz)).knuthEquiv
+  | @yxz p q x y z hxy hyz =>
+    obtain ⟨P, Q, Y, X, Z, hP, h₁, hXY, hYZ, -⟩ := exists_stdWord_append_triple p q y x z
+    have h₁' : ((p ++ [y]) ++ x :: z :: q).stdWord = (P ++ [Y]) ++ X :: Z :: Q := by
+      simpa only [append_assoc, cons_append, nil_append] using h₁
+    have h₂ := stdWord_append_cons_cons_swap (hxy.trans_le hyz).ne (by simp [hP]) h₁'
+    simp only [append_assoc, cons_append, nil_append] at h₂ ⊢
+    rw [h₁, h₂]
+    simpa only [append_assoc, cons_append, nil_append] using
+      (KnuthMove.yxz P Q (hXY.mpr hxy) (hYZ.mpr hyz)).knuthEquiv
 
 end List
 

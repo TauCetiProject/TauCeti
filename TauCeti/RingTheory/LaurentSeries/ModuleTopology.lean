@@ -7,11 +7,19 @@ module
 
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 public import TauCeti.RingTheory.HahnSeries.TensorProduct
+public import TauCeti.RingTheory.LaurentSeries.Module.StandardTopology
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
+import TauCeti.RingTheory.LaurentSeries.Module.Exact
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
-# Finite-dimensional Laurent modules and their topology
+# Laurent modules with finite coefficients and their topology
+
+Let `V` be a finitely generated left module over a ring `R`, not necessarily commutative. The
+lattice topology of `V((t))` is the standard topology of a module over `R((t))`
+(`TauCeti.HahnModule.isLaurentModuleTopology`). For finite-dimensional `V` over a field `K` this can
+be made explicit.
 
 A finite basis of `V` identifies `V((t))` with a finite product of copies of `K((t))`.
 This identification is a homeomorphism for the lattice topology: membership in `U_a(V)`
@@ -89,50 +97,57 @@ theorem mem_lattice_iff_laurentSeriesEquiv (b : Basis ι R V) (x : HahnModule �
 
 end Algebra
 
+/-- For a finite free module `V`, the topology of `V((t))` is the standard one. -/
+private theorem isLaurentModuleTopology_hahnModule {R V ι : Type*} [Ring R] [AddCommGroup V]
+    [Module R V] [Finite ι] (b : Basis ι R V) :
+    TauCeti.IsLaurentModuleTopology R (HahnModule ℤ R V) := by
+  let _ := Fintype.ofFinite ι
+  let _ := TauCeti.LaurentSeries.latticeTopology R
+  have : ContinuousSMul R⸨X⸩ (HahnModule ℤ R V) :=
+    TauCeti.LaurentSeries.continuousSMul_latticeTopology_iff.mpr continuous_of_symm_smul
+  -- A linear map `f` sends `x` to the sum of the products of the coordinate series of `x` with the
+  -- images of the constant basis vectors, so it is continuous.
+  have key {N : Type _} [AddCommGroup N] [Module R⸨X⸩ N] [TopologicalSpace N] [ContinuousAdd N]
+      [ContinuousSMul R⸨X⸩ N] (f : HahnModule ℤ R V →ₗ[R⸨X⸩] N) : Continuous f := by
+    have hc (i : ι) : Continuous fun x : HahnModule ℤ R V ↦ ((of R).symm x).map (b.coord i) :=
+      (TauCeti.LaurentSeries.isHomeomorph_hahnModuleOf R).isInducing.continuous_iff.mpr <|
+        (b.coord i).hahnModuleMap.continuous.congr fun x ↦ (b.coord i).hahnModuleMap_apply x
+    refine (continuous_finsetSum Finset.univ fun i _ ↦
+      (hc i).smul (continuous_const (y := f (of R (single 0 (b i)))))).congr fun x ↦ ?_
+    conv_rhs => rw [← sum_map_coord_smul_single b x, map_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ (f.map_smul _ _).symm
+  exact TauCeti.isLaurentModuleTopology_iff.mpr <| .of_continuous_id <|
+    @key _ _ _ (moduleTopology ..) (ModuleTopology.continuousAdd ..)
+      (ModuleTopology.continuousSMul ..) .id
+
 variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V] [Finite ι]
 
 /-- Scalar coordinate series identify the lattice topology with the finite product valuation
 topology. Such an equivalence exists for every finite basis; the equivalence itself depends
 on the basis. -/
 def laurentSeriesContinuousLinearEquiv (b : Basis ι K V) :
-    HahnModule ℤ K V ≃L[K⸨X⸩] (ι → K⸨X⸩) where
-  __ := b.laurentSeriesEquiv
-  continuous_toFun := by
-    apply continuous_of_continuousAt_zero b.laurentSeriesEquiv
-    rw [ContinuousAt, map_zero]
-    apply tendsto_pi_nhds.mpr
-    intro i
-    apply (TauCeti.LaurentSeries.hasBasis_nhds_zero_lattice).tendsto_right_iff.mpr
-    intro a _
-    filter_upwards [TauCeti.HahnModule.lattice_mem_nhds_zero K V a] with x hx
-    exact (b.mem_lattice_iff_laurentSeriesEquiv x a).mp hx i
-  continuous_invFun := by
-    apply continuous_of_continuousAt_zero b.laurentSeriesEquiv.symm
-    rw [ContinuousAt, map_zero]
-    apply (TauCeti.HahnModule.hasBasis_nhds_zero_lattice K V).tendsto_right_iff.mpr
-    intro a _
-    have h (i : ι) : ∀ᶠ y : ι → K⸨X⸩ in 𝓝 0,
-        y i ∈ TauCeti.LaurentSeries.lattice K K a :=
-      (continuous_apply i).continuousAt.preimage_mem_nhds
-        ((TauCeti.LaurentSeries.hasBasis_nhds_zero_lattice).mem_of_mem trivial)
-    filter_upwards [eventually_all.mpr h] with y hy
-    exact (b.mem_lattice_iff_laurentSeriesEquiv _ a).mpr (by simpa using hy)
+    HahnModule ℤ K V ≃L[K⸨X⸩] (ι → K⸨X⸩) :=
+  haveI := TauCeti.isLaurentModuleTopology_iff_isModuleTopology.mp
+    b.isLaurentModuleTopology_hahnModule
+  b.laurentSeriesEquiv.toContinuousLinearEquivOfIsModuleTopology
 
 /-- The topological comparison has the scalar coordinate map as its underlying function. -/
 theorem laurentSeriesContinuousLinearEquiv_apply (b : Basis ι K V) (x : HahnModule ℤ K V) :
-    b.laurentSeriesContinuousLinearEquiv x = b.laurentSeriesEquiv x := (rfl)
+    b.laurentSeriesContinuousLinearEquiv x = b.laurentSeriesEquiv x := by
+  simp [laurentSeriesContinuousLinearEquiv]
 
 /-- The scalar coordinate homeomorphism reads the coordinates of each vector coefficient. -/
 @[simp]
 theorem coeff_laurentSeriesContinuousLinearEquiv (b : Basis ι K V) (x : HahnModule ℤ K V)
     (i : ι) (n : ℤ) :
     (b.laurentSeriesContinuousLinearEquiv x i).coeff n =
-      b.repr (((of K).symm x).coeff n) i :=
-  b.coeff_laurentSeriesEquiv x i n
+      b.repr (((of K).symm x).coeff n) i := by
+  rw [laurentSeriesContinuousLinearEquiv_apply, coeff_laurentSeriesEquiv]
 
 /-- The inverse topological comparison has the inverse coordinate map as its function. -/
 theorem laurentSeriesContinuousLinearEquiv_symm_apply (b : Basis ι K V) (y : ι → K⸨X⸩) :
-    b.laurentSeriesContinuousLinearEquiv.symm y = b.laurentSeriesEquiv.symm y := (rfl)
+    b.laurentSeriesContinuousLinearEquiv.symm y = b.laurentSeriesEquiv.symm y := by
+  simp [laurentSeriesContinuousLinearEquiv]
 
 /-- The inverse coordinate homeomorphism reconstructs each vector coefficient. -/
 @[simp]
@@ -146,11 +161,22 @@ end Module.Basis
 
 namespace TauCeti.HahnModule
 
+/-- For a finitely generated module `V` over any ring, the topology of `V((t))` is the standard
+one. -/
+theorem isLaurentModuleTopology {R V : Type*} [Ring R] [AddCommGroup V] [Module R V]
+    [Module.Finite R V] : IsLaurentModuleTopology R (HahnModule ℤ R V) := by
+  obtain ⟨n, u, hu⟩ := Module.Finite.exists_fin' R V
+  let f : HahnModule ℤ R (Fin n → R) →ₗ[R⸨X⸩] HahnModule ℤ R V :=
+    { u.hahnModuleMap.toLinearMap with map_smul' := u.hahnModuleMap_smul }
+  exact (Pi.basisFun R (Fin n)).isLaurentModuleTopology_hahnModule.of_isQuotientMap (f := f)
+    ((u.isOpenMap_hahnModuleMap hu).isQuotientMap u.hahnModuleMap.continuous
+      (LinearMap.hahnModuleMap_surjective hu))
+
 variable (K V : Type*) [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
 
 /-- For finite-dimensional coefficients, the lattice topology is the module topology over the
 valued Laurent field. In particular this topology does not depend on a coefficient basis. -/
 instance instIsModuleTopology : IsModuleTopology K⸨X⸩ (HahnModule ℤ K V) :=
-  IsModuleTopology.iso (Module.Free.chooseBasis K V).laurentSeriesContinuousLinearEquiv.symm
+  isLaurentModuleTopology_iff_isModuleTopology.mp isLaurentModuleTopology
 
 end TauCeti.HahnModule

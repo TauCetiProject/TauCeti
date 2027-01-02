@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Basic
 import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 
 /-!
@@ -91,10 +92,9 @@ private theorem apply_teichmuller_add_le (x y : A) :
   obtain ⟨w, hw⟩ := h
   have heq : teichmuller (s ^ q ^ n + t ^ q ^ n) = (teichmuller s + teichmuller t) ^ q ^ n +
       algebraMap O (W A) π ^ (n + 1) * -w := by
-    have hker : maximalIdeal O ≤ RingHom.ker (algebraMap O A) :=
-      (Fact.out : maximalIdeal O = _).le.trans
-        ((Ideal.span_singleton_le_iff_mem _).2 (RingHom.mem_ker.2 hπ))
-    rw [← IsLocalRing.add_pow_natCard_residueField_pow hker, map_pow, mul_neg, ← hw]
+    rw [← IsLocalRing.add_pow_natCard_residueField_pow
+      (Ideal.le_ker_of_le_span_singleton (le_of_eq Fact.out) hπ),
+      map_pow, mul_neg, ← hw]
     ring
   have hteich (u : A) : b (teichmuller (u ^ q ^ n)) = b (teichmuller u) ^ q ^ n := by
     rw [map_pow, hpow _ hq]

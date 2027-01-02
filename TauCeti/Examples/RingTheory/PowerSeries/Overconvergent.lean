@@ -170,12 +170,9 @@ example : (PowerSeries.exp ℚ_[p]).OnOpenDisc ((p : ℝ) ^ (-(1 / ((p : ℝ) - 
       _ = 1 := by simp
   refine squeeze_zero (fun _ ↦ by positivity) (fun n ↦ ?_)
     (tendsto_pow_atTop_nhds_zero_of_lt_one hrc0 hrc1)
-  have hfn_pos : 0 < (p : ℝ) ^ (-((n : ℝ) / ((p : ℝ) - 1))) := Real.rpow_pos_of_pos hp_pos _
   have hinv : ‖(n ! : ℚ_[p])‖⁻¹ ≤ c ^ n := by
-    calc ‖(n ! : ℚ_[p])‖⁻¹ ≤ ((p : ℝ) ^ (-((n : ℝ) / ((p : ℝ) - 1))))⁻¹ :=
-          inv_anti₀ hfn_pos (Padic.rpow_neg_div_le_norm_factorial n)
-      _ = (p : ℝ) ^ ((n : ℝ) / ((p : ℝ) - 1)) := by
-          rw [← Real.rpow_neg hp_pos.le, neg_neg]
+    calc ‖(n ! : ℚ_[p])‖⁻¹ ≤ (p : ℝ) ^ ((n : ℝ) / ((p : ℝ) - 1)) :=
+          Padic.inv_norm_factorial_le_rpow_div n
       _ = c ^ n := by
           rw [← Real.rpow_natCast c, ← Real.rpow_mul hp_pos.le, one_div_mul_eq_div]
   calc ‖coeff n (PowerSeries.exp ℚ_[p])‖ * r ^ n

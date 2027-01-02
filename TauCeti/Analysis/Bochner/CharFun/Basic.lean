@@ -40,9 +40,10 @@ this reads `∫ x, cos (t * x) ∂μ = Re (charFun μ t)` (`TauCeti.integral_cos
 with the integrability `TauCeti.integrable_cos_mul`), equivalently
 `μ(ℝ) - Re (charFun μ t) = ∫ (1 - cos (t x)) dμ` (`TauCeti.measureReal_univ_sub_re_charFun`), an
 integral that is nonnegative for every measure
-(`MeasureTheory.Measure.integral_one_sub_cos_mul_nonneg`),
-and the integral of `cos (t * (x - v))` is the real part of the characteristic function at `t`
-after rotation by the phase `-t * v` (`TauCeti.integral_cos_mul_sub_eq_re_exp_mul_charFun`).
+(`MeasureTheory.Measure.integral_one_sub_cos_mul_nonneg`). The integral of the sine is the imaginary
+part (`TauCeti.integral_sin_inner_eq_im_charFun`, `TauCeti.integral_sin_mul_eq_im_charFun`), and
+the integral of `cos (t * (x - v))` is the real part of the characteristic function at `t` after
+rotation by the phase `-t * v` (`TauCeti.integral_cos_mul_sub_eq_re_exp_mul_charFun`).
 Multiplying the characteristic function of a measure on `ℝ` by the phase `exp (-(t * m) i)` gives
 that of its translate by `-m`
 (`MeasureTheory.Measure.charFun_mul_exp_neg_eq_charFun_map_add_const`).
@@ -268,6 +269,14 @@ theorem measureReal_univ_sub_re_charFun_eq_integral_one_sub_cos_inner (t : E) :
   rw [integral_sub (integrable_const _) (integrable_cos_inner _), integral_cos_inner_eq_re_charFun,
     integral_const, smul_eq_mul, mul_one]
 
+/-- The integral of `sin ⟪x, t⟫` against a finite measure `μ` is the imaginary part of the
+characteristic function of `μ` at `t`. -/
+theorem integral_sin_inner_eq_im_charFun (t : E) :
+    ∫ x, Real.sin ⟪x, t⟫ ∂μ = (charFun μ t).im := by
+  have him := integral_im (integrable_exp_inner_mul_I (μ := μ) t)
+  simp only [RCLike.im_to_complex, exp_ofReal_mul_I_im] at him
+  rw [charFun_apply, him]
+
 end InnerProductSpace
 
 section Real
@@ -296,10 +305,23 @@ measure: the real-line form of `TauCeti.integrable_exp_inner_mul_I`. -/
 theorem integrable_exp_mul_mul_I (t : ℝ) : Integrable (fun x : ℝ ↦ cexp (t * x * I)) μ := by
   simpa [mul_comm] using integrable_exp_inner_mul_I (μ := μ) t
 
+omit [IsFiniteMeasure μ] in
+/-- Multiplication by the characteristic-function kernel preserves integrability of a real
+weight against any measure. -/
+theorem integrable_exp_mul_mul_I_mul {w : ℝ → ℝ} (hw : Integrable w μ) (t : ℝ) :
+    Integrable (fun x : ℝ ↦ cexp (t * x * I) * w x) μ :=
+  hw.ofReal.bdd_mul (c := 1) (by fun_prop) (ae_of_all _ fun x ↦ by
+    rw [← ofReal_mul, norm_exp_ofReal_mul_I])
+
 /-- The integral of `cos (t * x)` against a finite measure `μ` on `ℝ` is the real part of the
 characteristic function of `μ` at `t`. -/
 theorem integral_cos_mul_eq_re_charFun (t : ℝ) : ∫ x, Real.cos (t * x) ∂μ = (charFun μ t).re := by
   simpa [mul_comm] using integral_cos_inner_eq_re_charFun (μ := μ) t
+
+/-- The integral of `sin (t * x)` against a finite measure `μ` on `ℝ` is the imaginary part of the
+characteristic function of `μ` at `t`. -/
+theorem integral_sin_mul_eq_im_charFun (t : ℝ) : ∫ x, Real.sin (t * x) ∂μ = (charFun μ t).im := by
+  simpa [mul_comm] using integral_sin_inner_eq_im_charFun (μ := μ) t
 
 /-- The integral of `cos (t * (x - v))` against a finite measure `μ` on `ℝ` is the real part of
 the characteristic function of `μ` at `t` after rotation by the phase `-t * v`. -/

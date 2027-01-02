@@ -50,6 +50,11 @@ forms `TauCeti.ExteriorAlgebra.basis_singleton` and `TauCeti.ExteriorAlgebra.bas
 product of distinct generators in any order is a basis vector up to sign, and a product with a
 repeated generator vanishes (`Module.Basis.exists_prod_map_ι_eq_smul_exteriorAlgebra`).
 
+An element annihilated by the contractions with all the coordinates of a basis is the scalar given
+by its coefficient at the empty index set
+(`Module.Basis.eq_algebraMap_of_contractLeft_coord_eq_zero`). Such an element of positive degree is
+zero (`Module.Basis.eq_zero_of_contractLeft_coord_eq_zero`).
+
 Independently of a basis, `ExteriorAlgebra.contractLeft_map` states naturality under a linear
 map: pull back the contracting functional and then map the contracted element. This follows
 from the general quadratic-isometry statement `CliffordAlgebra.contractLeft_map`.
@@ -123,12 +128,7 @@ monomial is the product of its `n` generators, each of which the involution nega
 theorem involute_ιMulti {n : ℕ} (v : Fin n → M) :
     CliffordAlgebra.involute (Q := (0 : QuadraticForm R M)) (ExteriorAlgebra.ιMulti R n v) =
       (-1 : R) ^ n • ExteriorAlgebra.ιMulti R n v := by
-  -- Every exterior monomial is the product of the list of its generators.
-  have h : ExteriorAlgebra.ιMulti R n v =
-      ((List.ofFn v).map (CliffordAlgebra.ι (0 : QuadraticForm R M))).prod := by
-    rw [ExteriorAlgebra.ιMulti_apply, List.map_ofFn]
-    rfl
-  rw [h, CliffordAlgebra.involute_prod_map_ι, List.length_ofFn]
+  rw [ExteriorAlgebra.ιMulti_eq_prod_map_ι, CliffordAlgebra.involute_prod_map_ι, List.length_ofFn]
 
 /-- **The grade involution acts on an exterior-basis vector by the parity of its index set.** The
 basis vector indexed by `s` is the monomial on `s.card` generators. -/
@@ -374,6 +374,83 @@ theorem ι_mul_contractLeft_coord_basis {I : Type w} [LinearOrder I]
       norm_num
     rw [basisEraseSign_eq_neg_one_pow_card_filter_lt, smul_smul, hsignSq, one_smul]
   · rw [mul_zero]
+
+/-- The projection onto the exterior-basis vectors containing the coordinate `i`: contraction by the
+coordinate, then left multiplication by the basis vector. -/
+private noncomputable def _root_.Module.Basis.exteriorCoordProj
+    {I : Type w} (b : Module.Basis I R M) (i : I) :
+    ExteriorAlgebra R M →ₗ[R] ExteriorAlgebra R M :=
+  (LinearMap.mulLeft R (ExteriorAlgebra.ι R (b i))).comp
+    (contractLeft (Q := (0 : QuadraticForm R M)) (b.coord i))
+
+private theorem _root_.Module.Basis.exteriorCoordProj_basis_of_not_mem
+    {I : Type w} [LinearOrder I] (b : Module.Basis I R M) (i : I) (s : Finset I) (hi : i ∉ s) :
+    b.exteriorCoordProj i (b.ExteriorAlgebra s) = 0 := by
+  rw [Module.Basis.exteriorCoordProj, LinearMap.comp_apply, LinearMap.mulLeft_apply,
+    ι_mul_contractLeft_coord_basis]
+  simp only [hi, ↓reduceIte]
+
+private theorem _root_.Module.Basis.exteriorCoordProj_basis_of_mem
+    {I : Type w} [LinearOrder I] (b : Module.Basis I R M) (i : I) (s : Finset I) (hi : i ∈ s) :
+    b.exteriorCoordProj i (b.ExteriorAlgebra s) = b.ExteriorAlgebra s := by
+  rw [Module.Basis.exteriorCoordProj, LinearMap.comp_apply, LinearMap.mulLeft_apply,
+    ι_mul_contractLeft_coord_basis]
+  simp only [hi, ↓reduceIte]
+
+private theorem _root_.Module.Basis.exteriorCoordProj_repr_of_mem
+    {I : Type w} [LinearOrder I] (b : Module.Basis I R M) (i : I) (s : Finset I) (hi : i ∈ s)
+    (x : ExteriorAlgebra R M) :
+    b.ExteriorAlgebra.repr (b.exteriorCoordProj i x) s =
+      b.ExteriorAlgebra.repr x s := by
+  have hmap : (b.ExteriorAlgebra.coord s).comp (b.exteriorCoordProj i) =
+      b.ExteriorAlgebra.coord s := by
+    apply b.ExteriorAlgebra.ext
+    intro t
+    by_cases hit : i ∈ t
+    · rw [LinearMap.comp_apply, b.exteriorCoordProj_basis_of_mem i t hit]
+    · rw [LinearMap.comp_apply, b.exteriorCoordProj_basis_of_not_mem i t hit, map_zero]
+      simp only [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
+      split_ifs with hts
+      · subst t
+        exact (hit hi).elim
+      · rfl
+  exact LinearMap.congr_fun hmap x
+
+/-- **An exterior element annihilated by the contractions with the coordinate forms of a basis is a
+scalar**, namely its coefficient at the empty index set. The basis may be infinite. -/
+theorem _root_.Module.Basis.eq_algebraMap_of_contractLeft_coord_eq_zero
+    {I : Type w} [LinearOrder I] (b : Module.Basis I R M) (x : ExteriorAlgebra R M)
+    (hx : ∀ i, contractLeft (Q := (0 : QuadraticForm R M)) (b.coord i) x = 0) :
+    x = algebraMap R (ExteriorAlgebra R M) (b.ExteriorAlgebra.repr x ∅) := by
+  have hbempty : b.ExteriorAlgebra (∅ : Finset I) = 1 := by
+    rw [ExteriorAlgebra.basis_apply]
+    simp
+  apply b.ExteriorAlgebra.repr.injective
+  ext s
+  rw [Algebra.algebraMap_eq_smul_one, ← hbempty, map_smul,
+    Module.Basis.repr_self, Finsupp.smul_single, Finsupp.single_apply]
+  by_cases hs : s = ∅
+  · subst s
+    simp
+  · obtain ⟨i, hi⟩ := Finset.ne_empty_iff_nonempty.1 hs
+    have hproject : b.exteriorCoordProj i x = 0 := by
+      rw [Module.Basis.exteriorCoordProj, LinearMap.comp_apply, hx, LinearMap.mulLeft_apply,
+        mul_zero]
+    have hcoord := b.exteriorCoordProj_repr_of_mem i s hi x
+    rw [hproject, map_zero, zero_apply] at hcoord
+    rw [← hcoord]
+    simp [hs]
+
+/-- **An element of positive degree killed by every coordinate contraction is zero.** This holds
+over any commutative ring, with no torsion hypothesis, and for a basis indexed by any type. -/
+theorem _root_.Module.Basis.eq_zero_of_contractLeft_coord_eq_zero {I : Type w}
+    (b : Module.Basis I R M) {n : ℕ} {x : ExteriorAlgebra R M} (hx : x ∈ ⋀[R]^(n + 1) M)
+    (h : ∀ i, contractLeft (Q := (0 : QuadraticForm R M)) (b.coord i) x = 0) : x = 0 := by
+  classical
+  let : LinearOrder I := linearOrderOfSTO WellOrderingRel
+  -- Such an element is a scalar, and its coefficient at the empty index set is zero.
+  rw [b.eq_algebraMap_of_contractLeft_coord_eq_zero x h,
+    b.exteriorAlgebra_repr_coe_of_card_ne ⟨x, hx⟩ (by simp), map_zero]
 
 /-- Creation of two distinct basis coordinates after contracting them in the reverse order is the
 projection onto exterior basis vectors containing both coordinates. -/

@@ -34,6 +34,9 @@ for global fields"*. This file supplies the finite-generation half.
   `RingTheory/DedekindDomain/SInteger.lean` records — "proof that `S`-units is the kernel of a map
   to a product" — but is not that statement: the map here is defined *on* the `S`-units and its
   kernel is the `∅`-units.
+* `Set.unit_eq_units_integer`: the `S`-units are the units of the submonoid of `S`-integers, as
+  subgroups of `Kˣ`. Mathlib's `Set.unitEquivUnitsInteger` is the isomorphism with the units of the
+  ring of `S`-integers.
 
 The argument is one application of Mathlib's `IsMulFG.of_ker_le`. Sending an `S`-unit to its
 tuple of valuations at the primes *in* `S` gives `Set.unitValuation`, a homomorphism to `ℤ^S`; its
@@ -56,30 +59,18 @@ Throughout, `R` is an *arbitrary* Dedekind domain and `K` its fraction field; `R
 `(S.integer K)ˣ` are the unit groups in play. The motivating case is `R = 𝒪_K` for a number
 field, but nothing here assumes it, so the ring-of-integers notation is deliberately avoided.
 
-## Relation to mathlib4#40791
+## Provenance
 
-**The names, statements and proofs here are taken from the open Mathlib pull request
-[mathlib4#40791](https://github.com/leanprover-community/mathlib4/pull/40791), "feat(RingTheory/
-DedekindDomain): dirichlet's s-unit theorem", by `vvvv-ops`, open since 2026-06-19**, which adds
-`Mathlib/RingTheory/DedekindDomain/SUnit.lean` and proves exactly this (and more: the rank formula
-and its number-field specialisation). Following that PR rather than inventing a parallel API is
-deliberate — when Mathlib bumps past it, almost all of this file is deleted outright instead of
-being reconciled name by name. **`unit_fg_of_units` and
-`algebraMap_unitEmptyEquivUnits_apply` are the exceptions: they have no #40791 analogue, so at
-bump time they must be re-homed onto Mathlib's `Set.unit_fg`, not dropped with the rest.**
+The names, statements and proofs of the finite-generation results are taken from the Mathlib pull
+request [mathlib4#40791](https://github.com/leanprover-community/mathlib4/pull/40791),
+"feat(RingTheory/DedekindDomain): dirichlet's s-unit theorem", by `vvvv-ops`, which also proves the
+rank formula and its number-field specialisation. The following are not from that pull request:
 
-**Four declarations here are not that PR's**, and are marked as such where they occur:
-
-* `mem_unit_iff` is the membership lemma for `Set.unit`, which neither #40791 nor Mathlib states;
-  it is the companion of `Set.mem_integer_iff` next door, and `@[simp]` for the same reason.
-* `unit_mono` is stated for an arbitrary `S ⊆ S'`, of which #40791's `unit_empty_le` is the
-  `S = ∅` case.
-* **`unit_fg_of_units` is new here**, with no counterpart in #40791: upstream gives
-  `unitEmptyEquivUnits` its consumer in the rank formula, which is not ported, so without this
-  form the theorem is awkward to apply — a caller holds `Rˣ`, not the `∅`-units.
-* **`algebraMap_unitEmptyEquivUnits_apply` is new here**, with no counterpart in #40791: it is the
-  element-level characterisation of the composite `unitEmptyEquivUnits`, so that a future user of
-  that equiv need not unfold it.
+* `mem_unit_iff` is the membership lemma for `Set.unit`, the companion of `Set.mem_integer_iff`.
+* `unit_eq_units_integer` describes the `S`-units through the submonoid of `S`-integers.
+* `unit_mono` is stated for an arbitrary `S ⊆ S'`; #40791's `unit_empty_le` is the case `S = ∅`.
+* `unit_fg_of_units` takes finite generation of `Rˣ`, rather than of the `∅`-units, as hypothesis.
+* `algebraMap_unitEmptyEquivUnits_apply` computes `unitEmptyEquivUnits` on elements.
 
 The valuation lemma these proofs run on,
 `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_eq_one_iff`, is not here: it mentions no
@@ -118,6 +109,18 @@ that definitional unfolding. The companion of `Set.mem_integer_iff` for the othe
 same API. -/
 @[simp] theorem mem_unit_iff {x : Kˣ} :
     x ∈ S.unit K ↔ ∀ v ∉ S, (v : HeightOneSpectrum R).valuation K (x : K) = 1 := Iff.rfl
+
+/-- The `S`-units are the units of the submonoid of `S`-integers: a unit of `K` is an `S`-unit
+exactly when it and its inverse are `S`-integers. -/
+theorem unit_eq_units_integer : S.unit K = (S.integer K).toSubmonoid.units := by
+  ext x
+  have hx (v : HeightOneSpectrum R) : v.valuation K (x : K) = 1 ↔
+      v.valuation K (x : K) ≤ 1 ∧ v.valuation K ((x⁻¹ : Kˣ) : K) ≤ 1 := by
+    rw [Units.val_inv_eq_inv_val, map_inv₀, inv_le_one₀ (by simp [pos_iff_ne_zero]),
+      le_antisymm_iff]
+  rw [mem_unit_iff, Submonoid.mem_units_iff]
+  simp only [Subsemiring.mem_toSubmonoid, Subalgebra.mem_toSubsemiring, mem_integer_iff, hx,
+    forall_and]
 
 /-- The `S`-units grow with `S`: enlarging the set of allowed primes only weakens the condition
 `v x = 1` for `v ∉ S`. mathlib4#40791's `unit_empty_le` is the case `S = ∅`. -/

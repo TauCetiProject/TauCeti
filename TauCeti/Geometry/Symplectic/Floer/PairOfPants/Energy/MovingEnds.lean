@@ -59,6 +59,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
   `A + (∑ i, B i + Bout)`.
 * `integrableOn_hamiltonianCurvature_puncturedSpherePerturbation`: for bounded Hamiltonians, the
   curvature is integrable over the whole sphere minus its punctures along any map continuous there.
+* `tendsto_smoothTransition_mul_sum_sub_intervalIntegral`: the Hamiltonian terms along the boundary
+  circles of `Σ_R` converge to those at the asymptotic loops.
 * `IsNondegenerate.integral_floerEnergyDensity_puncturedSpherePerturbation`: the energy identity on
   the whole sphere minus its punctures, with the Hamiltonian terms at the asymptotic loops.
 * `IsNondegenerate.integrableOn_floerEnergyDensity_puncturedSpherePerturbation`: a nonnegative
@@ -350,7 +352,7 @@ omit [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ E] in
 /-- The Hamiltonian terms of the energy identity on the truncation `Σ_R`, along the boundary
 circles of the ends, converge to the Hamiltonian terms at the asymptotic loops as `R → ∞`, by
 dominated convergence. -/
-private theorem tendsto_smoothTransition_mul_sum_sub_intervalIntegral
+theorem tendsto_smoothTransition_mul_sum_sub_intervalIntegral
     (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H i)))
     (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry Hout)) (ha : ∀ i, a i ≠ 0)
     (hsep : Pairwise fun i j => ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)

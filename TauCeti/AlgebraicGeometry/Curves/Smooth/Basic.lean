@@ -7,8 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.Curves.Basic
-import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Irreducible
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 
 /-!
@@ -58,10 +57,7 @@ theorem IsCurveOver.of_smooth_of_connected [IsProper (X ↘ Spec (.of k))]
     [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))] [ConnectedSpace X] :
     X.IsCurveOver k := by
   have : Smooth (X ↘ Spec (.of k)) := SmoothOfRelativeDimension.smooth 1 _
-  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-  have : ∀ x : X, IsRegularLocalRing (X.presheaf.stalk x) :=
-    isRegularLocalRing_stalk_of_smooth (X ↘ Spec (.of k))
-  have : IsIntegral X := isIntegral_of_connected_of_isRegularLocalRing_stalk X
+  have : IsIntegral X := Smooth.isIntegral_of_connectedSpace (X ↘ Spec (.of k))
   exact IsCurveOver.of_smooth k X
 
 variable (k X) in

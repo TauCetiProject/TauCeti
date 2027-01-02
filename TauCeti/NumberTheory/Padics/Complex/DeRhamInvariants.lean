@@ -80,45 +80,6 @@ namespace TauCeti.PadicComplex
 
 open _root_.PadicComplex
 
-private noncomputable def cyclotomicUnit {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
-    (ι : PadicAlgCl p →+* R) (σ : PadicAlgCl p ≃+* PadicAlgCl p) : Rˣ :=
-  Units.map ((ι.comp (algebraMap ℚ_[p] (PadicAlgCl p))).comp (algebraMap ℤ_[p] ℚ_[p])).toMonoidHom
-    (cyclotomicCharacter (PadicAlgCl p) p σ)
-
-private theorem coe_cyclotomicUnit {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
-    (ι : PadicAlgCl p →+* R) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
-    (cyclotomicUnit ι σ : R) =
-      ι (algebraMap ℚ_[p] (PadicAlgCl p)
-        ((cyclotomicCharacter (PadicAlgCl p) p σ : ℤ_[p]) : ℚ_[p])) := by
-  rw [cyclotomicUnit, Units.coe_map]
-  simp only [RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.coe_comp,
-    Function.comp_apply, PadicInt.algebraMap_apply]
-
-private theorem coe_cyclotomicUnit_zpow {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
-    (ι : PadicAlgCl p →+* R) (σ : PadicAlgCl p ≃+* PadicAlgCl p) (k : ℤ) :
-    ((cyclotomicUnit ι σ ^ k : Rˣ) : R) =
-      ι (algebraMap ℚ_[p] (PadicAlgCl p)
-        (((cyclotomicCharacter (PadicAlgCl p) p σ ^ k : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p])) := by
-  rw [cyclotomicUnit, ← map_zpow, Units.coe_map]
-  simp only [RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.coe_comp,
-    Function.comp_apply, PadicInt.algebraMap_apply]
-
-private theorem map_cyclotomicCharacter_zpow {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
-    (θ : R →+* ℂ_[p]) (ι : PadicAlgCl p →+* R) (hθ_ι : ∀ a : PadicAlgCl p, θ (ι a) = (a : ℂ_[p]))
-    (σ : PadicAlgCl p ≃+* PadicAlgCl p) (n : ℤ) :
-    θ (ι (algebraMap ℚ_[p] (PadicAlgCl p)
-      (((cyclotomicCharacter (PadicAlgCl p) p σ ^ n : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]))) =
-      twist n σ := by
-  rw [hθ_ι, twist_def, coe_eq, ← IsScalarTower.algebraMap_apply ℚ_[p] (PadicAlgCl p) ℂ_[p]]
-
-private theorem map_cyclotomicCharacter {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
-    (θ : R →+* ℂ_[p]) (ι : PadicAlgCl p →+* R) (hθ_ι : ∀ a : PadicAlgCl p, θ (ι a) = (a : ℂ_[p]))
-    (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
-    θ (ι (algebraMap ℚ_[p] (PadicAlgCl p)
-      ((cyclotomicCharacter (PadicAlgCl p) p σ : ℤ_[p]) : ℚ_[p]))) =
-      twist 1 σ := by
-  simpa only [zpow_one] using map_cyclotomicCharacter_zpow θ ι hθ_ι σ 1
-
 private theorem eq_zero_of_forall_twist_mul_smul_eq {p : ℕ} [Fact p.Prime] {Γ : Type*} [Group Γ]
     {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} (hj : Set.range j ∈ 𝓝 1)
     {u v : ℤ} (huv : u ≠ v) {y : ℂ_[p]}

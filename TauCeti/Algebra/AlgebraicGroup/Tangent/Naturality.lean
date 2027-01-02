@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.DerivationMap
 import TauCeti.Algebra.DualNumber.Basic
+import TauCeti.RingTheory.Derivation.Comp
 
 /-!
 # Naturality of the tangent and adjoint actions in the coefficient algebra
@@ -39,6 +40,12 @@ Together, these statements make the valuewise representations in
 * `Derivation.mapValue_derivationComp`: change of coefficient algebra commutes with the
   differential of a homomorphism of affine groups.
 * `Derivation.mapValue_smul`: postcomposition with `φ` is semilinear over `φ`.
+* `Derivation.mapValueLinear_smul_mapValue_ofId`: postcomposition of a `B`-multiple of an
+  `R`-valued tangent vector with a linear form on `B`.
+* `Derivation.mapValueLinear_injective`, `Derivation.mapValue_injective`: postcomposition with an
+  injective linear map or algebra homomorphism is injective.
+* `Derivation.mem_range_mapValueLinear_iff`, `Derivation.mem_range_mapValue_iff`: the image consists
+  of the derivations whose values lie in the image of the map of coefficients.
 * `Derivation.mapValue_adDerivation`: the adjoint action commutes with
   change of coefficient algebra.
 
@@ -146,6 +153,18 @@ theorem mapValue_smul (phi : B →ₐ[R] C) (b : B)
     Bialgebra.CounitAlgebra.algEquivSelf_map, Bialgebra.CounitAlgebra.algEquivSelf_map,
     algEquivSelf_derivation_smul_apply, map_mul]
 
+/-- Let `d` be a tangent vector with values in `R`. Postcomposing the multiple `b • d`, a tangent
+vector with values in `B`, with an `R`-linear form `f` on `B` gives the multiple `f b • d`. -/
+@[simp]
+theorem mapValueLinear_smul_mapValue_ofId (f : B →ₗ[R] R) (b : B)
+    (d : Derivation R A (Bialgebra.CounitAlgebra R A R)) :
+    mapValueLinear f (b • mapValue (Algebra.ofId R B) d) = f b • d := by
+  refine Derivation.ext fun a ↦ (Bialgebra.CounitAlgebra.algEquivSelf R A R).injective ?_
+  rw [algEquivSelf_mapValueLinear_apply, algEquivSelf_derivation_smul_apply, mapValue_apply,
+    Bialgebra.CounitAlgebra.algEquivSelf_map, Algebra.ofId_apply, ← Algebra.commutes,
+    ← Algebra.smul_def]
+  simpa only [_root_.map_smul, smul_apply, smul_eq_mul] using mul_comm _ _
+
 /-- On underlying linear maps, change of coefficients is postcomposition by the
 coefficient algebra map. -/
 @[simp]
@@ -186,6 +205,22 @@ theorem mapValue_mapValue {D : Type*} [Semiring D] [Algebra R D] (psi : C →ₐ
     mapValue psi (mapValue phi d) = mapValue (psi.comp phi) d := by
   rw [mapValue_comp, LinearMap.comp_apply]
 
+/-- **Automorphisms act on tangent vectors**: postcomposition with a product of automorphisms of the
+coefficient algebra is the composite of the postcompositions. -/
+theorem mapValue_toAlgHom_mul (σ τ : B ≃ₐ[R] B)
+    (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
+    mapValue ((σ * τ : B ≃ₐ[R] B) : B →ₐ[R] B) d =
+      mapValue (σ : B →ₐ[R] B) (mapValue (τ : B →ₐ[R] B) d) := by
+  rw [mapValue_mapValue]
+  exact congrArg (mapValue · d) (AlgHom.ext fun b ↦ by simp)
+
+/-- The identity automorphism of the coefficient algebra acts trivially on tangent vectors. -/
+@[simp]
+theorem mapValue_toAlgHom_one (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
+    mapValue ((1 : B ≃ₐ[R] B) : B →ₐ[R] B) d = d := by
+  rw [show ((1 : B ≃ₐ[R] B) : B →ₐ[R] B) = AlgHom.id R B from AlgHom.ext fun b ↦ by simp,
+    mapValue_id, LinearMap.id_apply]
+
 /-- Postcomposition with a homomorphism of coefficient algebras commutes with precomposition along a
 bialgebra morphism: the differential of a group homomorphism is natural in the coefficients. -/
 @[simp]
@@ -210,6 +245,43 @@ theorem eq_of_forall_mapValue_eq {ι : Type*} {C : ι → Type*} [∀ i, Semirin
   rw [mapValue_apply, mapValue_apply] at hi
   -- `hi` is stated in the counit-algebra synonym of `C i`, the codomain of `phi i`.
   exact hi
+
+/-- Change of coefficients along an injective linear map is injective on counit-valued
+derivations. -/
+theorem mapValueLinear_injective {f : B →ₗ[R] C} (hf : Function.Injective f) :
+    Function.Injective (mapValueLinear (A := A) f) := by
+  rw [mapValueLinear, LinearMap.coe_restrictScalars]
+  exact LinearMap.compDer_injective (Bialgebra.CounitAlgebra.mapLinear_injective hf)
+
+/-- Change of coefficients along an injective algebra homomorphism is injective on counit-valued
+derivations. -/
+theorem mapValue_injective {phi : B →ₐ[R] C} (hphi : Function.Injective phi) :
+    Function.Injective (mapValue (A := A) phi) :=
+  mapValueLinear_toLinearMap (A := A) phi ▸ mapValueLinear_injective (f := phi.toLinearMap) hphi
+
+/-- For an injective linear map `f : B → C`, a `C`-valued tangent vector comes from a `B`-valued one
+exactly when all its values lie in the image of `f`. -/
+theorem mem_range_mapValueLinear_iff {f : B →ₗ[R] C} (hf : Function.Injective f)
+    {d : Derivation R A (Bialgebra.CounitAlgebra R A C)} :
+    d ∈ LinearMap.range (mapValueLinear (A := A) f) ↔
+      ∀ a, Bialgebra.CounitAlgebra.algEquivSelf R A C (d a) ∈ LinearMap.range f := by
+  rw [mapValueLinear, LinearMap.range_restrictScalars, Submodule.restrictScalars_mem,
+    LinearMap.mem_range_compDer_iff (Bialgebra.CounitAlgebra.mapLinear_injective hf)]
+  refine forall_congr' fun a ↦ ?_
+  rw [LinearMap.mem_range, LinearMap.mem_range,
+    (Bialgebra.CounitAlgebra.algEquivSelf R A B).surjective.exists]
+  simp only [← Bialgebra.CounitAlgebra.algEquivSelf_mapLinear,
+    (Bialgebra.CounitAlgebra.algEquivSelf R A C).injective.eq_iff]
+
+/-- For an injective algebra homomorphism `φ : B → C`, a `C`-valued tangent vector comes from a
+`B`-valued one exactly when all its values lie in the image of `φ`. -/
+theorem mem_range_mapValue_iff {phi : B →ₐ[R] C} (hphi : Function.Injective phi)
+    {d : Derivation R A (Bialgebra.CounitAlgebra R A C)} :
+    d ∈ LinearMap.range (mapValue (A := A) phi) ↔
+      ∀ a, Bialgebra.CounitAlgebra.algEquivSelf R A C (d a) ∈ phi.range := by
+  simpa only [mapValueLinear_toLinearMap, LinearMap.mem_range, AlgHom.mem_range,
+    AlgHom.toLinearMap_apply] using
+    mem_range_mapValueLinear_iff (A := A) (f := phi.toLinearMap) hphi (d := d)
 
 open TrivSqZeroExt in
 /-- The counit coefficient of the constant dual-number lift of `e` is `e`. -/

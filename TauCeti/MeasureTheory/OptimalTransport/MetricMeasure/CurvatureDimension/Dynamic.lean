@@ -15,7 +15,6 @@ import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.OptimalTransport.Brenier
 import TauCeti.MeasureTheory.OptimalTransport.Cost.Quadratic
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.InternalEnergy.DisplacementConvexity
-import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Space
 
 /-!
 # The curvature-dimension condition `CD(K, N)`
@@ -330,9 +329,7 @@ theorem dynamicCurvatureDimension_zero_of_finrank_le [Nontrivial E] (hN : (finra
   have hm (μ : ProbabilityMeasure E) (hb : Bornology.IsBounded (μ : Measure E).support) :
       HasFiniteMoment 2 (μ : Measure E) :=
     hasFiniteMoment_of_ae_mem_of_isBounded 0 hb Measure.support_mem_ae
-  have hfin := transportCost_norm_sub_sq_div_two_ne_top (WassersteinSpace.mk μ₀ (hm μ₀ hb₀))
-    (WassersteinSpace.mk μ₁ (hm μ₁ hb₁))
-  simp only [WassersteinSpace.coe_mk] at hfin
+  have hfin := (hm μ₀ hb₀).transportCost_norm_sub_sq_div_two_ne_top (hm μ₁ hb₁)
   -- The Brenier map `∇u` from `μ₀` to `μ₁` induces the optimal plan.
   obtain ⟨u, hconv, -, hbot, hdiff, hT, hiff, -⟩ :=
     exists_isKantorovichOptimalTransportMap_gradient h₀ hfin

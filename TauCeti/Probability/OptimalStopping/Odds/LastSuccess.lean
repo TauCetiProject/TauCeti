@@ -9,7 +9,7 @@ public import Mathlib.Probability.Process.HittingTime
 public import TauCeti.Probability.Distributions.Bernoulli.UniqueSuccess
 public import TauCeti.Probability.OptimalStopping.LastSuccessReward
 import TauCeti.Probability.Distributions.PoissonBinomial.Count
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Stopping on the last success from a fixed trial

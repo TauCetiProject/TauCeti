@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.QuadraticForm.TensorProduct
 public import TauCeti.LinearAlgebra.QuadraticForm.Representation
 public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 
 /-!
 # Transporting quadratic forms along semilinear equivalences
@@ -41,6 +42,8 @@ copy in another universe.
 * `QuadraticMap.nondegenerate_transport_iff`, `QuadraticMap.anisotropic_transport_iff`,
   `QuadraticMap.represents_transport_iff`: nondegeneracy, anisotropy, and representation of
   scalars are invariant under transport.
+* `QuadraticMap.represents_weightedSumSquares_iff_of_ringEquiv`: representation of a scalar by a
+  diagonal quadratic form is invariant under a ring isomorphism.
 * `QuadraticMap.equivalent_transport_iff`, `QuadraticMap.isRepresentedBy_transport_iff`: the
   transported forms are isometric, or one is injectively represented by the other, exactly when
   the original forms are.
@@ -367,6 +370,21 @@ theorem isRepresentedBy_transport_iff (f₁ : M₁ ≃ₛₗ[σ] M₁') (f₂ : 
   ⟨fun h ↦ by simpa using h.transport f₁.symm f₂.symm, fun h ↦ h.transport f₁ f₂⟩
 
 end Isometry
+
+/-- Representation of a scalar by a diagonal quadratic form is invariant under a ring
+isomorphism. -/
+theorem represents_weightedSumSquares_iff_of_ringEquiv {R S ι : Type*}
+    [CommSemiring R] [CommSemiring S] [Fintype ι] (e : R ≃+* S) (w : ι → R) (c : R) :
+    Represents (weightedSumSquares R w) c ↔
+      Represents (weightedSumSquares S fun i ↦ e (w i)) (e c) := by
+  simp only [represents_iff]
+  constructor
+  · rintro ⟨v, hv⟩
+    exact ⟨fun i ↦ e (v i), by rw [← map_weightedSumSquares e w v, hv]⟩
+  · rintro ⟨v, hv⟩
+    refine ⟨fun i ↦ e.symm (v i), ?_⟩
+    simpa [RingEquiv.symm_apply_apply] using
+      (map_weightedSumSquares e.symm (fun i ↦ e (w i)) v).symm.trans (congrArg e.symm hv)
 
 end QuadraticMap
 

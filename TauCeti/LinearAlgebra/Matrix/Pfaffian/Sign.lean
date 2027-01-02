@@ -27,8 +27,11 @@ product of a determinant and a Pfaffian.
 * `Matrix.pfaffian_eq_one_of_forall_lt`: a matrix of even size with ones above the diagonal has
   Pfaffian `1`.
 * `Matrix.pfaffian_of_sign_sub`: the Pfaffian of `[sign (x j - x i)]`.
-* `Matrix.det_vandermonde_mul_pfaffian_of_sign_sub`: its product with the Vandermonde determinant is
-  the absolute value of that determinant.
+* `Matrix.pfaffian_of_sign_sub_cons`: the same for an odd number of points completed by a point
+  above them.
+* `Matrix.det_vandermonde_mul_pfaffian_of_sign_sub`: for an even number of points, the product of
+  the Vandermonde determinant and the Pfaffian is the absolute value of that determinant.
+* `Matrix.pfaffian_of_sign_sub_swap_div_two`: the Pfaffian of `[sign (x i - x j) / 2]`.
 
 ## References
 
@@ -100,11 +103,42 @@ theorem pfaffian_of_sign_sub (hn : Even n) (x : Fin n → R) :
     rw [← pfaffian_sq _ (by ext k l; simpa using hskew k l) (by simp)] at hdet
     exact pow_eq_zero_iff two_ne_zero |>.1 hdet
 
+/-- **The Pfaffian of the matrix of signs for an odd number of points.** Completed by a point `z`
+above all of them, an odd number of points `x` have a matrix of signs of even size, whose Pfaffian
+is the negative of the sign of the Vandermonde determinant of `x`. -/
+theorem pfaffian_of_sign_sub_cons (hn : Odd n) {x : Fin n → R} {z : R} (hz : ∀ i, x i < z) :
+    (of fun i j ↦ (SignType.sign ((Fin.cons z x : Fin (n + 1) → R) j -
+      (Fin.cons z x : Fin (n + 1) → R) i) : R)).pfaffian = -SignType.sign (vandermonde x).det := by
+  have hdet : (vandermonde (Fin.cons z x : Fin (n + 1) → R)).det =
+      (∏ i, (x i - z)) * (vandermonde x).det := by
+    rw [det_vandermonde, Fin.prod_univ_succ, Fin.prod_Ioi_zero, det_vandermonde]
+    simp [Fin.prod_Ioi_succ]
+  have hneg : SignType.sign (∏ i, (x i - z)) = -1 := by
+    have h : ∏ i, (x i - z) = -∏ i, (z - x i) := by
+      rw [← Finset.prod_congr rfl fun i _ ↦ neg_sub z (x i), Finset.prod_neg, card_univ,
+        Fintype.card_fin, hn.neg_one_pow, neg_one_mul]
+    rw [h, sign_neg (neg_neg_of_pos (prod_pos fun i _ ↦ sub_pos.2 (hz i)))]
+  rw [pfaffian_of_sign_sub hn.add_one, hdet, sign_mul, hneg, neg_one_mul, SignType.coe_neg]
+
 /-- For an even number of points, `|∏_{i < j} (x j - x i)|` is the product of the Vandermonde
 determinant and the Pfaffian of the matrix `[sign (x j - x i)]`. -/
 theorem det_vandermonde_mul_pfaffian_of_sign_sub (hn : Even n) (x : Fin n → R) :
     (vandermonde x).det * (of fun i j ↦ (SignType.sign (x j - x i) : R)).pfaffian =
       |(vandermonde x).det| := by
   rw [pfaffian_of_sign_sub hn, self_mul_sign]
+
+/-- The Pfaffian of the matrix `[sign (x i - x j) / 2]` of `n` points is `(-1 / 2) ^ (n / 2)` times
+the Pfaffian of `[sign (x j - x i)]`. -/
+theorem pfaffian_of_sign_sub_swap_div_two {ι K : Type*} [Fintype ι] [LinearOrder ι] [Field K]
+    [LinearOrder K] [IsStrictOrderedRing K] (x : ι → K) :
+    (of fun i j ↦ (SignType.sign (x i - x j) : K) / 2).pfaffian = (-1 / 2) ^ (Fintype.card ι / 2) *
+      (of fun i j ↦ (SignType.sign (x j - x i) : K)).pfaffian := by
+  have h : (of fun i j ↦ (SignType.sign (x i - x j) : K) / 2) =
+      (-1 / 2 : K) • of fun i j ↦ (SignType.sign (x j - x i) : K) := by
+    ext i j
+    rw [Matrix.smul_apply, of_apply, of_apply, ← neg_sub, Left.sign_neg, SignType.coe_neg,
+      smul_eq_mul]
+    ring
+  rw [h, pfaffian_smul]
 
 end Matrix

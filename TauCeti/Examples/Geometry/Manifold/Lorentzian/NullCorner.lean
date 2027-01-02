@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.Corner
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.ModelSpace
+public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
+import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Curve
 
 /-!
 # An optical function that is not regular on the stratum of a corner
@@ -20,6 +23,11 @@ So for an optical function `du ≠ 0` does not imply the hypothesis of
 corner is a point, on which `du` is not surjective. The conclusion of that theorem is not refuted
 here. It does hold for `u`, which is linear: Mathlib's notion of a submersion does not see the faces
 of the quadrant.
+
+The null normal `-grad u = (1, -1)` is transverse to the faces of the quadrant, and no integral
+curve of it passes through a point with `x = 0` in both directions of time. So in
+`IsOpticalFunctionOn.exists_contMDiffOn_localFlow_of_range_eq` the tangency of `-grad u` to the
+faces cannot be omitted.
 -/
 
 public section
@@ -60,6 +68,26 @@ theorem metric_apply (p : EuclideanQuadrant 2) (v w : EuclideanSpace ℝ (Fin 2)
     metric p v w = v 1 * w 1 - v 0 * w 0 :=
   (ContMDiffNondegenerateMetric.const_apply ..).trans (form_apply v w)
 
+/-- The differential of the restriction of a linear form on the plane to the quadrant is the linear
+form itself, at every point, corner included. -/
+private theorem hasMFDerivAt_clm_comp_val (l : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ)
+    (p : EuclideanQuadrant 2) :
+    HasMFDerivAt (𝓡c 2) 𝓘(ℝ) (fun q : EuclideanQuadrant 2 ↦ l q.val) p l := by
+  have h := (l.hasMFDerivAt.comp p (𝓡c 2).hasMFDerivAt).congr_mfderiv
+    (ContinuousLinearMap.comp_id l)
+  simpa only [Function.comp_def, modelWithCornersEuclideanQuadrant_apply] using h
+
+/-- `hasMFDerivAt_clm_comp_val`, for the differential as a covector. -/
+private theorem mvfderiv_clm_comp_val (l : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ)
+    (p : EuclideanQuadrant 2) (v : EuclideanSpace ℝ (Fin 2)) :
+    mvfderiv (𝓡c 2) (fun q : EuclideanQuadrant 2 ↦ l q.val) p v = l v :=
+  -- The tangent spaces of the quadrant at `p` and of `ℝ` at `l p` are by definition the model
+  -- spaces, and `fromTangentSpace` is the identity. So `mfderiv` may be read as a linear form on
+  -- the plane, which is what the type ascription on `L` does.
+  (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (I := 𝓡c 2) _ p v).trans <|
+    congrArg (fun L : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ ↦ L v)
+      (hasMFDerivAt_clm_comp_val l p).mfderiv
+
 /-- The linear form `x + y` on the plane. -/
 def sumForm : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ := EuclideanSpace.proj 0 + EuclideanSpace.proj 1
 
@@ -75,11 +103,8 @@ theorem sumCoord_def (p : EuclideanQuadrant 2) : sumCoord p = p.val 0 + p.val 1 
 
 /-- The differential of `x + y` is `dx + dy` at every point, corner included. -/
 theorem mvfderiv_sumCoord (p : EuclideanQuadrant 2) (v : EuclideanSpace ℝ (Fin 2)) :
-    mvfderiv (𝓡c 2) sumCoord p v = v 0 + v 1 := by
-  have h : HasMFDerivAt (𝓡c 2) 𝓘(ℝ) sumCoord p sumForm :=
-    sumForm.hasMFDerivAt.comp p (𝓡c 2).hasMFDerivAt
-  exact (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (I := 𝓡c 2) sumCoord p v).trans <|
-    (congrArg (fun L : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ ↦ L v) h.mfderiv).trans (sumForm_apply v)
+    mvfderiv (𝓡c 2) sumCoord p v = v 0 + v 1 :=
+  (mvfderiv_clm_comp_val sumForm p v).trans (sumForm_apply v)
 
 /-- The metric gradient of `x + y` is the null vector `(-1, 1)`. -/
 theorem gradient_sumCoord (p : EuclideanQuadrant 2) :
@@ -124,5 +149,23 @@ theorem not_isRegularPoint_sumCoord_depthStratum_two :
     rw [Nat.sub_self]
     infer_instance
   exact not_isRegularPoint_of_subsingleton
+
+/-- **There is no null generator through the face `x = 0` in both directions of time**: an integral
+curve of `-grad (x + y) = (1, -1)` through a point with `x = 0` leaves the quadrant at once in
+backward time. -/
+theorem not_isMIntegralCurveOn_neg_gradient_sumCoord {γ : ℝ → EuclideanQuadrant 2}
+    (h0 : (γ 0).val 0 = 0) {ε : ℝ} (hε : 0 < ε) :
+    ¬ IsMIntegralCurveOn γ (fun p ↦ -metric.gradient sumCoord p) (Ioo (-ε) ε) := by
+  intro hγ
+  let x : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ := EuclideanSpace.proj 0
+  -- The coordinate `x` has derivative `1` along the curve, but a minimum at time `0`.
+  have hd := (hasDerivWithinAt_comp_curve (hasMFDerivAt_clm_comp_val x (γ 0)).mdifferentiableAt
+    (hγ 0 ⟨neg_lt_zero.2 hε, hε⟩)).hasDerivAt (Ioo_mem_nhds (neg_lt_zero.2 hε) hε)
+  have hmin : IsLocalMin ((fun p : EuclideanQuadrant 2 ↦ x p.val) ∘ γ) 0 := .of_forall fun t ↦ by
+    simpa [x, h0] using (γ t).property 0
+  have h : x (-!₂[(-1 : ℝ), 1]) = 0 := by
+    rw [← gradient_sumCoord (γ 0)]
+    exact (mvfderiv_clm_comp_val x (γ 0) _).symm.trans (hmin.hasDerivAt_eq_zero hd)
+  simp [x] at h
 
 end TauCeti.Manifold.QuadrantExample

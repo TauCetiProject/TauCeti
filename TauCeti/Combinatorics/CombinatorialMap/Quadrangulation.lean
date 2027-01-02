@@ -385,14 +385,9 @@ theorem vertexDegree_quadrangulation_false (d : D) :
 /-- **Every face of the quadrangulation has degree `4`.** -/
 @[simp]
 theorem faceDegree_quadrangulation (x : D × Bool) : M.quadrangulation.faceDegree x = 4 := by
-  have key (d : D) : M.quadrangulation.faceDegree (d, false) = 4 := by
-    have h4 : M.quadrangulation.facePerm^[2 + 2] (d, false) = (d, false) := by
-      rw [iterate_add_apply, facePerm_quadrangulation_iterate_two,
-        facePerm_quadrangulation_iterate_two, α_α]
-    rw [faceDegree_def]
-    refine minimalPeriod_eq_prime_pow (p := 2) (k := 1) ?_ h4
-    rw [pow_one, IsPeriodicPt, IsFixedPt, facePerm_quadrangulation_iterate_two]
-    simp [M.α_free]
+  have key (d : D) : M.quadrangulation.faceDegree (d, false) = 4 :=
+    faceDegree_eq_four (M.facePerm_quadrangulation_iterate_two d)
+      (by rw [facePerm_quadrangulation_iterate_two, α_α]) (by simp [M.α_free])
   obtain ⟨d, _ | _⟩ := x
   · exact key d
   · rw [← key (M.σ.symm d)]
@@ -474,8 +469,8 @@ theorem exists_quadrangulation_eq_iff {N : CombinatorialMap (D × Bool)} :
     have hφ (d : D) : N.facePerm^[2] (d, false) = (ρ false (ρ true d), false) := by
       simp [hα, ← hρ]
     have h4 (d : D) : ρ false (ρ true (ρ false (ρ true d))) = d := by
-      have h := iterate_minimalPeriod (f := N.facePerm) (x := (d, false))
-      rw [← faceDegree_def, hN, show 4 = 2 + 2 from rfl, iterate_add_apply, hφ, hφ] at h
+      have h := N.iterate_facePerm_faceDegree (d, false)
+      rw [hN, show 4 = 2 + 2 from rfl, iterate_add_apply, hφ, hφ] at h
       exact congrArg Prod.fst h
     have h2 (d : D) : ρ false (ρ true d) ≠ d := fun h ↦ by
       have h' : IsPeriodicPt N.facePerm 2 (d, false) := (hφ d).trans (by rw [h])

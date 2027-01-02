@@ -20,6 +20,11 @@ contains. It is therefore a subcomplex of `C` (`Topology.CWComplex.pathComponent
 whose cells are those of `C` with centre joined to `x` inside `C`. When `x ∉ C` it is the empty
 subcomplex.
 
+Every point of a CW complex is joined inside it to the point of a `0`-cell
+(`TauCeti.exists_joinedIn_map_zero`), since the boundary sphere of a cell of positive dimension is
+nonempty and lies in cells of lower dimension. So a CW complex whose `0`-cells are all at one point
+is path connected. No separation axiom is needed.
+
 The path components partition the cells: every cell lies in the subcomplex of the path component
 of its centre and in no other. This is how constructions on a connected CW complex, such as
 Brown's semi-free model of the chains on the based path space, are carried to a CW complex that
@@ -42,6 +47,10 @@ need not be path connected, one path component at a time.
   `X` into pieces closed under joining by paths.
 * `Topology.CWComplex.pathComponentCellEquiv`: for a basepoint chosen in each path component, the
   `n`-cells of the subcomplexes of the path components are together the `n`-cells of the complex.
+* `TauCeti.exists_joinedIn_map_zero`: every point is joined to the point of a `0`-cell.
+* `TauCeti.pathConnectedSpace_of_forall_map_zero_eq`,
+  `TauCeti.pathConnectedSpace_of_unique_cell_zero`: a nonempty CW complex whose `0`-cells are all
+  at one point, and a CW complex with a single `0`-cell, are path connected.
 
 ## References
 
@@ -180,3 +189,55 @@ theorem pathComponentCellEquiv_symm_apply_fst (β : TauCeti.PathComponentBasepoi
 end CWComplex
 
 end Topology
+
+/-! ### Joining points to `0`-cells -/
+
+namespace TauCeti
+
+open Topology Topology.RelCWComplex
+
+variable {X : Type*} [TopologicalSpace X] {C : Set X} [CWComplex C]
+
+/-- **Every point of a CW complex is joined to the point of a `0`-cell**, by a path in the complex.
+No separation axiom is needed: the boundary of a cell of positive dimension lies in finitely many
+cells of lower dimension. -/
+theorem exists_joinedIn_map_zero {y : X} (hy : y ∈ C) :
+    ∃ i : cell C 0, JoinedIn C (map 0 i 0) y := by
+  -- The boundary sphere of a cell of positive dimension is nonempty and lies in the closed cells
+  -- of lower dimension, so descending from any cell reaches a `0`-cell.
+  have key (n : ℕ) : ∀ e : cell C n, ∀ y ∈ closedCell n e,
+      ∃ i : cell C 0, JoinedIn C (map 0 i 0) y := by
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+      intro e y hy
+      rcases n with _ | n
+      · exact ⟨e, (isPathConnected_closedCell 0 e).joinedIn _ (map_zero_mem_closedCell 0 e) _ hy
+          |>.mono (closedCell_subset_complex 0 e)⟩
+      obtain ⟨s, hs⟩ := CWComplex.mapsTo (C := C) (n + 1) e
+      obtain ⟨z, hz⟩ := (NormedSpace.sphere_nonempty (E := Fin (n + 1) → ℝ)).2 zero_le_one
+      obtain ⟨m, hm, j, -, hj⟩ := by simpa only [mem_iUnion, exists_prop] using hs hz
+      obtain ⟨i, hi⟩ := ih m hm j _ hj
+      exact ⟨i, hi.trans <| (isPathConnected_closedCell (n + 1) e).joinedIn _
+        (mem_image_of_mem _ (sphere_subset_closedBall hz)) _ hy |>.mono
+          (closedCell_subset_complex _ e)⟩
+  rw [← CWComplex.union (C := C)] at hy
+  obtain ⟨n, e, he⟩ := by simpa only [mem_iUnion] using hy
+  exact key n e y he
+
+/-- **A nonempty CW complex all of whose `0`-cells are at one point is path connected.** -/
+theorem pathConnectedSpace_of_forall_map_zero_eq (hC : C.Nonempty) {x : X}
+    (h : ∀ e : cell C 0, map 0 e 0 = x) : PathConnectedSpace C := by
+  have hx ⦃y : X⦄ (hy : y ∈ C) : JoinedIn C x y := by
+    obtain ⟨i, hi⟩ := exists_joinedIn_map_zero hy
+    rwa [h i] at hi
+  obtain ⟨y, hy⟩ := hC
+  exact isPathConnected_iff_pathConnectedSpace.1 ⟨x, (hx hy).source_mem, hx⟩
+
+variable (C) in
+/-- **A CW complex with a single `0`-cell is path connected.** -/
+theorem pathConnectedSpace_of_unique_cell_zero [Unique (cell C 0)] : PathConnectedSpace C :=
+  pathConnectedSpace_of_forall_map_zero_eq
+    ⟨_, closedCell_subset_complex 0 default (map_zero_mem_closedCell 0 default)⟩
+    fun e ↦ by rw [Unique.eq_default e]
+
+end TauCeti

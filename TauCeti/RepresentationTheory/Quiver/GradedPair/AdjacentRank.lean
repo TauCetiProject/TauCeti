@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Quiver.GradedPair.BlockCoordinates
-public import TauCeti.RepresentationTheory.Quiver.GradedPair.GenericLocus
+public import TauCeti.RepresentationTheory.Quiver.GradedPair.Generic.Locus
 public import TauCeti.RepresentationTheory.Quiver.Multisegment.EndpointPoset
 import TauCeti.Data.Fintype.Fiber.Basic
 

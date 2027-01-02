@@ -30,6 +30,10 @@ whose distance is at most half the seminorm of every element of `S` of positive 
 (`QuotientGroup.dist_mk_eq_dist`); for a lattice in a normed space this says that the projection to
 the torus is an isometry on small sets.
 
+The projection `M → M ⧸ S` is `1`-Lipschitz (`QuotientGroup.lipschitzWith_mk`), and a function on
+`M ⧸ S` is `C`-Lipschitz exactly when its composition with the projection is
+(`QuotientGroup.lipschitzWith_comp_mk_iff`).
+
 For any subgroup of a seminormed group, a lower bound `2 * r` on the norms of nonidentity
 elements gives injectivity of the projection to left cosets on every open ball of radius `r`
 (`QuotientGroup.injOn_mk_ball`).
@@ -73,6 +77,40 @@ public section
 open scoped NNReal
 
 namespace QuotientGroup
+
+/-- The projection of a seminormed commutative group onto a quotient is `1`-Lipschitz. -/
+@[to_additive
+/-- The projection of a seminormed commutative additive group onto a quotient is `1`-Lipschitz. -/]
+theorem lipschitzWith_mk {M : Type*} [SeminormedCommGroup M] {S : Subgroup M} :
+    LipschitzWith 1 ((↑) : M → M ⧸ S) :=
+  LipschitzWith.mk_one fun x y ↦ by
+    rw [dist_eq_norm_div, dist_eq_norm_div, ← mk_div]
+    exact norm_mk_le_norm
+
+/-- A function on a quotient of a seminormed commutative group is `C`-Lipschitz for the quotient
+seminorm exactly when its composition with the projection is `C`-Lipschitz. -/
+@[to_additive
+/-- A function on a quotient of a seminormed commutative additive group is `C`-Lipschitz for the
+quotient seminorm exactly when its composition with the projection is `C`-Lipschitz. -/]
+theorem lipschitzWith_comp_mk_iff {M X : Type*} [SeminormedCommGroup M] [PseudoEMetricSpace X]
+    {S : Subgroup M} {φ : M ⧸ S → X} {C : ℝ≥0} :
+    LipschitzWith C (fun m : M ↦ φ m) ↔ LipschitzWith C φ := by
+  refine ⟨fun h x y ↦ ?_, fun h ↦ mul_one C ▸ h.comp lipschitzWith_mk⟩
+  obtain ⟨y, rfl⟩ := mk_surjective y
+  have hlim : Filter.Tendsto (fun r : ℝ ↦ (C : ENNReal) * ENNReal.ofReal r)
+      (nhdsWithin (dist x y) (Set.Ioi (dist x y))) (nhds (C * edist x y)) := by
+    rw [edist_dist]
+    exact ENNReal.Tendsto.const_mul (ENNReal.continuous_ofReal.continuousWithinAt)
+      (.inr ENNReal.coe_ne_top)
+  refine ge_of_tendsto hlim (eventually_mem_nhdsWithin.mono fun r hr ↦ ?_)
+  -- Lift the quotient `x / y` to an element of norm less than `r`.
+  obtain ⟨m, hm, hmr⟩ := norm_lt_iff.1 ((dist_eq_norm_div x y).symm.trans_lt hr)
+  have hx : ((m * y : M) : M ⧸ S) = x := by rw [mk_mul, hm, div_mul_cancel]
+  calc edist (φ x) (φ y) = edist (φ (m * y : M)) (φ y) := by rw [hx]
+    _ ≤ C * edist (m * y) y := h (m * y) y
+    _ ≤ C * ENNReal.ofReal r := by
+      rw [edist_dist, dist_eq_norm_div, mul_div_cancel_right]
+      gcongr
 
 section LeastNorm
 

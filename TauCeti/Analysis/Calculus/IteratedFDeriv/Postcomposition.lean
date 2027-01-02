@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 
 /-!
 # `Lᵖ` norms of the derivatives of a postcomposition

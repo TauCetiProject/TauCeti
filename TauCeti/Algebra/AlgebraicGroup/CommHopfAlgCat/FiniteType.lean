@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Embedding
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Basic
 public import TauCeti.Algebra.HopfAlgebra.Subalgebra
+import TauCeti.Algebra.Coalgebra.Subcoalgebra.Finite
 
 /-!
 # Approximation of commutative Hopf algebras by finite-type Hopf subalgebras
@@ -29,8 +30,11 @@ commutative Hopf algebra is finite type. That consequence is not proved in this 
 `CommHopfAlgCat.finiteType_of_injective` in
 `TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective`, after the faithful flatness theorem.
 
-The construction reuses `Comodule.coordinateBialgHom` and the finite-dimensional subcoalgebra
-argument in `Comodule.exists_coordinateBialgHom_surjective`.
+The construction reuses `Comodule.coordinateBialgHom`. It places the finite subset in a
+finite-dimensional subcoalgebra
+(`Subcoalgebra.exists_finiteDimensional_subcoalgebra_of_setFinite`), whose elements are matrix
+coefficients of its regular comodule
+(`Subcoalgebra.le_matrixCoefficientSubalgebra_toRegularSubcomodule`) and so lie in the image.
 
 ## References
 

@@ -72,6 +72,8 @@ these classes are closed under quotients and direct sums, and under submodules.
   `Fᵢ M_λ ⊆ M_(λ-αᵢ)`, with the powers `e_pow_smul_mem_weightSpace`, `f_pow_smul_mem_weightSpace`
   and the divided powers `quantumDividedPower_e_smul_mem_weightSpace`,
   `quantumDividedPower_f_smul_mem_weightSpace`.
+* `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_f_smul_mem_weightSpace_reflection`:
+  `Fᵢ^(p) M_λ ⊆ M_(sᵢλ)` for `p = ⟨λ, hᵢ⟩ ≥ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.list_prod_f_smul_mem_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.list_prod_quantumDividedPower_f_smul_mem_weightSpace`: a word
   in the `Fᵢ`, or in their divided powers, lowers the weight by the weight of the word.
@@ -396,6 +398,14 @@ theorem quantumDividedPower_f_smul_mem_weightSpace {mu : X} {m : M} (hm : m ∈ 
     quantumDividedPower d (f D q i) n • m ∈ weightSpace D q M (mu - n • D.root i) := by
   rw [quantumDividedPower_def, smul_assoc]
   exact Submodule.smul_mem _ _ (f_pow_smul_mem_weightSpace hm i n)
+
+/-- If `p = ⟨μ, hᵢ⟩ ≥ 0`, then `Fᵢ^(p)` maps `M_μ` into `M_(sᵢμ)`. -/
+theorem quantumDividedPower_f_smul_mem_weightSpace_reflection (i : ι) {mu : X}
+    (h : 0 ≤ D.pairing mu (D.coroot i)) {x : M} (hx : x ∈ weightSpace D q M mu) :
+    quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (D.pairing mu (D.coroot i)).toNat • x ∈
+      weightSpace D q M (D.reflection i mu) := by
+  rw [D.reflection_apply, ← Int.toNat_of_nonneg h, natCast_zsmul, Int.toNat_natCast]
+  exact quantumDividedPower_f_smul_mem_weightSpace hx i _ _
 
 /-- A vector killed by `Eᵢ` is killed by `Eᵢ^(r)` for `r > 0`. -/
 theorem quantumDividedPower_e_succ_smul_eq_zero {i : ι} {m : M} (he : e D q i • m = 0) (r : ℕ)
@@ -767,6 +777,16 @@ theorem _root_.LinearMap.comap_weightSpace_of_injective (g : N →ₗ[QuantizedE
   rw [map_smul, g.map_smul_of_tower]
   exact mem_weightSpace.mp hn y
 
+/-- The joint eigenspaces of the torus operators span every type-1 weight module. -/
+theorem IsTypeOneWeightModule.iSup_iInf_eigenspace_eq_top (hM : IsTypeOneWeightModule D q M) :
+    (⨆ χ : Y → K, ⨅ y, Module.End.eigenspace (DistribSMul.toLinearMap K M (k D q y)) (χ y)) =
+      ⊤ := by
+  rw [eq_top_iff, ← isTypeOneWeightModule_iff.mp hM]
+  refine iSup_le fun mu => ?_
+  rw [weightSpace_eq_iInf_eigenspace]
+  exact le_iSup (fun χ : Y → K =>
+    ⨅ y, Module.End.eigenspace (DistribSMul.toLinearMap K M (k D q y)) (χ y)) _
+
 /-- A surjective `U`-linear map out of a type-1 weight module is surjective on every type-1 weight
 space, for every `q`. -/
 theorem map_weightSpace_of_surjective (hM : IsTypeOneWeightModule D q M)
@@ -775,14 +795,9 @@ theorem map_weightSpace_of_surjective (hM : IsTypeOneWeightModule D q M)
   have hgK : Function.Surjective (g.restrictScalars K) := by
     simpa only [LinearMap.coe_restrictScalars] using hg
   rw [weightSpace_eq_iInf_eigenspace, weightSpace_eq_iInf_eigenspace]
-  refine map_iInf_eigenspace_eq_of_intertwine hgK (fun y m => ?_) ?_ fun y => q ^ D.pairing lam y
-  · simp only [DistribSMul.toLinearMap_apply, LinearMap.restrictScalars_apply, map_smul]
-  · -- The weight spaces are among the joint eigenspaces of the `K_y`, and they span `M`.
-    rw [eq_top_iff, ← isTypeOneWeightModule_iff.mp hM]
-    refine iSup_le fun mu => ?_
-    rw [weightSpace_eq_iInf_eigenspace]
-    exact le_iSup (fun χ : Y → K =>
-      ⨅ y, Module.End.eigenspace (DistribSMul.toLinearMap K M (k D q y)) (χ y)) _
+  refine map_iInf_eigenspace_eq_of_intertwine hgK (fun y m => ?_)
+    hM.iSup_iInf_eigenspace_eq_top fun y => q ^ D.pairing lam y
+  simp only [DistribSMul.toLinearMap_apply, LinearMap.restrictScalars_apply, map_smul]
 
 /-- A weight vector in the image of a `U`-linear map out of a type-1 weight module is the image of
 a vector of the same weight, for every `q`. The map need not be surjective. -/

@@ -11,7 +11,7 @@ public import Mathlib.Basic.Real.Sign
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Fourier.Continuous
-import TauCeti.Analysis.Fourier.ExpNegAbs
+import TauCeti.Analysis.Fourier.Exp.NegAbs
 import TauCeti.Analysis.Fourier.IntegrableUniqueness
 import TauCeti.Basic.Real.Sign
 import TauCeti.MeasureTheory.Integral.RpowLaplace

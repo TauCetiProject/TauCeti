@@ -351,9 +351,7 @@ theorem dominates_of_kostkaNumber_ne_zero {n : ℕ} {μ ν : n.Partition}
   refine Nat.Partition.dominates_iff.mpr fun k => ?_
   rw [kostkaNumber_def] at h
   have hk := sum_le_sum_take_rowLens_of_diagramKostkaNumber_ne_zero h k
-  rwa [YoungDiagram.sum_range_rowLen_eq_card_filter_fst,
-    ← YoungDiagram.sum_take_rowLens_eq_card_filter_fst,
-    YoungDiagram.rowLens_ofPartition_eq_sort_parts,
+  rwa [← YoungDiagram.sum_take_rowLens, YoungDiagram.rowLens_ofPartition_eq_sort_parts,
     YoungDiagram.rowLens_ofPartition_eq_sort_parts] at hk
 
 /-- **The Kostka numbers vanish off the dominance order**: there is no semistandard tableau of

@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.BasicClass
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Levi
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Levi.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Basic
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Face
 import TauCeti.LinearAlgebra.RootSystem.Weyl.MinimalCosetRep
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.FixedWeylGroup
+import TauCeti.LinearAlgebra.TensorProduct.Torsion
 
 /-!
 # Straight classes are determined by the Newton point and the Kottwitz class
@@ -58,8 +59,10 @@ arbitrary exponent `n ≠ 0`.
   part for some `n ≠ 0`, admissible or not, and they have the same Kottwitz class for `P`.
 * `RootPairing.Base.twistedConjClasses_mk_eq_mk_iff_of_isStraight`: **two straight elements are
   `σ`-conjugate exactly when they have the same dominant Newton point and the same Kottwitz class**.
-* `RootPairing.Base.injOn_twistedConjClassesNewtonPoint_twistedConjClassesToCoinvariants`: the same
-  statement as the injectivity of the pair of invariants on the straight classes.
+* `RootPairing.Base.twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight`: if the
+  group of the Kottwitz classes is torsion-free, the dominant Newton point is enough.
+* `RootPairing.Base.injOn_twistedConjClassesInvariants`: the same statement as the injectivity
+  of the pair of invariants on the straight classes.
 
 ## References
 
@@ -257,18 +260,15 @@ theorem twistedConjClasses_mk_eq_mk_iff_of_isStraight (hb : μ φ ∈ b.basedAut
   have := b.flip.isReduced
   -- Some twisted norms of `v` and `w` are translations; pass to a common exponent.
   have := P.finite_weylGroup_of_base b
-  obtain ⟨n₁, x₁, h₁⟩ := exists_isNormTranslation (hper v)
-  obtain ⟨n₂, x₂, h₂⟩ := exists_isNormTranslation (hper w)
-  have h₁' := h₁.mul_right h₂.ne_zero
-  have h₂' := h₂.mul_right h₁.ne_zero
-  rw [mul_comm n₂] at h₂'
+  obtain ⟨n, x₁, x₂, h₁, h₂⟩ := MonoidHom.exists_isNormTranslation_and
+    (exists_isNormTranslation (hper v)) (exists_isNormTranslation (hper w))
   -- The translations have the same dominant representative `y`.
-  have hy := (b.dominantNewtonPoint_eq_dominantNewtonPoint_iff h₁' h₂').mp hν
-  set y := P.flip.dominantRepresentative b.flip (n₂ • x₁)
+  have hy := (b.dominantNewtonPoint_eq_dominantNewtonPoint_iff h₁ h₂).mp hν
+  set y := P.flip.dominantRepresentative b.flip x₁
   have hdom : y ∈ dominantChamber P.flip b.flip :=
     P.flip.dominantRepresentative_mem_dominantChamber b.flip _
-  obtain ⟨g₁, f₁, hf₁, hs₁, hn₁⟩ := exists_leviInclusion_eq_of_isStraight hb hσ hv h₁' rfl
-  obtain ⟨g₂, f₂, hf₂, hs₂, hn₂⟩ := exists_leviInclusion_eq_of_isStraight hb hσ hw h₂' hy
+  obtain ⟨g₁, f₁, hf₁, hs₁, hn₁⟩ := exists_leviInclusion_eq_of_isStraight hb hσ hv h₁ rfl
+  obtain ⟨g₂, f₂, hf₂, hs₂, hn₂⟩ := exists_leviInclusion_eq_of_isStraight hb hσ hw h₂ hy
   have hφy := (hn₁.coweightEquiv_symm_eq_and_linear_eq hb hσ hdom).1
   have hmk := twistedConjClasses_mk_leviInclusion_eq_mk_leviInclusion hφ hb hfin hσ
     (indexEquiv_mem_leviRoots_iff_of_coweightEquiv_symm_eq hdom hφy) hs₁ hs₂ hn₁.ne_zero
@@ -281,24 +281,48 @@ theorem twistedConjClasses_mk_eq_mk_iff_of_isStraight (hb : μ φ ∈ b.basedAut
       rw [key hf₁, key hf₂, hκvw]
   rwa [hf₁, hf₂, TwistedConjClasses.mk_mul_mul_inv, TwistedConjClasses.mk_mul_mul_inv] at hmk
 
+/-- **Two straight elements are `σ`-conjugate exactly when they have the same dominant Newton
+point**, if the coinvariants `(N ⧸ ℤΦ^∨)_Γ` are torsion-free, as for a split group with simply
+connected derived group. Here `σ` is conjugation by the based automorphism `μ φ` of finite order,
+and `Γ` acts through its powers. -/
+theorem twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight
+    [HasUniqueDiv (Representation.Coinvariants (P.fundamentalGroupRepresentation μ))]
+    (hb : μ φ ∈ b.basedAut) (hfin : IsOfFinOrder (μ φ))
+    (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ))
+    (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup (μ φ) f) {v w : P.extendedAffineWeylGroup}
+    (hv : σ.IsStraight b.iwahoriWeylLength v) (hw : σ.IsStraight b.iwahoriWeylLength w) :
+    TwistedConjClasses.mk σ v = TwistedConjClasses.mk σ w ↔
+      b.dominantNewtonPoint σ v = b.dominantNewtonPoint σ w := by
+  rw [twistedConjClasses_mk_eq_mk_iff_of_isStraight hb hfin hφ hσ hv hw, and_iff_left_iff_imp]
+  intro hν
+  -- the images of the Kottwitz classes in the scalar extension to `ℚ` agree
+  have := b.flip.isReduced
+  have := P.finite_weylGroup_of_base b
+  have hex (f) := exists_isNormTranslation
+    (mem_periodicPts_of_eq_conjExtendedAffineWeylGroup hfin hσ f)
+  have hκ (f) : P.extendedAffineWeylGroupToCoinvariants μ (σ f) =
+      P.extendedAffineWeylGroupToCoinvariants μ f := by
+    rw [hσ, extendedAffineWeylGroupToCoinvariants_conj]
+  have h := congrArg ((P.hodgeSharp μ).baseChange ℚ) hν
+  rwa [b.baseChange_hodgeSharp_dominantNewtonPoint hκ (hex v),
+    b.baseChange_hodgeSharp_dominantNewtonPoint hκ (hex w), ← sub_eq_zero, ← tmul_sub,
+    one_tmul_eq_zero_iff_isOfFinAddOrder, isOfFinAddOrder_iff_eq_zero, sub_eq_zero] at h
+
 /-- **Straight classes are determined by the Newton point and the Kottwitz class**, if `σ` is
 conjugation by the based automorphism `μ φ` of finite order and `Γ` acts through its powers: the
 pair of these invariants is injective on the straight `σ`-conjugacy classes. -/
-theorem injOn_twistedConjClassesNewtonPoint_twistedConjClassesToCoinvariants
+theorem injOn_twistedConjClassesInvariants
     (hb : μ φ ∈ b.basedAut) (hfin : IsOfFinOrder (μ φ))
     (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ))
     (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup (μ φ) f) :
-    InjOn (fun c : σ.TwistedConjClasses ↦
-      (b.twistedConjClassesNewtonPoint
-        (mem_periodicPts_of_eq_conjExtendedAffineWeylGroup hfin hσ) c,
-        twistedConjClassesToCoinvariants (μ := μ)
-          (fun f ↦ by rw [hσ, extendedAffineWeylGroupToCoinvariants_conj]) c))
+    InjOn (b.twistedConjClassesInvariants (μ := μ)
+        (fun f ↦ by rw [hσ, extendedAffineWeylGroupToCoinvariants_conj])
+        (mem_periodicPts_of_eq_conjExtendedAffineWeylGroup hfin hσ))
       {c | c.IsStraight b.iwahoriWeylLength} := by
   intro c hc d hd hcd
   obtain ⟨v, rfl, hv⟩ := TwistedConjClasses.isStraight_iff.mp hc
   obtain ⟨w, rfl, hw⟩ := TwistedConjClasses.isStraight_iff.mp hd
-  simp only [twistedConjClassesNewtonPoint_mk, twistedConjClassesToCoinvariants_mk,
-    Prod.mk.injEq] at hcd
+  simp only [twistedConjClassesInvariants_mk, Prod.mk.injEq] at hcd
   exact (twistedConjClasses_mk_eq_mk_iff_of_isStraight hb hfin hφ hσ hv hw).mpr hcd
 
 end RootPairing.Base

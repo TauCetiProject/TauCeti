@@ -13,7 +13,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.Rational
 -- The restriction of a rational function to the diagonal torus; this module also re-exports
 -- `TauCeti.laurentFunctions` and `TauCeti.linearIndependent_weightCharHom`.
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.LaurentFunctions
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Laurent.Functions
 
 /-!
 # The weight-space decomposition of a rational representation
@@ -21,8 +21,9 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.LaurentFunctions
 A rational representation of `GL n ℂ` is the internal direct sum of its weight spaces: the
 diagonal torus is simultaneously diagonalizable on it, and every joint eigencharacter occurring in
 it is among the monomial characters `t ↦ ∏ i, tᵢ ^ lᵢ` of the torus. Which of those characters
-actually occur — equivalently, which weight spaces are nonzero — is not determined here; the
-decomposition is indexed by all of `Fin n → ℤ`. This file proves that
+actually occur — equivalently, which weight spaces are nonzero — is not determined here, except
+that those of a polynomial representation have nonnegative exponents; the decomposition is indexed
+by all of `Fin n → ℤ`. This file proves that
 (`TauCeti.IsRationalRep.isInternal_weightSpace`), completing the decomposition that
 `TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basic` establishes only for the standard
 representation.
@@ -62,13 +63,15 @@ and an unused hypothesis on the statement would be both weaker and flagged by th
   representation on the diagonal torus.
 * `TauCeti.apply_mem_weightSpace_of_forall_diagGL_eq_sum_smul`: the coefficients of such an
   expansion take their values in the weight space of their exponent. This step mentions no
-  rationality, so it is stated over an arbitrary infinite field; only the three results whose
-  hypothesis is the `ℂ`-pinned `TauCeti.IsRationalRep` are stated over `ℂ`.
+  rationality, so it is stated over an arbitrary infinite field; only the results whose hypothesis
+  is the `ℂ`-pinned `TauCeti.IsRationalRep` or `TauCeti.IsPolynomialRep` are stated over `ℂ`.
 * `TauCeti.IsRationalRep.iSup_weightSpace_eq_top` and
   `TauCeti.IsRationalRep.isInternal_weightSpace`: **a rational representation of `GL n ℂ` is the
   internal direct sum of its weight spaces.**
 * `TauCeti.IsRationalRep.exists_weightSpace_ne_bot`: a nonzero rational representation has a
   weight.
+* `TauCeti.IsPolynomialRep.nonneg_of_weightSpace_ne_bot`: the weights of a polynomial representation
+  have nonnegative coordinates.
 * `TauCeti.finite_setOf_weightSpace_ne_bot`: a finite-dimensional representation has only finitely
   many weights. This reads off the independence of the weight spaces alone, so it needs neither
   rationality nor an infinite field.
@@ -237,6 +240,45 @@ theorem IsRationalRep.exists_weightSpace_ne_bot [Nontrivial W] (h : IsRationalRe
   have htop := h.iSup_weightSpace_eq_top
   simp only [hbot, iSup_bot] at htop
   exact bot_ne_top htop
+
+/-- **The weights of a polynomial representation are nonnegative.** If the weight `l` occurs in a
+polynomial representation of `GL n ℂ`, then every coordinate of `l` is nonnegative: on the one
+parameter subgroup `z ↦ diag(1, …, z, …, 1)` the matrix entries are polynomials in `z`, while a
+vector of weight `l` is scaled by `z ^ lᵢ`. -/
+theorem IsPolynomialRep.nonneg_of_weightSpace_ne_bot (h : IsPolynomialRep ρ) {l : Fin n → ℤ}
+    (hl : weightSpace ρ l ≠ ⊥) (i : Fin n) : 0 ≤ l i := by
+  obtain ⟨w, hw, hw0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hl
+  obtain ⟨b, P, hP⟩ := (isPolynomialRep_iff ρ).mp h
+  obtain ⟨j, hj⟩ := Finsupp.ne_iff.mp (b.repr.map_ne_zero_iff.mpr hw0)
+  by_contra! hi
+  -- The entries of `diag(1, …, X, …, 1)` specialize at `X = z` to those of `diag(1, …, z, …, 1)`.
+  let D : Matrix (Fin n) (Fin n) (Polynomial ℂ) := diagonal (Pi.mulSingle i Polynomial.X)
+  have hD (z : ℂˣ) (r : Fin n × Fin n) : (D r.1 r.2).eval (z : ℂ) =
+      (GeneralLinearGroup.diagonal (Pi.mulSingle i z) : Matrix (Fin n) (Fin n) ℂ) r.1 r.2 := by
+    rw [GeneralLinearGroup.coe_diagonal_apply]
+    simp only [D, diagonal_apply, Pi.mulSingle_apply]
+    split_ifs <;> simp
+  -- The `j`-th coordinate of `ρ (diag(1, …, z, …, 1)) w`, as a polynomial in `z`.
+  let p : Polynomial ℂ :=
+    ∑ q, MvPolynomial.aeval (fun r ↦ D r.1 r.2) (P j q) * Polynomial.C (b.repr w q)
+  have hp (z : ℂˣ) : p.eval (z : ℂ) = (z : ℂ) ^ l i * b.repr w j := by
+    have hentry (q) : (MvPolynomial.aeval (fun r ↦ D r.1 r.2) (P j q)).eval (z : ℂ) =
+        LinearMap.toMatrix b b (ρ (GeneralLinearGroup.diagonal (Pi.mulSingle i z))) j q := by
+      rw [hP, ← Polynomial.coe_aeval_eq_eval, MvPolynomial.comp_aeval_apply]
+      simp only [Polynomial.coe_aeval_eq_eval, hD, MvPolynomial.aeval_eq_eval]
+    have hw' := congrFun (LinearMap.toMatrix_mulVec_repr b b
+      (ρ (GeneralLinearGroup.diagonal (Pi.mulSingle i z))) w) j
+    rw [apply_of_mem_weightSpace hw, weightChar_apply, torusCharacter_mulSingle] at hw'
+    simpa [p, Polynomial.eval_finsetSum, hentry, mulVec, dotProduct] using hw'
+  obtain ⟨k, hk⟩ := Int.eq_negSucc_of_lt_zero hi
+  have hX : Polynomial.X ^ (k + 1) * p = Polynomial.C (b.repr w j) := by
+    refine Polynomial.eq_of_infinite_eval_eq _ _
+      ((Set.finite_singleton (0 : ℂ)).infinite_compl.mono fun z hz ↦ ?_)
+    have hz' : z ≠ 0 := hz
+    have := hp (Units.mk0 z hz')
+    rw [Units.val_mk0, hk, zpow_negSucc] at this
+    simp [this, hz']
+  exact hj (by simpa using (congrArg (Polynomial.eval 0) hX).symm)
 
 /-- **The weight-space decomposition.** A rational representation of `GL n ℂ` is the internal direct
 sum of its weight spaces: the diagonal torus is simultaneously diagonalizable on it, and the

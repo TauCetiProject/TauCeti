@@ -45,6 +45,8 @@ interval `[a, b)` with `0 < a` and `b ≤ p ^ k`) counts the multiples of `p ^ i
 `Nat.sum_Ico_factorization_eq_sum_card_filter_pow_dvd`), and summing `c.factorization p` over
 `c ∈ [1, n]` gives `(n !).factorization p` (`Nat.sum_Icc_factorization_eq_factorization_factorial`).
 
+Every `p`-part `p ^ v_p(n)` of `n` is nonzero (`Nat.neZero_ordProj`), so it is a nonzero modulus.
+
 For `n ≠ 0`, the primes dividing `n` form the set of prime factors of `n`
 (`Nat.setOf_prime_and_dvd`). Conversely, a nonzero `n` is coprime to `q` once no prime factor of
 `n` divides `q`. Thus, for a set `S`, the nonzero `n` all of whose prime factors lie in `S` (the
@@ -65,6 +67,11 @@ Apache-2.0, commit `2baa76f742bdb4fb8ee323fabba41203bd390e08`, file `StrongMulti
 public section
 
 namespace Nat
+
+/-- The `p`-part `p ^ v_p(n)` of `n` is nonzero, for every `n` and `p`, so it is a nonzero
+modulus for `ZMod`. -/
+instance neZero_ordProj (n p : ℕ) : NeZero (ordProj[p] n) :=
+  ⟨(ordProj_pos n p).ne'⟩
 
 /-- The product of a set of prime factors of `n` divides `n`. -/
 theorem prod_dvd_of_subset_primeFactors {n : ℕ} {s : Finset ℕ} (h : s ⊆ n.primeFactors) :

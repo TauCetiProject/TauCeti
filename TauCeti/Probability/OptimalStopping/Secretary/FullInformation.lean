@@ -16,7 +16,7 @@ import TauCeti.Probability.Cdf
 import TauCeti.Probability.OptimalStopping.Odds.LowerBound
 import TauCeti.Probability.OptimalStopping.Odds.Optimality
 import TauCeti.Probability.Process.Filtration.Natural
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Choosing the maximum of independent observations with full information

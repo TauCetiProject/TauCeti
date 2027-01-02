@@ -13,6 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import TauCeti.Analysis.SpecialFunctions.Pow.MoranEquation
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Hutchinson
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.HausdorffDimension
+import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.SMulAdd
 
 /-!
 # The dimensions of the von Koch curve
@@ -78,35 +79,24 @@ private theorem norm_kochRot (i : Fin 4) : ‖kochRot i‖ = 1 := by
     simp
   · simp [kochRot]
 
-/-- Each map `z ↦ (a i + b i * z) / 3` multiplies distances by `1/3`, since `‖b i‖ = 1`. -/
-private theorem dist_kochMap (i : Fin 4) (x y : ℂ) :
-    dist ((kochShift i + kochRot i * x) / 3) ((kochShift i + kochRot i * y) / 3) =
-      3⁻¹ * dist x y := by
-  rw [dist_eq_norm, ← sub_div, add_sub_add_left_eq_sub, ← mul_sub, norm_div, norm_mul,
-    norm_kochRot, RCLike.norm_ofNat, one_mul, dist_eq_norm, div_eq_inv_mul]
-
 /-- The similarity system of the von Koch curve on `ℂ`: the maps `z ↦ (a i + b i * z) / 3`, with
-every ratio `1/3`. -/
-private noncomputable def kochIFS : IFS (Fin 4) ℂ where
-  toFun i z := (kochShift i + kochRot i * z) / 3
-  ratio _ := 3⁻¹
-  ratio_pos _ := by norm_num
-  ratio_lt_one _ := by norm_num
-  lipschitz i := LipschitzWith.of_dist_le_mul fun x y ↦ by
-    rw [dist_kochMap]
-    simp
+every ratio `1/3` since `‖b i‖ = 1`. -/
+private noncomputable def kochIFS : IFS (Fin 4) ℂ :=
+  smulAddIFS (fun i ↦ kochRot i / 3) (fun i ↦ kochShift i / 3)
+    (fun i ↦ div_ne_zero (norm_ne_zero_iff.1 (by simp [norm_kochRot])) three_ne_zero)
+    (fun i ↦ by norm_num [norm_kochRot])
 
 private theorem kochIFS_apply (i : Fin 4) (z : ℂ) :
-    kochIFS i z = (kochShift i + kochRot i * z) / 3 :=
-  rfl
+    kochIFS i z = (kochShift i + kochRot i * z) / 3 := by
+  rw [kochIFS, smulAddIFS_apply, smul_eq_mul]
+  ring
 
-private theorem kochIFS_ratio (i : Fin 4) : kochIFS.ratio i = 3⁻¹ :=
-  rfl
+private theorem kochIFS_ratio (i : Fin 4) : kochIFS.ratio i = 3⁻¹ := by
+  ext
+  simp [kochIFS, norm_kochRot]
 
-private theorem kochIFS_isSimilarity : kochIFS.IsSimilarity where
-  dist_image i x y := by
-    rw [kochIFS_apply, kochIFS_apply, dist_kochMap, kochIFS_ratio]
-    simp
+private theorem kochIFS_isSimilarity : kochIFS.IsSimilarity :=
+  isSimilarity_smulAddIFS _ _ _ _
 
 /-- The open triangle with vertices `0`, `1` and `1/2 + i √3 / 6`. -/
 private def kochTriangle : Set ℂ :=

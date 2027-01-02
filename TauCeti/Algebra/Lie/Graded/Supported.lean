@@ -55,6 +55,18 @@ theorem le_supportedLieSubalgebra {S : AddSubsemigroup N} {n : N} (hn : n ∈ S)
     ℒ n ≤ (supportedLieSubalgebra ℒ S).toSubmodule :=
   le_iSup (fun n : S => ℒ n) ⟨n, hn⟩
 
+variable {ℒ} in
+/-- To prove a property closed under addition on a supported Lie subalgebra, it is enough to
+prove it on the selected homogeneous pieces. -/
+@[elab_as_elim]
+theorem supportedLieSubalgebra_induction {S : AddSubsemigroup N}
+    {motive : ∀ x, x ∈ supportedLieSubalgebra ℒ S → Prop}
+    (mem : ∀ n (hn : n ∈ S) x (hx : x ∈ ℒ n), motive x (le_supportedLieSubalgebra ℒ hn hx))
+    (zero : motive 0 (zero_mem _))
+    (add : ∀ x y hx hy, motive x hx → motive y hy → motive (x + y) (add_mem hx hy)) {x : L}
+    (hx : x ∈ supportedLieSubalgebra ℒ S) : motive x hx :=
+  Submodule.iSup_induction' _ (motive := motive) (fun n ↦ mem n n.property) zero add hx
+
 /-- The supported subalgebra is the smallest Lie subalgebra containing its pieces. -/
 theorem supportedLieSubalgebra_le_iff (S : AddSubsemigroup N) (K : LieSubalgebra R L) :
     supportedLieSubalgebra ℒ S ≤ K ↔ ∀ n ∈ S, ℒ n ≤ K.toSubmodule := by

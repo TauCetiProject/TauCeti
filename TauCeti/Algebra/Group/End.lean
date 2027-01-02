@@ -52,6 +52,7 @@ after `map_mul`, `map_one` or `map_pow` has rewritten the image under a monoid h
 * `MonoidHom.subtypePerm`: the restriction of a permutation representation to an invariant
   subset.
 * `MonoidHom.restrictMulAut`: restriction of a group action to a stable subgroup.
+* `MonoidHom.piMulAut`: the coordinatewise action on a product, for an action on every factor.
 * `TauCeti.MulAut.ofHomFamily`: the automorphisms given by a `ℤ`-indexed family of endomorphisms
   that is additive in the index.
 
@@ -209,6 +210,29 @@ theorem restrictMulAut_symm_apply_coe (φ : Q →* MulAut N) (H : Subgroup N)
     (hH : ∀ (q : Q) {x : N}, x ∈ H → φ q x ∈ H) (q : Q) (x : H) :
     ((φ.restrictMulAut H hH q).symm x : N) = (φ q).symm x :=
   (rfl)
+
+section Pi
+
+variable {ι G : Type*} {N : ι → Type*} [∀ i, Mul (N i)] [MulOneClass G]
+
+/-- **The coordinatewise action** of `G` on a product, for an action of `G` on every factor by
+multiplicative automorphisms. -/
+def piMulAut (φ : ∀ i, G →* MulAut (N i)) : G →* MulAut (∀ i, N i) where
+  toFun g := MulEquiv.piCongrRight fun i ↦ φ i g
+  map_one' := by ext; simp
+  map_mul' g h := by ext; simp
+
+@[simp]
+theorem piMulAut_apply_apply (φ : ∀ i, G →* MulAut (N i)) (g : G) (n : ∀ i, N i) (i : ι) :
+    piMulAut φ g n i = φ i g (n i) :=
+  (rfl)
+
+@[simp]
+theorem piMulAut_symm_apply_apply (φ : ∀ i, G →* MulAut (N i)) (g : G) (n : ∀ i, N i) (i : ι) :
+    (piMulAut φ g).symm n i = (φ i g).symm (n i) :=
+  (rfl)
+
+end Pi
 
 end MonoidHom
 
