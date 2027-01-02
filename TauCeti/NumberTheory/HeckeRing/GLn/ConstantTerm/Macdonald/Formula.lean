@@ -135,7 +135,7 @@ private theorem exists_finsum_constantTermNat_mul_eq [Finite (ResidueField R)] {
     hϖ.not_isUnit hπ
     fun a ↦ algebraMap ℚ L t ^ pairSum a * hallLittlewoodAlternant t x a
   have ht' : algebraMap ℚ L t = (Nat.card (ResidueField R) : L)⁻¹ := by simp [ht]
-  have h := finsum_mem_apply_out_eq_card_nsmul (V := L) hϖ hπ hN hK (fun i j hij μ d hd ↦ by
+  have h := finsum_mem_apply_out_eq_card_nsmul (V := L) (by simp [Nat.card_pos.ne']) hϖ hπ hN hK (fun i j hij μ d hd ↦ by
     rw [← ht']
     exact sum_range_pow_mul_sub_eq_zero_of_eq_zpow_mul_hallLittlewoodAlternant hx
       (by simp [ht, Nat.card_pos.ne']) hij hd hΨ) hlam

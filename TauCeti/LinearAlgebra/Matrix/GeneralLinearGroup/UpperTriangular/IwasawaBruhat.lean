@@ -79,6 +79,9 @@ relation.
   decomposition, with `u ∈ I₁` and `u⁻¹ * g` lower triangular when `g ∈ I₁`.
 * `TauCeti.exists_eq_mul_diagGL_mul_permutationGL_mul_mem_map_iwahoriOne`: the Iwahori–Bruhat
   decomposition `g = x * t * σ * y` with `x, y ∈ I₁`.
+* `TauCeti.exists_mem_iwahoriOne_eq_mul_permutationGL_mul`: the Bruhat decomposition
+  `g = x * σ * b` of `GL_n(R)` for a local ring `R`, with `x` in the pro-`p` Iwahori subgroup of
+  `GL_n(R)` and `b` upper triangular.
 * `TauCeti.exists_contracting_decomposition_iwahoriOne`: when `[MulArchimedean 𝒪.ValueGroupˣ]` and
   `s` is strictly dominant, every `g ∈ GL_m(K)` factors as `g = u * t * w * k` with
   `w ∈ Set.range permutationGL`, `k ∈ I₁`, eventually
@@ -561,5 +564,36 @@ theorem exists_eq_mul_diagGL_mul_permutationGL_mul_mem_map_iwahoriOne (g : GL m 
         · rw [h₄ i' hi₀ j hjj₀, hcol i' hi', hcol i₀ hne.symm, mul_zero, sub_zero]
   exact ⟨x⁻¹ * x', mul_mem (inv_mem hx) hx', t, σ, y' * y⁻¹, mul_mem hy' (inv_mem hy), by
     rw [show g = x⁻¹ * (x * g * y) * y⁻¹ by group, h]; group⟩
+
+/-- **The Bruhat decomposition of `GL_n` of a local ring.** Every `g ∈ GL_n(R)` is `x * σ * b` with
+`x` in the pro-`p` Iwahori subgroup, `σ` a permutation matrix and `b` upper triangular. -/
+theorem exists_mem_iwahoriOne_eq_mul_permutationGL_mul {R : Type*} [CommRing R] [IsLocalRing R]
+    {n : ℕ} (g : GL (Fin n) R) :
+    ∃ x ∈ iwahoriOne (Fin n) R, ∃ σ : Equiv.Perm (Fin n), ∃ b ∈ upperTriangularGroup (Fin n) R,
+      g = x * permutationGL σ * b := by
+  let r := GeneralLinearGroup.map (n := Fin n) (IsLocalRing.residue R)
+  obtain ⟨σ, hσ⟩ := exists_mem_doubleCoset_permutationGL (r g)
+  obtain ⟨b₁, hb₁, b₂, hb₂, h⟩ := DoubleCoset.mem_doubleCoset.1 hσ
+  -- over the residue field, move the diagonal part of `b₁` to the right of the permutation matrix
+  set t := GeneralLinearGroup.diagonal (UpperTriangularGroup.diag ⟨b₁, hb₁⟩)
+  have hu : b₁ * t⁻¹ ∈ upperUnitriangularGroup (Fin n) (IsLocalRing.ResidueField R) :=
+    (UpperTriangularGroup.mul_inv_diagGL_mem_upperUnitriangularGroup_iff ⟨b₁, hb₁⟩ _).2 rfl
+  have ht : (permutationGL σ)⁻¹ * t * permutationGL σ ∈
+      upperTriangularGroup (Fin n) (IsLocalRing.ResidueField R) := by
+    have := permutationGL_mul_diagGL_mul_inv σ⁻¹ (UpperTriangularGroup.diag ⟨b₁, hb₁⟩)
+    rw [map_inv, inv_inv] at this
+    rw [this]
+    exact diagGL_mem_upperTriangularGroup _
+  obtain ⟨b, hb⟩ := UpperTriangularGroup.map_surjective (n := Fin n) (IsLocalRing.residue R)
+    IsLocalRing.residue_surjective ⟨_, mul_mem ht hb₂⟩
+  have hb' : r b = (permutationGL σ)⁻¹ * t * permutationGL σ * b₂ :=
+    (UpperTriangularGroup.coe_map _ _).symm.trans (congrArg Subtype.val hb)
+  refine ⟨g * (b : GL (Fin n) R)⁻¹ * (permutationGL σ)⁻¹, ?_, σ, b, b.property, by group⟩
+  rw [← comap_generalLinearGroupMap_residue_upperUnitriangularGroup, Subgroup.mem_comap]
+  convert hu using 1
+  rw [map_mul, map_mul, map_inv, map_inv, map_permutationGL]
+  rw [show GeneralLinearGroup.map (IsLocalRing.residue R) g = _ from h,
+    show GeneralLinearGroup.map (IsLocalRing.residue R) (b : GL (Fin n) R) = _ from hb']
+  group
 
 end TauCeti

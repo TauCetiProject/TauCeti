@@ -27,9 +27,9 @@ whenever `μ_i - μ_j = d ≥ 0`. Then for every `y` in `GL_m(K)` the sums
 
 `∑_e Ψ (s u(e) y)` and `∑_e Ψ (v(ϖ e) y)`, over representatives `e` of `R ⧸ ϖ ^ M`,
 
-agree if `M` is large (`HeckeRing.GLn.exists_forall_sum_apply_swap_mul_eq`). If the field of values
-has characteristic zero, then it follows that the averages of `Ψ` over the Iwahori subgroup do not
-change when `Ψ` is translated by `s`.
+agree if `M` is large (`HeckeRing.GLn.exists_forall_finsum_apply_swap_mul_eq`). If `q` is not zero
+in the field of values, then it follows that the averages of `Ψ` over the pro-`p` Iwahori subgroup
+do not change when `Ψ` is translated by `s`.
 
 By the Iwasawa decomposition one can take `y = u(c) ϖ ^ μ` or `y = v(ϖ c) ϖ ^ μ`. For `c ≠ 0` of
 valuation `k < μ_i - μ_j`, the factorization `s u(c) = u(c⁻¹) diag(-c⁻¹, c) v(c⁻¹)` gives
@@ -41,7 +41,7 @@ by the rank one relation both are `q ^ M` times the value of `Ψ` at one and the
 
 ## Main results
 
-* `HeckeRing.GLn.exists_forall_sum_apply_swap_mul_eq`: the equality of the two sums.
+* `HeckeRing.GLn.exists_forall_finsum_apply_swap_mul_eq`: the equality of the two sums.
 
 ## References
 
@@ -486,13 +486,14 @@ private theorem apply_swap_mul_transvectionUnit_mul_transvectionUnit_symm (hϖ :
 
 end Opposite
 
-/-- **The rank one step.** Let `Ψ` be left invariant under the upper unitriangular matrices, right
+/-- **The rank one step.** Let the residue field be finite, and let `Ψ` be left invariant under the upper unitriangular matrices, right
 invariant under `GL_m(R)`, and suppose that its values at the matrices `ϖ ^ μ` satisfy the rank one
 relation `hrel` for the covering pair `i ⋖ j`. For every `y`, the sums of `Ψ (s u(e) y)` and of
 `Ψ (v(ϖ e) y)` over the classes `e` modulo `ϖ ^ M` agree if `M` is large. Here `s` is the
 permutation matrix of the transposition of `i` and `j`, and `u` and `v` are the transvections at
 `(i, j)` and `(j, i)`. -/
-theorem exists_forall_sum_apply_swap_mul_eq [IsFractionRing R K] [Field V]
+theorem exists_forall_finsum_apply_swap_mul_eq [IsFractionRing R K] [Finite (ResidueField R)]
+    [Field V]
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (hN : ∀ u ∈ upperUnitriangularGroup m K, ∀ g, Ψ (u * g) = Ψ g)
     (hK : ∀ g, ∀ κ ∈ integralGL R K m, Ψ (g * κ) = Ψ g) (hij : i ⋖ j)
@@ -501,15 +502,17 @@ theorem exists_forall_sum_apply_swap_mul_eq [IsFractionRing R K] [Field V]
         (Ψ (𝐃(μ + ((k : ℤ) + 1) • (Pi.single j 1 - Pi.single i 1))) -
           Ψ (𝐃(μ + (k : ℤ) • (Pi.single j 1 - Pi.single i 1)))) = 0)
     (y : GL m K) :
-    ∃ M₀ : ℕ, ∀ M, M₀ ≤ M → ∀ [Fintype (R ⧸ maximalIdeal R ^ M)],
-      ∑ e : R ⧸ maximalIdeal R ^ M,
+    ∃ M₀ : ℕ, ∀ M, M₀ ≤ M →
+      ∑ᶠ e : R ⧸ maximalIdeal R ^ M,
           Ψ (𝐬 * (transvectionUnit hij.1.ne (algebraMap R K e.out) * y)) =
-        ∑ e : R ⧸ maximalIdeal R ^ M,
+        ∑ᶠ e : R ⧸ maximalIdeal R ^ M,
           Ψ (transvectionUnit hij.1.ne' (algebraMap R K (ϖ * e.out)) * y) := by
   have hlt := hij.1
   obtain ⟨n, hn, hn0, μ, κ, hκ, c, hy⟩ :=
     exists_eq_mul_transvectionUnit_mul_diagonal_mul hϖ hπ hlt y
-  refine ⟨(μ i - μ j).natAbs + 1, fun M hM _ ↦ ?_⟩
+  refine ⟨(μ i - μ j).natAbs + 1, fun M hM ↦ ?_⟩
+  have := Fintype.ofFinite (R ⧸ maximalIdeal R ^ M)
+  simp only [finsum_eq_sum_of_fintype]
   -- both sides are sums over `e` of values at `s u(x) ϖ ^ μ`
   have hL (c : R) := sum_apply_swap_mul_transvectionUnit hϖ hπ hN hK hlt hrel μ hM zero_le_one c
   have hR (c : R) := sum_apply_swap_mul_transvectionUnit hϖ hπ hN hK hlt hrel
