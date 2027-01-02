@@ -44,7 +44,7 @@ For the second result, a linear change of variable turns the quadratic polynomia
 with a given quadratic polynomial, `s` determines all nonconstant polynomials commuting with it.
 
 Over any commutative ring, `T n (σ X) = σ ^ n T n (X)` when `σ ^ 2 = 1`
-(`Polynomial.chebyshev_T_comp_C_mul`). So the multiples `σ T m` and `τ T n` with
+(`Polynomial.chebyshev_T_comp_C_mul`). So for `m, n ≥ 1` the multiples `σ T m` and `τ T n` with
 `σ ^ 2 = τ ^ 2 = 1` commute exactly when `σ ^ (n - 1) = τ ^ (m - 1)`
 (`Polynomial.C_mul_chebyshev_T_comp_comm_iff`).
 
@@ -100,9 +100,12 @@ theorem C_mul_chebyshev_T_comp_comm_iff (hσ : σ ^ 2 = 1) (hτ : τ ^ 2 = 1) {m
       σ ^ (n - 1) = τ ^ (m - 1) := by
   have hστ : IsUnit (σ * τ) :=
     (IsUnit.of_pow_eq_one hσ two_ne_zero).mul (IsUnit.of_pow_eq_one hτ two_ne_zero)
+  have hm' : σ * τ ^ m = σ * τ * τ ^ (m - 1) := by
+    rw [mul_assoc, mul_pow_sub_one hm]
+  have hn' : τ * σ ^ n = σ * τ * σ ^ (n - 1) := by
+    rw [mul_comm σ τ, mul_assoc, mul_pow_sub_one hn]
   rw [C_mul_chebyshev_T_comp_C_mul_chebyshev_T hτ, C_mul_chebyshev_T_comp_C_mul_chebyshev_T hσ,
-    mul_comm n m, ← mul_pow_sub_one hm τ, ← mul_pow_sub_one hn σ, mul_left_comm τ σ,
-    ← mul_assoc σ τ, ← mul_assoc σ τ]
+    mul_comm n m, hm', hn']
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
   -- Compare the values at `1`.
   have h1 := congrArg (eval 1) h

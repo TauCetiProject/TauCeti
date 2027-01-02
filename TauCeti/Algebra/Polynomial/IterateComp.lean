@@ -11,6 +11,13 @@ public import Mathlib.Algebra.Polynomial.Derivative
 
 /-! # Iterated polynomial composition
 
+`Polynomial.iterate_comp_right_eq_comp` expresses repeated right composition as composition
+with an iterate. Right composition passes through left iteration
+(`Polynomial.iterate_comp_comp`), so composing iterates adds their indices
+(`Polynomial.iterate_comp_X_comp_iterate_comp_X`). Iteration preserves commutation
+(`Polynomial.iterate_comp_X_comp_comm`), in particular with scalings
+(`Polynomial.iterate_comp_X_comp_C_mul`).
+
 `Polynomial.map_iterate_comp` commutes coefficient maps with iteration, and
 `Polynomial.IsMonicOfDegree.iterate_comp` preserves monicity and raises the degree to the
 iteration count. `Polynomial.iterate_comp_mul_X_succ` factors successive
@@ -28,6 +35,43 @@ public section
 namespace Polynomial
 
 variable {R : Type*}
+
+section Iterate
+
+variable [CommSemiring R]
+
+/-- Composing `k` times on the right with `p` is composing with the `k`-th iterate of `p`. -/
+theorem iterate_comp_right_eq_comp (p q : R[X]) (k : ℕ) :
+    (fun h : R[X] ↦ h.comp p)^[k] q = q.comp (p.comp^[k] X) := by
+  induction k generalizing q with
+  | zero => simp
+  | succ k ih => rw [Function.iterate_succ_apply, ih, Function.iterate_succ_apply', comp_assoc]
+
+/-- Right composition passes through any number of left compositions by `p`. -/
+theorem iterate_comp_comp (p q r : R[X]) (k : ℕ) :
+    (p.comp^[k] q).comp r = p.comp^[k] (q.comp r) :=
+  Function.Semiconj.iterate_right (f := fun t : R[X] ↦ t.comp r)
+    (ga := p.comp) (gb := p.comp) (fun t ↦ comp_assoc p t r) k q
+
+/-- The composite of the `k`-th and the `l`-th iterate of `p` is the `(k + l)`-th iterate. -/
+theorem iterate_comp_X_comp_iterate_comp_X (p : R[X]) (k l : ℕ) :
+    (p.comp^[k] X).comp (p.comp^[l] X) = p.comp^[k + l] X := by
+  rw [iterate_comp_comp, X_comp, Function.iterate_add_apply]
+
+/-- Every iterate of a polynomial commutes with any polynomial commuting with it. -/
+theorem iterate_comp_X_comp_comm {p u : R[X]} (h : p.comp u = u.comp p) (k : ℕ) :
+    (p.comp^[k] X).comp u = u.comp (p.comp^[k] X) := by
+  have hc : Function.Commute p.comp u.comp := fun t ↦ by
+    rw [← comp_assoc, h, comp_assoc]
+  rw [iterate_comp_comp, X_comp, ← hc.iterate_left k X, comp_X]
+
+/-- If `p(ε X) = ε p(X)`, then the iterates of `p` have the same property. -/
+theorem iterate_comp_X_comp_C_mul {p : R[X]} {ε : R} (hp : p.comp (C ε * X) = C ε * p) (k : ℕ)
+    (q : R[X]) : (p.comp^[k] X).comp (C ε * q) = C ε * (p.comp^[k] X).comp q := by
+  have h : p.comp (C ε * X) = (C ε * X).comp p := by simpa using hp
+  simpa [comp_assoc] using congr(($(iterate_comp_X_comp_comm h k)).comp q)
+
+end Iterate
 
 /-- Coefficient maps commute with repeated composition. -/
 @[simp] theorem map_iterate_comp {S : Type*} [Semiring R] [Semiring S]

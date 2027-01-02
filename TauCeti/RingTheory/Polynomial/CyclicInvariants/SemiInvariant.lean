@@ -21,6 +21,11 @@ for a polynomial transforming by the inverse normal character, such as a Jacobia
 It does not assume that the cyclic action is an involution. No characteristic-zero or
 field assumption is needed beyond the specified primitive root in a domain.
 
+For `ε ^ q = 1`, a polynomial `R = X P(X ^ q)` satisfies `R(ε X) = ε R(X)`
+(`Polynomial.X_mul_comp_X_pow_comp_C_mul_X`). Conversely, over a domain and for `ε ≠ 0`,
+a polynomial of degree at least two satisfying this identity and `R(0) = 0` has this form
+for some `q ≥ 1` with `ε ^ q = 1` (`Polynomial.exists_eq_X_mul_comp_X_pow`).
+
 ## References
 
 * J. E. Humphreys, *Reflection Groups and Coxeter Groups*, Cambridge (1990), §3.5.
@@ -94,6 +99,37 @@ theorem comp_C_mul_X_eq_C_pow_mul_iff_existsUnique (p : R[X]) (ha : a < e)
       (comp_C_mul_X_eq_self_iff_existsUnique _ he hζ).2
         ⟨q, rfl, fun q' hq' ↦ expand_injective he hq'⟩
     simp only [mul_comp, pow_comp, X_comp, mul_pow, hq, C_pow, mul_assoc]
+
+/-- If `ε ^ q = 1`, then `R(ε X) = ε R(X)` for `R = X P(X ^ q)`. -/
+theorem X_mul_comp_X_pow_comp_C_mul_X {A : Type*} [CommSemiring A] (P : A[X])
+    {q : ℕ} {ε : A} (hε : ε ^ q = 1) :
+    (X * P.comp (X ^ q)).comp (C ε * X) = C ε * (X * P.comp (X ^ q)) := by
+  rw [mul_comp, X_comp, comp_assoc, X_pow_comp, mul_pow, ← C_pow, hε, C_1, one_mul, mul_assoc]
+
+/-- Over a domain, let `R` be a polynomial of degree at least two with `R(0) = 0` and
+`R(ε X) = ε R(X)`, where `ε ≠ 0`. Then `R = X P(X ^ q)` for some `q ≥ 1` with `ε ^ q = 1`. -/
+theorem exists_eq_X_mul_comp_X_pow {A : Type*} [CommSemiring A] [IsDomain A] {R : A[X]} {ε : A}
+    (hε : ε ≠ 0) (hR : 2 ≤ R.natDegree) (hR0 : R.eval 0 = 0) (h : R.comp (C ε * X) = C ε * R) :
+    ∃ (P : A[X]) (q : ℕ), 1 ≤ q ∧ ε ^ q = 1 ∧ R = X * P.comp (X ^ q) := by
+  by_cases h1 : ε = 1
+  · obtain ⟨P, hP⟩ := X_dvd_iff.mpr ((coeff_zero_eq_eval_zero R).trans hR0)
+    exact ⟨P, 1, le_rfl, by simp [h1], by simpa using hP⟩
+  -- The leading coefficient shows that `ε` is a root of unity.
+  have hpow : ε ^ (R.natDegree - 1) = 1 := by
+    have hc := congrArg (·.coeff R.natDegree) h
+    have hlc : R.coeff R.natDegree ≠ 0 :=
+      leadingCoeff_ne_zero.mpr fun h0 ↦ by simp [h0] at hR
+    rw [comp_C_mul_X_coeff, coeff_C_mul, mul_comm] at hc
+    refine mul_left_cancel₀ hε ?_
+    rw [mul_pow_sub_one (by omega), mul_right_cancel₀ hlc hc, mul_one]
+  have hpos : 0 < orderOf ε := orderOf_pos_iff.mpr
+    (isOfFinOrder_iff_pow_eq_one.mpr ⟨_, by omega, hpow⟩)
+  have hlt : 1 < orderOf ε :=
+    lt_of_le_of_ne hpos fun h ↦ h1 (orderOf_eq_one_iff.mp h.symm)
+  obtain ⟨P, hP, -⟩ := (comp_C_mul_X_eq_C_pow_mul_iff_existsUnique R hlt
+    (IsPrimitiveRoot.orderOf ε)).mp (by rwa [pow_one])
+  exact ⟨P, orderOf ε, hpos, pow_orderOf_eq_one ε, by
+    rw [← hP, pow_one, expand_eq_comp_X_pow]⟩
 
 /-- A polynomial transforming by the inverse normal character is uniquely
 `X ^ (e - 1)` times a polynomial in `X ^ e`. In particular `X ^ (e - 1)` divides `p`. -/

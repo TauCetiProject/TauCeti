@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Polynomial.Chebyshev
 import TauCeti.Algebra.Polynomial.Comp.Commute
+import TauCeti.Algebra.Polynomial.IterateComp
 import TauCeti.FieldTheory.RatFunc.Polynomial.Engstrom
 import TauCeti.RingTheory.Polynomial.Chebyshev.Commute
 import TauCeti.RingTheory.Polynomial.CyclicInvariants.SemiInvariant
@@ -28,17 +29,17 @@ of variable `l` turns `f` into `f₀` and `g` into `g₀`, that is `l ∘ f = f�
 The predicate `TauCeti.RittCommutingNormalForm f g` says that `(f, g)` is conjugate to one of these
 pairs. Over any field, nonconstant polynomials with this property commute.
 
-In the other direction this file contains a descent. If `f` and `g` commute and `deg f` divides
+For the converse, assume the field is algebraically closed and the degrees are nonzero in the
+field and not both one. If `f` and `g` commute and `2 ≤ deg f` with `deg f` dividing
 `deg g`, then Engstrom's theorem gives `g = g₁ ∘ f`, where `g₁` commutes with `f`, and a normal form
 of `(f, g₁)` gives one of `(f, g)`. As in the Euclidean algorithm the degrees decrease until one of
-the polynomials is linear, or neither degree divides the other. A linear polynomial that commutes
-with `f` is conjugate to `ε X`, and then `f` is conjugate to `X P(X ^ q)` with `ε ^ q = 1`. So
-every commuting pair is in normal form if those are for which neither degree divides the other. If
-both degrees are powers of one prime number, the exceptional pairs do not occur, and the result is
-unconditional.
+the polynomials is linear, or neither degree divides the other.
+If `deg f ≥ 2` and `g` is linear, a single change of variable turns `g` into `ε X` and `f` into
+`X P(X ^ q)` with `ε ^ q = 1`. Thus it suffices to classify commuting pairs for which neither
+degree divides the other. If both degrees are powers of one prime, no such pairs occur.
 
-The descent holds over algebraically closed fields of any characteristic, for degrees that are
-nonzero in the field. Over a field of characteristic `p` the polynomials `X ^ p` and `X + 1`
+The pair `(X + 1, X + 1)` shows why we exclude two linear polynomials.
+Over a field of characteristic `p` the polynomials `X ^ p` and `X + 1`
 commute, but the pair is not in normal form.
 
 ## Main definitions
@@ -49,12 +50,6 @@ commute, but the pair is not in normal form.
 
 ## Main results
 
-* `Polynomial.iterate_comp_right_eq_comp`, `Polynomial.iterate_comp_X_comp_iterate_comp_X`,
-  `Polynomial.iterate_comp_X_comp_C_mul`: composition with the iterates of a polynomial.
-* `Polynomial.X_mul_comp_X_pow_comp_C_mul_X`: `R(ε X) = ε R(X)` for `R = X P(X ^ q)` and
-  `ε ^ q = 1`.
-* `Polynomial.exists_eq_X_mul_comp_X_pow`: conversely, a polynomial `R` of degree at least two with
-  `R(0) = 0` and `R(ε X) = ε R(X)` is `X P(X ^ q)` with `ε ^ q = 1`.
 * `TauCeti.IsConjugate.refl`, `TauCeti.IsConjugate.symm`, `TauCeti.IsConjugate.trans`: conjugacy of
   pairs is an equivalence relation.
 * `TauCeti.isConjugate_iff`, `TauCeti.rittCommutingNormalForm_iff`: the defining properties.
@@ -63,16 +58,19 @@ commute, but the pair is not in normal form.
 * `TauCeti.IsConjugate.natDegree_left_eq`, `TauCeti.IsConjugate.natDegree_right_eq`: conjugation
   preserves degrees.
 * `TauCeti.IsConjugate.comp_comm_iff`: conjugation preserves and reflects commutation.
-* `TauCeti.RittCommutingNormalForm.comp_comm`: pairs in normal form commute.
+* `TauCeti.IsConjugate.rittCommutingNormalForm_iff`: conjugation preserves the normal forms.
+* `TauCeti.RittCommutingNormalForm.comp_comm`: nonconstant polynomials in normal form commute.
 * `TauCeti.RittCommutingNormalForm.symm`: over an algebraically closed field the property is
   symmetric in two nonconstant polynomials.
 * `TauCeti.RittCommutingNormalForm.comp_right`: a normal form of `(f, g)` gives one of
   `(f, g ∘ f)`.
-* `TauCeti.rittCommutingNormalForm_of_natDegree_eq_one`: the normal form if `g` is linear.
-* `TauCeti.rittCommutingNormalForm_of_forall_not_dvd`: the reduction to pairs for which neither
-  degree divides the other.
-* `TauCeti.rittCommutingNormalForm_of_natDegree_eq_prime_pow`: commuting polynomials whose degrees
-  are powers of the same prime number are in normal form.
+* `TauCeti.rittCommutingNormalForm_of_natDegree_eq_one`: the normal form for linear `g`
+  and `deg f ≥ 2` under the descent hypotheses above.
+* `TauCeti.rittCommutingNormalForm_of_forall_not_dvd`: for degrees nonzero in an algebraically
+  closed field and not both one, reduction to pairs where neither degree divides the other.
+* `TauCeti.rittCommutingNormalForm_of_natDegree_eq_prime_pow`: over an algebraically closed field,
+  commuting pairs of degrees powers of the same prime, nonzero in the field and not both one,
+  are in normal form.
 
 ## References
 
@@ -86,70 +84,6 @@ commute, but the pair is not in normal form.
 -/
 
 public section
-
-namespace Polynomial
-
-section Iterate
-
-variable {R : Type*} [CommSemiring R]
-
-/-- Composing `k` times on the right with `p` is composing with the `k`-th iterate of `p`. -/
-theorem iterate_comp_right_eq_comp (p q : R[X]) (k : ℕ) :
-    (fun h : R[X] ↦ h.comp p)^[k] q = q.comp (p.comp^[k] X) := by
-  induction k generalizing q with
-  | zero => simp
-  | succ k ih => rw [Function.iterate_succ_apply, ih, Function.iterate_succ_apply', comp_assoc]
-
-/-- The composite of the `k`-th and the `l`-th iterate of `p` is the `(k + l)`-th iterate. -/
-theorem iterate_comp_X_comp_iterate_comp_X (p : R[X]) (k l : ℕ) :
-    (p.comp^[k] X).comp (p.comp^[l] X) = p.comp^[k + l] X := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [Function.iterate_succ_apply', comp_assoc, ih, Nat.succ_add, Function.iterate_succ_apply']
-
-/-- If `p(ε X) = ε p(X)`, then the iterates of `p` have the same property. -/
-theorem iterate_comp_X_comp_C_mul {p : R[X]} {ε : R} (hp : p.comp (C ε * X) = C ε * p) (k : ℕ)
-    (q : R[X]) : (p.comp^[k] X).comp (C ε * q) = C ε * (p.comp^[k] X).comp q := by
-  have hp' (r : R[X]) : p.comp (C ε * r) = C ε * p.comp r := by
-    simpa [comp_assoc] using congr(($hp).comp r)
-  induction k with
-  | zero => simp
-  | succ k ih => rw [Function.iterate_succ_apply', comp_assoc, ih, hp', comp_assoc]
-
-/-- If `ε ^ q = 1`, then `R(ε X) = ε R(X)` for `R = X P(X ^ q)`. -/
-theorem X_mul_comp_X_pow_comp_C_mul_X (P : R[X]) {q : ℕ} {ε : R} (hε : ε ^ q = 1) :
-    (X * P.comp (X ^ q)).comp (C ε * X) = C ε * (X * P.comp (X ^ q)) := by
-  rw [mul_comp, X_comp, comp_assoc, X_pow_comp, mul_pow, ← C_pow, hε, C_1, one_mul, mul_assoc]
-
-end Iterate
-
-/-- Over a domain, let `R` be a polynomial of degree at least two with `R(0) = 0` and
-`R(ε X) = ε R(X)`, where `ε ≠ 0`. Then `R = X P(X ^ q)` for some `q ≥ 1` with `ε ^ q = 1`. -/
-theorem exists_eq_X_mul_comp_X_pow {A : Type*} [CommSemiring A] [IsDomain A] {R : A[X]} {ε : A}
-    (hε : ε ≠ 0) (hR : 2 ≤ R.natDegree) (hR0 : R.eval 0 = 0) (h : R.comp (C ε * X) = C ε * R) :
-    ∃ (P : A[X]) (q : ℕ), 1 ≤ q ∧ ε ^ q = 1 ∧ R = X * P.comp (X ^ q) := by
-  by_cases h1 : ε = 1
-  · obtain ⟨P, hP⟩ := X_dvd_iff.mpr ((coeff_zero_eq_eval_zero R).trans hR0)
-    exact ⟨P, 1, le_rfl, by simp [h1], by simpa using hP⟩
-  -- The leading coefficient shows that `ε` is a root of unity.
-  have hpow : ε ^ (R.natDegree - 1) = 1 := by
-    have hc := congrArg (·.coeff R.natDegree) h
-    have hlc : R.coeff R.natDegree ≠ 0 :=
-      leadingCoeff_ne_zero.mpr fun h0 ↦ by simp [h0] at hR
-    rw [comp_C_mul_X_coeff, coeff_C_mul, mul_comm] at hc
-    refine mul_left_cancel₀ hε ?_
-    rw [mul_pow_sub_one (by omega), mul_right_cancel₀ hlc hc, mul_one]
-  have hpos : 0 < orderOf ε := orderOf_pos_iff.mpr
-    (isOfFinOrder_iff_pow_eq_one.mpr ⟨_, by omega, hpow⟩)
-  have hlt : 1 < orderOf ε :=
-    lt_of_le_of_ne hpos fun h ↦ h1 (orderOf_eq_one_iff.mp h.symm)
-  obtain ⟨P, hP, -⟩ := (comp_C_mul_X_eq_C_pow_mul_iff_existsUnique R hlt
-    (IsPrimitiveRoot.orderOf ε)).mp (by rwa [pow_one])
-  exact ⟨P, orderOf ε, hpos, pow_orderOf_eq_one ε, by
-    rw [← hP, pow_one, expand_eq_comp_X_pow]⟩
-
-end Polynomial
 
 namespace TauCeti
 
@@ -257,6 +191,13 @@ theorem rittCommutingNormalForm_iff : RittCommutingNormalForm f g ↔
           (C ε₂ * (X * P.comp (X ^ q)).comp^[l] X) := by
   simp only [RittCommutingNormalForm, iterate_comp_right_eq_comp, X_comp]
 
+/-- Conjugate pairs admit Ritt normal forms simultaneously. -/
+theorem IsConjugate.rittCommutingNormalForm_iff (h : IsConjugate f g f₀ g₀) :
+    RittCommutingNormalForm f g ↔ RittCommutingNormalForm f₀ g₀ := by
+  have key (u v : K[X]) : IsConjugate f g u v ↔ IsConjugate f₀ g₀ u v :=
+    ⟨h.symm.trans, h.trans⟩
+  simp only [RittCommutingNormalForm, h.natDegree_left_eq, h.natDegree_right_eq, key]
+
 /-- `ε₂ R^l ∘ ε₁ R^k = ε₂ ε₁ R^(k + l)` for the iterates of `R = X P(X ^ q)`, if `ε₁ ^ q = 1`. -/
 private theorem C_mul_iterate_comp_C_mul_iterate (P : K[X]) {q : ℕ} {ε₁ : K} (h₁ : ε₁ ^ q = 1)
     (ε₂ : K) (k l : ℕ) :
@@ -323,8 +264,9 @@ private theorem rittCommutingNormalForm_swap_of_isConjugate_X_pow [IsAlgClosed K
         mul_left_cancel₀ hw0 (by rw [mul_pow_sub_one hn0, hw])
       rw [inv_pow, ← pow_mul, mul_comm, pow_mul, hw', hε, inv_one]
   · rw [mul_comp, C_comp, X_comp, X_pow_comp, mul_pow, ← mul_assoc, ← C_mul, ← C_pow, hw]
-  · rw [mul_comp, C_comp, X_comp, mul_comp, C_comp, X_pow_comp, mul_pow, ← mul_assoc, ← C_pow,
-      ← C_mul, ← mul_pow_sub_one hf w, mul_left_comm, inv_mul_cancel₀ (pow_ne_zero _ hw0), mul_one]
+  · have hw' : (w ^ (f.natDegree - 1))⁻¹ * w ^ f.natDegree = w := by
+      rw [inv_mul_eq_iff_eq_mul₀ (pow_ne_zero _ hw0), mul_comm, mul_pow_sub_one hf]
+    simp only [mul_comp, C_comp, X_comp, X_pow_comp, mul_pow, ← mul_assoc, ← C_pow, ← C_mul, hw']
 
 /-- Over an algebraically closed field, if `(f, g)` is in one of Ritt's normal forms and `f` is not
 constant, then `(g, f)` is in one of them. For constant `f` this can fail: over the complex numbers
@@ -365,40 +307,13 @@ theorem RittCommutingNormalForm.comp_right (h : RittCommutingNormalForm f g) :
 
 /-! ### Commuting with a linear polynomial -/
 
-/-- A polynomial `f` of degree at least two, nonzero in the algebraically closed field `K`, and a
-linear polynomial `g` commuting with `f` have a common fixed point. -/
-private theorem exists_eval_eq_and_eval_eq [IsAlgClosed K] (hf : 2 ≤ f.natDegree)
-    (hf' : (f.natDegree : K) ≠ 0) (hg : g.natDegree = 1) (hfg : f.comp g = g.comp f) :
-    ∃ z, g.eval z = z ∧ f.eval z = z := by
-  obtain ⟨a, ha, b, rfl⟩ := natDegree_eq_one.mp hg
-  by_cases ha1 : a = 1
-  · -- `g` is a translation commuting with `f`, so it is `X`.
-    subst ha1
-    rw [C_1, one_mul] at hfg
-    have hb : b = 0 := by
-      by_contra hb
-      exact absurd (natDegree_eq_one_of_comp_X_add_C_eq hb hf' hfg) (by omega)
-    have hdeg : (f - X).natDegree = f.natDegree :=
-      natDegree_sub_eq_left_of_natDegree_lt (by rw [natDegree_X]; omega)
-    obtain ⟨z, hz⟩ := IsAlgClosed.exists_root (f - X)
-      (fun h0 ↦ by have := natDegree_eq_zero_iff_degree_le_zero.mpr h0.le; omega)
-    exact ⟨z, by simp [hb], by simpa [sub_eq_zero] using hz⟩
-  · -- `g` has a unique fixed point `z`, and `f z` is a fixed point of `g`.
-    have ha1' : a - 1 ≠ 0 := sub_ne_zero.mpr ha1
-    obtain ⟨z, hz⟩ : ∃ z, z * (a - 1) = -b := ⟨_, div_mul_cancel₀ _ ha1'⟩
-    have hgz : a * z + b = z := by linear_combination hz
-    refine ⟨z, by simpa using hgz, mul_right_cancel₀ ha1' (?_ : _ = z * (a - 1))⟩
-    have := congrArg (eval z) hfg
-    simp only [eval_comp, eval_add, eval_mul, eval_C, eval_X, hgz] at this
-    linear_combination -this - hz
-
 /-- **Commuting with a linear polynomial.** Over an algebraically closed field, if `f` commutes with
 a linear polynomial `g`, and `f` has degree at least two, nonzero in the field, then `(f, g)` is in
 one of Ritt's normal forms: it is conjugate to `(R, ε X)` with `R = X P(X ^ q)` and `ε ^ q = 1`. -/
 theorem rittCommutingNormalForm_of_natDegree_eq_one [IsAlgClosed K] (hf : 2 ≤ f.natDegree)
     (hf' : (f.natDegree : K) ≠ 0) (hg : g.natDegree = 1) (hfg : f.comp g = g.comp f) :
     RittCommutingNormalForm f g := by
-  obtain ⟨z, hgz, hfz⟩ := exists_eval_eq_and_eval_eq hf hf' hg hfg
+  obtain ⟨z, hgz, hfz⟩ := exists_eval_eq_self_of_comp_comm_of_natDegree_eq_one hf hf' hg hfg
   obtain ⟨a, ha, b, rfl⟩ := natDegree_eq_one.mp hg
   -- Move the common fixed point to `0`.
   set R := (X - C z).comp (f.comp (X + C z)) with hR
@@ -415,6 +330,26 @@ theorem rittCommutingNormalForm_of_natDegree_eq_one [IsAlgClosed K] (hf : 2 ≤ 
   exact .inr (.inr ⟨P, q, 1, 0, 1, a, hq, one_pow q, haq, by simpa [← hP] using hconj⟩)
 
 /-! ### The Euclidean descent -/
+
+/-- Divide out the smaller polynomial on the right, retaining commutation and decreasing degree. -/
+private theorem exists_commuting_quotient (hg : (g.natDegree : K) ≠ 0)
+    (hf1 : f.natDegree ≠ 1) (hfg : f.comp g = g.comp f) (hd : f.natDegree ∣ g.natDegree) :
+    ∃ q : K[X], g = q.comp f ∧ f.comp q = q.comp f ∧ (q.natDegree : K) ≠ 0 ∧
+      q.natDegree ∣ g.natDegree ∧ q.natDegree < g.natDegree := by
+  have hf : (f.natDegree : K) ≠ 0 := ne_zero_of_dvd_ne_zero hg (Nat.cast_dvd_cast hd)
+  have hf0 : f.natDegree ≠ 0 := fun h ↦ hf (by rw [h, Nat.cast_zero])
+  have hdeg : ((g.comp f).natDegree : K) ≠ 0 := by
+    rw [natDegree_comp, Nat.cast_mul]
+    exact mul_ne_zero hg hf
+  obtain ⟨q, rfl⟩ := exists_eq_comp_of_comp_eq_comp_of_natDegree_dvd hfg.symm hdeg hd
+  rw [natDegree_comp, Nat.cast_mul] at hg
+  have hq := left_ne_zero_of_mul hg
+  have hq0 : q.natDegree ≠ 0 := fun h ↦ hq (by rw [h, Nat.cast_zero])
+  refine ⟨q, rfl, comp_right_cancel (by rw [comp_assoc, hfg]) (Nat.pos_of_ne_zero hf0), hq, ?_, ?_⟩
+  · rw [natDegree_comp]
+    exact dvd_mul_right _ _
+  · rw [natDegree_comp]
+    exact lt_mul_of_one_lt_right (Nat.pos_of_ne_zero hq0) (by omega)
 
 /-- **The Euclidean descent.** Let `K` be algebraically closed, and let `f` and `g` commute, where
 `deg f` and `deg g` are nonzero in `K` and not both equal to one. Suppose that `(f', g')` is in one
@@ -435,29 +370,15 @@ theorem rittCommutingNormalForm_of_forall_not_dvd [IsAlgClosed K]
   · exact rittCommutingNormalForm_of_natDegree_eq_one (by omega) hf hg1 hfg
   obtain hf1 | hf1 := eq_or_ne f.natDegree 1
   · exact (rittCommutingNormalForm_of_natDegree_eq_one (by omega) hg hf1 hfg.symm).symm hg0
-  have hdeg : ((f.comp g).natDegree : K) ≠ 0 := by
-    rw [natDegree_comp, Nat.cast_mul]
-    exact mul_ne_zero hf hg
   by_cases hfd : f.natDegree ∣ g.natDegree
-  · obtain ⟨g₁, rfl⟩ :=
-      exists_eq_comp_of_comp_eq_comp_of_natDegree_dvd hfg.symm (hfg ▸ hdeg) hfd
-    rw [natDegree_comp] at hg hg0 hN H
-    have hlt : g₁.natDegree < g₁.natDegree * f.natDegree :=
-      lt_mul_of_one_lt_right (Nat.pos_of_ne_zero (left_ne_zero_of_mul hg0)) (by omega)
-    rw [Nat.cast_mul] at hg
-    exact (ih _ (by omega) (.inl hf1) hf (left_ne_zero_of_mul hg)
-      (comp_right_cancel (by rw [comp_assoc, hfg]) (Nat.pos_of_ne_zero hf0))
-      (fun f' g' h₁ h₂ ↦ H f' g' h₁ (h₂.mul_right _)) rfl).comp_right
+  · obtain ⟨g₁, rfl, hc, hg₁, hd, hlt⟩ := exists_commuting_quotient hg hf1 hfg hfd
+    exact (ih _ (by omega) (.inl hf1) hf hg₁ hc
+      (fun f' g' h₁ h₂ ↦ H f' g' h₁ (h₂.trans hd)) rfl).comp_right
   by_cases hgd : g.natDegree ∣ f.natDegree
-  · obtain ⟨f₁, rfl⟩ := exists_eq_comp_of_comp_eq_comp_of_natDegree_dvd hfg hdeg hgd
-    rw [natDegree_comp] at hf hf0 hN H
-    have hf₁ : f₁.natDegree ≠ 0 := left_ne_zero_of_mul hf0
-    have hlt : f₁.natDegree < f₁.natDegree * g.natDegree :=
-      lt_mul_of_one_lt_right (Nat.pos_of_ne_zero hf₁) (by omega)
-    rw [Nat.cast_mul] at hf
-    exact ((ih _ (by omega) (.inr hg1) (left_ne_zero_of_mul hf) hg
-      (comp_right_cancel (by rw [hfg, comp_assoc]) (Nat.pos_of_ne_zero hg0))
-      (fun f' g' h₁ h₂ ↦ H f' g' (h₁.mul_right _) h₂) rfl).symm hf₁).comp_right.symm hg0
+  · obtain ⟨f₁, rfl, hc, hf₁, hd, hlt⟩ := exists_commuting_quotient hf hg1 hfg.symm hgd
+    have hf₁0 : f₁.natDegree ≠ 0 := fun h ↦ hf₁ (by rw [h, Nat.cast_zero])
+    exact ((ih _ (by omega) (.inr hg1) hf₁ hg hc.symm
+      (fun f' g' h₁ h₂ ↦ H f' g' (h₁.trans hd) h₂) rfl).symm hf₁0).comp_right.symm hg0
   exact H f g dvd_rfl dvd_rfl hfd hgd hfg
 
 /-- **Commuting polynomials of prime power degrees.** Let `K` be algebraically closed, and let `f`
