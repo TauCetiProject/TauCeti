@@ -51,6 +51,10 @@ at the identity section.
 * `TauCeti.ConstantGroup.exists_mapDomain_coordinateInl_eq`: a criterion for a point to be in the
   normal factor.
 * `TauCeti.ConstantGroup.comp_coordinateInl_bijective`: homomorphisms from a connected group.
+* `MonoidHom.ofConv_mapDomain_coordinateInl_semidirectProductAlgEquiv_symm_single`: the value at a
+  point of the normal factor of a function on `Spec H`, extended by zero to `J`.
+* `MonoidHom.conj_mapDomain_coordinateInl_ne`: if `Spec H` is commutative, its points do not
+  conjugate two different points of `Spec H` to each other in `J`.
 
 ## References
 
@@ -131,6 +135,25 @@ theorem semidirectPoint_inl (n : WithConv (H →ₐ[R] A)) :
   rw [← MulEquiv.eq_symm_apply] at h
   rw [h, semidirectPoint, MonoidHom.comp_apply, SemidirectProduct.map_inl]
   simp
+
+/-- A function `f` on the normal factor, extended by zero to the other components, has at a point
+`n` of the normal factor the value of `n` at `f`. -/
+@[simp↓]
+theorem _root_.MonoidHom.ofConv_mapDomain_coordinateInl_semidirectProductAlgEquiv_symm_single
+    [DecidableEq Γ] (n : WithConv (H →ₐ[R] A)) (f : H) :
+    (BialgHom.mapDomain (action ρ).coordinateInl.hom n).ofConv
+      ((semidirectProductAlgEquiv ρ).symm (Pi.single 1 f)) = n.ofConv f := by
+  rw [← semidirectPoint_inl, ofConv_semidirectPoint_apply, AlgEquiv.apply_symm_apply]
+  simp only [SemidirectProduct.left_inl, SemidirectProduct.right_inl, Pi.single_eq_same]
+
+/-- If `H` is cocommutative, no point of the normal factor `Spec H` conjugates a point `n` of the
+normal factor to a different point `m` of the normal factor. -/
+theorem _root_.MonoidHom.conj_mapDomain_coordinateInl_ne [Coalgebra.IsCocomm R H]
+    (h : WithConv (H →ₐ[R] A)) {n m : WithConv (H →ₐ[R] A)} (hnm : n ≠ m) :
+    let i := BialgHom.mapDomain (A := A) (action ρ).coordinateInl.hom
+    i h * i n * (i h)⁻¹ ≠ i m := by
+  simpa only [map_mul, map_inv] using (BialgHom.mapDomain_injective_of_surjective _
+    (action ρ).coordinateInl_surjective).ne (a₁ := h * n * h⁻¹) (by rwa [mul_inv_cancel_comm])
 
 /-- Conjugation by a point of the normal factor, on points. -/
 theorem semidirectPoint_conj_inl (n : WithConv (H →ₐ[R] A))
