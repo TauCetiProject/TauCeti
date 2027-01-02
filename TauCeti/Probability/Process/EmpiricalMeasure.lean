@@ -39,7 +39,10 @@ measure, and the sequence form as a specialization, so they can never drift apar
 The API covers evaluation, integration, the characteristic function, pushforward, products,
 continuity, measurability and finite support.
 Values are counted with multiplicity: the empirical measure depends only on the multiset of values,
-so it is invariant under reindexing. The empirical measure of a concatenation is the average of the
+so it is invariant under reindexing. For samples of size `n` on a finite alphabet `α`,
+`card_image_empiricalMeasureOfFintype_le` bounds the number of empirical measures by
+`(n + 1) ^ |α|`.
+The empirical measure of a concatenation is the average of the
 empirical measures of its pieces weighted by their sizes. On a commutative additive group with
 jointly measurable addition and an s-finite translation-invariant measure `μ`, the convolution of
 the empirical measure with `μ.withDensity g`, for an almost everywhere measurable `g`, has density
@@ -391,6 +394,31 @@ theorem empiricalMeasureOfFintype_eq_of_map_univ_val_eq {κ' : Type*} [Fintype �
     ← ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
     toFiniteMeasure_empiricalMeasureOfFintype, toFiniteMeasure_empiricalMeasureOfFintype,
     empiricalFiniteMeasure_eq_of_map_univ_val_eq h]
+
+/-- Over the samples of size `n`, the empirical measure takes at most `(n + 1) ^ |α|` values, since
+it is determined by the counts of the letters. -/
+theorem card_image_empiricalMeasureOfFintype_le
+    [Fintype α] [DecidableEq (ProbabilityMeasure α)] [DecidableEq κ] :
+    (Finset.univ.image (empiricalMeasureOfFintype : (κ → α) → ProbabilityMeasure α)).card ≤
+      (Fintype.card κ + 1) ^ Fintype.card α := by
+  classical
+  rcases isEmpty_or_nonempty α with _ | _
+  · simp
+  -- The empirical measure factors through the count vector.
+  let c : (κ → α) → α → Fin (Fintype.card κ + 1) := fun x a ↦
+    ⟨(Finset.univ.filter fun i ↦ x i = a).card, Nat.lt_succ_of_le (Finset.card_le_univ _)⟩
+  have hc : Function.FactorsThrough
+      (empiricalMeasureOfFintype : (κ → α) → ProbabilityMeasure α) c := by
+    intro x y hxy
+    refine empiricalMeasureOfFintype_eq_of_map_univ_val_eq (Multiset.ext.2 fun a ↦ ?_)
+    simpa [c, Multiset.count_map, Finset.card_def, Finset.filter_val, eq_comm] using
+      congrArg Fin.val (congrFun hxy a)
+  have himage : Finset.univ.image (empiricalMeasureOfFintype : (κ → α) → ProbabilityMeasure α) ⊆
+      Finset.univ.image (Function.extend c empiricalMeasureOfFintype
+        fun _ ↦ empiricalMeasureOfFintype fun _ : κ ↦ Classical.arbitrary α) := by
+    refine Finset.image_subset_iff.2 fun x _ ↦ Finset.mem_image.2 ⟨c x, Finset.mem_univ _, ?_⟩
+    exact hc.extend_apply _ x
+  exact (Finset.card_le_card himage).trans (Finset.card_image_le.trans (by simp))
 
 /-- Reindexing a finite population by an equivalence does not change its empirical measure. -/
 @[simp]

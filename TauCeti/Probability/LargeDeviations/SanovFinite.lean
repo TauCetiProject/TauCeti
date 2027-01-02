@@ -1,0 +1,208 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.InformationTheory.KullbackLeibler.Basic
+public import TauCeti.Probability.LargeDeviations.Basic
+public import TauCeti.Probability.Process.EmpiricalMeasure
+
+import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
+import TauCeti.Analysis.SpecialFunctions.Log.Limits
+import TauCeti.Data.EReal.Operations
+import TauCeti.InformationTheory.KullbackLeibler.Finite
+import TauCeti.InformationTheory.KullbackLeibler.Variational
+import TauCeti.MeasureTheory.Measure.FiniteMeasure.Basic
+import TauCeti.Probability.Exchangeability.ConditionallyIID.WeakConvergence
+import TauCeti.Probability.LargeDeviations.MethodOfTypes
+
+/-!
+# Sanov's theorem for a finite alphabet
+
+Let `μ` be a probability measure on a finite type `α`, and consider the law of the empirical measure
+of `n + 1` independent observations with law `μ`: the image of the product measure `μ ^ (n + 1)`
+under `empiricalMeasureOfFintype`, a measure on `ProbabilityMeasure α`. This file proves that these
+laws satisfy a large deviation principle at speed `n + 1`, with the relative entropy
+`ν ↦ klDiv ν μ` as good rate function. The measure `μ` need not charge every letter.
+
+The upper bound holds for *every* set `Γ` of probability measures, not only for closed ones, and it
+has a form for each fixed `n`:
+
+  `log P(empirical measure ∈ Γ) ≤ -(n + 1) inf_{ν ∈ Γ} klDiv ν μ + |α| log (n + 2)`.
+
+It is obtained by summing the method-of-types bound over the types in `Γ`, of which there are at
+most `(n + 2) ^ |α|`. For the lower bound at `ν` in an open set `G`, a sample from `ν ^ (n + 1)` has
+with probability close to `1` a type in `G` that is close to `ν`, and this type charges only letters
+charged by `ν`. On such measures the relative entropy is continuous, so the probability under
+`μ ^ (n + 1)` of this one type is large enough.
+
+## Main results
+
+* `MeasureTheory.Measure.log_map_empiricalMeasureOfFintype_le`: the upper bound for every set and
+  every `n`.
+* `MeasureTheory.Measure.limsup_coe_mul_log_map_empiricalMeasureOfFintype_le`: the asymptotic upper
+  bound for every set.
+* `MeasureTheory.Measure.hasLDP_empiricalMeasureOfFintype_of_finite`: Sanov's theorem for a finite
+  alphabet.
+
+## References
+
+* A. Dembo, O. Zeitouni, *Large Deviations Techniques and Applications*, 2nd ed., Springer
+  (1998), Theorem 2.1.10.
+* A. Klenke, *Probability Theory*, 3rd ed., Springer (2020), Theorem 23.13.
+-/
+
+public section
+
+open Filter Topology MeasureTheory InformationTheory
+open scoped ENNReal NNReal
+
+open TauCeti TauCeti.Probability
+
+namespace MeasureTheory.Measure
+
+variable {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
+
+/-- **The upper bound in Sanov's theorem for a fixed number of observations.** Let `μ` be a
+probability measure on a finite space `α` and `Γ` any set of probability measures on `α`, closed or
+not, measurable or not. The law of the empirical measure of `n + 1` independent observations with
+law `μ` gives `Γ` a mass of logarithm at most
+`-(n + 1) inf_{ν ∈ Γ} klDiv ν μ + |α| log (n + 2)`. -/
+theorem log_map_empiricalMeasureOfFintype_le [Fintype α] (μ : Measure α) [IsProbabilityMeasure μ]
+    (n : ℕ) (Γ : Set (ProbabilityMeasure α)) :
+    ENNReal.log ((Measure.pi fun _ : Fin (n + 1) ↦ μ).map empiricalMeasureOfFintype Γ) ≤
+      -(((n + 1 : ℕ) : ℝ) : EReal) * ((⨅ ν ∈ Γ, klDiv (ν : Measure α) μ : ℝ≥0∞) : EReal) +
+        ((Fintype.card α * Real.log (n + 2) : ℝ) : EReal) := by
+  classical
+  set P := (Measure.pi fun _ : Fin (n + 1) ↦ μ).map empiricalMeasureOfFintype
+  set b : EReal := -(((n + 1 : ℕ) : ℝ) : EReal) *
+    ((⨅ ν ∈ Γ, klDiv (ν : Measure α) μ : ℝ≥0∞) : EReal)
+  set T : Finset (ProbabilityMeasure α) :=
+    Finset.univ.image (empiricalMeasureOfFintype : (Fin (n + 1) → α) → ProbabilityMeasure α)
+  have hem : Measurable (empiricalMeasureOfFintype : (Fin (n + 1) → α) → ProbabilityMeasure α) :=
+    measurable_empiricalMeasureOfFintype
+  -- `P` is carried by the finite set `T` of types.
+  have hT : ∀ᵐ ν ∂P, ν ∈ (T : Set (ProbabilityMeasure α)) := by
+    rw [Fintype.coe_image_univ]
+    exact ae_map_mem_range (Set.finite_range _).measurableSet hem.aemeasurable
+  -- Each type in `Γ` has mass at most `exp b`.
+  have hatom (ν) (hν : ν ∈ T.filter (· ∈ Γ)) : P {ν} ≤ EReal.exp b := by
+    obtain ⟨hνT, hνΓ⟩ := Finset.mem_filter.1 hν
+    obtain ⟨y, -, rfl⟩ := Finset.mem_image.1 hνT
+    rw [Measure.map_apply hem (measurableSet_singleton _), Set.preimage_singleton,
+      ← ENNReal.exp_log (Measure.pi (fun _ : Fin (n + 1) ↦ μ) _), EReal.exp_le_exp_iff]
+    refine (log_measure_empiricalMeasure_eq μ n y).1.trans ?_
+    simp only [b, EReal.neg_mul, EReal.neg_le_neg_iff]
+    exact mul_le_mul_of_nonneg_left (EReal.coe_ennreal_le_coe_ennreal_iff.2 (biInf_le _ hνΓ))
+      (by positivity)
+  have hcard : ((T.filter (· ∈ Γ)).card : ℝ≥0∞) ≤ ((n + 2 : ℕ) : ℝ≥0∞) ^ Fintype.card α := by
+    refine le_trans (Nat.cast_le.2 (Finset.card_filter_le _ _)) ?_
+    exact_mod_cast (card_image_empiricalMeasureOfFintype_le (α := α) (κ := Fin (n + 1))).trans_eq
+      (by rw [Fintype.card_fin])
+  have hP : P Γ ≤ ((n + 2 : ℕ) : ℝ≥0∞) ^ Fintype.card α * EReal.exp b := by
+    calc P Γ = ∑ ν ∈ T.filter (· ∈ Γ), P {ν} := by
+          rw [sum_measure_singleton, Finset.coe_filter]
+          exact (Measure.measure_inter_eq_of_ae hT).symm
+      _ ≤ (T.filter (· ∈ Γ)).card * EReal.exp b := by
+          simpa using Finset.sum_le_sum hatom
+      _ ≤ _ := by gcongr
+  refine (ENNReal.log_monotone hP).trans_eq ?_
+  have hlog : ENNReal.log ((n + 2 : ℕ) : ℝ≥0∞) = (Real.log (n + 2) : EReal) := by
+    rw [ENNReal.log_pos_real (by simp) (by simp), ENNReal.toReal_natCast, Nat.cast_add,
+      Nat.cast_ofNat]
+  rw [ENNReal.log_mul_add, EReal.log_exp, ENNReal.log_pow, hlog, add_comm, EReal.coe_mul,
+    EReal.coe_natCast]
+
+/-- **The upper bound in Sanov's theorem for a finite alphabet, for every set.** Let `μ` be a
+probability measure on a finite space `α` and `Γ` any set of probability measures on `α`. The laws
+of the empirical measures of `n + 1` independent observations with law `μ` give `Γ` a mass of upper
+exponential rate at most `-inf_{ν ∈ Γ} klDiv ν μ` at speed `n + 1`. No topology on `α` is involved,
+and `Γ` need not be closed or measurable. -/
+theorem limsup_coe_mul_log_map_empiricalMeasureOfFintype_le [Finite α] (μ : Measure α)
+    [IsProbabilityMeasure μ] (Γ : Set (ProbabilityMeasure α)) :
+    limsup (fun n : ℕ ↦ (((((n + 1 : ℕ) : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) : EReal) * ENNReal.log
+      ((Measure.pi fun _ : Fin (n + 1) ↦ μ).map empiricalMeasureOfFintype Γ)) atTop ≤
+      -((⨅ ν ∈ Γ, klDiv (ν : Measure α) μ : ℝ≥0∞) : EReal) := by
+  have := Fintype.ofFinite α
+  refine (limsup_le_limsup (.of_forall fun n ↦ ?_)).trans_eq
+    (EReal.tendsto_coe_inv_mul_neg_mul_add _ (Fintype.card α)).limsup_eq
+  exact mul_le_mul_of_nonneg_left (μ.log_map_empiricalMeasureOfFintype_le n Γ) (by positivity)
+
+section Topological
+
+variable [Finite α] [TopologicalSpace α] [DiscreteTopology α]
+
+/-- For `ν` in an open set `G` and `C > klDiv ν μ`, every sufficiently large sample size has a
+type in `G` of relative entropy less than `C`. -/
+private theorem eventually_exists_empiricalMeasureOfFintype_mem {μ : Measure α} [IsFiniteMeasure μ]
+    {G : Set (ProbabilityMeasure α)} (hG : IsOpen G) {ν : ProbabilityMeasure α} (hν : ν ∈ G)
+    {C : ℝ≥0∞} (hC : klDiv (ν : Measure α) μ < C) :
+    ∀ᶠ n : ℕ in atTop, ∃ y : Fin (n + 1) → α, empiricalMeasureOfFintype y ∈ G ∧
+      klDiv (empiricalMeasureOfFintype y : Measure α) μ < C := by
+  have hac : (ν : Measure α) ≪ μ := by
+    by_contra h
+    simp [klDiv_of_not_ac h] at hC
+  have hU : {ρ : ProbabilityMeasure α | ρ ∈ G ∧ ((ρ : Measure α) ≪ μ →
+      klDiv (ρ : Measure α) μ < C)} ∈ 𝓝 ν :=
+    Filter.inter_mem (hG.mem_nhds hν) (eventually_nhdsWithin_iff.1
+      ((μ.continuousOn_klDiv_of_finite ν hac).eventually_lt_const hC))
+  filter_upwards [(tendsto_pi_empiricalMeasureOfFintype_preimage_nhds ν hU).eventually_ne
+    one_ne_zero] with n hn
+  -- Almost every sample from `ν` contains only letters charged by `ν`.
+  have hae : ∀ᵐ y ∂Measure.pi fun _ : Fin (n + 1) ↦ (ν : Measure α),
+      ∀ i, (ν : Measure α) {y i} ≠ 0 :=
+    ae_all_iff.2 fun i ↦ (measurePreserving_eval (fun _ : Fin (n + 1) ↦ (ν : Measure α)) i
+      ).quasiMeasurePreserving.ae (ae_iff_of_countable.2 fun _ h ↦ h)
+  obtain ⟨y, ⟨hyG, hyC⟩, hy⟩ := ((frequently_ae_mem_iff.2 hn).and_eventually hae).exists
+  refine ⟨y, hyG, hyC (absolutelyContinuous_of_forall_singleton_eq_zero fun a ha ↦ ?_)⟩
+  by_contra h
+  obtain ⟨i, rfl⟩ := empiricalMeasureOfFintype_pos_iff.1 (pos_iff_ne_zero.2 h)
+  exact hy i (hac ha)
+
+/-- **Sanov's theorem for a finite alphabet.** Let `μ` be a probability measure on a finite discrete
+space `α`. The laws of the empirical measures of `n + 1` independent observations with law `μ`
+satisfy a large deviation principle at speed `n + 1`, with the relative entropy `ν ↦ klDiv ν μ` as
+rate function. It is good by `LowerSemicontinuous.isGoodRateFunction_of_compactSpace` applied
+to the lower semicontinuity field, with compactness from `Mathlib.MeasureTheory.Measure.Prokhorov`.
+The upper bound holds for every set by
+`limsup_coe_mul_log_map_empiricalMeasureOfFintype_le`. -/
+theorem hasLDP_empiricalMeasureOfFintype_of_finite (μ : Measure α) [IsProbabilityMeasure μ] :
+    HasLDP atTop (fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ≥0)⁻¹)
+      (fun n ↦ (Measure.pi fun _ : Fin (n + 1) ↦ μ).map empiricalMeasureOfFintype)
+      fun ν : ProbabilityMeasure α ↦ klDiv (ν : Measure α) μ := by
+  have := Fintype.ofFinite α
+  let μ' : ProbabilityMeasure α := ⟨μ, inferInstance⟩
+  refine ⟨lowerSemicontinuous_klDiv_probabilityMeasure.comp
+    (continuous_id.prodMk (continuous_const (y := μ'))), fun G hG ↦ ?_,
+    fun F _ ↦ μ.limsup_coe_mul_log_map_empiricalMeasureOfFintype_le F⟩
+  refine TauCeti.EReal.neg_coe_ennreal_biInf_le_iff.2 fun ν hν ↦ le_of_not_gt fun hlt ↦ ?_
+  -- Choose a real number `r` between the relative entropy and the rate of `G`.
+  obtain ⟨r, hr, hrG⟩ := EReal.exists_between_coe_real (EReal.lt_neg_comm.1 hlt)
+  have hr0 : 0 ≤ r := by exact_mod_cast (EReal.coe_ennreal_nonneg _).trans hr.le
+  have hrC : ((ENNReal.ofReal r : ℝ≥0∞) : EReal) = r := by
+    rw [EReal.coe_ennreal_ofReal, max_eq_left hr0]
+  rw [← hrC, EReal.coe_ennreal_lt_coe_ennreal_iff] at hr
+  refine (EReal.lt_neg_comm.1 hrG).not_ge ?_
+  rw [← (EReal.tendsto_coe_inv_mul_neg_mul_add r (-Fintype.card α)).liminf_eq]
+  refine liminf_le_liminf ?_
+  filter_upwards [eventually_exists_empiricalMeasureOfFintype_mem hG hν hr] with n ⟨y, hyG, hyC⟩
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  -- The type class of `y` alone has enough mass.
+  have hP : Measure.pi (fun _ : Fin (n + 1) ↦ μ)
+      {x | empiricalMeasureOfFintype x = empiricalMeasureOfFintype y} ≤
+      (Measure.pi fun _ : Fin (n + 1) ↦ μ).map empiricalMeasureOfFintype G :=
+    (measure_mono fun x hx ↦ by
+      rw [Set.mem_ofPred_eq] at hx
+      rwa [Set.mem_preimage, hx]).trans
+      (Measure.le_map_apply measurable_empiricalMeasureOfFintype.aemeasurable G)
+  refine le_trans ?_ ((log_measure_empiricalMeasure_eq μ n y).2.trans (ENNReal.log_monotone hP))
+  rw [sub_eq_add_neg, ← EReal.coe_neg (Fintype.card α * _), ← neg_mul, ← hrC]
+  refine add_le_add_left ?_ _
+  rw [EReal.neg_mul, EReal.neg_mul, EReal.neg_le_neg_iff]
+  exact mul_le_mul_of_nonneg_left (EReal.coe_ennreal_le_coe_ennreal_iff.2 hyC.le) (by positivity)
+
+end Topological
+
+end MeasureTheory.Measure

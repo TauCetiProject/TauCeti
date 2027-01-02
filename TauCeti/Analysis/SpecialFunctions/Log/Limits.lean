@@ -6,6 +6,8 @@ Authors: Giada Franz, The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import TauCeti.Topology.Instances.EReal
+import TauCeti.Data.EReal.Operations
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
@@ -30,6 +32,7 @@ with `y`.
 * `ENNReal.tendsto_ofReal_log_add_one_div_natCast_atTop`: the same limit along `ℕ`, in `ℝ≥0∞`.
 * `Real.tendsto_pow_log_add_div_add_atTop`: more generally `log (x + a) ^ n / (x + b) → 0` as
   `x → ∞`, for all shifts `a`, `b`.
+* `EReal.tendsto_coe_inv_mul_neg_mul_add`: the log error vanishes after scaling by `(n + 1)⁻¹`.
 * `Real.tendsto_mul_log_add_div_atTop`: `(a * log x + b) / x → 0` as `x → ∞`, for all `a`, `b`.
 * `Real.tendsto_rpow_mul_one_add_abs_log_pow_nhdsGT_zero`: `x ^ σ (1 + |log x|) ^ k → 0` as
   `x → 0+`, for `σ > 0`.
@@ -159,6 +162,34 @@ theorem tendsto_log_one_sub_exp_neg_nhdsGT_zero :
     exact one_sub_exp_neg_pos ht
 
 end Real
+
+namespace EReal
+
+open scoped NNReal
+
+/-- Dividing a linear term with a logarithmic error by the sample size gives the linear
+coefficient in the limit, even when it is infinite. -/
+theorem tendsto_coe_inv_mul_neg_mul_add (I : EReal) (c : ℝ) :
+    Tendsto (fun n : ℕ ↦ (((((n + 1 : ℕ) : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) : EReal) *
+      (-(((n + 1 : ℕ) : ℝ) : EReal) * I + ((c * Real.log (n + 2) : ℝ) : EReal))) atTop
+        (𝓝 (-I)) := by
+  have heq (n : ℕ) : (((((n + 1 : ℕ) : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) : EReal) *
+      (-(((n + 1 : ℕ) : ℝ) : EReal) * I + ((c * Real.log (n + 2) : ℝ) : EReal)) =
+      -I + ((((n + 1 : ℕ) : ℝ)⁻¹ * (c * Real.log (n + 2)) : ℝ) : EReal) := by
+    rw [EReal.left_distrib_of_nonneg_of_ne_top (by positivity) (EReal.coe_ne_top _),
+      NNReal.coe_inv, NNReal.coe_natCast, EReal.neg_mul, mul_neg,
+      EReal.coe_inv_mul_cancel_left (by positivity), ← EReal.coe_mul]
+  simp_rw [heq]
+  have hlog : Tendsto (fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ)⁻¹ * (c * Real.log (n + 2))) atTop (𝓝 0) := by
+    simpa [Function.comp_def, div_eq_inv_mul, mul_left_comm] using
+      ((Real.tendsto_pow_log_add_div_add_atTop 2 1 1).comp tendsto_natCast_atTop_atTop).const_mul c
+  have hadd := EReal.Tendsto.add (tendsto_const_nhds (x := -I))
+    ((continuous_coe_real_ereal.tendsto 0).comp hlog) (.inr (EReal.coe_ne_bot _))
+    (.inr (EReal.coe_ne_top _))
+  rw [EReal.coe_zero, add_zero] at hadd
+  exact hadd
+
+end EReal
 
 namespace ENNReal
 

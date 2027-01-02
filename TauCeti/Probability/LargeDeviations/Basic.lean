@@ -36,6 +36,8 @@ bounds are stated with `ε i` as a multiplier in `EReal`, where `0 * ⊥ = 0`, s
 
 * `TauCeti.Probability.exists_inverseSpeed_of_tendsto_atTop`: a speed `a → ∞` has an inverse
   speed `ε → 0` that eventually equals `a⁻¹`.
+* `LowerSemicontinuous.isGoodRateFunction_of_compactSpace`: on a compact space every lower
+  semicontinuous rate function is good.
 * `TauCeti.Probability.IsGoodRateFunction.exists_isMinOn`: a good rate function attains a minimum
   over any nonempty closed set, even if all its values there are infinite.
 * `TauCeti.Probability.IsGoodRateFunction.exists_eq_biInf`: a good rate function attains its
@@ -88,6 +90,13 @@ finite level. -/
 structure IsGoodRateFunction [TopologicalSpace X] (I : X → ℝ≥0∞) : Prop where
   lowerSemicontinuous : LowerSemicontinuous I
   isCompact_sublevel : ∀ α : ℝ≥0∞, α ≠ ∞ → IsCompact {x | I x ≤ α}
+
+/-- On a compact space every lower semicontinuous rate function is good. -/
+theorem _root_.LowerSemicontinuous.isGoodRateFunction_of_compactSpace
+    [TopologicalSpace X] [CompactSpace X]
+    {I : X → ℝ≥0∞}
+    (hI : LowerSemicontinuous I) : IsGoodRateFunction I :=
+  ⟨hI, fun a _ ↦ (hI.isClosed_preimage a).isCompact⟩
 
 /-- A good rate function attains a minimum on every nonempty closed set `F`. -/
 theorem IsGoodRateFunction.exists_isMinOn [TopologicalSpace X] {I : X → ℝ≥0∞}

@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.Data.Matrix.Scaling.Basic
 public import TauCeti.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
+
+import Mathlib.MeasureTheory.Measure.Portmanteau
 
 /-!
 # Relative entropy on a finite measurable space
@@ -27,7 +29,11 @@ masses differ. The Radon–Nikodym derivative at each atom is provided by
 The log-ratio form also shows that `klDiv μ ν` tends to `0` as the point masses of `ν` tend to those
 of `μ` (`TauCeti.tendsto_klDiv_zero_of_tendsto_measureReal_singleton`): the relative entropy of a
 fixed law with respect to laws approximating it. The reverse relative entropy `klDiv ν μ` need not
-tend to `0`: it is `⊤` as long as `ν` charges a point that `μ` does not.
+tend to `0`: it is `⊤` as long as `ν` charges a point that `μ` does not. For a fixed reference
+measure, `μ ↦ klDiv μ ν` is continuous along measures absolutely continuous with respect to `ν`
+(`Filter.Eventually.tendsto_klDiv_of_tendsto_measureReal_singleton`). On a finite discrete space
+this gives `MeasureTheory.Measure.continuousOn_klDiv_of_finite` for the weak topology on
+probability measures.
 -/
 
 public section
@@ -106,6 +112,54 @@ theorem tendsto_klDiv_zero_of_tendsto_measureReal_singleton [Finite α] {β : Ty
   rw [zero_add, sub_self] at hlim
   exact (Tendsto.congr' (hform.mono fun _ hb ↦ hb.symm)
     (ENNReal.ofReal_zero ▸ (ENNReal.continuous_ofReal.tendsto 0).comp hlim))
+
+omit [Fintype α] in
+/-- **Relative entropy is continuous along absolutely continuous measures.** On a finite space, if
+finite measures `μ b` are eventually absolutely continuous with respect to `ν` and their singleton
+masses converge to those of `μ₀`, then `klDiv (μ b) ν` tends to `klDiv μ₀ ν`. Without absolute
+continuity the values `klDiv (μ b) ν = ∞` are possible for a finite limit. -/
+theorem _root_.Filter.Eventually.tendsto_klDiv_of_tendsto_measureReal_singleton
+    [Finite α] {β : Type*} {l : Filter β}
+    [IsFiniteMeasure ν] {μ₀ : Measure α} [IsFiniteMeasure μ₀] {μ : β → Measure α}
+    [∀ b, IsFiniteMeasure (μ b)] (hac : ∀ᶠ b in l, μ b ≪ ν)
+    (h : ∀ x, Tendsto (fun b ↦ (μ b).real {x}) l (𝓝 (μ₀.real {x}))) :
+    Tendsto (fun b ↦ klDiv (μ b) ν) l (𝓝 (klDiv μ₀ ν)) := by
+  have := Fintype.ofFinite α
+  rcases l.eq_or_neBot with rfl | _
+  · exact tendsto_bot
+  have hac₀ : μ₀ ≪ ν := absolutelyContinuous_of_forall_singleton_eq_zero fun x hx ↦
+    (measureReal_eq_zero_iff (measure_ne_top _ _)).1 <| tendsto_nhds_unique (h x) <|
+      tendsto_const_nhds.congr' <| hac.mono fun b hb ↦ by simp [measureReal_def, hb hx]
+  -- Each term is `ν {x}` times `φ (μ {x} / ν {x})`, for the continuous function `φ t = t log t`.
+  have hterm (a b : ℝ) :
+      a * Real.log (a / b) = b * (a / b * Real.log (a / b)) := by
+    rcases eq_or_ne b 0 with rfl | hb0
+    · simp
+    · field_simp
+  have hform {ρ : Measure α} [IsFiniteMeasure ρ] (hρ : ρ ≪ ν) : klDiv ρ ν = ENNReal.ofReal
+      ((∑ x : α, ν.real {x} * (ρ.real {x} / ν.real {x} * Real.log (ρ.real {x} / ν.real {x}))) +
+        ν.real Set.univ - ∑ x : α, ρ.real {x}) := by
+    rw [klDiv_eq_ofReal_sum_log_singleton hρ, sum_measureReal_singleton, Finset.coe_univ]
+    simp_rw [← hterm]
+  rw [hform hac₀]
+  refine Tendsto.congr' (hac.mono fun b hb ↦ (hform hb).symm) (ENNReal.tendsto_ofReal ?_)
+  refine ((tendsto_finsetSum _ fun x _ ↦ ?_).add_const _).sub (tendsto_finsetSum _ fun x _ ↦ h x)
+  exact ((Real.continuous_mul_log.tendsto _).comp ((h x).div_const _)).const_mul _
+
+omit [Fintype α] in
+/-- On a finite discrete space, relative entropy with respect to `μ` is continuous on the set of
+probability measures that are absolutely continuous with respect to `μ`. -/
+theorem _root_.MeasureTheory.Measure.continuousOn_klDiv_of_finite
+    [Finite α] [TopologicalSpace α] [DiscreteTopology α]
+    (μ : Measure α) [IsFiniteMeasure μ] :
+    ContinuousOn (fun ν : ProbabilityMeasure α ↦ klDiv (ν : Measure α) μ)
+      {ν | (ν : Measure α) ≪ μ} := by
+  intro ν _
+  refine Filter.Eventually.tendsto_klDiv_of_tendsto_measureReal_singleton self_mem_nhdsWithin
+    fun a ↦ ?_
+  exact (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp <|
+    ProbabilityMeasure.tendsto_measure_of_null_frontier_of_tendsto'
+      (tendsto_id.mono_left inf_le_left) (by simp)
 
 end TauCeti
 
