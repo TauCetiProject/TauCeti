@@ -99,16 +99,9 @@ theorem iteratedTensorProduct_iff
       geometricNormalSubgroupFreeCommHopfAlgProperty k P (X.tensorProduct Y)) :
     geometricNormalSubgroupFreeCommHopfAlgProperty k P
         (FiniteTypeCommHopfAlgCat.iteratedTensorProduct k H) ↔
-      ∀ i, geometricNormalSubgroupFreeCommHopfAlgProperty k P (H i) := by
-  refine ⟨of_iteratedTensorProduct, fun hH ↦ ?_⟩
-  obtain ⟨h, hP⟩ := CommHopfAlgCat.iteratedTensorProduct_induction k (fun i ↦ (H i).obj)
-    (P := fun X ↦ ∃ h, geometricNormalSubgroupFreeCommHopfAlgProperty k P ⟨X, h⟩)
-    (fun X e ↦ ⟨(finiteTypeCommHopfAlgProperty_iff X).2 (.equiv inferInstance e.symm),
-      of_algEquiv_base e⟩)
-    (fun X Y ⟨hX, hPX⟩ ⟨hY, hPY⟩ ↦ ⟨_, htensor ⟨X, hX⟩ ⟨Y, hY⟩ hPX hPY⟩)
-    fun i ↦ ⟨(H i).property, hH i⟩
-  rwa [show FiniteTypeCommHopfAlgCat.iteratedTensorProduct k H = ⟨_, h⟩ from
-    ObjectProperty.FullSubcategory.ext (FiniteTypeCommHopfAlgCat.iteratedTensorProduct_obj k H)]
+      ∀ i, geometricNormalSubgroupFreeCommHopfAlgProperty k P (H i) :=
+  ⟨of_iteratedTensorProduct, FiniteTypeCommHopfAlgCat.iteratedTensorProduct_induction
+    (fun _ e ↦ of_algEquiv_base e) htensor⟩
 
 end geometricNormalSubgroupFreeCommHopfAlgProperty
 

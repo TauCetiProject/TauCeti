@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Geometry.Group.WordMetric
 public import Mathlib.GroupTheory.Index
 import Mathlib.Analysis.Subadditive
 import Mathlib.Data.Fintype.Order
 import Mathlib.Data.Set.Finite.List
+import TauCeti.Algebra.Group.Pointwise.Set.Pow
 import TauCeti.Algebra.Group.Semiconj
 
 /-!
@@ -22,6 +24,10 @@ lower bounds for word lengths, for instance from homomorphisms to `ℝ`. For a f
 take the supremum of those lengths. It is zero for an empty family and the maximum otherwise.
 Applying this in both directions to the identity compares two finite generating families
 (Drutu and Kapovich, *Geometric Group Theory*, Exercise 7.83).
+
+The ball of radius `n` is the `n`-th power of the unit ball. Thus two families induce the same
+word length exactly when they have the same unit ball, consisting of the generators, their
+inverses and the identity.
 
 We use Mathlib's signed words throughout. In particular a generator may be the identity,
 and a finite family may be empty. Successive word prefixes differ by at most one in the
@@ -38,6 +44,7 @@ word.
 
 public section
 
+open scoped Pointwise
 open Filter Topology
 
 namespace Group.Generators
@@ -202,6 +209,80 @@ indexing. -/]
 theorem wordLength_eq_of_range_eq (Q : Group.Generators G κ)
     (h : Set.range P.val = Set.range Q.val) (g : G) : P.wordLength g = Q.wordLength g :=
   (Q.wordLength_le_of_range_subset P h.ge g).antisymm (P.wordLength_le_of_range_subset Q h.le g)
+
+/-- The ball of radius `m + n` is contained in the set of products of an element of the ball of
+radius `m` with an element of the ball of radius `n`. -/
+@[to_additive /-- The ball of radius `m + n` is contained in the set of sums of an element of the
+ball of radius `m` with an element of the ball of radius `n`. -/]
+theorem setOf_wordLength_le_add_subset_image2_mul (m n : ℕ) :
+    {g : G | P.wordLength g ≤ m + n} ⊆
+      Set.image2 (· * ·) {g : G | P.wordLength g ≤ m} {g : G | P.wordLength g ≤ n} := by
+  intro g hg
+  obtain ⟨l, hl, rfl⟩ := (P.wordLength_le_iff g).1 hg
+  refine ⟨P.wordProd (l.take m), ?_, P.wordProd (l.drop m), ?_, ?_⟩
+  · exact (P.wordLength_le_iff _).2 ⟨l.take m, by simp, rfl⟩
+  · exact (P.wordLength_le_iff _).2 ⟨l.drop m, by simp; omega, rfl⟩
+  · simp only [← wordProd_append, List.take_append_drop]
+
+/-- The ball of radius `n` is the `n`-th power of the set consisting of `1`, the generators and
+their inverses. -/
+@[to_additive /-- The ball of radius `n` is the `n`-fold sum of the set consisting of `0`, the
+generators and their negatives. -/]
+theorem setOf_wordLength_le_eq_pow (n : ℕ) :
+    {g : G | P.wordLength g ≤ n} = insert 1 (Set.range P.val ∪ (Set.range P.val)⁻¹) ^ n := by
+  refine Set.Subset.antisymm ?_ fun g hg ↦ ?_
+  · induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ, ← Set.image2_mul]
+      refine (P.setOf_wordLength_le_add_subset_image2_mul n 1).trans
+        (Set.image2_subset ih fun g hg ↦ ?_)
+      obtain ⟨l, hl, rfl⟩ := (P.wordLength_le_iff g).1 hg
+      match l with
+      | [] => simp
+      | [(i, true)] => simp [wordProd_singleton]
+      | [(i, false)] => simp [wordProd_singleton]
+      | _ :: _ :: _ => simp at hl
+  · refine (Set.le_nsmul_of_mem_pow P.wordLength_one P.wordLength_mul_le (δ := 1) ?_ n
+      hg).trans_eq (by simp)
+    rintro _ (rfl | ⟨i, rfl⟩ | hg)
+    · simp
+    · exact P.wordLength_val_le_one i
+    · obtain ⟨i, hi⟩ := Set.mem_inv.1 hg
+      rw [← P.wordLength_inv, ← hi]
+      exact P.wordLength_val_le_one i
+
+/-- Two families give the same word length exactly when adjoining the identity and all
+inverse letters gives the same set. Indeed, this set is the unit ball and determines every
+ball by taking powers. -/
+@[to_additive
+/-- Two additive families give the same word length exactly when adjoining zero and all
+negatives gives the same set. -/]
+theorem wordLength_eq_iff (Q : Group.Generators G κ) :
+    P.wordLength = Q.wordLength ↔
+      insert 1 (Set.range P.val ∪ (Set.range P.val)⁻¹) =
+        insert 1 (Set.range Q.val ∪ (Set.range Q.val)⁻¹) := by
+  constructor
+  · intro h
+    simpa only [h, Q.setOf_wordLength_le_eq_pow, pow_one] using
+      (P.setOf_wordLength_le_eq_pow 1).symm
+  · intro h
+    funext g
+    apply eq_of_forall_ge_iff
+    intro n
+    have hballs : {x | P.wordLength x ≤ n} = {x | Q.wordLength x ≤ n} := by
+      rw [P.setOf_wordLength_le_eq_pow, Q.setOf_wordLength_le_eq_pow, h]
+    simpa only [Set.mem_ofPred_eq] using Set.ext_iff.mp hballs g
+
+/-- Adding the identity to a generating family leaves all word lengths unchanged. -/
+@[to_additive
+/-- Adding zero to an additive generating family leaves all word lengths unchanged. -/]
+theorem wordLength_eq_of_range_eq_insert_one (Q : Group.Generators G κ)
+    (h : Set.range Q.val = insert 1 (Set.range P.val)) : Q.wordLength = P.wordLength := by
+  rw [Q.wordLength_eq_iff, h, Set.inv_insert, inv_one]
+  ext g
+  simp only [Set.mem_insert_iff, Set.mem_union]
+  tauto
 
 /-- A group isomorphism preserves word lengths when the generating family is transported along
 it. -/

@@ -75,6 +75,8 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
   homomorphism of L-groups is the kernel on `W`.
 * `TauCeti.Langlands.LGroup.commute_inl_inr_of_mem_ker`: an element of `W` that acts trivially on
   the affine group commutes with its points.
+* `TauCeti.Langlands.LGroup.toFiniteForm_inl_injective`: the comparison with a finite form is
+  injective on `G(K)`.
 * `TauCeti.Langlands.LGroup.ker_toFiniteForm`: the kernel of the comparison with a finite form is
   the kernel of `W → Q`.
 * `TauCeti.Langlands.LGroup.mem_range_toFiniteForm_iff`: the image of the comparison with a finite
@@ -83,6 +85,10 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
   a finite form exactly when its set of `G(K)`-coordinates is finite.
 * `TauCeti.Langlands.LGroup.continuous_toFiniteForm`: the comparison with a finite form is
   continuous if the kernel of `W → Q` is open.
+* `TauCeti.Langlands.LGroup.representation_corestrict`: the pullback of an algebraic representation
+  along a homomorphism `G ⋊ Q → G' ⋊ Q'` of affine groups that is given on the groups `G(K) ⋊ Q` and
+  `G'(K) ⋊ Q'` by a homomorphism `m`, for example `LGroup.map`
+  (`TauCeti.Langlands.LGroup.mapDomain_restrictActing_comp_mapNormal_semidirectPoint_eq_map`).
 * `TauCeti.Langlands.LGroup.representation_corestrict_mapNormal`: the pullback of an algebraic
   representation along an equivariant homomorphism of affine groups.
 
@@ -425,6 +431,12 @@ theorem toFiniteForm_apply (x : LGroup σ K) :
   exact congrArg _ (SemidirectProduct.ext (SemidirectProduct.map_left ..)
     (SemidirectProduct.map_right ..))
 
+/-- If `W` is itself the finite group `Q`, then the comparison with the finite form `G ⋊ Q` is
+`TauCeti.ConstantGroup.semidirectPoint`. -/
+theorem toFiniteForm_id (x : LGroup ρ K) :
+    toFiniteForm (MonoidHom.comp_id ρ) x = ConstantGroup.semidirectPoint ρ K x := by
+  rw [toFiniteForm_apply, MonoidHom.id_apply]
+
 -- The next lemmas are not `@[simp]`: `simp` rewrites the carrier of `coordinateHopfAlgebra` in the
 -- type of `toFiniteForm` to a tensor product, so their left sides are not in `simp` normal form.
 /-- On `W` the comparison with a finite form sends `w` to the constant point `η w`. -/
@@ -445,6 +457,13 @@ theorem toFiniteForm_inl (g : WithConv (H →ₐ[k] K)) :
     toFiniteForm h (inl g : LGroup σ K) =
       BialgHom.mapDomain (ConstantGroup.action ρ).coordinateInl.hom g :=
   toFiniteForm_of_map_right_eq_one h (by rw [right_inl, map_one])
+
+/-- The comparison with a finite form is injective on `G(K)`. -/
+theorem toFiniteForm_inl_injective :
+    Function.Injective fun g ↦ toFiniteForm h (inl g : LGroup σ K) := by
+  simp only [toFiniteForm_inl]
+  exact BialgHom.mapDomain_injective_of_surjective _
+    (ConstantGroup.action ρ).coordinateInl_surjective
 
 /-- The kernel of the comparison with a finite form is the kernel of `W → Q`, embedded by the
 section `w ↦ (1, w)`. -/
@@ -550,6 +569,39 @@ theorem mapDomain_mapNormal_semidirectPoint_eq_map {Q K : Type u} [Group Q] [Fin
   (mapDomain_mapNormal_semidirectPoint h x.left x.right).trans <|
     congrArg _ <| SemidirectProduct.ext (by simp) (by simp)
 
+/-- Let `f : G → G'` be a homomorphism that is equivariant along a homomorphism `θ : Q → Q'` of
+finite groups. On points, the homomorphism `G ⋊ Q → G' ⋊ Q'` of affine groups given by `f` and `θ`
+is the homomorphism of L-groups given by `f` and `θ`. -/
+theorem mapDomain_restrictActing_comp_mapNormal_semidirectPoint_eq_map {Q Q' K : Type u} [Group Q]
+    [Finite Q] [Group Q'] [Finite Q'] [CommRing K] [Algebra k K] {H' : _root_.CommHopfAlgCat.{u} k}
+    {ρ : Q →* Aut H} {ρ' : Q' →* Aut H'} {φ : H' ⟶ H} {θ : Q →* Q'}
+    (h : ∀ q, (ρ' (θ q)).asIso.hom ≫ φ = φ ≫ (ρ q).asIso.hom) (x : LGroup ρ K) :
+    BialgHom.mapDomain (restrictActing ρ' θ ≫ mapNormal (ρ' := ρ'.comp θ) φ h).hom
+      (semidirectPoint ρ K x) = semidirectPoint ρ' K (map φ θ h K x) := by
+  rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+  refine (congrArg _ (mapDomain_mapNormal_semidirectPoint (ρ' := ρ'.comp θ) h x.left x.right)).trans
+    ((mapDomain_restrictActing_semidirectPoint ρ' θ _ _).trans ?_)
+  exact congrArg _ (SemidirectProduct.ext (by simp) (by simp))
+
+/-- **Pullback of representations along a homomorphism of finite forms.** Let `ψ` be a homomorphism
+`G ⋊ Q → G' ⋊ Q'` of affine groups, given on coordinate rings, which on the elements of `G(K) ⋊ Q`
+is the homomorphism `m` to `G'(K) ⋊ Q'`. Let `V` be an algebraic representation of `G' ⋊ Q'`. The
+representation of `G(K) ⋊ Q` given by the pullback of `V` along `ψ` is the composite with `m` of the
+representation of `G'(K) ⋊ Q'` given by `V`. -/
+theorem representation_corestrict {Q Q' K : Type u} [Group Q] [Finite Q] [Group Q'] [Finite Q']
+    [CommRing K] [Algebra k K] {H' : _root_.CommHopfAlgCat.{u} k} {ρ : Q →* Aut H}
+    {ρ' : Q' →* Aut H'} {ψ : (action ρ').coordinateHopfAlgebra ⟶ (action ρ).coordinateHopfAlgebra}
+    {m : LGroup ρ K →* LGroup ρ' K}
+    (h : ∀ x, BialgHom.mapDomain ψ.hom (semidirectPoint ρ K x) = semidirectPoint ρ' K (m x))
+    (V : Type*) [AddCommMonoid V] [Module k V] [Comodule k (action ρ').coordinateHopfAlgebra V] :
+    letI := Comodule.Corestrict (M := V) ψ.hom.toCoalgHom
+    representation ρ K V = (representation ρ' K V).comp m := by
+  let := Comodule.Corestrict (M := V) ψ.hom.toCoalgHom
+  ext1 x
+  rw [MonoidHom.comp_apply, representation_apply, representation_apply, ← h,
+    pointsRepresentation_apply, pointsRepresentation_apply, BialgHom.mapDomain_apply, ofConv_toConv]
+  exact Comodule.endOfPoint_corestrict (V := V) ψ.hom (semidirectPoint ρ K x).ofConv
+
 /-- **Pullback of representations along an equivariant homomorphism.** Let `f : G → G'` be a
 `Q`-equivariant homomorphism, and let `V` be an algebraic representation of `G' ⋊ Q`. The
 representation of `G(K) ⋊ Q` given by the pullback of `V` to `G ⋊ Q` is the composite of that of
@@ -559,13 +611,8 @@ theorem representation_corestrict_mapNormal {Q K : Type u} [Group Q] [Finite Q] 
     {φ : H' ⟶ H} (h : ∀ q, (ρ' q).asIso.hom ≫ φ = φ ≫ (ρ q).asIso.hom) (V : Type*)
     [AddCommMonoid V] [Module k V] [Comodule k (action ρ').coordinateHopfAlgebra V] :
     letI := Comodule.Corestrict (M := V) (mapNormal φ h).hom.toCoalgHom
-    representation ρ K V = (representation ρ' K V).comp (map φ (.id Q) h K) := by
-  let := Comodule.Corestrict (M := V) (mapNormal φ h).hom.toCoalgHom
-  ext1 x
-  rw [MonoidHom.comp_apply, representation_apply, representation_apply,
-    ← mapDomain_mapNormal_semidirectPoint_eq_map h, pointsRepresentation_apply,
-    pointsRepresentation_apply, BialgHom.mapDomain_apply, ofConv_toConv]
-  exact Comodule.endOfPoint_corestrict (V := V) (mapNormal φ h).hom (semidirectPoint ρ K x).ofConv
+    representation ρ K V = (representation ρ' K V).comp (map φ (.id Q) h K) :=
+  representation_corestrict (mapDomain_mapNormal_semidirectPoint_eq_map h) V
 
 end Representation
 

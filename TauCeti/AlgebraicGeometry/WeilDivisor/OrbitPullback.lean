@@ -12,7 +12,6 @@ public import Mathlib.Algebra.Order.Hom.Monoid
 public import Mathlib.GroupTheory.GroupAction.Defs
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.Order.Archimedean.Basic
-import TauCeti.Data.Finsupp.Weight
 import TauCeti.GroupTheory.GroupAction.Orbit.FundamentalDomain
 import TauCeti.GroupTheory.Perm.Partition
 
@@ -27,6 +26,12 @@ pullback along the orbit map identifies the Weil divisors on the set of `φ`-orb
 `φ`-invariant integer functions on `Y` that have finite support in every band. This is the
 description of divisors on a curve `Y / φ^ℤ` by divisors on `Y`.
 
+Every orbit meets each half-open band `a ≤ r y < q * a` exactly once, so the weighted degree of a
+divisor on the orbit set, for a weight on the orbits, is the weighted sum of the corresponding
+invariant function over any such band. For the Fargues–Fontaine curve, `Y` is the set of classical
+points of the punctured open disc, `r y = -log ‖y‖`, the weight is the degree of a point, and the
+bands are the half-open annuli `ρ ^ q < ‖y‖ ≤ ρ`.
+
 ## Main definitions
 
 * `Equiv.Perm.invariantLocallyFinite`: the group of `φ`-invariant integer functions with
@@ -39,6 +44,10 @@ description of divisors on a curve `Y / φ^ℤ` by divisors on `Y`.
 * `TauCeti.AlgebraicGeometry.WeilDivisor.weightedDegree_eq_finsum_orbitPullbackEquiv`: under the
   hypotheses above, the weighted degree of a divisor on the orbit set is the weighted sum of its
   pullback over `r ⁻¹' Set.Ico a (q * a)`, for every `a > 0`.
+* `TauCeti.AlgebraicGeometry.WeilDivisor.weightedDegree_orbitPullbackEquiv_symm`: the weighted
+  degree of the divisor corresponding to an invariant function `f` is the sum of `f y * w [y]` over
+  any band `a ≤ r y < q * a`, using that every orbit meets such a band exactly once
+  (`Equiv.Perm.bijOn_orbitRelQuotient_mk_preimage_Ico`).
 
 ## References
 
@@ -179,11 +188,23 @@ theorem weightedDegree_eq_finsum_orbitPullbackEquiv {a : 𝕜} (hr : ∀ y, 0 < 
     (D : WeilDivisor (MulAction.orbitRel.Quotient (Subgroup.zpowers φ) Y)) :
     weightedDegree w D = ∑ᶠ y ∈ r ⁻¹' Set.Ico a (q * a),
       (orbitPullbackEquiv hr hq hφ D : Y → ℤ) y * w (Quotient.mk'' y) := by
-  rw [finsum_mem_eq_of_bijOn (g := fun x => D x * w x) _
-      (Equiv.Perm.bijOn_orbitRelQuotient_mk_preimage_Ico hr hq hφ ha)
-      fun y _ => by rw [coe_orbitPullbackEquiv_apply, coeff_eq_apply],
-    finsum_mem_univ, weightedDegree_eq_weight, Finsupp.weight_eq_finsum]
-  simp only [smul_eq_mul]
+  rw [weightedDegree_eq_finsum_mem_of_bijOn
+    (Equiv.Perm.bijOn_orbitRelQuotient_mk_preimage_Ico hr hq hφ ha)]
+  simp_rw [coe_orbitPullbackEquiv_apply, coeff_eq_apply]
+
+/-- **The weighted degree of an orbit divisor on a fundamental annulus.** Let `r` be positive with
+`r (φ y) = q * r y` and `q > 1`, and let `w` be a weight on the `φ`-orbits. The weighted degree of
+the divisor on the orbit set corresponding to a `φ`-invariant locally finite function `f` is the
+sum of `f y * w [y]` over the band `a ≤ r y < q * a`, for any `0 < a`; in particular this sum does
+not depend on `a`. For the classical points `y` of the period annulus, with
+`r y = -log ‖y‖`, the band is the half-open annulus `ρ ^ q < ‖y‖ ≤ ρ`. -/
+theorem weightedDegree_orbitPullbackEquiv_symm (hr : ∀ y, 0 < r y) (hq : 1 < q)
+    (hφ : ∀ y, r (φ y) = q * r y)
+    (w : MulAction.orbitRel.Quotient (Subgroup.zpowers φ) Y → ℤ)
+    (f : φ.invariantLocallyFinite r) {a : 𝕜} (ha : 0 < a) :
+    weightedDegree w ((orbitPullbackEquiv hr hq hφ).symm f) =
+      ∑ᶠ y ∈ r ⁻¹' Set.Ico a (q * a), (f : Y → ℤ) y * w (Quotient.mk'' y) := by
+  rw [weightedDegree_eq_finsum_orbitPullbackEquiv hr hq hφ ha, OrderAddMonoidIso.apply_symm_apply]
 
 end WeilDivisor
 

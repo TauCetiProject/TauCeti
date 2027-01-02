@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Kaehler.Basic
 public import TauCeti.RingTheory.Kaehler.MapSemilinear
 public import TauCeti.RingTheory.Derivation.ExtDeriv
 import TauCeti.Algebra.Homology.DG.Module.Right.Defs
+import TauCeti.LinearAlgebra.ExteriorAlgebra.AlgebraMapInv
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
@@ -62,6 +63,7 @@ arbitrary `R`-algebra homomorphisms, acting on `1`-forms through
   unit is closed.
 * `TauCeti.KaehlerDeRham.isDGAlgebra`: `ExteriorAlgebra S Ω[S⁄R]` is a differential graded
   `R`-algebra under the restricted integer grading and `extDeriv R S`.
+* `TauCeti.KaehlerDeRham.algebraMapInv_extDeriv`: exact forms have zero degree-zero component.
 * `TauCeti.KaehlerDeRham.algebraMap_mem_range_extDeriv_iff`,
   `TauCeti.KaehlerDeRham.ι_mem_range_extDeriv_iff`: the exact forms of degree zero and one are `0`
   and the differentials `ds`.
@@ -251,6 +253,16 @@ theorem extDeriv_extDeriv (x : ExteriorAlgebra S Ω[S⁄R]) :
 @[simp]
 theorem extDeriv_comp_extDeriv : (extDeriv R S).comp (extDeriv R S) = 0 :=
   LinearMap.ext extDeriv_extDeriv
+
+/-- The degree-zero component of an exact de Rham form is zero. -/
+@[simp]
+theorem algebraMapInv_extDeriv (x : ExteriorAlgebra S Ω[S⁄R]) :
+    ExteriorAlgebra.algebraMapInv (extDeriv R S x) = 0 := by
+  induction x using inductionOn with
+  | algebraMap s => simp [extDeriv_algebraMap]
+  | ι_D s => simp
+  | mul x y ihx ihy => simp [extDeriv_mul, ihx, ihy]
+  | add x y ihx ihy => simp [ihx, ihy]
 
 /-- A function is an exact form only if it is zero, as there are no forms of degree `-1`. -/
 theorem algebraMap_mem_range_extDeriv_iff {s : S} :

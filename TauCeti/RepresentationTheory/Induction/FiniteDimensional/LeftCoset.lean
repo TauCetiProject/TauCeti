@@ -208,6 +208,16 @@ theorem coindVEquivPi_conj_coind (g : G) :
     quotientRightRelEquivQuotientLeftRel_symm_smul]
   exact coindSubtypeEquivPi_ρ_apply (Rep.of ρ) g f _
 
+/-- At a left coset `q`, the coinduced action of `g` takes the coordinate at `g⁻¹ • q`
+and applies the subgroup correction given by the corresponding right-coset factor. -/
+theorem coindVEquivPi_apply_coind (g : G) (u : coindV S.subtype ρ) (q : G ⧸ S) :
+    coindVEquivPi S ρ (coind S.subtype ρ g u) q =
+      ρ (rightCosetFactor (((quotientRightRelEquivQuotientLeftRel S).symm q).out * g))
+        (coindVEquivPi S ρ u (g⁻¹ • q)) := by
+  have h := LinearMap.congr_fun (coindVEquivPi_conj_coind S ρ g) (coindVEquivPi S ρ u)
+  simpa only [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply, LinearMap.comp_apply,
+    LinearMap.pi_apply, LinearMap.proj_apply, LinearMap.funLeft_apply] using congrFun h q
+
 /-- **Elements of the normal core act diagonally on a coinduced representation.** If every conjugate
 of `g` lies in `S`, then `g` fixes every coset, and in the coordinates
 `Representation.coindVEquivPi` it acts on the coordinate at `q` by `ρ (t * g * t⁻¹)`, where `t` is

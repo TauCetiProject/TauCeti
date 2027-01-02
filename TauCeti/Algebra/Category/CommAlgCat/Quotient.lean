@@ -7,10 +7,9 @@ module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.Basic
-public import Mathlib.CategoryTheory.Subfunctor.Basic
-public import Mathlib.CategoryTheory.Yoneda
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import TauCeti.CategoryTheory.Subfunctor.Representable
 import Mathlib.RingTheory.Ideal.Maximal
 
 /-!
@@ -219,24 +218,12 @@ variable {R : Type u} [CommRing R] {A : CommAlgCat.{v} R}
 /-- **A closed subfunctor is corepresented by the quotient by its ideal.** Let `A` corepresent a
 subfunctor `T` of `G`, and let `S ≤ T` be the subfunctor cut out by the ideal `I`: a map `g` out of
 `A` classifies an element of `S` exactly when `g` kills `I`. Then `A ⧸ I` corepresents `S`. -/
-noncomputable def quotientOfLE : S.toFunctor.CorepresentableBy (.of R (A ⧸ I)) where
-  homEquiv {B} := Equiv.ofBijective
-    (fun g ↦ ⟨(e.homEquiv (quotientMk I ≫ g)).val, (hI _).2 fun a ha ↦ by
-      simpa [RingHom.mem_ker] using congr(g.hom $(Ideal.Quotient.eq_zero_iff_mem.2 ha))⟩) <| by
-    refine ⟨fun g g' h ↦ ?_, fun x ↦ ?_⟩
-    · exact (cancel_epi (quotientMk I)).1
-        (e.homEquiv.injective (Subtype.ext (Subtype.mk.inj h)))
-    · have hx : I ≤ RingHom.ker ((e.homEquiv.symm ⟨x.val, hST B x.property⟩).hom : A →+* B) :=
-        (hI _).1 (by rw [Equiv.apply_symm_apply]; exact x.property)
-      refine ⟨quotientLift _ fun a ha ↦ RingHom.mem_ker.1 (hx ha), Subtype.ext ?_⟩
-      dsimp only
-      rw [quotientMk_comp_quotientLift, Equiv.apply_symm_apply]
-  homEquiv_comp f g := by
-    -- Both `S` and `T` act on morphisms by `G.map f` on the underlying elements of `G`.
-    have h : (e.homEquiv (quotientMk I ≫ g ≫ f)).val =
-        G.map f (e.homEquiv (quotientMk I ≫ g)).val := by
-      rw [← Category.assoc, e.homEquiv_comp, Subfunctor.toFunctor_map, TypeCat.ofHom_apply]
-    exact Subtype.ext h
+noncomputable def quotientOfLE : S.toFunctor.CorepresentableBy (.of R (A ⧸ I)) :=
+  e.ofEpiOfLE hST (quotientMk I) fun {_} g ↦ (hI g).trans ⟨fun hg ↦
+    ⟨quotientLift g fun a ha ↦ RingHom.mem_ker.mp (hg ha), quotientMk_comp_quotientLift _ _⟩,
+    fun ⟨g', hg'⟩ ↦ by
+      rw [← hg', CommAlgCat.hom_comp, hom_quotientMk, AlgHom.comp_toRingHom, ← RingHom.comap_ker]
+      exact (Ideal.Quotient.mkₐ_ker R I).ge.trans (Ideal.ker_le_comap _)⟩
 
 /-- A map out of `A ⧸ I` classifies the same element of `G` as its composite with the quotient map.
 Not a `simp` lemma: `simp` rewrites the type of the point through
@@ -244,7 +231,7 @@ Not a `simp` lemma: `simp` rewrites the type of the point through
 theorem coe_quotientOfLE_homEquiv {B : CommAlgCat.{v} R} (g : .of R (A ⧸ I) ⟶ B) :
     ((e.quotientOfLE hST hI).homEquiv g).val =
       (e.homEquiv (quotientMk I ≫ g)).val :=
-  (rfl)
+  e.ofEpiOfLE_homEquiv_val _ _ _ g
 
 /-- The map out of `A ⧸ I` that classifies an element of `S` restricts to the map out of `A` that
 classifies the same element of `T`. -/
@@ -252,10 +239,8 @@ classifies the same element of `T`. -/
 theorem quotientMk_comp_quotientOfLE_homEquiv_symm {B : CommAlgCat.{v} R}
     (x : S.toFunctor.obj B) :
     quotientMk I ≫ (e.quotientOfLE hST hI).homEquiv.symm x =
-      e.homEquiv.symm ⟨x.val, hST B x.property⟩ := by
-  rw [Equiv.eq_symm_apply]
-  exact Subtype.ext (by rw [← coe_quotientOfLE_homEquiv e hST hI,
-    Equiv.apply_symm_apply])
+      e.homEquiv.symm ⟨x.val, hST B x.property⟩ :=
+  e.comp_ofEpiOfLE_homEquiv_symm _ _ _ x
 
 end CategoryTheory.Functor.CorepresentableBy
 
