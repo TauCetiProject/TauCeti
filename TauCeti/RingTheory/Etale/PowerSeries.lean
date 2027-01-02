@@ -14,7 +14,7 @@ import TauCeti.RingTheory.PowerSeries.Dvd
 import TauCeti.RingTheory.PowerSeries.Ideal
 import TauCeti.RingTheory.PowerSeries.Operator
 import TauCeti.RingTheory.RingHom.Etale
-import TauCeti.RingTheory.Smooth.AdicCompletion
+import TauCeti.RingTheory.Smooth.Adic.Completion
 import TauCeti.RingTheory.Unramified.AdicCompletion
 
 /-!

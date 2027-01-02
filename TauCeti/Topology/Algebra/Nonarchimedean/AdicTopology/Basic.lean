@@ -67,6 +67,8 @@ constant coefficient into `I ^ n`, in `TauCeti.RingTheory.MvPowerSeries.Evaluati
   generated ideal of definition, continuity can be tested on arbitrary ideals of definition.
 * `IsAdic.continuous_iff_exists_pos_pow_map_le` : a ring homomorphism between adic rings is
   continuous iff `(I ^ k).map f ≤ J` for some `k > 0` (no finite generation or completeness).
+* `IsAdic.continuous_iff_exists_pow_le_ker` characterizes continuity into a discrete ring by
+  containment of a power of the ideal of definition in the kernel.
 * `IsAdic.of_radical_eq` and `Ideal.adicTopology_eq_of_radical_eq` : finitely generated ideals
   with the same radical define the same adic topology.
 * `Ideal.isAdic_span_pair_map_iff_of_radical_eq` : for a monoid homomorphism `t : R →* S` and
@@ -365,6 +367,17 @@ theorem continuous_iff_exists_pos_pow_map_le {S : Type*} [CommRing S] [Topologic
     rw [hI.hasBasis_nhds_zero.tendsto_iff hJ.hasBasis_nhds_zero]
     refine fun n _ ↦ ⟨k * n, trivial, fun x hx ↦ Ideal.pow_right_mono hk n ?_⟩
     rw [← Ideal.map_pow, ← pow_mul]; exact Ideal.mem_map_of_mem f hx
+
+/-- A ring homomorphism from an `I`-adic ring into a discrete ring is continuous exactly
+when its kernel contains a power of `I`. -/
+theorem continuous_iff_exists_pow_le_ker {S : Type*} [CommRing S] [TopologicalSpace S]
+    [DiscreteTopology S] (hI : IsAdic I) {f : R →+* S} :
+    Continuous f ↔ ∃ n : ℕ, I ^ n ≤ RingHom.ker f := by
+  have hS : IsAdic (⊥ : Ideal S) := is_bot_adic_iff.mpr inferInstance
+  rw [hI.continuous_iff_exists_pos_pow_map_le hS, RingHom.ker_eq_comap_bot]
+  simp only [Ideal.map_le_iff_le_comap]
+  exact ⟨fun ⟨n, _, hn⟩ ↦ ⟨n, hn⟩,
+    fun ⟨n, hn⟩ ↦ ⟨n + 1, n.succ_pos, (Ideal.pow_le_pow_right n.le_succ).trans hn⟩⟩
 
 /-- When the source topology has a finitely generated ideal of definition, a ring homomorphism
 is continuous exactly when it sends every element of any ideal of definition to a

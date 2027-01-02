@@ -22,7 +22,7 @@ import TauCeti.RingTheory.DeltaRing.RankOne
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 import TauCeti.RingTheory.Perfect.Basic
-import TauCeti.RingTheory.Smooth.AdicCompletion
+import TauCeti.RingTheory.Smooth.Adic.Completion
 import TauCeti.RingTheory.Unramified.AdicCompletion
 import TauCeti.RingTheory.Unramified.Field
 

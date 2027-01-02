@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Etale.Basic
-public import TauCeti.RingTheory.Smooth.AdicCompletion
+public import TauCeti.RingTheory.Smooth.Adic.Completion
 public import TauCeti.RingTheory.Unramified.AdicCompletion
 
 /-!

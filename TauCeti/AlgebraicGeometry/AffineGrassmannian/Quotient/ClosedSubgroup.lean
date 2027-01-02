@@ -19,7 +19,7 @@ import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Isogeny
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Fpqc
 import TauCeti.CategoryTheory.Sites.EpiMono
 import TauCeti.RingTheory.LaurentSeries.Basic
-import TauCeti.RingTheory.Smooth.AdicCompletion
+import TauCeti.RingTheory.Smooth.Adic.Completion
 
 /-!
 # Closed immersions of loop Grassmannians
