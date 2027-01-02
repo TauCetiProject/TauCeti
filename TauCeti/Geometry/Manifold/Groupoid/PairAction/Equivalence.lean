@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Groupoid.Action.Category
-public import TauCeti.Geometry.Manifold.Groupoid.PairAction
+public import TauCeti.Geometry.Manifold.Groupoid.PairAction.Basic
 
 /-!
 # Smooth actions of the pair groupoid form the category of manifolds
