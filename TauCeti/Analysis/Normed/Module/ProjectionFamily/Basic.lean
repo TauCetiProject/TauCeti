@@ -188,6 +188,48 @@ theorem finiteSumsOfRanges_eq_iSup_range :
         (D.eventually_partialSum_eq hy)).exists
       exact ⟨s, x + y, by rw [map_add, hsx, hsy]⟩
 
+section Blocks
+
+open Function
+
+variable {κ : Type*} {s : κ → Finset ι} (hs : Pairwise (Disjoint on s))
+
+/-- The projections obtained by grouping the components over disjoint finite blocks. -/
+def blocks (hs : Pairwise (Disjoint on s)) : ProjectionFamily κ 𝕜 E where
+  component i := D.partialSum (s i)
+  orthogonal := by
+    classical
+    refine OrthogonalIdempotents.iff_mul_eq.mpr fun i j ↦ ?_
+    apply ContinuousLinearMap.ext
+    intro x
+    rw [mul_apply_eq_comp, ← ContinuousLinearMap.comp_apply, partialSum_comp]
+    split_ifs with h
+    · simp [h]
+    · simp [Finset.disjoint_iff_inter_eq_empty.mp (hs h)]
+
+/-- A block component is the finite projection on its index set. -/
+@[simp]
+theorem blocks_component (i : κ) : (D.blocks hs).component i = D.partialSum (s i) := (rfl)
+
+/-- Grouping into finite blocks that cover the indices preserves the algebraic
+space of finite sums of components. -/
+theorem finiteSumsOfRanges_blocks (hc : ∀ i, ∃ j, i ∈ s j) :
+    (D.blocks hs).finiteSumsOfRanges = D.finiteSumsOfRanges := by
+  classical
+  rw [finiteSumsOfRanges_eq_iSup_range, finiteSumsOfRanges_eq_iSup_range]
+  congr 1
+  apply le_antisymm
+  · refine iSup_le fun j ↦ ?_
+    rintro _ ⟨x, rfl⟩
+    rw [ContinuousLinearMap.coe_coe, blocks_component, partialSum_apply]
+    exact Submodule.sum_mem _ fun i _ ↦ Submodule.mem_iSup_of_mem i ⟨x, rfl⟩
+  · refine iSup_le fun i ↦ ?_
+    rintro _ ⟨x, rfl⟩
+    obtain ⟨j, hj⟩ := hc i
+    exact Submodule.mem_iSup_of_mem j ⟨D.component i x, by simp [hj]⟩
+
+end Blocks
+
 /-- Every vector is the unconditional sum of its components. -/
 def Unconditional : Prop := ∀ x, HasSum (fun i ↦ D.component i x) x
 
