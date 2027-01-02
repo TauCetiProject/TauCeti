@@ -16,10 +16,10 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.AnisotropicModCenter.Basic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Containment
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
-import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Center
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Descent
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Product
@@ -27,6 +27,7 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.Reductive
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Radical
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.LeviDecomposition.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.LeviDecomposition.Dynamic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.LeviDecomposition.Existence
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.LeviDecomposition.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.CentralSubgroup
@@ -67,17 +68,18 @@ and it lies in a Borel subgroup `B ⊆ P` of `G`, which is `P(ψ)` for a cochara
 Now `P = N M ⊆ U(μ) Z(μ) = P(μ) ⊆ P`, and since `U(μ)` and `Z(μ)` meet trivially, all these
 inclusions are equalities.
 
-Over `k`, this gives a cocharacter over the algebraic closure which factors through the center of
+If `k` is not algebraically closed and `T` is a split maximal torus over `k`, then the cocharacters
+of `T` are those of its base change to the algebraic closure, and the equalities descend to `k`.
+
+In general, this gives a cocharacter over the algebraic closure which factors through the center of
 `M`. The center is a group of multiplicative type defined over `k`, so the sum of the Galois
 conjugates of the cocharacter is defined over `k` and has the same dynamic subgroups
 (`TauCeti.multiplicativeTypeCommHopfAlgProperty.exists_parabolicDefiningHopfIdeal_comp_eq`).
 
 ## Main results
 
-* `TauCeti.HopfIdeal.IsLeviDecomposition.dynamic_eq_of_le`: if `P(λ) ⊆ P`, `M ⊆ Z(λ)` and
-  `N ⊆ U(λ)` for a Levi decomposition `P = N ⋊ M`, then these are equalities.
 * `TauCeti.HopfIdeal.IsLeviDecomposition.exists_cocharacter_dynamic_eq`: the cocharacter of a split
-  maximal torus of `M` over an algebraically closed field.
+  maximal torus of `G` contained in `M`.
 * `TauCeti.HopfIdeal.IsLeviDecomposition.exists_dynamic_eq`: the cocharacter over `k` for a Levi
   decomposition over `k`.
 * `TauCeti.HopfIdeal.IsParabolic.exists_parabolicDefiningHopfIdeal_eq`: every parabolic subgroup
@@ -103,119 +105,32 @@ universe u
 
 variable {k : Type u} [Field k] {G : FiniteTypeCommHopfAlgCat.{u, u} k} {P N M : HopfIdeal k G}
 
-/-- **A Levi decomposition bounded by dynamic subgroups.** Let `P = N ⋊ M` be a Levi decomposition
-and let `l` be a cocharacter with `P(l) ⊆ P`, `N ⊆ U(l)` and `M ⊆ Z(l)`. Then `P(l) = P`,
-`Z(l) = M` and `U(l) = N`. The hypotheses are stated for Hopf ideals, which reverse the
-inclusions. -/
-theorem IsLeviDecomposition.dynamic_eq_of_le (h : P.IsLeviDecomposition N M)
-    {l : G →ₐc[k] LaurentPolynomial k} (hP : P ≤ parabolicDefiningHopfIdeal l)
-    (hN : l.unipotentDefiningHopfIdeal ≤ N) (hM : leviDefiningHopfIdeal l ≤ M) :
-    parabolicDefiningHopfIdeal l = P ∧ leviDefiningHopfIdeal l = M ∧
-      l.unipotentDefiningHopfIdeal = N := by
-  have hNA (A : CommAlgCat.{u} k) := CommHopfAlgCat.quotientPointsSubgroup_le_of_le G.obj hN A
-  have hMA (A : CommAlgCat.{u} k) := CommHopfAlgCat.quotientPointsSubgroup_le_of_le G.obj hM A
-  have hle {I J : HopfIdeal k G} (hIJ : ∀ A : CommAlgCat.{u} k,
-      CommHopfAlgCat.quotientPointsSubgroup G.obj J A ≤
-        CommHopfAlgCat.quotientPointsSubgroup G.obj I A) : I ≤ J :=
-    (le_iff_forall_quotientPointsSubgroup_le (H := G.obj) I J).mpr hIJ
-  have hU (A : CommAlgCat.{u} k) :=
-    BialgHom.quotientPointsSubgroup_unipotentDefiningHopfIdeal (A := A) l
-  have hZ (A : CommAlgCat.{u} k) := quotientPointsSubgroup_leviDefiningHopfIdeal (A := A) l
-  have hPl : parabolicDefiningHopfIdeal l = P := by
-    refine le_antisymm (hle fun A p hp ↦ ?_) hP
-    obtain ⟨⟨n, m⟩, ⟨hn, hm, rfl⟩, -⟩ := h.existsUnique_mul_eq A p hp
-    exact mul_mem
-      (CommHopfAlgCat.quotientPointsSubgroup_le_of_le G.obj
-        l.parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal A (hNA A hn))
-      (CommHopfAlgCat.quotientPointsSubgroup_le_of_le G.obj
-        (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l) A (hMA A hm))
-  have hdisj (A : CommAlgCat.{u} k) {g : HopfAlgebra.points (R := k) (H := G) A}
-      (h1 : g ∈ CommHopfAlgCat.quotientPointsSubgroup G.obj l.unipotentDefiningHopfIdeal A)
-      (h2 : g ∈ CommHopfAlgCat.quotientPointsSubgroup G.obj (leviDefiningHopfIdeal l) A) :
-      g = 1 :=
-    Subgroup.mem_bot.mp ((unipotent_inf_levi (A := A) (l := l)).le ⟨(hU A).le h1, (hZ A).le h2⟩)
-  refine ⟨hPl, le_antisymm hM (hle fun A z hz ↦ ?_), le_antisymm hN (hle fun A u hu ↦ ?_)⟩
-  · obtain ⟨⟨n, m⟩, ⟨hn, hm, rfl⟩, -⟩ := h.existsUnique_mul_eq A z
-      (CommHopfAlgCat.quotientPointsSubgroup_le_of_le G.obj
-        (hPl.ge.trans (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)) A hz)
-    have hn1 : n = 1 := hdisj A (hNA A hn) ((Subgroup.mul_mem_cancel_right _ (hMA A hm)).mp hz)
-    simpa [hn1] using hm
-  · obtain ⟨⟨n, m⟩, ⟨hn, hm, rfl⟩, -⟩ := h.existsUnique_mul_eq A u
-      (CommHopfAlgCat.quotientPointsSubgroup_le_of_le G.obj
-        (hPl.ge.trans l.parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal) A hu)
-    have hm1 : m = 1 := hdisj A ((Subgroup.mul_mem_cancel_left _ (hNA A hn)).mp hu) (hMA A hm)
-    simpa [hm1] using hn
-
-/-- For a regular cocharacter `ψ` of a split maximal torus of a reductive group in characteristic
-zero, `U(ψ)` is the unipotent radical of `P(ψ)`, since `Z(ψ)` is the torus. -/
-private theorem unipotentRadical_parabolicDefiningHopfIdeal_cocharacter_eq [CharZero k]
+/-- Let `ψ` be a regular cocharacter of a split maximal torus of a reductive group in characteristic
+zero, and let `P(ψ)` be a Borel subgroup contained in the closed subgroup `P`. Then
+`R_u(P) ⊆ U(ψ)`, since `Z(ψ)` is the torus and hence `U(ψ)` is the unipotent radical of `P(ψ)`. -/
+private theorem unipotentDefiningHopfIdeal_cocharacter_le_unipotentRadical [CharZero k]
     (hG : reductiveCommHopfAlgProperty k G) {r : ℕ} (T : SplitMaximalTorus k G.obj r)
     {ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
     (hψ : ∀ α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom,
-      DiagonalizableGroup.pairing α ψ ≠ 0) :
-    (parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)).unipotentRadical =
-      (T.coordinateMap.hom.cocharacter ψ).unipotentDefiningHopfIdeal := by
+      DiagonalizableGroup.pairing α ψ ≠ 0)
+    (hB : IsBorelOverAlgClosed k G (parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)))
+    (hPψ : P ≤ parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)) :
+    (T.coordinateMap.hom.cocharacter ψ).unipotentDefiningHopfIdeal ≤ P.unipotentRadical := by
   have := hG.smooth
-  rw [BialgHom.unipotentRadical_parabolicDefiningHopfIdeal_eq_iff,
-    T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal hG hψ,
-    unipotentRadical_eq_augmentation_iff]
-  exact T.isMaximalTorus_definingIdeal.torus.reductive.unipotentRadicalDefiningIdeal_eq_augmentation
+  have hψ' : (parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)).unipotentRadical =
+      (T.coordinateMap.hom.cocharacter ψ).unipotentDefiningHopfIdeal := by
+    rw [BialgHom.unipotentRadical_parabolicDefiningHopfIdeal_eq_iff,
+      T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal hG hψ,
+      unipotentRadical_eq_augmentation_iff]
+    exact
+      T.isMaximalTorus_definingIdeal.torus.reductive.unipotentRadicalDefiningIdeal_eq_augmentation
+  have hP : IsParabolicOverAlgClosed k G _ := hB.isParabolicOverAlgClosed
+  rw [← hψ', unipotentRadical_le_unipotentRadical_iff hPψ]
+  exact hP.le_unipotentRadical_of_le hPψ
 
-/-- The coordinate map of the inclusion of a split maximal torus of `G` in a closed subgroup `M`
-that contains it. -/
-private theorem exists_comp_mkQuotient_eq_coordinateMap {r : ℕ} (T : SplitMaximalTorus k G.obj r)
-    (hMT : M ≤ T.definingIdeal) :
-    ∃ πM : CommHopfAlgCat.quotient G.obj M →ₐc[k]
-        MonoidAlgebra k (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)),
-      πM.comp (CommHopfAlgCat.mkQuotient G.obj M).hom = T.coordinateMap.hom ∧
-        Function.Surjective πM := by
-  let πM := Bialgebra.Quotient.liftBialgHom M.toIdeal T.coordinateMap.hom
-    fun x hx ↦ (T.mem_definingIdeal x).mp (hMT hx)
-  have hπM : πM.comp (CommHopfAlgCat.mkQuotient G.obj M).hom = T.coordinateMap.hom :=
-    Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom _ _ _
-  refine ⟨πM, hπM, fun y ↦ ?_⟩
-  obtain ⟨x, hx⟩ := T.surjective y
-  exact ⟨(CommHopfAlgCat.mkQuotient G.obj M).hom x, by rw [← BialgHom.comp_apply, hπM, hx]⟩
-
-/-- **A cocharacter fixed by the Weyl group of `M` centralizes `M`.** Let `M` cut out a reductive
-closed subgroup of a group `G` over an algebraically closed field, containing the split maximal
-torus `T` of `G`, and let `πM` be the coordinate map of the inclusion of `T` in `M`. If a
-cocharacter `μ` of `T` is fixed by the Weyl group of `T` in `M`, then `M ⊆ Z(μ)`. -/
-private theorem leviDefiningHopfIdeal_cocharacter_le_of_forall_comp_eq [IsAlgClosed k]
-    (hM : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G M)) {r : ℕ}
-    (T : SplitMaximalTorus k G.obj r)
-    {πM : CommHopfAlgCat.quotient G.obj M →ₐc[k]
-      MonoidAlgebra k (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))}
-    (hπM : πM.comp (CommHopfAlgCat.mkQuotient G.obj M).hom = T.coordinateMap.hom)
-    (hπMs : Function.Surjective πM)
-    {μ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
-    (hμ : ∀ w ∈ BialgHom.weylGroup πM hπMs, μ.comp w.toMonoidHom = μ) :
-    leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter μ) ≤ M := by
-  have hmk := CommHopfAlgCat.mkQuotient_surjective G.obj M
-  have hMT : M ≤ T.definingIdeal := fun x hx ↦ by
-    rw [T.mem_definingIdeal, ← hπM, BialgHom.comp_apply,
-      (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mpr hx, map_zero]
-  -- The torus `T` is a maximal torus of `M`.
-  have hTM : IsMaximalTorus k (FiniteTypeCommHopfAlgCat.quotient G M).obj
-      (kerOfSurjective πM hπMs) := by
-    convert T.isMaximalTorus_definingIdeal.map_of_le hMT
-    refine le_antisymm (fun y hy ↦ ?_) (map_le_iff.mpr fun x hx ↦ ?_)
-    · obtain ⟨x, rfl⟩ := hmk y
-      rw [mem_kerOfSurjective, ← BialgHom.comp_apply, hπM] at hy
-      exact mem_map_of_mem _ ((T.mem_definingIdeal x).mpr hy)
-    · rw [mem_kerOfSurjective]
-      exact (congr($hπM x)).trans ((T.mem_definingIdeal x).mp hx)
-  have hc := hM.isCentralPoint_cocharacter_of_forall_comp_eq πM hπMs hTM hμ
-  rw [← BialgHom.leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint,
-    BialgHom.leviDefiningHopfIdeal_eq_map_of_surjective _ hmk, BialgHom.cocharacter_comp,
-    hπM] at hc
-  exact ((map_eq_bot_iff_le_ker _ _ hmk).mp hc).trans_eq (kerOfSurjective_mkBialgHom M)
-
-/-- **Parabolic subgroups over an algebraically closed field of characteristic zero are dynamic.**
-Let `P = N ⋊ M` be a Levi decomposition of a parabolic subgroup of a reductive group `G`, and let
-`T` be a split maximal torus of `G` contained in `M`. Then there is a cocharacter `μ` of `T` with
-`P(μ) = P`, `Z(μ) = M` and `U(μ) = N`. -/
-theorem IsLeviDecomposition.exists_cocharacter_dynamic_eq [CharZero k]
+/-- The case of an algebraically closed field of
+`IsLeviDecomposition.exists_cocharacter_dynamic_eq`. -/
+private theorem IsLeviDecomposition.exists_cocharacter_dynamic_eq_of_isAlgClosed [CharZero k]
     (hG : reductiveCommHopfAlgProperty k G) (hP : IsParabolicOverAlgClosed k G P)
     (h : P.IsLeviDecomposition N M) {r : ℕ} (T : SplitMaximalTorus k G.obj r)
     (hMT : M ≤ T.definingIdeal) :
@@ -233,26 +148,23 @@ theorem IsLeviDecomposition.exists_cocharacter_dynamic_eq [CharZero k]
   obtain ⟨ψ, hψ, rfl⟩ := hB.exists_eq_parabolicDefiningHopfIdeal_cocharacter hG T hBT
   set π := T.coordinateMap.hom
   -- `N` lies in the unipotent radical `U(ψ)` of the Borel subgroup `P(ψ)`.
-  have hNψ : (π.cocharacter ψ).unipotentDefiningHopfIdeal ≤ N := by
-    rw [← unipotentRadical_parabolicDefiningHopfIdeal_cocharacter_eq hG T hψ,
-      h.eq_unipotentRadical hP.geometricallyConnected, unipotentRadical_le_unipotentRadical_iff hPB]
-    have hBP : IsParabolicOverAlgClosed k G _ := hB.isParabolicOverAlgClosed
-    exact hBP.le_unipotentRadical_of_le hPB
-  obtain ⟨πM, hπM, hπMs⟩ := exists_comp_mkQuotient_eq_coordinateMap T hMT
+  have hNψ : (π.cocharacter ψ).unipotentDefiningHopfIdeal ≤ N :=
+    (unipotentDefiningHopfIdeal_cocharacter_le_unipotentRadical hG T hψ hB hPB).trans_eq
+      (h.eq_unipotentRadical hP.geometricallyConnected).symm
+  let πM := (T.coordinateMapOfLe hMT).hom
+  have hπM : πM.comp (CommHopfAlgCat.mkQuotient G.obj M).hom = π :=
+    congrArg CommHopfAlgCat.Hom.hom (T.mkQuotient_comp_coordinateMapOfLe hMT)
+  have hπMs : Function.Surjective πM := T.coordinateMapOfLe_surjective hMT
   let := Fintype.ofFinite (BialgHom.weylGroup πM hπMs)
-  -- The product of the translates of `ψ` by the Weyl group of `T` in `M`, which is fixed by it.
+  -- The product of the translates of `ψ` by the Weyl group of `T` in `M`.
   let μ := ∏ w : BialgHom.weylGroup πM hπMs, ψ.comp (w : MulAut _).toMonoidHom
-  have hμ (w) (hw : w ∈ BialgHom.weylGroup πM hπMs) : μ.comp w.toMonoidHom = μ := by
-    refine (map_prod (MonoidHom.compHom' w.toMonoidHom) _ _).trans ?_
-    exact Fintype.prod_equiv (Equiv.mulRight ⟨w, hw⟩) _ _ fun _ ↦ rfl
   -- The translates are conjugates of `ψ` by points of `M`, hence of `P`.
   have hW (w : BialgHom.weylGroup πM hπMs) :
       ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup G.obj P (.of k k),
         (π.cocharacter ψ).conjCocharacter g =
           π.cocharacter (ψ.comp (w : MulAut _).toMonoidHom) := by
-    obtain ⟨g, hg⟩ :=
-      (BialgHom.mem_weylGroup_iff_exists_conjugatesBy_mapDomain πM hπMs
-        (CommHopfAlgCat.mkQuotient_surjective G.obj M)).mp w.property
+    obtain ⟨g, hg⟩ := (BialgHom.mem_weylGroup_iff_exists_conjugatesBy_mapDomain πM hπMs
+      (CommHopfAlgCat.mkQuotient_surjective G.obj M)).mp w.property
     rw [hπM] at hg
     exact ⟨_, CommHopfAlgCat.quotientPointsSubgroup_le_of_le G.obj h.le_right _
       (CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup _ _ _ g),
@@ -271,50 +183,37 @@ theorem IsLeviDecomposition.exists_cocharacter_dynamic_eq [CharZero k]
     refine (conjugate_mono g hNψ).trans_eq ?_
     rw [h.eq_unipotentRadical hP.geometricallyConnected, ← unipotentRadical_conjugate,
       conjugate_eq_self_of_mem_quotientPointsSubgroup P hg]
-  · exact leviDefiningHopfIdeal_cocharacter_le_of_forall_comp_eq h.reductive T hπM hπMs hμ
+  · rw [← hπM]
+    refine h.reductive.leviDefiningHopfIdeal_cocharacter_le_of_forall_comp_eq πM hπMs ?_
+      fun _ ↦ DiagonalizableGroup.prod_comp_toMonoidHom_comp_eq_self _ ψ
+    exact T.kerOfSurjective_coordinateMapOfLe hMT ▸ T.isMaximalTorus_definingIdeal.map_of_le hMT
 
-/-- **A cocharacter centralized by `M` factors through the center of `M`, over the ground field.**
-Let `M` cut out a closed subgroup of `G`, and let `f` be a cocharacter of `G_K` over an extension
-field `K` of `k`, whose centralizer is `M_K`. Then `f` factors through the base change to `K` of the
-center of `M`. -/
-private theorem exists_comp_map_mkQuotient_centerDefiningIdeal_eq {K : Type u} [Field K]
-    [Algebra k K] (f : K ⊗[k] G →ₐc[K] LaurentPolynomial K)
-    (hf : leviDefiningHopfIdeal f = CommHopfAlgCat.baseChangeHopfIdeal (K := K) M) :
-    ∃ g : K ⊗[k] (CommHopfAlgCat.quotient (CommHopfAlgCat.quotient G.obj M)
-        (CommHopfAlgCat.centerDefiningIdeal (CommHopfAlgCat.quotient G.obj M))) →ₐc[K]
-          LaurentPolynomial K,
-      g.comp (Bialgebra.TensorProduct.map (.id K K)
-        ((CommHopfAlgCat.mkQuotient (CommHopfAlgCat.quotient G.obj M)
-          (CommHopfAlgCat.centerDefiningIdeal _)).hom.comp
-            (CommHopfAlgCat.mkQuotient G.obj M).hom)) = f := by
-  let f' : CommHopfAlgCat.baseChange (K := K) G.obj ⟶ .of K (LaurentPolynomial K) :=
-    CommHopfAlgCat.ofHom f
-  let p := CommHopfAlgCat.baseChangeMap (K := K) (CommHopfAlgCat.mkQuotient G.obj M)
-  have hp : Function.Surjective p.hom :=
-    CommHopfAlgCat.baseChangeMap_surjective _ (CommHopfAlgCat.mkQuotient_surjective _ _)
-  have hMf : (CommHopfAlgCat.baseChangeHopfIdeal (K := K) M).toIdeal ≤
-      RingHom.ker f'.hom.toAlgHom.toRingHom := hf ▸ f.leviDefiningHopfIdeal_le_ker
-  let g := CommHopfAlgCat.baseChangeLiftQuotient M f' hMf
-  have hg : p ≫ g = f' :=
-    CommHopfAlgCat.baseChangeMap_mkQuotient_comp_baseChangeLiftQuotient M f' hMf
-  have hc : leviDefiningHopfIdeal g.hom = ⊥ := by
-    rw [BialgHom.leviDefiningHopfIdeal_eq_map_of_surjective p.hom hp,
-      map_eq_bot_iff_le_ker _ _ hp, ← CommHopfAlgCat.hom_comp, hg]
-    refine hf.trans_le fun x hx ↦ (mem_kerOfSurjective _ _).mpr <| RingHom.mem_ker.mp <|
-      CommHopfAlgCat.baseChangeHopfIdeal_toIdeal_le_ker_baseChangeMap M _ (fun y hy ↦ ?_) hx
-    exact (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mpr hy
-  rw [BialgHom.leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint,
-    CommHopfAlgCat.isCentralPoint_iff_forall_mem_centerDefiningIdeal] at hc
-  let Z := CommHopfAlgCat.centerDefiningIdeal (CommHopfAlgCat.quotient G.obj M)
-  have hZ : (CommHopfAlgCat.baseChangeHopfIdeal (K := K) Z).toIdeal ≤
-      RingHom.ker g.hom.toAlgHom.toRingHom := by
-    rw [CommHopfAlgCat.baseChangeHopfIdeal_toIdeal, Ideal.map_le_iff_le_comap]
-    exact fun x hx ↦ hc x hx
-  refine ⟨(CommHopfAlgCat.baseChangeLiftQuotient Z g hZ).hom, ?_⟩
-  rw [← CommHopfAlgCat.hom_comp, ← CommHopfAlgCat.hom_baseChangeMap, ← CommHopfAlgCat.hom_comp,
-    CommHopfAlgCat.baseChangeMap_comp, Category.assoc,
-    CommHopfAlgCat.baseChangeMap_mkQuotient_comp_baseChangeLiftQuotient, hg]
-  rfl
+/-- **Parabolic subgroups containing a split maximal torus are dynamic.** Let `P = N ⋊ M` be a Levi
+decomposition of a parabolic subgroup of a reductive group `G` over a field of characteristic zero,
+and let `T` be a split maximal torus of `G` contained in `M`. Then there is a cocharacter `μ` of `T`
+with `P(μ) = P`, `Z(μ) = M` and `U(μ) = N`. -/
+theorem IsLeviDecomposition.exists_cocharacter_dynamic_eq [CharZero k]
+    (hG : reductiveCommHopfAlgProperty k G) (hP : IsParabolic k G.obj P)
+    (h : P.IsLeviDecomposition N M) {r : ℕ} (T : SplitMaximalTorus k G.obj r)
+    (hMT : M ≤ T.definingIdeal) :
+    ∃ μ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ,
+      parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter μ) = P ∧
+      leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter μ) = M ∧
+      (T.coordinateMap.hom.cocharacter μ).unipotentDefiningHopfIdeal = N := by
+  let K := AlgebraicClosure k
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap k K).injective
+  have hTK : CommHopfAlgCat.baseChangeHopfIdeal (K := K) M ≤ (T.baseChange K).definingIdeal := by
+    rw [T.definingIdeal_baseChange K]
+    exact CommHopfAlgCat.baseChangeHopfIdeal_mono hMT
+  obtain ⟨μ, hμP, hμM, hμN⟩ := (h.baseChange K).exists_cocharacter_dynamic_eq_of_isAlgClosed
+    hG.baseChange ((isParabolic_iff_isParabolicOverAlgClosed_baseChange k G.obj P).mp hP)
+    (T.baseChange K) hTK
+  -- The cocharacter `μ` of `T_K` is the base change of the cocharacter `μ` of `T`.
+  rw [T.hom_baseChange_coordinateMap K, BialgHom.cocharacter_monoidAlgebraBaseChange] at hμP hμM hμN
+  refine ⟨μ, ?_, ?_, ?_⟩ <;> apply CommHopfAlgCat.baseChangeHopfIdeal_injective (K := K)
+  · exact (baseChangeHopfIdeal_parabolicDefiningHopfIdeal _).trans hμP
+  · exact (baseChangeHopfIdeal_leviDefiningHopfIdeal _).trans hμM
+  · exact (baseChangeHopfIdeal_unipotentDefiningHopfIdeal _).trans hμN
 
 /-- **Levi decompositions of parabolic subgroups are dynamic.** Let `P` cut out a parabolic subgroup
 of a reductive group `G` over a field `k` of characteristic zero, and let `P = N ⋊ M` be a Levi
@@ -336,8 +235,10 @@ theorem IsLeviDecomposition.exists_dynamic_eq [CharZero k]
   obtain ⟨S, hBS, hS⟩ := hB.exists_isMaximalTorus_ge
   obtain ⟨T', hMT, hT'⟩ := hK.exists_isMaximalTorus_ge_right hS (hPB.trans hBS)
   obtain ⟨T, hT⟩ := hT'.exists_splitMaximalTorus
-  obtain ⟨μ, hμP, hμM, -⟩ := hK.exists_cocharacter_dynamic_eq hG.baseChange hPK T (hMT.trans hT.ge)
-  obtain ⟨g, hg⟩ := exists_comp_map_mkQuotient_centerDefiningIdeal_eq _ hμM
+  obtain ⟨μ, hμP, hμM, -⟩ := hK.exists_cocharacter_dynamic_eq_of_isAlgClosed hG.baseChange hPK T
+    (hMT.trans hT.ge)
+  obtain ⟨g, hg⟩ := BialgHom.exists_comp_map_mkQuotient_centerDefiningIdeal_eq _
+    ((toIdeal_le_toIdeal.mpr hμM.ge).trans (BialgHom.leviDefiningHopfIdeal_le_ker _)) hμM.le
   obtain ⟨l, hlP, hlM⟩ := h.reductive.multiplicativeType_center
     |>.exists_parabolicDefiningHopfIdeal_comp_eq _ g (hg.symm ▸ hμP.symm)
   have hlM := hlM M (hg.symm ▸ hμM.symm)

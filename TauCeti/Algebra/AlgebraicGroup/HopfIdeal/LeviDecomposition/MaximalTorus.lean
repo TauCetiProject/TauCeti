@@ -14,7 +14,6 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Basic
-import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Torus.Existence
 import TauCeti.Algebra.AlgebraicGroup.Torus.Quotient
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
@@ -120,11 +119,10 @@ theorem IsLeviDecomposition.isMaximalTorus_map_mkQuotient (h : P.IsLeviDecomposi
   have hrq : r ≫ q = 𝟙 _ := by simp [r, q, ι]
   have hqT (x) (hx : x ∈ T.map (CommHopfAlgCat.mkQuotient G.obj P).hom) :
       q.hom x ∈ T.map (CommHopfAlgCat.mkQuotient G.obj M).hom := by
-    refine mem_comap.mp ((map_le_iff
-      (J := (T.map (CommHopfAlgCat.mkQuotient G.obj M).hom).comap q.hom)).mpr
-        (fun y hy ↦ ?_) hx)
-    rw [mem_comap, ← CommHopfAlgCat.comp_apply, CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe]
-    exact mem_map_of_mem _ hy
+    have hqx := mem_map_of_mem q.hom hx
+    rw [map_map] at hqx
+    convert hqx using 2
+    rw [← CommHopfAlgCat.hom_comp, CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe]
   refine (isMaximalTorus_iff _ _ _).mpr ⟨?_, fun J hJ hJT ↦ ?_⟩
   · refine (torusCommHopfAlgProperty k).prop_of_iso (ObjectProperty.isoMk _
       (((CommHopfAlgCat.mkQuotient G.obj M).quotientIsoQuotientQuotient rfl hMT).symm ≪≫
@@ -156,9 +154,7 @@ theorem IsLeviDecomposition.exists_isMaximalTorus_ge_right [IsAlgClosed k]
     ∃ T : HopfIdeal k G, M ≤ T ∧ IsMaximalTorus k G.obj T := by
   obtain ⟨T₀, hT₀⟩ := exists_isMaximalTorus (FiniteTypeCommHopfAlgCat.quotient G M)
   have hs := CommHopfAlgCat.mkQuotient_surjective G.obj M
-  have hMT : M ≤ T₀.comapOfSurjective _ hs := fun x hx ↦ by
-    rw [mem_comapOfSurjective, (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mpr hx]
-    exact zero_mem T₀
+  have hMT := CommHopfAlgCat.le_comapOfSurjective_mkQuotient T₀
   refine ⟨T₀.comapOfSurjective _ hs, hMT, ?_⟩
   have hT := h.isMaximalTorus_map_mkQuotient hMT (by rwa [map_comapOfSurjective])
   obtain ⟨g, -, hg⟩ := exists_mem_quotientPointsSubgroup_conjugate_eq_of_map hPS

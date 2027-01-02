@@ -38,6 +38,8 @@ every closed subgroup containing the torus.
 ## Main declarations
 
 * `TauCeti.SplitMaximalTorus`: a chosen split maximal torus of an affine group over a ring.
+* `TauCeti.SplitMaximalTorus.coordinateMapOfLe`: restriction of functions to the torus from a closed
+  subgroup containing it.
 * `TauCeti.SplitMaximalTorus.ofSurjective`: construction from a surjective map in unlifted
   finite-rank coordinates and geometric-fiber maximality of its kernel.
 * `TauCeti.SplitMaximalTorus.comapOfIso`: transport along an isomorphism of coordinate Hopf
@@ -162,6 +164,39 @@ theorem isMaximalTorus_geometricFiber (T : SplitMaximalTorus R H r)
     HopfIdeal.IsMaximalTorus k (CommHopfAlgCat.baseChange (K := k) H)
       (CommHopfAlgCat.baseChangeHopfIdeal (K := k) T.definingIdeal) :=
   T.maximal k
+
+section CoordinateMapOfLe
+
+variable (T : SplitMaximalTorus R H r) {M : HopfIdeal R H} (hMT : M ≤ T.definingIdeal)
+
+/-- Restriction of functions from a closed subgroup `M` of the group to the chosen torus, when `M`
+contains the torus: the coordinate map of the inclusion of the torus in `M`. -/
+noncomputable def coordinateMapOfLe : CommHopfAlgCat.quotient H M ⟶
+    (DiagonalizableGroup.coordinateRing R (SplitTorus.characterGroup (ULift.{u} (Fin r)))).obj :=
+  CommHopfAlgCat.quotientMapOfLe H (hMT.trans_eq T.definingIdeal_eq_kerOfSurjective) ≫
+    (CommHopfAlgCat.Hom.quotientKerOfSurjectiveIso T.coordinateMap T.surjective).hom
+
+/-- Restricting functions to `M` and then to the torus is restricting them to the torus. -/
+@[reassoc (attr := simp)]
+theorem mkQuotient_comp_coordinateMapOfLe :
+    CommHopfAlgCat.mkQuotient H M ≫ T.coordinateMapOfLe hMT = T.coordinateMap := by
+  rw [coordinateMapOfLe, CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe_assoc,
+    CommHopfAlgCat.Hom.mkQuotient_comp_quotientKerOfSurjectiveIso_hom]
+
+/-- The chosen torus is a closed subgroup of `M`. -/
+theorem coordinateMapOfLe_surjective : Function.Surjective (T.coordinateMapOfLe hMT).hom :=
+  CommHopfAlgCat.comp_iso_hom_surjective (CommHopfAlgCat.quotientMapOfLe_surjective H _) _
+
+/-- As a closed subgroup of `M`, the chosen torus is cut out by the image of its defining ideal. -/
+@[simp]
+theorem kerOfSurjective_coordinateMapOfLe :
+    HopfIdeal.kerOfSurjective (T.coordinateMapOfLe hMT).hom (T.coordinateMapOfLe_surjective hMT) =
+      T.definingIdeal.map (CommHopfAlgCat.mkQuotient H M).hom :=
+  (CommHopfAlgCat.kerOfSurjective_comp_iso_hom (CommHopfAlgCat.quotientMapOfLe_surjective H _) _
+    _).trans (CommHopfAlgCat.kerOfSurjective_quotientMapOfLe H
+      (hMT.trans_eq T.definingIdeal_eq_kerOfSurjective))
+
+end CoordinateMapOfLe
 
 section OfSurjective
 

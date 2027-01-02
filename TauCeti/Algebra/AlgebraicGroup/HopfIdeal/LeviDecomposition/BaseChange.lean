@@ -73,6 +73,7 @@ theorem IsLeviDecomposition.baseChange (K : Type u) [Field K] [Algebra k K]
     refine ((e.toEquiv.prodCongr e.toEquiv).existsUnique_congr fun {x} ↦ ?_).mpr
       (h.existsUnique_mul_eq _ (e p) ((hmem P p).mp hp))
     exact and_congr (hmem N _) (and_congr (hmem M _) ((e.injective.eq_iff).symm.trans
-      (by rw [map_mul]; rfl)))
+      (by simp only [map_mul, Equiv.prodCongr_apply, Prod.map_fst, Prod.map_snd,
+        MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv])))
 
 end TauCeti.HopfIdeal

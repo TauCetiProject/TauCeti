@@ -20,12 +20,8 @@ import TauCeti.RingTheory.TensorProduct.Reduced
 /-!
 # Diagonalizable subgroups meet the unipotent radical trivially
 
-Let `G` be a finite-type affine group over an algebraically closed field `k`. The unipotent
-radical `R_u(G)` is smooth with unipotent points, so every diagonalizable closed subgroup of it
-is trivial (`algebraMap_bijective_of_groupLikeSetSpan_eq_top_of_surjective` in the
-`TauCeti.geometricallyUnipotentPointsCommHopfAlgProperty` namespace).
-The intersection of a diagonalizable closed subgroup `D` with `R_u(G)` is a closed subgroup of
-both, hence diagonalizable and contained in a reduced unipotent group, hence trivial.
+Let `G` be a finite-type affine group over a field `k`. The unipotent radical `R_u(G)` is smooth and
+unipotent, so its intersection with a diagonalizable closed subgroup `D` of `G` is trivial.
 
 In Hopf coordinates, if `D` and `R_u(G)` are cut out by the Hopf ideals `I` and `I_u`, their
 intersection is cut out by `I ⊔ I_u`, and the statement is `I ⊔ I_u = augmentation`. This is the
@@ -83,8 +79,9 @@ universe u
 
 variable {k : Type u} [Field k] [IsAlgClosed k] (G : FiniteTypeCommHopfAlgCat.{u, u} k)
 
-/-- **A diagonalizable closed subgroup meets the unipotent radical trivially**, over an
-algebraically closed field and scheme-theoretically. If the Hopf ideal `I` cuts out a closed
+omit [IsAlgClosed k] in
+/-- **A diagonalizable closed subgroup meets the unipotent radical trivially**, over any field and
+scheme-theoretically. If the Hopf ideal `I` cuts out a closed
 subgroup whose coordinate algebra is spanned by its group-like elements, then `I` and the defining
 ideal of the unipotent radical together generate the augmentation ideal. -/
 theorem sup_unipotentRadicalDefiningIdeal_eq_augmentation_of_groupLikeSpanned
@@ -143,7 +140,7 @@ open FiniteTypeCommHopfAlgCat
 
 universe u
 
-variable {k : Type u} [Field k] [IsAlgClosed k] {G : FiniteTypeCommHopfAlgCat.{u, u} k}
+variable {k : Type u} [Field k] {G : FiniteTypeCommHopfAlgCat.{u, u} k}
   {B J : HopfIdeal k G}
 
 /-- **A diagonalizable closed subgroup has trivial unipotent radical.** -/

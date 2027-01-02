@@ -393,19 +393,8 @@ end Centralizer
 section Prod
 
 variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} [Algebra.Smooth k H]
-  [ConnectedSpace (PrimeSpectrum H)] {X : Type u} [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X}
+  [ConnectedSpace (PrimeSpectrum H)] {X : Type w} [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X}
   {ι : Type*} {s : Finset ι} {ψ : ι → X →* Multiplicative ℤ} {I : HopfIdeal k H}
-
-/-- If the cocharacters `ψ i` have the same dynamic parabolic subgroup, then their pairings with a
-nontrivial adjoint weight are all nonnegative or all negative. -/
-private theorem forall_pairing_nonneg_or_forall_pairing_neg
-    (h : ∀ i ∈ s, parabolicDefiningHopfIdeal (π.cocharacter (ψ i)) = I) {χ : X}
-    (hχ : χ ∈ Derivation.nontrivialAdjointWeights π) :
-    (∀ i ∈ s, 0 ≤ DiagonalizableGroup.pairing χ (ψ i)) ∨
-      ∀ i ∈ s, DiagonalizableGroup.pairing χ (ψ i) < 0 := by
-  by_contra! ⟨⟨i, hi, hneg⟩, j, hj, hpos⟩
-  exact hneg.not_ge ((parabolicDefiningHopfIdeal_cocharacter_le_iff π (ψ j) (ψ i)).mp
-    ((h i hi).trans (h j hj).symm).le χ hχ hpos)
 
 /-- **A bound for the dynamic parabolic subgroup of a product of cocharacters.** Let `ψ i`, for `i`
 in a nonempty finite set, be cocharacters of a diagonalizable group `D(X)` with a homomorphism
@@ -441,6 +430,25 @@ theorem parabolicDefiningHopfIdeal_cocharacter_prod_eq (hs : s.Nonempty)
   exact le_antisymm (parabolicDefiningHopfIdeal_cocharacter_prod_le fun i hi ↦ (h i hi).le)
     (le_parabolicDefiningHopfIdeal_cocharacter_prod hs fun i hi ↦ (h i hi).ge)
 
+end Prod
+
+section ProdLevi
+
+variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} [Algebra.Smooth k H]
+  [ConnectedSpace (PrimeSpectrum H)] {X : Type u} [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X}
+  {ι : Type*} {s : Finset ι} {ψ : ι → X →* Multiplicative ℤ} {I : HopfIdeal k H}
+
+/-- If the cocharacters `ψ i` have the same dynamic parabolic subgroup, then their pairings with a
+nontrivial adjoint weight are all nonnegative or all negative. -/
+private theorem forall_pairing_nonneg_or_forall_pairing_neg
+    (h : ∀ i ∈ s, parabolicDefiningHopfIdeal (π.cocharacter (ψ i)) = I) {χ : X}
+    (hχ : χ ∈ Derivation.nontrivialAdjointWeights π) :
+    (∀ i ∈ s, 0 ≤ DiagonalizableGroup.pairing χ (ψ i)) ∨
+      ∀ i ∈ s, DiagonalizableGroup.pairing χ (ψ i) < 0 := by
+  by_contra! ⟨⟨i, hi, hneg⟩, j, hj, hpos⟩
+  exact hneg.not_ge ((parabolicDefiningHopfIdeal_cocharacter_le_iff π (ψ j) (ψ i)).mp
+    ((h i hi).trans (h j hj).symm).le χ hχ hpos)
+
 /-- **The centralizer of a product of cocharacters.** Let `ψ i`, for `i` in a nonempty finite set,
 be cocharacters of a diagonalizable group `D(X)` with a homomorphism `D(X) → G`, for a smooth
 connected affine group `G` over a field. If they all have the same dynamic parabolic subgroup and
@@ -463,7 +471,7 @@ theorem leviDefiningHopfIdeal_cocharacter_prod_eq (hs : s.Nonempty)
     · exact (Finset.sum_eq_zero_iff_of_nonneg hsign).mp h0 i hi
     · exact absurd h0 (Finset.sum_neg hsign ⟨i, hi⟩).ne
 
-end Prod
+end ProdLevi
 
 end BialgHom
 

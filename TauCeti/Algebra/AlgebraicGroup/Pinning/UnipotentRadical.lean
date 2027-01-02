@@ -267,6 +267,7 @@ theorem isSolvable_points_quotient_borel (P : Pinning k H r) :
     Group.IsSolvable (WithConv (quotient (of k H) P.borel →ₐ[k] k)) :=
   P.isBorelCandidate_borel.geometricallySolvable.isSolvable
 
+omit [IsAlgClosed k] in
 /-- **When the group is a torus, the unipotent radical of the Borel subgroup is trivial.** -/
 theorem unipotentRadical_borel_eq_augmentation (P : Pinning k H r)
     (hH : DiagonalizableGroup.groupLikeSpannedProperty k (of k H)) :

@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Smooth
-import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
 
 /-!
 # Dynamic subgroups of a product of cocharacters
@@ -47,8 +45,7 @@ not the intersection. For a smooth connected group over a field, `P(μ)` is boun
 
 public section
 
-open TauCeti TauCeti.Cocharacter WithConv
-open scoped TensorProduct
+open TauCeti TauCeti.Cocharacter
 
 namespace BialgHom
 
@@ -56,45 +53,7 @@ universe u v w
 
 variable {R : Type u} {H : Type v} {X : Type w} [CommRing R] [CommRing H] [HopfAlgebra R H]
   [CommGroup X] {π : H →ₐc[R] MonoidAlgebra R X}
-
-/-- If the function `h` on `G` has weight `χ` for the action of `D(X)` by conjugation, then it has
-weight `⟨χ, ψ⟩` for the action of `𝔾ₘ` through the cocharacter of `ψ`. -/
-private theorem conjugationAlgHom_cocharacter_of_conjugationCoactAlgHom_eq {h : H} {χ : X}
-    (hh : conjugationCoactAlgHom π h = h ⊗ₜ MonoidAlgebra.single χ 1) (ψ : X →* Multiplicative ℤ) :
-    conjugationAlgHom (π.cocharacter ψ) h =
-      AddMonoidAlgebra.single (DiagonalizableGroup.pairing χ ψ) h := by
-  -- Evaluate the coaction at the universal point of `G` and the generic point of `ψ`.
-  let c : H →ₐ[R] LaurentPolynomial H := (constPoint H (toConv (AlgHom.id R H))).ofConv
-  let t : MonoidAlgebra R X →ₐ[R] LaurentPolynomial H :=
-    (genericPoint H ((BialgHom.id R (MonoidAlgebra R X)).cocharacter ψ)).ofConv
-  have key := congr($(comp_conjugationCoactAlgHom π (Algebra.TensorProduct.lift c t
-    fun _ _ ↦ .all _ _)) h)
-  have hr : (Algebra.TensorProduct.lift c t fun _ _ ↦ .all _ _).comp
-      Algebra.TensorProduct.includeRight = t := by ext; simp
-  rw [Algebra.TensorProduct.lift_comp_includeLeft, hr, toConv_ofConv, toConv_ofConv,
-    genericPoint_eq_pointsHom, ← pointsHom_comp, cocharacter_id_comp, ← genericPoint_eq_pointsHom,
-    ← conjugate_apply, AlgHom.comp_apply, hh, Algebra.TensorProduct.lift_tmul] at key
-  have hl : conjugationAlgHom (π.cocharacter ψ) h =
-      (conjugate H (π.cocharacter ψ) (toConv (AlgHom.id R H))).ofConv h :=
-    LaurentPolynomial.ext fun n ↦ by rw [coeff_conjugate, ofConv_toConv, AlgHom.id_apply]
-  rw [hl, ← key]
-  simp [c, t, genericPoint_ofConv, constPoint_ofConv_apply, DiagonalizableGroup.pairing_def,
-    cocharacter_id_single]
-
-/-- The functions on `G` are sums of weight vectors for the action of `D(X)` by conjugation. -/
-private theorem induction_conjugation_weight {p : H → Prop} (zero : p 0)
-    (add : ∀ x y, p x → p y → p (x + y))
-    (weight : ∀ h χ, (∀ ψ : X →* Multiplicative ℤ, conjugationAlgHom (π.cocharacter ψ) h =
-      AddMonoidAlgebra.single (DiagonalizableGroup.pairing χ ψ) h) → p h) (h : H) : p h := by
-  let := conjugationComoduleAlgebra π
-  have hh : h ∈ ⨆ χ : X, Comodule.weightSpace R X H χ := by
-    rw [Comodule.iSup_weightSpace_eq_top]
-    exact Submodule.mem_top
-  refine Submodule.iSup_induction _ (motive := p) hh (fun χ h hh ↦ weight h χ fun ψ ↦ ?_) zero add
-  rw [Comodule.mem_weightSpace, conjugationComoduleAlgebra_coact_apply] at hh
-  exact conjugationAlgHom_cocharacter_of_conjugationCoactAlgHom_eq hh ψ
-
-variable {ι : Type*} {s : Finset ι} {ψ : ι → X →* Multiplicative ℤ} {I : HopfIdeal R H}
+  {ι : Type*} {s : Finset ι} {ψ : ι → X →* Multiplicative ℤ} {I : HopfIdeal R H}
 
 /-- **The dynamic parabolic subgroup of a product of cocharacters contains the intersection of the
 dynamic parabolic subgroups of the factors.** A closed subgroup, with Hopf ideal `I`, that is
@@ -104,10 +63,11 @@ theorem parabolicDefiningHopfIdeal_cocharacter_prod_le
     parabolicDefiningHopfIdeal (π.cocharacter (∏ i ∈ s, ψ i)) ≤ I := by
   rw [parabolicDefiningHopfIdeal_le_iff]
   intro x n hn
-  induction x using induction_conjugation_weight (π := π) with
+  induction x using induction_conjugation_weight π with
   | zero => simp
   | add x y hx hy => simpa using add_mem hx hy
   | weight x χ hx =>
+    replace hx := conjugationAlgHom_cocharacter_of_conjugationCoactAlgHom_eq hx
     rw [hx, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
     split_ifs with hχ
     · -- One of the summands of `⟨χ, μ⟩ < 0` is negative.
@@ -128,10 +88,11 @@ theorem unipotentDefiningHopfIdeal_cocharacter_prod_le (hs : s.Nonempty)
     (parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal _).trans (h i hi)
   rw [unipotentDefiningHopfIdeal_le_iff]
   refine ⟨parabolicDefiningHopfIdeal_cocharacter_prod_le hP, fun x ↦ ?_⟩
-  induction x using induction_conjugation_weight (π := π) with
+  induction x using induction_conjugation_weight π with
   | zero => simp
   | add x y hx hy => simpa [add_sub_add_comm] using add_mem hx hy
   | weight x χ hx =>
+    replace hx := conjugationAlgHom_cocharacter_of_conjugationCoactAlgHom_eq hx
     rw [hx, DiagonalizableGroup.pairing_prod_right, AddMonoidAlgebra.coeff_single]
     by_cases h0 : ∀ i ∈ s, DiagonalizableGroup.pairing χ (ψ i) = 0
     · obtain ⟨i, hi⟩ := hs
