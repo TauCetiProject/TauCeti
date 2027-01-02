@@ -64,6 +64,7 @@ theorem adjoin_range_ι : Algebra.adjoin R (Set.range (ι R M)) = ⊤ :=
 
 /-- The range of the algebra homomorphism induced by a linear map `g` is the subalgebra generated
 by the values of `g`. -/
+@[simp]
 theorem range_lift {A : Type*} [CommSemiring A] [Algebra R A] (g : M →ₗ[R] A) :
     (lift g).range = Algebra.adjoin R (Set.range g) := by
   rw [← Algebra.map_top, ← adjoin_range_ι, AlgHom.map_adjoin, ← Set.range_comp]
