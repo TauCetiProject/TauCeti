@@ -7,14 +7,14 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Field.Defs
-public import Mathlib.Algebra.Module.Defs
+public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Algebra.MvPolynomial.Funext
 public import Mathlib.SetTheory.Cardinal.Order
 public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.Data.Set.Card
 public import Mathlib.RingTheory.Localization.Away.Basic
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Combinatorics.Nullstellensatz
+import TauCeti.LinearAlgebra.Dual.DoubleDual
 
 /-!
 # Polynomial nonvanishing and polynomial maps with vector coefficients
@@ -33,11 +33,14 @@ Conversely, a nonzero polynomial whose degree in each variable is at most `D` va
 point with coordinates in a subset `U` of the integral domain only if `U` has at most `D` elements
 (`MvPolynomial.finite_and_ncard_le_of_eval_eq_zero`).
 
-A polynomial map `z ↦ ∑ α ∈ s, (∏ i, z i ^ α i) • c α` from `ι → K` to a `K`-vector space `V`,
-over an infinite field `K`, determines its coefficients: if it vanishes everywhere, every
-`c α` with `α ∈ s` is zero. This is Mathlib's `MvPolynomial.funext` with coefficients in a vector
-space rather than in `K`, deduced from it by composing with the linear functionals on `V`. It is
-the algebraic half of the identity theorem for power series in several variables.
+A polynomial map `z ↦ ∑ α ∈ s, (∏ i, z i ^ α i) • c α` from `ι → R` to a torsion-free `R`-module
+`V`, over an infinite integral domain `R`, determines its coefficients: if it vanishes everywhere,
+every `c α` with `α ∈ s` is zero
+(`TauCeti.eq_zero_of_forall_sum_prod_pow_smul_eq_zero`). This is Mathlib's `MvPolynomial.funext`
+with coefficients in a module rather than in `R`. It is deduced from `MvPolynomial.funext_set` over
+the field of fractions `K` of `R` by composing with the `R`-linear maps `V → K`, which separate the
+elements of `V`. Over a field it is the algebraic half of the identity theorem for power series in
+several variables.
 -/
 
 public section
@@ -153,22 +156,32 @@ namespace TauCeti
 
 open Finset
 
-variable {K ι V : Type*} [Field K] [Infinite K] [Fintype ι] [AddCommGroup V] [Module K V]
+variable {R ι V : Type*} [CommRing R] [IsDomain R] [Infinite R] [Fintype ι] [AddCommMonoid V]
+  [Module R V] [Module.IsTorsionFree R V]
 
-/-- Over an infinite field, a polynomial map `z ↦ ∑ α ∈ s, (∏ i, z i ^ α i) • c α` with
-coefficients in a vector space vanishes identically only if all its coefficients `c α`,
+/-- Over an infinite integral domain, a polynomial map `z ↦ ∑ α ∈ s, (∏ i, z i ^ α i) • c α` with
+coefficients in a torsion-free module vanishes identically only if all its coefficients `c α`,
 `α ∈ s`, vanish. -/
 theorem eq_zero_of_forall_sum_prod_pow_smul_eq_zero {s : Finset (ι → ℕ)} {c : (ι → ℕ) → V}
-    (h : ∀ z : ι → K, ∑ α ∈ s, (∏ i, z i ^ α i) • c α = 0) {α : ι → ℕ} (hα : α ∈ s) :
+    (h : ∀ z : ι → R, ∑ α ∈ s, (∏ i, z i ^ α i) • c α = 0) {α : ι → ℕ} (hα : α ∈ s) :
     c α = 0 := by
   classical
-  refine (Module.forall_dual_apply_eq_zero_iff K (c α)).1 fun φ ↦ ?_
-  -- Under the functional `φ`, the polynomial map is the evaluation of a scalar polynomial `P`.
+  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup R
+  by_contra hc
+  let K := FractionRing R
+  obtain ⟨φ, hφ⟩ := Module.Dual.exists_linearMap_fractionRing_ne_zero (R := R) hc
+  refine hφ ?_
+  -- Under the functional `φ`, the polynomial map is the evaluation of a scalar polynomial `P`,
+  -- which vanishes at the points with coordinates in `R`.
   let e : (ι →₀ ℕ) ≃ (ι → ℕ) := Finsupp.equivFunOnFinite
   let P : MvPolynomial ι K := ∑ β ∈ s, MvPolynomial.monomial (e.symm β) (φ (c β))
-  have hP : P = 0 := MvPolynomial.funext fun z ↦ by
-    simpa [P, e, MvPolynomial.eval_monomial, Finsupp.prod_fintype, mul_comm] using
-      congr(φ $(h z))
+  have hP : P = 0 := by
+    refine MvPolynomial.funext_set (fun _ ↦ Set.range (algebraMap R K))
+      (fun _ ↦ Set.infinite_range_of_injective (IsFractionRing.injective R K)) fun x hx ↦ ?_
+    choose z hz using fun i ↦ hx i (Set.mem_univ i)
+    obtain rfl : (fun i ↦ algebraMap R K (z i)) = x := _root_.funext hz
+    simpa [P, e, MvPolynomial.eval_monomial, Finsupp.prod_fintype, Algebra.smul_def, mul_comm]
+      using congr(φ $(h z))
   simpa [P, e, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial, hα] using
     congrArg (fun Q : MvPolynomial ι K ↦ Q.coeff (e.symm α)) hP
 

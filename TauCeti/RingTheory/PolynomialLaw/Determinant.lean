@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.PolynomialLaw.Power
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.Algebra.Polynomial.Monic
 public import Mathlib.Algebra.Polynomial.Reverse
+public import Mathlib.RingTheory.Polynomial.ScaleRoots
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
@@ -53,7 +54,8 @@ to be a ring.
   giving the scalar-valued expansion of `D(t ⊗ₜ x + 1)`.
 * `TauCeti.Determinant.trace`: the trace `Λ₁` as an `A`-linear map, with `D.trace 1 = d`.
 * `TauCeti.Determinant.charCoeff_smul`, `TauCeti.Determinant.coeff_charpoly_smul`: the
-  characteristic coefficients are homogeneous, `Λᵢ(a x) = aⁱ Λᵢ(x)`.
+  characteristic coefficients are homogeneous, `Λᵢ(a x) = aⁱ Λᵢ(x)`. So scaling `x` by `a` scales
+  the roots of `χ(x, X)` by `a` (`TauCeti.Determinant.charpoly_smul_eq_scaleRoots`).
 * `TauCeti.Determinant.monic_rid_toFun_one_tmul_add_X_tmul_one` and
   `TauCeti.Determinant.natDegree_rid_toFun_one_tmul_add_X_tmul_one`: the unsigned polynomial
   `D(X + x)` is monic over any commutative coefficient algebra and has degree `d` when
@@ -76,7 +78,7 @@ to be a ring.
   and on `R`.
 * `TauCeti.Determinant.charCoeff_inv_mul_apply`: `Λ_(d - i)(u⁻¹) D(u) = Λᵢ(u)` for a unit `u`.
 * `TauCeti.Determinant.charpoly`: the characteristic polynomial, monic of degree `d`, with
-  `χ(x, 0) = (-1)ᵈ D x` and `χ(1, X) = (X - 1)ᵈ`.
+  `χ(x, 0) = (-1)ᵈ D x` and `χ(a, X) = (X - a)ᵈ` for a scalar `a`.
 * `TauCeti.Determinant.apply_eq_prod_of_charpoly_eq_prod`: a determinant whose characteristic
   polynomial at `r` is `∏ⱼ (X - aⱼ)` takes the value `∏ⱼ aⱼ` at `r`.
 * `TauCeti.Determinant.coeff_charpoly_inv_mul_eval_zero`,
@@ -749,11 +751,22 @@ theorem trace_eq_neg_charpoly_nextCoeff (x : R) : D.trace x = -(D.charpoly x).ne
       nextCoeff_of_natDegree_pos (by rw [charpoly_natDegree_eq_dim]; omega),
       charpoly_natDegree_eq_dim]
 
+/-- The characteristic polynomial of a scalar `a` is `(X - a) ^ d`. -/
+@[simp]
+theorem charpoly_algebraMap (a : A) : D.charpoly (algebraMap A R a) = (X - C a) ^ d := by
+  have h : (X : A[X]) ⊗ₜ[A] (1 : R) - 1 ⊗ₜ algebraMap A R a = (X - C a) ⊗ₜ 1 := by
+    simp [sub_tmul, Algebra.algebraMap_eq_smul_one, tmul_smul, smul_tmul', ← C_mul']
+  simp [charpoly_def, h, PolynomialLaw.toFun'_eq_toFun]
+
+/-- The characteristic polynomial of `0` is `X ^ d`. -/
+@[simp]
+theorem charpoly_zero : D.charpoly 0 = X ^ d := by
+  simpa using D.charpoly_algebraMap 0
+
 /-- The characteristic polynomial of `1` is `(X - 1) ^ d`. -/
 @[simp]
 theorem charpoly_one : D.charpoly 1 = (X - 1) ^ d := by
-  rw [charpoly, ← sub_tmul, PolynomialLaw.toFun'_eq_toFun, toFun_tmul_one,
-    Algebra.TensorProduct.rid_tmul, one_smul]
+  simpa using D.charpoly_algebraMap 1
 
 /-- **Characteristic polynomial under scaling.** The coefficient of `X ^ j` in `χ(a x, X)` is
 `a^(d - j)` times that in `χ(x, X)`: scaling by `a` scales the roots by `a`. -/
@@ -765,6 +778,13 @@ theorem coeff_charpoly_smul (a : A) (x : R) (j : ℕ) :
   · rw [charCoeff_smul]
     ring
   · rw [mul_zero]
+
+/-- Scaling `x` by `a` scales the roots of its characteristic polynomial by `a`. -/
+theorem charpoly_smul_eq_scaleRoots (a : A) (x : R) :
+    D.charpoly (a • x) = (D.charpoly x).scaleRoots a := by
+  nontriviality A
+  ext i
+  rw [coeff_charpoly_smul, coeff_scaleRoots, charpoly_natDegree_eq_dim, mul_comm]
 
 /-- **Normalized reciprocal characteristic polynomial**, coefficientwise. For a unit `u` and
 `i ≤ d`, the coefficient of `X ^ i` in `χ(u⁻¹, X)`, multiplied by `χ(u, 0)`, is the coefficient of

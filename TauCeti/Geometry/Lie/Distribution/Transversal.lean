@@ -240,7 +240,7 @@ theorem eq_zero_of_sum_list_prod_mul_haarDensity_eq_zero [Fintype κ]
     rw [← eval_apply, map_sum, map_sum]
     simpa [Nat.factorial_ne_zero, hF, hprod] using h0
   -- A polynomial with coefficients in a vector space which vanishes everywhere is zero.
-  have h0 := eq_zero_of_forall_sum_prod_pow_smul_eq_zero (K := ℂ)
+  have h0 := eq_zero_of_forall_sum_prod_pow_smul_eq_zero (R := ℂ)
     (s := (a.support.filter fun α ↦ (l α).length = (l α₀).length).map
       Finsupp.equivFunOnFinite.toEmbedding)
     (c := fun α ↦ a (Finsupp.equivFunOnFinite.symm α)) (fun ℓ ↦ by simpa using hsum ℓ)
