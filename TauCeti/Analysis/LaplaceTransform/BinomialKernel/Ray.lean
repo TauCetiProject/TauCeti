@@ -13,6 +13,8 @@ import Mathlib.MeasureTheory.Integral.Asymptotics
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
+import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
@@ -208,6 +210,39 @@ theorem _root_.Complex.integrableOn_cexp_neg_mul_smul_ray_cpow_mul_one_add_cpow
     (fun _ _ ↦ (isBigO_kernel_zero a c).mono (nhdsWithin_mono _ fun _ ht ↦ ht.1))
     (fun _ _ ↦ (isBigO_kernel_exp a c (half_pos hw)).mono inf_le_left)
     (abs_lt.1 hθ) (half_lt_self hw)
+
+/-- For any real `s` and `Re z > 0`, the kernel `e^{−zt} (1 + s i t)^{a−1}` is integrable
+on `(0, ∞)`. -/
+theorem _root_.Complex.integrableOn_exp_neg_mul_one_add_cpow (s : ℝ) (a : ℂ) {z : ℂ}
+    (hz : 0 < z.re) :
+    IntegrableOn (fun t : ℝ ↦ cexp (-(z * t)) * (1 + s * I * t) ^ (a - 1)) (Ioi 0) := by
+  by_cases hs : s = 0
+  · simpa [hs] using integrableOn_cpow_mul_exp_neg_mul_Ioi (s := 1) (by simp) hz
+  have hp := abs_pos.mpr hs
+  have hsign : s / |s| = 1 ∨ s / |s| = -1 := by
+    rcases lt_or_gt_of_ne hs with h | h
+    · right
+      rw [abs_of_neg h, div_neg_eq_neg_div, div_self hs]
+    · left
+      rw [abs_of_pos h, div_self hs]
+  have hθ : |s / |s| * (π / 2)| < π := by
+    rcases hsign with h | h <;> simp [h, abs_of_pos Real.pi_div_two_pos, Real.pi_pos]
+  have hw : 0 < (z / (|s| : ℝ)).re := by
+    rw [div_ofReal_re]
+    exact div_pos hz hp
+  have h := integrableOn_cexp_neg_mul_smul_ray_cpow_mul_one_add_cpow (a := 1) (by simp)
+    (a - 1) hθ hw
+  have hrot : cexp ((s / |s| * (π / 2) : ℝ) * I) = (s / |s| : ℝ) * I := by
+    rw [ofReal_mul, ofReal_div π, ofReal_ofNat]
+    exact exp_sign_mul_pi_div_two_mul_I hsign
+  rw [← mul_zero |s|] at h
+  refine ((integrableOn_Ioi_comp_mul_left_iff _ 0 hp).2 h).congr_fun (fun t _ ↦ ?_)
+    measurableSet_Ioi
+  simp only [hrot, sub_self, cpow_zero, one_mul, smul_eq_mul]
+  push_cast
+  have hn : (↑|s| : ℂ) ≠ 0 := ofReal_ne_zero.mpr hp.ne'
+  rw [show z / ↑|s| * (↑|s| * t) = z * t by field_simp,
+    show (↑|s| * (t : ℂ)) * (s / ↑|s| * I) = s * I * t by field_simp]
 
 /-- **The Laplace integral of a binomial kernel along a ray is holomorphic.** For every `θ`,
 `∫₀^{∞ e^{iθ}} e^{-z t} t^{a - 1} (1 + t)^c dt` is a holomorphic function of `ζ` in the strip

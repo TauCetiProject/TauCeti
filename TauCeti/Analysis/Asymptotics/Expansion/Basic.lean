@@ -378,6 +378,21 @@ theorem of_succ (h₀ : a 0 = 0) (hφ : φ 1 =O[l] φ 0)
   | 0 => by simpa using (hf.isBigO 0).trans (by simpa using hφ)
   | N + 1 => (hf.isBigO N).congr_left fun x => by rw [sum_range_succ', h₀, smul_zero, add_zero]
 
+/-- If the coefficients `a n` vanish for all `n` outside the range of a strictly increasing
+`g : ℕ → ℕ`, then `f ∼ ∑ φ n • a n` implies `f ∼ ∑ φ (g k) • a (g k)`. -/
+theorem comp_strictMono (hf : HasAsymptoticExpansion l φ a f) {g : ℕ → ℕ}
+    (hg : StrictMono g) (ha : ∀ n ∉ Set.range g, a n = 0) :
+    HasAsymptoticExpansion l (fun k => φ (g k)) (fun k => a (g k)) f := by
+  refine .of_isBigO fun N => (hf.isBigO (g N)).congr_left fun x => ?_
+  congr 1
+  rw [← sum_image (s := range N) (f := fun n => φ n x • a n) hg.injective.injOn]
+  refine (sum_subset (fun n hn => ?_) fun n hn hn' => ?_).symm
+  · obtain ⟨k, hk, rfl⟩ := mem_image.1 hn
+    exact mem_range.2 (hg (mem_range.1 hk))
+  · rw [ha n, smul_zero]
+    rintro ⟨k, rfl⟩
+    exact hn' (mem_image_of_mem g (mem_range.2 (hg.lt_iff_lt.1 (mem_range.1 hn))))
+
 /-- `-f` has the coefficients `-a` iff `f` has the coefficients `a`. -/
 @[simp]
 theorem _root_.Asymptotics.hasAsymptoticExpansion_neg_iff :
