@@ -379,6 +379,14 @@ theorem map_algebraMap_of [Algebra R S] {M : Type u} [AddCommGroup M] [Module R 
     map (algebraMap R S) (of f) = of (f.baseChange S) :=
   (map_mk _ _).trans (congrArg (mk S) (EndKZero.map_algebraMap_of f))
 
+/-- Base change along `φ : R →+* S` sends `[M, f]` to the class of the base change of `f` to `S`,
+which is an `R`-algebra through `φ`. -/
+theorem map_of (φ : R →+* S) {M : Type u} [AddCommGroup M] [Module R M] [Module.Finite R M]
+    [Module.Projective R M] (f : Module.End R M) :
+    map φ (of f) = (letI := φ.toAlgebra; of (f.baseChange S)) :=
+  letI := φ.toAlgebra
+  map_algebraMap_of f
+
 /-- Base change along the identity is the identity. -/
 @[simp]
 theorem map_id : map (RingHom.id R) = RingHom.id (ReducedEndKZero R) := by

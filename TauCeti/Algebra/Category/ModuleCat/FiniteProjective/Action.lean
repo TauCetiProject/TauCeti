@@ -126,6 +126,20 @@ namespace FiniteProjectiveActions
 def forget : (finiteProjectiveActions R G).FullSubcategory ⥤ ModuleCat.{u} R :=
   (finiteProjectiveActions R G).ι ⋙ Action.forget _ G
 
+variable {R G} in
+/-- The functor `forget` sends an action to its underlying module. -/
+@[simp]
+theorem forget_obj (X : (finiteProjectiveActions R G).FullSubcategory) :
+    (forget R G).obj X = X.obj.V :=
+  rfl
+
+variable {R G} in
+/-- The functor `forget` sends a morphism of actions to the underlying morphism of modules. -/
+@[simp]
+theorem forget_map {X Y : (finiteProjectiveActions R G).FullSubcategory} (φ : X ⟶ Y) :
+    (forget R G).map φ = φ.hom.hom :=
+  rfl
+
 instance : (forget R G).Additive := inferInstanceAs (_ ⋙ _).Additive
 instance : (forget R G).Faithful := inferInstanceAs (_ ⋙ _).Faithful
 
@@ -178,9 +192,10 @@ def homMk {ρ : Representation R G M} {σ : Representation R G N} (φ : M →ₗ
     rw [of_obj_ρ_apply, of_obj_ρ_apply]
     exact ModuleCat.hom_ext (h g)⟩
 
+/-- The linear map underlying `homMk φ h` is `φ`. -/
 @[simp]
-theorem forget_map_homMk {ρ : Representation R G M} {σ : Representation R G N} (φ : M →ₗ[R] N)
-    (h : ∀ g, φ ∘ₗ ρ g = σ g ∘ₗ φ) : (forget R G).map (homMk φ h) = ModuleCat.ofHom φ :=
+theorem homMk_hom_hom {ρ : Representation R G M} {σ : Representation R G N} (φ : M →ₗ[R] N)
+    (h : ∀ g, φ ∘ₗ ρ g = σ g ∘ₗ φ) : (homMk φ h).hom.hom = ModuleCat.ofHom φ :=
   (rfl)
 
 /-- The isomorphism of actions given by an intertwining linear equivalence. -/
@@ -192,16 +207,16 @@ def isoMk {ρ : Representation R G M} {σ : Representation R G N} (e : M ≃ₗ[
 
 /-- The linear map underlying `isoMk e h` is `e`. -/
 @[simp]
-theorem forget_map_isoMk_hom {ρ : Representation R G M} {σ : Representation R G N} (e : M ≃ₗ[R] N)
+theorem isoMk_hom_hom_hom {ρ : Representation R G M} {σ : Representation R G N} (e : M ≃ₗ[R] N)
     (h : ∀ g, e.toLinearMap ∘ₗ ρ g = σ g ∘ₗ e.toLinearMap) :
-    (forget R G).map (isoMk e h).hom = ModuleCat.ofHom e.toLinearMap :=
+    (isoMk e h).hom.hom.hom = ModuleCat.ofHom e.toLinearMap :=
   (rfl)
 
 /-- The linear map underlying the inverse of `isoMk e h` is the inverse of `e`. -/
 @[simp]
-theorem forget_map_isoMk_inv {ρ : Representation R G M} {σ : Representation R G N} (e : M ≃ₗ[R] N)
+theorem isoMk_inv_hom_hom {ρ : Representation R G M} {σ : Representation R G N} (e : M ≃ₗ[R] N)
     (h : ∀ g, e.toLinearMap ∘ₗ ρ g = σ g ∘ₗ e.toLinearMap) :
-    (forget R G).map (isoMk e h).inv = ModuleCat.ofHom e.symm.toLinearMap :=
+    (isoMk e h).inv.hom.hom = ModuleCat.ofHom e.symm.toLinearMap :=
   (rfl)
 
 /-- The representation on the underlying module of an object. -/
@@ -243,10 +258,11 @@ theorem conflation_homMk {ρ : Representation R G M} {σ : Representation R G N}
     (h : ∀ g, i ∘ₗ ρ g = σ g ∘ₗ i) (h' : ∀ g, p ∘ₗ σ g = τ g ∘ₗ p) :
     (finiteProjectiveActionsExactStructure R G).Conflation
       (ShortComplex.mk (homMk i h) (homMk p h') ((forget R G).map_injective <| by
-        rw [Functor.map_comp, forget_map_homMk, forget_map_homMk, Functor.map_zero]
+        rw [Functor.map_comp, forget_map, forget_map, homMk_hom_hom, homMk_hom_hom,
+          Functor.map_zero]
         exact ModuleCat.hom_ext hex.linearMap_comp_eq_zero)) := by
   rw [conflation_iff]
-  -- `forget` sends `homMk i h` and `homMk p h'` to the maps `i` and `p` (`forget_map_homMk`).
+  -- `forget` sends `homMk i h` and `homMk p h'` to the maps `i` and `p` (`homMk_hom_hom`).
   exact ModuleCat.shortComplex_shortExact _ hex hi hp
 
 end Representation
@@ -289,14 +305,14 @@ noncomputable def tensorIso (ρ : Representation R G M) (σ : Representation R G
 
 /-- The linear map underlying `tensorIso ρ σ` is the identity of `M ⊗[R] N`. -/
 @[simp]
-theorem forget_map_tensorIso_hom (ρ : Representation R G M) (σ : Representation R G N) :
-    (forget R G).map (tensorIso ρ σ).hom = 𝟙 (ModuleCat.of R (M ⊗[R] N)) :=
+theorem tensorIso_hom_hom_hom (ρ : Representation R G M) (σ : Representation R G N) :
+    (tensorIso ρ σ).hom.hom.hom = 𝟙 (ModuleCat.of R (M ⊗[R] N)) :=
   (rfl)
 
 /-- The linear map underlying the inverse of `tensorIso ρ σ` is the identity of `M ⊗[R] N`. -/
 @[simp]
-theorem forget_map_tensorIso_inv (ρ : Representation R G M) (σ : Representation R G N) :
-    (forget R G).map (tensorIso ρ σ).inv = 𝟙 (ModuleCat.of R (M ⊗[R] N)) :=
+theorem tensorIso_inv_hom_hom (ρ : Representation R G M) (σ : Representation R G N) :
+    (tensorIso ρ σ).inv.hom.hom = 𝟙 (ModuleCat.of R (M ⊗[R] N)) :=
   (rfl)
 
 /-- The tensor unit is the object of the trivial representation on `R`. -/
@@ -307,15 +323,15 @@ noncomputable def unitIso :
 variable (R G) in
 /-- The linear map underlying `unitIso` is the identity of `R`. -/
 @[simp]
-theorem forget_map_unitIso_hom :
-    (forget R G).map unitIso.hom = 𝟙 (ModuleCat.of R R) :=
+theorem unitIso_hom_hom_hom :
+    (unitIso (R := R) (G := G)).hom.hom.hom = 𝟙 (ModuleCat.of R R) :=
   (rfl)
 
 variable (R G) in
 /-- The linear map underlying the inverse of `unitIso` is the identity of `R`. -/
 @[simp]
-theorem forget_map_unitIso_inv :
-    (forget R G).map unitIso.inv = 𝟙 (ModuleCat.of R R) :=
+theorem unitIso_inv_hom_hom :
+    (unitIso (R := R) (G := G)).inv.hom.hom = 𝟙 (ModuleCat.of R R) :=
   (rfl)
 
 end Monoidal
@@ -378,16 +394,16 @@ variable {G} [Algebra R S] {M : Type u} [AddCommGroup M] [Module R M] [Module.Fi
 /-- The linear map underlying `extendScalarsIso ρ` is the comparison
 `ModuleCat.extendScalarsAlgebraMapIso` of underlying modules. -/
 @[simp]
-theorem forget_map_extendScalarsIso_hom :
-    (forget S G).map (extendScalarsIso (S := S) ρ).hom =
+theorem extendScalarsIso_hom_hom_hom :
+    (extendScalarsIso (S := S) ρ).hom.hom.hom =
       (ModuleCat.extendScalarsAlgebraMapIso (ModuleCat.of R M)).hom :=
   (rfl)
 
 /-- The linear map underlying the inverse of `extendScalarsIso ρ` is the inverse of the comparison
 `ModuleCat.extendScalarsAlgebraMapIso` of underlying modules. -/
 @[simp]
-theorem forget_map_extendScalarsIso_inv :
-    (forget S G).map (extendScalarsIso (S := S) ρ).inv =
+theorem extendScalarsIso_inv_hom_hom :
+    (extendScalarsIso (S := S) ρ).inv.hom.hom =
       (ModuleCat.extendScalarsAlgebraMapIso (ModuleCat.of R M)).inv :=
   (rfl)
 
