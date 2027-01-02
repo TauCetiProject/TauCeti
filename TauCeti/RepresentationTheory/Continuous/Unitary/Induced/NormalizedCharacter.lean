@@ -39,9 +39,9 @@ The representation is realized in the compact picture, on the space `L²(K)^{P �
 `(P ∩ K)`-invariant functions in `L²(K)`, for the Haar probability measure on `K`. The space and the
 vector `e_K` do not depend on `χ`. A continuous `(P ∩ K)`-invariant function `f` on `K` extends to
 `F(p k) = χ(p) δ_P(p)^{1/2} f(k)` on `G` (`Representation.coindResEquivOfMulEqUniv`), and `π(g) f`
-is the restriction to `K` of `x ↦ δ_G(g)^{-1/2} F(x g)`. This preserves the `L²` norm: since `|χ| =
-1`, the function `|F|²` transforms under `P` by `δ_P`, so right translation by `g` multiplies its
-integral over `K` by `δ_G(g)` (`Subgroup.integral_mul_right_eq_modularCharacter_smul`). Such `f` are
+is the restriction to `K` of `x ↦ δ_G(g)^{-1/2} F(x g)`. This preserves the `L²` norm: since
+`|χ| = 1`, the function `|F|²` transforms under `P` by `δ_P`, so right translation by `g` multiplies
+its integral over `K` by `δ_G(g)` (`Subgroup.integral_mul_right_eq_modularCharacter_smul`). Such `f` are
 dense (`TauCeti.denseRange_invariantsToLp`).
 
 Since `δ_G` is trivial on `K`, the function `δ_G^{-1/2} F` is the extension of `f` that transforms
