@@ -16,20 +16,18 @@ import Mathlib.GroupTheory.MonoidLocalization.GrothendieckGroup
 /-!
 # Simultaneous nonvanishing of additive maps
 
-A finite family of additive maps into commutative monoids has a common point of
-nonvanishing if every map has infinite additive order. If no positive multiple kills a
-nonzero element of a target, it suffices for every map to be nonzero.
+A finite family of additive maps into commutative monoids has a point at which
+every map is nonzero if no positive multiple of any map vanishes. It suffices
+that the maps are nonzero if no positive multiple kills a nonzero target element.
 
-The insertion lemma allows noncommutative targets. To add a map to a family
-of size `k`, it suffices to find a point where multiplying each old value by `k!`
-gives a nonzero result. The pigeonhole principle then gives a common point
-without cancellation in the target.
+For a family of size `k` with arbitrary additive monoid targets, the insertion
+lemma allows one further nonzero map if the old values at a common point all
+remain nonzero after multiplication by `k!`.
 
-The induction for a whole family applies its hypothesis to the maps `k! • f j`.
-Commutativity ensures that these are additive maps. For example, in the free
-monoid on two letters the doubling map sends `ab` to `abab`, whereas the product
-of the doubled letters is `aabb`. The final separation result applies the induction
-to differences of pairs of maps.
+`Set.Finite.exists_injOn_apply_of_injective` separates any finite set of indices
+by evaluation at a single point. The maps must depend additively and injectively
+on the index, multiplication by each positive integer must be injective on the
+indices, and the target is a cancellative commutative monoid.
 -/
 
 public section
@@ -104,7 +102,8 @@ theorem exists_forall_apply_ne_zero [Finite ι] {A : ι → Type*} [∀ j, AddCo
   intro j n hn h
   apply hf j
   ext x
-  have he : n • f j x = 0 := DFunLike.congr_fun h x
+  have he : n • f j x = 0 := by
+    simpa only [_root_.smul_apply, _root_.zero_apply] using DFunLike.congr_fun h x
   exact (eq_zero_or_eq_zero_of_smul_eq_zero he).resolve_left hn
 
 end AddMonoidHom
@@ -123,11 +122,14 @@ theorem exists_injOn_apply_of_injective {X V B : Type*} [AddMonoid X] [HasUnique
   let ι : B →+ Algebra.GrothendieckAddGroup B := Algebra.GrothendieckAddGroup.of
   have hι : Function.Injective ι := Algebra.GrothendieckAddGroup.of_injective
   let g : X →+ (V →+ Algebra.GrothendieckAddGroup B) := (AddMonoidHom.compHom ι).comp ev
+  have hg_apply (x : X) (v : V) : g x v = ι (ev x v) := by
+    simp only [g, AddMonoidHom.comp_apply, AddMonoidHom.compHom_apply_apply]
   have hg : Function.Injective g := by
     intro x y h
     apply he
     ext v
-    exact hι (DFunLike.congr_fun h v)
+    apply hι
+    simpa only [hg_apply] using DFunLike.congr_fun h v
   let P := {p : s × s // p.1 ≠ p.2}
   let := hs.to_subtype
   let f (p : P) := g p.val.1 - g p.val.2
@@ -139,7 +141,7 @@ theorem exists_injOn_apply_of_injective {X V B : Type*} [AddMonoid X] [HasUnique
   obtain ⟨v, hv⟩ := AddMonoidHom.exists_forall_apply_ne_zero_of_nsmul_ne_zero f hf
   refine ⟨v, fun x hx y hy hxy ↦ by_contra fun hne ↦ ?_⟩
   apply hv ⟨(⟨x, hx⟩, ⟨y, hy⟩), fun h ↦ hne (congrArg Subtype.val h)⟩
-  simp only [f, _root_.sub_apply, sub_eq_zero]
+  simp only [f, _root_.sub_apply, sub_eq_zero, hg_apply]
   exact congrArg ι hxy
 
 end Set.Finite

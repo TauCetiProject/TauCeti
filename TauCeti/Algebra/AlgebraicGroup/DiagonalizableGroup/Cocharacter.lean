@@ -122,7 +122,10 @@ section
 variable {R : Type u} {H : Type v} {X : Type w} [CommSemiring R] [Semiring H] [Bialgebra R H]
   [Monoid X] (π : H →ₐc[R] MonoidAlgebra R X)
 
-/-- The bialgebra map to Laurent polynomials induced by an exponent map `ψ` after `π`. -/
+/-- The bialgebra map to Laurent polynomials obtained by applying `π` and then sending
+each monomial `x` to the power of `T` specified by `ψ x`. For a commutative group `X` over
+a commutative ring, if `π` presents `D(X) → G`, this is the coordinate map of the
+cocharacter `𝔾ₘ → D(X) → G` determined by `ψ`. -/
 noncomputable def cocharacter (ψ : X →* Multiplicative ℤ) : H →ₐc[R] LaurentPolynomial R :=
   (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).symm.toBialgHom.comp
     ((MonoidAlgebra.mapDomainBialgHom R ψ).comp π)

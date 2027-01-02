@@ -200,7 +200,8 @@ def tangentAddHomEquiv : Derivation R A C ≃ₗ[B] (Additive X →+ B) :=
 @[simp]
 theorem tangentAddHomEquiv_apply (d : Derivation R A C) (m : Additive X) :
     tangentAddHomEquiv d m = characterToTangentDual R B m d := by
-  exact monomialValues_apply d m
+  -- The constructor stores bijectivity as the conjunction of injectivity and surjectivity.
+  erw [tangentAddHomEquiv, LinearEquiv.ofBijective_apply, monomialValues_apply]
 
 /-- The tangent vector associated to an additive function differentiates each
 monomial to the value of that function on its exponent. -/
@@ -240,7 +241,12 @@ theorem tangentLinearEquiv_apply
     tangentLinearEquiv R X B d x =
       CounitAlgebra.algEquivSelf R (MonoidAlgebra R (Multiplicative X)) B
         (d (MonoidAlgebra.single (.ofAdd x) 1)) := by
-  exact tangentAddHomEquiv_apply d (.ofMul (.ofAdd x))
+  simp only [tangentLinearEquiv, LinearEquiv.trans_apply, LinearEquiv.congrLeft_apply,
+    AddEquiv.toFun_eq_coe, LinearEquiv.arrowCongrAddEquiv_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.refl_apply, AddMonoidHom.coe_toIntLinearMap,
+    ← AddEquiv.toIntLinearEquiv_symm, AddEquiv.coe_toIntLinearEquiv,
+    AddEquiv.additiveMultiplicative_symm_apply, addMonoidHomLequivInt_apply,
+    tangentAddHomEquiv_apply, characterToTangentDual_apply, toMul_ofMul]
 
 /-- The tangent vector of an additive map `c` differentiates the character `x` to `c x`. -/
 -- Apply before the underlying algebra equivalence is unfolded.

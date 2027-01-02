@@ -157,7 +157,8 @@ noncomputable def tangentLinearEquiv : Derivation R H C ≃ₗ[B] B :=
 theorem tangentLinearEquiv_apply (d : Derivation R H C) :
     tangentLinearEquiv d =
       CounitAlgebra.algEquivSelf R H B (d (LaurentPolynomial.T 1)) := by
-  exact tangentCoordinate_apply d
+  -- Match the stored pair of proofs against `Function.Bijective`.
+  erw [tangentLinearEquiv, LinearEquiv.ofBijective_apply, tangentCoordinate_apply]
 
 /-- The derivation corresponding to `b : B` takes the Laurent monomial `Tⁿ` to `n • b`.
 Values are transported to `B` through `CounitAlgebra.algEquivSelf`; in particular, the values
