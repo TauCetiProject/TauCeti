@@ -95,10 +95,10 @@ theorem modularCharacter_inclusion_left_eq_one (h : P.IsLeviDecomposition N M)
   have hc := h.isLocalComplement_quotientPointsSubgroup 𝔸
   have hn := hc.modularCharacter_mul (G := AdelicPoints (𝓞 K) K G)
     (hc.right_le.trans (h.quotientPointsSubgroup_le_normalizer 𝔸)) n 1
-  rwa [map_one, map_one, map_one, map_one, mul_one, mul_one, mul_one,
+  simpa only [map_one, mul_one,
     AdelicPoints.modularCharacter_quotientPointsSubgroup_eq_one_of_unipotent
       ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).1 h.smoothUnipotent).2,
-    one_apply] at hn
+    one_apply] using hn
 
 /-- **The modulus of a parabolic subgroup is the modulus on its unipotent radical.** Let `P = N ⋊ M`
 be a Levi decomposition. Then `δ_P(p) = ‖det(Ad(p) | Lie N)‖`, because `Lie P / Lie N` is the Lie

@@ -110,7 +110,7 @@ private theorem map_mul_mul_eq (h : N.IsLocalComplement M P) (ν : Measure N) (�
         κ).map fun x ↦ (x.1 : G) * x.2 := by
   have := continuous_inclusion h.left_le
   have := continuous_inclusion h.right_le
-  nth_rw 2 [← Measure.map_id (μ := κ)]
+  conv_rhs => rw [← Measure.map_id (μ := κ)]
   rw [Measure.map_prod_map _ _ (by fun_prop) measurable_id, Measure.map_map (by fun_prop)
     (by fun_prop)]
   exact congrArg (Measure.map · _) <| funext fun x ↦ by simp

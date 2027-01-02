@@ -312,7 +312,7 @@ theorem conjHaarChar_inclusion_eq_div (h : N.IsLocalComplement M P)
     N.conjHaarChar (inclusion hMN m) =
       modularCharacter (inclusion h.right_le m) / modularCharacter m := by
   have hm := h.modularCharacter_mul hMN 1 m
-  rw [map_one, one_mul, map_one, one_mul] at hm
+  simp only [map_one, one_mul] at hm
   exact (eq_div_iff_mul_eq (modularCharacterFun_pos m).ne').2 ((mul_comm _ _).trans hm.symm)
 
 /-- Let `P = N ⋊ M` be a semidirect product inside a group `G`, with `M` unimodular. The factor by
