@@ -490,29 +490,15 @@ theorem Hom.mem_range_limMap_iff (f : Hom r s)
   refine ⟨fun ⟨g, hg⟩ n ↦ ⟨r.proj n g, by rw [← hg, proj_apply, proj_apply, coe_limMap_apply]⟩,
     fun hx ↦ ?_⟩
   choose u hu using hx
-  -- The tower of kernels of `f`, along the restrictions of the `rₙ`; `hker` says its transition
-  -- maps are surjective.
-  let κ : GroupTower fun n ↦ (f.app n).ker := fun n ↦
-    ((r n).comp (f.app (n + 1)).ker.subtype).codRestrict _ fun k ↦ by
-      rw [MonoidHom.mem_ker, MonoidHom.comp_apply, Subgroup.coe_subtype, ← f.comm,
-        (f.app (n + 1)).mem_ker.mp k.property, map_one]
-  have hκ_coe (n : ℕ) (k : (f.app (n + 1)).ker) : (κ n k : G n) = r n k := by
-    simp only [κ, MonoidHom.codRestrict_apply, MonoidHom.comp_apply, Subgroup.coe_subtype]
-  have hκ (n : ℕ) : Function.Surjective (κ n) := fun k ↦ by
-    obtain ⟨k', hk', hk'k⟩ := hker n k.property
-    exact ⟨⟨k', hk'⟩, Subtype.ext ((hκ_coe n _).trans hk'k)⟩
-  -- The defects `uₙ⁻¹ rₙ(uₙ₊₁)` of the preimages `u` lie in the kernels; the twisted action of the
-  -- kernel tower carries the identity family to them, and correcting `u` accordingly gives a
-  -- compatible family of preimages.
+  -- The defects `uₙ⁻¹ rₙ(uₙ₊₁)` of the preimages `u` lie in the kernels, so they are of the form
+  -- `cₙ rₙ(cₙ₊₁)⁻¹` with `cₙ` in the kernels, and `uₙ cₙ` is a compatible family of preimages.
   have hd (n : ℕ) : (u n)⁻¹ * r n (u (n + 1)) ∈ (f.app n).ker := by
     rw [MonoidHom.mem_ker, map_mul, map_inv, ← f.comm, hu, hu, proj_apply, proj_apply,
       map_coe_succ, inv_mul_cancel]
-  obtain ⟨c, hc⟩ := κ.exists_mul_map_inv_eq hκ fun n ↦ ⟨_, hd n⟩
+  obtain ⟨c, hcker, hc⟩ := r.exists_mem_mul_map_inv_eq hker hd
   refine ⟨⟨fun n ↦ u n * c n, fun n ↦ ?_⟩, s.lim_ext fun n ↦ ?_⟩
-  · have hcn := congrArg Subtype.val (hc n)
-    simp only [Subgroup.coe_mul, Subgroup.coe_inv, hκ_coe] at hcn
-    rw [map_mul, inv_mul_eq_iff_eq_mul.mp hcn.symm, mul_assoc, inv_mul_cancel_right]
-  · simp [hu, (f.app n).mem_ker.mp (c n).property]
+  · rw [map_mul, inv_mul_eq_iff_eq_mul.mp (hc n).symm, mul_assoc, inv_mul_cancel_right]
+  · simp [hu, (f.app n).mem_ker.mp (hcker n)]
 
 /-- The map `∏ₙ Gₙ → ∏ₙ Hₙ` of twisted products given levelwise by a morphism of towers. -/
 def Hom.twistedMap (f : Hom r s) (x : r.Twisted) : s.Twisted :=
