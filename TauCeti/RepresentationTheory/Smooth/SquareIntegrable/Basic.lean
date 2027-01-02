@@ -10,8 +10,8 @@ public import TauCeti.RepresentationTheory.CentralCharacter.Unitary
 public import TauCeti.RepresentationTheory.Smooth.Character
 public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
 import TauCeti.MeasureTheory.Function.Lp.SMulMeasure
+import TauCeti.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Group.Measure
-import TauCeti.MeasureTheory.Group.OpenSubgroup.Quotient
 import TauCeti.MeasureTheory.Group.QuotientGroup
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.RepresentationTheory.Automorphic.CentralCharacter.Quotient
@@ -355,37 +355,36 @@ theorem IsIotaSquareIntegrableMod.summable_norm_matrixCoefficient_sq [Z.Normal]
     Summable fun i ↦ ‖ι (ρ.matrixCoefficient l v (x i))‖ ^ 2 := by
   have := h.toIsSmooth
   -- The absolute value of the coefficient is invariant under the image `B` in `G ⧸ Z` of an open
-  -- subgroup `J ≤ K` that fixes `v`. So its sum over the cosets of `B` is finite.
+  -- subgroup `J ≤ K` that fixes `v`, and the translates of `B` by the `x i` are disjoint.
   set J : Subgroup G := K ⊓ ρ.stabilizer v
   have hJ : IsOpen (J : Set G) := hK.inter (IsSmooth.isOpen_stabilizer v)
-  set B : Subgroup (G ⧸ Z) := J.map (QuotientGroup.mk' Z)
-  have hBo : IsOpen (B : Set (G ⧸ Z)) := QuotientGroup.isOpenMap_coe _ hJ
+  set B : Set (G ⧸ Z) := QuotientGroup.mk '' (J : Set G)
+  have hBo : IsOpen B := QuotientGroup.isOpenMap_coe _ hJ
   let f : G ⧸ Z → ℝ≥0∞ := fun y ↦ ‖h.hasIotaUnitaryCentralCharacter.normCoeffMod l v y‖ₑ ^ 2
-  have hf (y : G ⧸ Z) : f (y : (G ⧸ Z) ⧸ B).out = f y := by
-    obtain ⟨⟨_, a, ha, rfl⟩, hy⟩ := QuotientGroup.mk_out_eq_mul B y
+  have hf (y : G ⧸ Z) (b : G ⧸ Z) (hb : b ∈ B) : f y ≤ 1 * f (y * b) := by
+    obtain ⟨a, ha, rfl⟩ := hb
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective y
     have hav : ρ a v = v := mem_stabilizer.1 ha.2
-    rw [hy]
-    simp only [f, QuotientGroup.mk'_apply, ← QuotientGroup.mk_mul, matrixCoefficient_apply, map_mul,
+    simp only [f, ← QuotientGroup.mk_mul, matrixCoefficient_apply, map_mul, one_mul, le_refl,
       HasIotaUnitaryCentralCharacter.normCoeffMod_mk, mul_apply_eq_comp, hav]
+  have hdisj (i j : I) (b : G ⧸ Z) (hb : b ∈ B) (b' : G ⧸ Z) (hb' : b' ∈ B)
+      (hij : (x i : G ⧸ Z) * b = x j * b') : i = j := by
+    obtain ⟨a, ha, rfl⟩ := hb
+    obtain ⟨a', ha', rfl⟩ := hb'
+    have hz : (x i * a)⁻¹ * (x j * a') ∈ Z := QuotientGroup.eq.1 hij
+    refine hx i j ?_
+    have := mul_mem (mul_mem (Subgroup.mem_sup_right (S := Z) ha.1) (Subgroup.mem_sup_left hz))
+      (Subgroup.mem_sup_right (inv_mem ha'.1))
+    simpa [mul_assoc] using this
   have hint : ∫⁻ y, f y ∂μ < ∞ := by
     simpa [f] using lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top
       (h.memLp hl v).eLpNorm_lt_top
-  have hsum : μ B * ∑' q : (G ⧸ Z) ⧸ B, f q.out < ∞ :=
-    (mul_tsum_le_lintegral_comp_quotientGroup_mk μ hBo.measurableSet fun q ↦ f q.out).trans_lt <| by
-      simpa only [hf]
-  have hlt : ∑' q : (G ⧸ Z) ⧸ B, f q.out ≠ ∞ := fun htop ↦ hsum.ne <| by
-    rw [htop, ENNReal.mul_top (hBo.measure_ne_zero μ ⟨1, B.one_mem⟩)]
-  -- The `x i` lie in distinct cosets.
-  have hinj : Function.Injective fun i ↦ ((x i : G ⧸ Z) : (G ⧸ Z) ⧸ B) := by
-    refine fun i j hij ↦ hx i j ?_
-    obtain ⟨a, ha, hax⟩ := QuotientGroup.eq.1 hij
-    have hz : a⁻¹ * ((x i)⁻¹ * x j) ∈ Z := QuotientGroup.eq.1 hax
-    rw [sup_comm]
-    simpa using mul_mem (Subgroup.mem_sup_left ha.1) (Subgroup.mem_sup_right hz)
-  refine ((ENNReal.summable_toReal hlt).comp_injective hinj).congr fun i ↦ ?_
-  rw [Function.comp_apply, hf]
-  simp [f]
+  have hsum : (∑' i, f (x i)) * μ B < ∞ :=
+    (tsum_mul_measure_le_lintegral μ hBo.measurableSet hdisj ENNReal.one_ne_top hf).trans_lt <| by
+      rwa [one_mul]
+  have hlt : ∑' i, f (x i) ≠ ∞ := fun htop ↦ hsum.ne <| by
+    rw [htop, ENNReal.top_mul (hBo.measure_ne_zero μ ⟨1, 1, J.one_mem, rfl⟩)]
+  exact (ENNReal.summable_toReal hlt).congr fun i ↦ by simp [f]
 
 section Compact
 
