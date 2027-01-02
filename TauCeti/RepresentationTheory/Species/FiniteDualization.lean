@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Logic.Function.Iterate
 public import TauCeti.RepresentationTheory.Species.BimoduleDual
+public import TauCeti.RingTheory.Length.Free
+import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 
 /-!
-# Finite dualization of a periodic species arrow
+# Finite dualization and ranks of iterated duals of a species arrow
 
 Finite dualization is invariant under semilinear isomorphisms and passes to
 both duals. For an arrow with a positive semilinear left-dual period, finite
@@ -17,6 +19,10 @@ right dimension throughout one period implies finiteness on both sides of all it
 duals. For a period of length `m`, `rightDualIterateIsoOfLeftDualPeriod`
 identifies the `k`th right dual with the `(m - 1) * k`th left dual under these
 hypotheses. The finite test uses this isomorphism to cover the right-dual orbit.
+
+For an arrow of finite length over a common central ring, passing to the right dual
+preserves that length and exchanges the two ranks. Thus the left ranks of successive
+right duals alternate, even without a chosen period.
 
 ## References
 
@@ -30,6 +36,69 @@ public section
 namespace TauCeti.Species.Arrow
 
 universe u
+
+open _root_.Module in
+/-- Over a common central ring, the right dual of an arrow of finite length
+again has finite length and exchanges the left and right ranks. -/
+theorem isFiniteLength_and_finrank_rightDual (M : Arrow.{u}) (k : Type*) [CommRing k]
+    [Algebra k M.left] [Algebra k M.right] [Module k M.carrier]
+    [IsScalarTower k M.left M.carrier] [IsScalarTower k M.rightᵐᵒᵖ M.carrier]
+    (hf : IsFiniteLength k M.carrier) :
+    letI := M.rightDual.rightModule
+    IsFiniteLength k M.rightDual.carrier ∧
+      finrank M.rightDual.left M.rightDual.carrier = finrank M.rightᵐᵒᵖ M.carrier ∧
+      finrank M.rightDual.rightᵐᵒᵖ M.rightDual.carrier = finrank M.left M.carrier := by
+  have := (isFiniteLength_iff_isNoetherian_isArtinian.mp hf).1
+  let := M.rightDual.rightModule
+  have := Module.Finite.of_restrictScalars_finite k M.rightᵐᵒᵖ M.carrier
+  have := OppositeDual.rightDualModule_isScalarTower M.left M.right M.carrier k
+  have hrank : Module.rank M.rightDual.left M.rightDual.carrier =
+      Module.rank M.rightᵐᵒᵖ M.carrier := by
+    simpa only [Cardinal.lift_id] using rank_linearMap_self M.rightᵐᵒᵖ M.right M.carrier
+  -- Compare lengths over the ground ring via the source division ring.
+  have hlength : Module.length k M.rightDual.carrier = Module.length k M.carrier := by
+    rw [length_eq_rank_mul_length_of_free k M.rightDual.left M.rightDual.carrier, hrank,
+      length_eq_rank_mul_length_of_free k M.rightᵐᵒᵖ M.carrier,
+      ← (MulOpposite.opLinearEquiv k (M := M.right)).length_eq]
+  have hfinite := Module.length_ne_top_iff.mpr hf
+  have hfDual : IsFiniteLength k M.rightDual.carrier := by
+    rwa [← Module.length_ne_top_iff, hlength]
+  have hleft : finrank M.rightDual.left M.rightDual.carrier =
+      finrank M.rightᵐᵒᵖ M.carrier := by
+    simpa only [finrank] using congrArg Cardinal.toNat hrank
+  refine ⟨hfDual, hleft, ?_⟩
+  rcases subsingleton_or_nontrivial M.carrier with h | h
+  · simp [finrank_eq_zero_of_subsingleton]
+  -- A nonzero arrow forces the endpoint weight to be positive, so we can cancel it.
+  have hp := ENat.toNat_pos Module.length_pos.ne' hfinite
+  have hdim := congrArg ENat.toNat hlength
+  rw [toNat_length_eq_finrank_mul_of_free k M.left M.carrier] at hp hdim
+  apply Nat.eq_of_mul_eq_mul_right (Nat.pos_of_mul_pos_left hp)
+  rw [toNat_length_eq_finrank_mul_of_free k M.leftᵐᵒᵖ M.rightDual.carrier,
+    ← (MulOpposite.opLinearEquiv k (M := M.left)).length_eq] at hdim
+  exact hdim
+
+open _root_.Module in
+/-- For an arrow of finite length over a common central ring, the left ranks
+of its successive right duals alternate between its left and right dimensions. -/
+theorem finiteLeft_and_finrank_rightDualIterate (M : Arrow.{u}) (k : Type*) [CommRing k]
+    [Algebra k M.left] [Algebra k M.right] [Module k M.carrier]
+    [IsScalarTower k M.left M.carrier] [IsScalarTower k M.rightᵐᵒᵖ M.carrier]
+    (hf : IsFiniteLength k M.carrier) (n : ℕ) :
+    (rightDual^[n] M).FiniteLeft ∧
+      finrank (rightDual^[n] M).left (rightDual^[n] M).carrier =
+        if Even n then finrank M.left M.carrier else finrank M.rightᵐᵒᵖ M.carrier := by
+  induction n generalizing M with
+  | zero =>
+    have := (isFiniteLength_iff_isNoetherian_isArtinian.mp hf).1
+    rw [Function.iterate_zero_apply]
+    exact ⟨M.finiteLeft_def.mpr (Module.Finite.of_restrictScalars_finite k _ _), by simp⟩
+  | succ n ih =>
+    let := M.rightDual.rightModule
+    have := OppositeDual.rightDualModule_isScalarTower M.left M.right M.carrier k
+    obtain ⟨hf', hleft, hright⟩ := M.isFiniteLength_and_finrank_rightDual k hf
+    rw [Function.iterate_succ_apply]
+    simpa only [Nat.even_add_one, ite_not, hleft, hright] using ih M.rightDual hf'
 
 /-- An arrow has finite dualization if every left and every right dual iterate
 is finite-dimensional on both sides, including the arrow itself. -/

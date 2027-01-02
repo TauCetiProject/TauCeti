@@ -81,6 +81,14 @@ theorem card_indecomposable (c : M.op.IsRankTwoCertificate l) :
     Nat.card (M.IndecomposableClasses c.finiteLeft_of_op) = l.length :=
   c.isReflectionSequence.card_indecomposable c.isDimensionSequence
 
+/-- A certificate for the opposite arrow identifies the indecomposable classes of the
+original arrow with the branches, in source–target dimension order. -/
+theorem bijOn_dimensionVector (c : M.op.IsRankTwoCertificate l) :
+    Set.BijOn (fun X : M.IndecomposableClasses c.finiteLeft_of_op ↦
+        ((fromSkeleton _).obj X).obj.dimensionVector)
+      Set.univ ↑(DimensionSequence.branchSystem l) :=
+  c.isReflectionSequence.bijOn_dimensionVector c.isDimensionSequence
+
 end IsRankTwoCertificate
 
 end TauCeti.Species.Arrow

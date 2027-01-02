@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Species.AdjointReflection
 import Mathlib.Algebra.Order.Monoid.Prod
+import TauCeti.Logic.Equiv.Set
 
 /-!
 # Reconstructing representations by successive reflections
@@ -214,6 +215,18 @@ theorem branchEquiv_apply (h : IsReflectionSequence F l) (hl : IsDimensionSequen
     (X : ObjectProperty.FullSubcategory (Indecomposable (C := Comma F (𝟭 _)))) :
     (h.branchEquiv hl (toSkeleton X)).val = X.obj.dimensionVector := by
   simp [branchEquiv, Equiv.ofBijective]
+
+/-- The dimension vector of a representative gives a bijection from the isomorphism
+classes of indecomposables to the branches of the dimension sequence. -/
+theorem bijOn_dimensionVector (h : IsReflectionSequence F l) (hl : IsDimensionSequence l) :
+    Set.BijOn (fun X : Skeleton (ObjectProperty.FullSubcategory
+        (Indecomposable (C := Comma F (𝟭 _)))) ↦ ((fromSkeleton _).obj X).obj.dimensionVector)
+      Set.univ ↑(branchSystem l) := by
+  let e := h.branchEquiv hl
+  refine Equiv.bijOn_of_coe_eq ((Equiv.Set.univ _).trans e) fun X ↦ ?_
+  rw [Equiv.trans_apply, Equiv.Set.coe_univ]
+  exact (congrArg (fun Y ↦ (e Y).val) (toSkeleton_fromSkeleton_obj X.val).symm).trans
+    (h.branchEquiv_apply hl _)
 
 /-- The number of indecomposable isomorphism classes is the sequence length. -/
 theorem card_indecomposable (h : IsReflectionSequence F l) (hl : IsDimensionSequence l) :

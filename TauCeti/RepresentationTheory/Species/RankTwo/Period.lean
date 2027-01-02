@@ -17,6 +17,10 @@ import Mathlib.CategoryTheory.Linear.Basic
 
 * `nonempty_iso_rightDualIterate_card` gives a semilinear isomorphism
   `rightDual^[m] M ≅ M` for `m = Nat.card (M.IndecomposableClasses h)`.
+* `isRankTwoCertificate_op_of_isDimensionSequence` recovers the semilinear return
+  from a finite prefix of left ranks forming a dimension sequence.
+* `isRankTwoCertificate_op_iff_of_isFiniteLength` tests certificates for the opposite
+  of an arrow of finite length over a common central ring by alternating its ranks.
 * `finite_indecomposable_iff_exists_isRankTwoCertificate_op` characterizes finite
   representation type of `M` by the existence of a rank-two certificate for `M.op`.
 
@@ -292,6 +296,41 @@ theorem nonempty_iso_rightDualIterate_card :
   rw [Nat.card_congr (rightDualIndecomposableEquiv h hr), ← ix,
     Function.iterate_succ_apply, Function.iterate_succ_apply]
   exact compare_consecutive h₂ hf₂ _ (injectivePresentation h hr hs) hx hy rfl (Nat.succ.inj iy')
+
+/-- A dimension sequence of finite left ranks along the right-dual orbit gives the
+full certificate on the opposite arrow. The sequence length counts indecomposables,
+so semilinear periodicity follows without a separate return isomorphism as input. -/
+theorem isRankTwoCertificate_op_of_isDimensionSequence {l : List ℕ}
+    (hl : DimensionSequence.IsDimensionSequence l)
+    (hd : ∀ (i : ℕ) (hi : i < l.length), (rightDual^[i] M).FiniteLeft ∧
+      l[i] = Module.finrank (rightDual^[i] M).left (rightDual^[i] M).carrier) :
+    M.op.IsRankTwoCertificate l := by
+  have hc := (isReflectionSequence_tensorFunctor hl.length_pos hd).card_indecomposable hl
+  have hM : M.FiniteLeft := by
+    simpa only [Function.iterate_zero_apply] using (hd 0 hl.length_pos).1
+  have he := nonempty_iso_rightDualIterate_card hM
+  rw [hc] at he
+  exact (isRankTwoCertificate_op_iff M l).mpr ⟨hl, he, hd⟩
+
+/-- For an arrow of finite length over a common central ring, a certificate for its
+opposite is exactly a dimension sequence alternating the left and right ranks of the
+original arrow, starting with the left rank. -/
+theorem isRankTwoCertificate_op_iff_of_isFiniteLength (M : Arrow.{u}) (k : Type*) [CommRing k]
+    [Algebra k M.left] [Algebra k M.right] [Module k M.carrier]
+    [IsScalarTower k M.left M.carrier] [IsScalarTower k M.rightᵐᵒᵖ M.carrier]
+    (hf : IsFiniteLength k M.carrier) (l : List ℕ) :
+    M.op.IsRankTwoCertificate l ↔ DimensionSequence.IsDimensionSequence l ∧
+      ∀ (n : ℕ) (hn : n < l.length),
+        l[n] = if Even n then Module.finrank M.left M.carrier
+          else Module.finrank M.rightᵐᵒᵖ M.carrier := by
+  have ranks := M.finiteLeft_and_finrank_rightDualIterate k hf
+  constructor
+  · intro hc
+    obtain ⟨hl, _, hd⟩ := (isRankTwoCertificate_op_iff M l).mp hc
+    exact ⟨hl, fun n hn ↦ (hd n hn).2.trans (ranks n).2⟩
+  · rintro ⟨hl, hd⟩
+    exact isRankTwoCertificate_op_of_isDimensionSequence hl fun n hn ↦
+      ⟨(ranks n).1, (hd n hn).trans (ranks n).2.symm⟩
 
 /-- The arrow `M` has finite representation type exactly when the opposite arrow
 `M.op` admits a rank-two certificate. -/
