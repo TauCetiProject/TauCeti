@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Center
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.Group.Center
 
 /-!
@@ -93,34 +94,55 @@ theorem IsMaximalTorus.isMaximalTorusIn (h : IsMaximalTorus k H.obj I)
     IsMaximalTorusIn H S I :=
   (isMaximalTorusIn_univ_iff.mpr h).mono (Set.subset_univ _) hS
 
-/-- Conjugation transports maximality together with the condition on points. -/
+open CategoryTheory in
+/-- The isomorphism `e : H ≃ₐc[k] K` induces a map from rational points of `K` to those of
+`H`. The inverse image of `I` in `H` defines a torus maximal among those with rational points
+in `T` if and only if `I` defines a torus in `K` maximal among those whose rational points
+belong to the preimage of `T` under this map.
+This is the relative analogue of `IsMaximalTorus.comapOfIso_iff`. -/
+@[simp]
+theorem _root_.BialgEquiv.isMaximalTorusIn_comapOfSurjective_iff
+    {K : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k K} (e : H ≃ₐc[k] K) :
+    IsMaximalTorusIn H T (I.comapOfSurjective e.toBialgHom e.surjective) ↔
+      IsMaximalTorusIn K (e.toBialgHom.mapDomain ⁻¹' T) I := by
+  unfold IsMaximalTorusIn
+  refine e.toBialgHom.minimal_comapOfSurjective_iff e.bijective fun J ↦ ?_
+  refine and_congr ?_ ?_
+  · let φ : H ≅ K := ObjectProperty.isoMk _ (_root_.CommHopfAlgCat.isoMk e)
+    have hφ : FiniteTypeCommHopfAlgCat.toBialgHom φ.hom = e.toBialgHom := by
+      simp only [φ, FiniteTypeCommHopfAlgCat.toBialgHom, ObjectProperty.isoMk_hom,
+        ObjectProperty.homMk_hom, _root_.CommHopfAlgCat.isoMk_hom, _root_.CommHopfAlgCat.hom_ofHom]
+    have ψ := FiniteTypeCommHopfAlgCat.quotientIsoOfIso φ J
+    simp only [hφ] at ψ
+    exact (torusCommHopfAlgProperty k).prop_iff_of_iso ψ
+  · have himage : quotientPointsSubgroup H.obj
+        (J.comapOfSurjective e.toBialgHom e.surjective) (CommAlgCat.of k k) =
+        (quotientPointsSubgroup K.obj J (CommAlgCat.of k k)).map e.toBialgHom.mapDomain :=
+      BialgHom.quotientPointsSubgroup_comapOfSurjective_eq_map e.toBialgHom e.surjective J _
+    rw [himage, Subgroup.coe_map, Set.image_subset_iff]
+
+/-- The conjugate of `I` by `g` defines a torus maximal among those with rational points in
+`T` if and only if `I` defines a torus maximal among those whose rational points are carried
+into `T` by conjugation by `g`. -/
+@[simp]
+theorem _root_.WithConv.isMaximalTorusIn_conjugate_iff (g : WithConv (H →ₐ[k] k)) :
+    IsMaximalTorusIn H T (I.conjugate g) ↔ IsMaximalTorusIn H (MulAut.conj g ⁻¹' T) I := by
+  rw [conjugate_eq_comapOfSurjective, BialgEquiv.isMaximalTorusIn_comapOfSurjective_iff]
+  refine iff_of_eq (congrArg (fun U ↦ IsMaximalTorusIn H U I) ?_)
+  ext x
+  rw [Set.mem_preimage, Set.mem_preimage, HopfAlgebra.mapDomain_pointConjugationBialgEquiv_self,
+    MulAut.conj_apply]
+
+/-- Suppose `I` defines a torus maximal among those whose rational points lie in `S`.
+If conjugation by `g` carries `S` onto `T`, meaning `g * x * g⁻¹ ∈ T ↔ x ∈ S` for every `x`,
+then `I.conjugate g` defines a torus maximal among those whose rational points lie in `T`.
+For example, `S` and `T` can be the same subgroup containing `g`. -/
 theorem IsMaximalTorusIn.conjugate (h : IsMaximalTorusIn H S I) (g : WithConv (H →ₐ[k] k))
     (hST : ∀ x : WithConv (H →ₐ[k] k), g * x * g⁻¹ ∈ T ↔ x ∈ S) :
     IsMaximalTorusIn H T (I.conjugate g) := by
-  refine ⟨⟨(torusCommHopfAlgProperty k).prop_of_iso
-    (I.quotientConjugationIso (I.conjugate g) g rfl).symm h.torus,
-    (quotientPointsSubgroup_conjugate_subset_iff g hST).mpr h.points_subset⟩, ?_⟩
-  intro J hJ hJI
-  rw [conjugate_le_iff_le_conjugate_inv]
-  apply h.2
-  · refine ⟨(torusCommHopfAlgProperty k).prop_of_iso
-      (J.quotientConjugationIso (J.conjugate g⁻¹) g⁻¹ rfl).symm hJ.1, ?_⟩
-    apply (quotientPointsSubgroup_conjugate_subset_iff g hST).mp
-    rw [conjugate_conjugate_inv]
-    exact hJ.2
-  · simpa only [conjugate_inv_conjugate] using conjugate_mono g⁻¹ hJI
-
-/-- Conjugation by `g` identifies maximal tori under a point condition with maximal tori under
-the transported condition. -/
-theorem isMaximalTorusIn_conjugate_iff (g : WithConv (H →ₐ[k] k))
-    (hST : ∀ x : WithConv (H →ₐ[k] k), g * x * g⁻¹ ∈ T ↔ x ∈ S) :
-    IsMaximalTorusIn H T (I.conjugate g) ↔ IsMaximalTorusIn H S I := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.conjugate g hST⟩
-  rw [← conjugate_inv_conjugate I g]
-  apply h.conjugate g⁻¹
-  intro x
-  simpa only [inv_inv, mul_assoc, mul_inv_cancel_left, mul_inv_cancel, mul_one] using
-    (hST (g⁻¹ * x * g)).symm
+  have he : MulAut.conj g ⁻¹' T = S := Set.ext fun x ↦ by
+    simpa only [Set.mem_preimage, MulAut.conj_apply] using hST x
+  rwa [g.isMaximalTorusIn_conjugate_iff, he]
 
 section Centralizer
 
@@ -147,21 +169,22 @@ variable [Group L] {ι : WithConv (H →ₐ[k] k) →* L} {s : Set L}
 
 /-- The conjugate of `I` by `g` is maximal for the centralizer of the conjugate of `s` by `ι g`
 if and only if `I` is maximal for the centralizer of `s`. -/
-theorem isMaximalTorusIn_conjugate_centralizer_iff (g : WithConv (H →ₐ[k] k)) :
+theorem _root_.WithConv.isMaximalTorusIn_conjugate_centralizer_iff (g : WithConv (H →ₐ[k] k)) :
     IsMaximalTorusIn H (ι ⁻¹' (MulAut.conj (ι g) '' s).centralizer) (I.conjugate g) ↔
       IsMaximalTorusIn H (ι ⁻¹' s.centralizer) I := by
-  apply isMaximalTorusIn_conjugate_iff
-  intro x
-  rw [Set.mem_preimage, Set.mem_preimage, Set.centralizer_image, map_mul, map_mul, map_inv,
-    ← MulAut.conj_apply]
-  exact (MulAut.conj (ι g)).injective.mem_set_image
+  rw [g.isMaximalTorusIn_conjugate_iff]
+  refine iff_of_eq (congrArg (fun U ↦ IsMaximalTorusIn H U I) ?_)
+  ext x
+  simp only [Set.mem_preimage, Set.centralizer_image]
+  simpa only [MulAut.conj_apply, map_mul, map_inv] using
+    (MulAut.conj (ι g)).injective.mem_set_image (s := s.centralizer) (a := ι x)
 
 /-- If `I` is a maximal torus among those whose points map into the centralizer of `s`,
 its conjugate by `g` is maximal for the centralizer of the conjugate of `s` by `ι g`. -/
 theorem IsMaximalTorusIn.conjugate_centralizer
     (h : IsMaximalTorusIn H (ι ⁻¹' s.centralizer) I) (g : WithConv (H →ₐ[k] k)) :
     IsMaximalTorusIn H (ι ⁻¹' (MulAut.conj (ι g) '' s).centralizer) (I.conjugate g) :=
-  (isMaximalTorusIn_conjugate_centralizer_iff g).mpr h
+  g.isMaximalTorusIn_conjugate_centralizer_iff.mpr h
 
 end Centralizer
 
