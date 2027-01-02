@@ -138,9 +138,11 @@ private theorem auxiliaryDegrees_sub_lower_bound {Y C h : ℝ} {k S : ℕ}
   rw [heq]
   exact (sub_le_sub_left hloss _).trans (by linarith)
 
-/-- `(1 - 1 / h) ^ n` times the unrounded volume `∏ j, Y / (C * n * k * S * V j)`
-is a lower bound for `∏ j, (L j + 1 - G)`, with subtraction in `ℕ`,
-`L = auxiliaryDegrees Y C k S V` and `n = Fintype.card ι`. -/
+/-- If `C` and all `V j` are nonnegative, `1 ≤ h` and
+`h * G * (C * n * k * S) * V j ≤ Y` for every `j`, then `(1 - 1 / h) ^ n` times
+the unrounded volume `∏ j, Y / (C * n * k * S * V j)` is a lower bound for
+`∏ j, (L j + 1 - G)`, with subtraction in `ℕ`, `L = auxiliaryDegrees Y C k S V`
+and `n = Fintype.card ι`. -/
 theorem pow_mul_pow_div_prod_le_prod_auxiliaryDegrees_sub {Y C h : ℝ}
     (hC : 0 ≤ C) (k S : ℕ) {V : ι → ℝ} (hV : ∀ j, 0 ≤ V j)
     (hh : 1 ≤ h) (G : ℕ)
@@ -184,9 +186,11 @@ theorem pow_mul_pow_div_prod_le_prod_auxiliaryDegrees_sub {Y C h : ℝ}
       (by have := hVpos j; positivity) hh G (hG j))
   simpa only [prod_div_distrib, prod_const, card_univ, mul_pow] using hp
 
-/-- Every solvable linear congruence class modulo `G` in the rounded degree box has at least
-`(1 - 1 / h) ^ n / G` times the unrounded volume `∏ j, Y / (C * n * k * S * V j)` elements,
-with `n = Fintype.card ι`. For Yu's auxiliary system the residue is zero. -/
+/-- If `C` and all `V j` are nonnegative, `1 ≤ h`, `0 < G` and
+`h * G * (C * n * k * S) * V j ≤ Y` for every `j`, then every solvable linear congruence
+class modulo `G` in the rounded degree box has at least `(1 - 1 / h) ^ n / G` times
+the unrounded volume `∏ j, Y / (C * n * k * S * V j)` elements, with `n = Fintype.card ι`.
+For Yu's auxiliary system the residue is zero. -/
 theorem pow_mul_pow_div_prod_le_mul_card_filter_sum_mul_modEq [DecidableEq ι] {Y C h : ℝ}
     (hC : 0 ≤ C) (k S : ℕ) {V : ι → ℝ} (hV : ∀ j, 0 ≤ V j) (hh : 1 ≤ h)
     {G : ℕ} (hG : 0 < G)
