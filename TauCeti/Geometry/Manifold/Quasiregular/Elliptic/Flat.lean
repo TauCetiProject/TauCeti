@@ -10,9 +10,8 @@ public import TauCeti.Geometry.Manifold.Quasiregular.OuterDistortion
 public import TauCeti.Geometry.Manifold.Riemannian.EuclideanOrbitSpace.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Orientation
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
-import TauCeti.Geometry.Manifold.Orientation.Pullback
 import TauCeti.Geometry.Manifold.Quasiregular.ContMDiff
-import TauCeti.Geometry.Manifold.Quasiregular.Elliptic.Orientation
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.Euclidean
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 /-!
@@ -23,11 +22,10 @@ whose differential at each point is zero or a positive multiple of an orientatio
 isometry is `1`-quasiregular, so it makes `N` a `1`-quasiregularly elliptic manifold
 (`ContMDiff.isKQuasiregularlyElliptic_one`).
 
-A local Riemannian isometry `π : ℝⁿ → N` has isometric differentials, but it need not preserve
-orientations. Since `ℝⁿ` is connected, `π` preserves orientations everywhere or reverses them
-everywhere, so it preserves orientations into `N` with one of its two orientations.
-Quasiregular ellipticity does not depend on the orientation, so `N` is `K`-quasiregularly elliptic
-exactly when `1 ≤ K`, for each of its orientations
+A local Riemannian isometry `π : ℝⁿ → N` preserves orientations everywhere or reverses them
+everywhere because `ℝⁿ` is connected. In the reversing case, precomposing with a reflection gives an
+orientation-preserving local isometry. Thus `N` is `K`-quasiregularly elliptic exactly when `1 ≤ K`,
+for each of its orientations
 (`TauCeti.IsLocalRiemannianIsometry.isKQuasiregularlyElliptic_iff`).
 
 This applies to the following flat manifolds.
@@ -83,23 +81,16 @@ omit [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)]
 /-- **Manifolds with a local isometry from Euclidean space.** If there is a local Riemannian
 isometry `ℝⁿ → N`, then `N` is `K`-quasiregularly elliptic exactly when `1 ≤ K`, for each of its
 orientations. The isometry need not preserve orientations. -/
-theorem IsLocalRiemannianIsometry.isKQuasiregularlyElliptic_iff [J.Boundaryless] {f : (ℝ^n) → N}
+theorem IsLocalRiemannianIsometry.isKQuasiregularlyElliptic_iff {f : (ℝ^n) → N}
     (hf : IsLocalRiemannianIsometry 𝓘(ℝ, ℝ^n) J f) (oN : Manifold.Orientation J N (Fin n)) :
     IsKQuasiregularlyElliptic oN K ↔ 1 ≤ K := by
   refine ⟨IsKQuasiregularlyElliptic.one_le, fun hK ↦ IsKQuasiregularlyElliptic.weaken ?_ hK⟩
-  have key (o : Manifold.Orientation J N (Fin n))
-      (h : ∀ x, IsOrientationPreservingAt (euclideanSpace n) o f x) :
-      IsKQuasiregularlyElliptic o 1 :=
-    TauCeti.isKQuasiregularlyElliptic_iff.2 ⟨f, hf.isKQuasiregularMap_one h, hf.exists_ne⟩
-  have hf₁ : ContMDiff 𝓘(ℝ, ℝ^n) J 1 f := hf.contMDiff.of_le (by simp)
-  obtain h | h := forall_isOrientationPreservingAt_or_forall_isOrientationReversingAt hf₁
-    hf.isInvertible_mfderiv (euclideanSpace n) oN
-  · exact key oN h
-  · exact isKQuasiregularlyElliptic_neg_iff.1 (key (-oN) (by simpa using h))
+  obtain ⟨g, hg, hp⟩ := hf.exists_orientationPreserving (euclideanSpace n) oN
+  exact TauCeti.isKQuasiregularlyElliptic_iff.2 ⟨g, hg.isKQuasiregularMap_one hp, hg.exists_ne⟩
 
 /-- A manifold that admits a local Riemannian isometry from `ℝⁿ` is quasiregularly elliptic, for
 each of its orientations. -/
-theorem IsLocalRiemannianIsometry.isQuasiregularlyElliptic [J.Boundaryless] {f : (ℝ^n) → N}
+theorem IsLocalRiemannianIsometry.isQuasiregularlyElliptic {f : (ℝ^n) → N}
     (hf : IsLocalRiemannianIsometry 𝓘(ℝ, ℝ^n) J f) (oN : Manifold.Orientation J N (Fin n)) :
     IsQuasiregularlyElliptic oN :=
   ((hf.isKQuasiregularlyElliptic_iff oN).2 le_rfl).isQuasiregularlyElliptic

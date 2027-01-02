@@ -8,8 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Quasiregular.Elliptic
 public import TauCeti.Geometry.Manifold.Quasiregular.Simplicial
 public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Lattice
-import TauCeti.Analysis.InnerProductSpace.Reflection
-import TauCeti.Geometry.Manifold.Orientation.Pullback
 import TauCeti.Geometry.Manifold.Quasiregular.ContMDiff
 import TauCeti.Geometry.Manifold.Quasiregular.Precomposition
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Euclidean
@@ -113,22 +111,10 @@ theorem isKQuasiregularlyElliptic_of_isLocalRiemannianIsometry
     (hK : oM.simplicialOuterDistortion oN κM κN s < ⊤)
     {q : (ℝ^n) → M} (hiso : IsLocalRiemannianIsometry 𝓘(ℝ, ℝ^n) I q) :
     IsKQuasiregularlyElliptic oN (max 1 (oM.simplicialOuterDistortion oN κM κN s).toReal) := by
-  have hq := hiso.isLocalDiffeomorph (n := 1) le_rfl (by simp)
-  obtain hp | hp := forall_isOrientationPreservingAt_or_forall_isOrientationReversingAt
-    hq.contMDiff hiso.isInvertible_mfderiv (euclideanSpace n) oM
-  · simpa only [one_mul] using
-      h.isKQuasiregularlyElliptic_of_isLocalDiffeomorph hM hN hK hq
-        (hiso.isKQuasiregularMap_one hp)
-  · obtain ⟨R, hR⟩ := exists_det_neg (F := ℝ^n)
-    have hqR := hiso.comp R.isLocalRiemannianIsometry
-    simpa only [one_mul] using
-      h.isKQuasiregularlyElliptic_of_isLocalDiffeomorph hM hN hK
-        (hqR.isLocalDiffeomorph (n := 1) le_rfl (by simp))
-        (hqR.isKQuasiregularMap_one fun x ↦ by
-          simpa only [LinearIsometryEquiv.coe_toContinuousLinearEquiv] using
-            (hp (R.toContinuousLinearEquiv x)).comp
-              (isOrientationReversingAt_of_det_neg (euclideanSpace n)
-                R.toContinuousLinearEquiv hR x))
+  obtain ⟨q', hq', hp⟩ := hiso.exists_orientationPreserving (euclideanSpace n) oM
+  have hd := hq'.isLocalDiffeomorph (n := 1) le_rfl (by simp)
+  simpa only [one_mul] using
+    h.isKQuasiregularlyElliptic_of_isLocalDiffeomorph hM hN hK hd (hq'.isKQuasiregularMap_one hp)
 
 end Composition
 
