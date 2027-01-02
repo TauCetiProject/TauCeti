@@ -24,8 +24,10 @@ action `g ↦ J * g^⊗n * J` of `SL₂(K)`
 (`TauCeti.TemperleyLieb.spinRep_injective`), the Temperley–Lieb algebra at the loop value `2` is
 isomorphic to this commutant (`TauCeti.TemperleyLieb.equivCentralizerNegOne`).
 
-Over every commutative ring, the image commutes with `J * g^⊗n * J` for every `2 × 2` matrix `g`,
-and two matrices `g` suffice to recognize it
+Over every commutative ring, the image commutes with `J * g^⊗n * J` for every `2 × 2` matrix `g`.
+If the ring has a unit `α` such that `α ^ (2 * j) - 1` is not a zero divisor for `1 ≤ j ≤ n`, then
+the image consists of all the matrices that commute with `J * g^⊗n * J` for the two matrices
+`g = !![1, 1; 0, 1]` and `g = diag(α, α⁻¹)`
 (`TauCeti.TemperleyLieb.mem_range_spinRep_neg_one_of_commute`).
 
 All this follows from the case `q = 1`, as the spin models at `1` and `-1` are conjugate by `J`
@@ -41,7 +43,7 @@ All this follows from the case `q = 1`, as the spin models at `1` and `-1` are c
 * `TauCeti.TemperleyLieb.commute_spinRep_neg_one`: at `q = -1`, the spin representation commutes
   with the conjugated Kronecker powers of all `2 × 2` matrices.
 * `TauCeti.TemperleyLieb.mem_range_spinRep_neg_one_of_commute`: a sufficient condition for a matrix
-  to be in the image, over commutative rings.
+  to be in the image, over a commutative ring with a unit `α` as above.
 * `TauCeti.TemperleyLieb.range_spinRep_neg_one_eq_centralizer`: the commutant over infinite fields.
 -/
 
