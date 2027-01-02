@@ -33,7 +33,7 @@ depend on `s`.
 For small `ξ` the section is represented by the Floer operator of `w + ξ`
 (`TauCeti.SymplecticForm.`
 `exists_hasStrictFDerivAt_eventually_ae_eq_of_mem_floerCylinderSet`). It is the section of data
-truncated outside a neighbourhood of the values of `w`
+truncated outside a neighbourhood of `B`
 (`TauCeti.SymplecticForm.exists_floerData_eventually_eq_and_bounds`), which are bounded with their
 derivatives, uniformly on the cylinder. Its small zeros solve the original Floer equation almost
 everywhere, and such weak solutions are Floer cylinders
@@ -74,13 +74,12 @@ include hq hqt hcyl hH hHper hJ hJper hB hJt
 /-- **The Floer operator near a continuation cylinder is a strictly differentiable section.** Let
 `H` be a smooth homotopy and `J` a smooth family of almost complex structures, of period one in `t`
 and cylindrical near the ends, with `J` tamed by `ω` on the compact set `B`. Let `w` be a Floer
-cylinder of finite energy in `B`, with values in a compact set `B₀`, and let `2 < q < ∞`. There is a
-map `S : W^{1,q}(ℝ × S¹, V) → L^q(ℝ × S¹, V)` with `S 0 = 0`, strictly differentiable at `0` with
+cylinder of finite energy in `B`, and let `2 < q < ∞`. There is a map
+`S : W^{1,q}(ℝ × S¹, V) → L^q(ℝ × S¹, V)` with `S 0 = 0`, strictly differentiable at `0` with
 derivative the linearized operator `D_w`, such that, for small `ξ`, the class `S ξ` is represented
 by the Floer operator `∂s w + ξ_s + J(w + ξ) (∂t w + ξ_t - X_H(w + ξ))` of `w + ξ`. -/
 theorem exists_hasStrictFDerivAt_eventually_ae_eq_of_mem_floerCylinderSet
-    (hB₀ : IsCompact B₀) {E : ℝ}
-    (hwE : w ∈ ω.floerCylinderSet J (fun _ _ ↦ 0) H B E) (hwB₀ : ∀ z, w z ∈ B₀) :
+    {E : ℝ} (hwE : w ∈ ω.floerCylinderSet J (fun _ _ ↦ 0) H B E) :
     ∃ S : CylinderSobolev.W1p V q → Lp V q stripMeasure, S 0 = 0 ∧
       HasStrictFDerivAt S (ω.floerSobolevOperator q
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) H w) 0 ∧
@@ -89,10 +88,10 @@ theorem exists_hasStrictFDerivAt_eventually_ae_eq_of_mem_floerCylinderSet
           (J z (w z + continuousValue q ξ z)).toLinearMap.toContinuousLinearMap
             (fderiv ℝ w z (0, 1) + ((ξ : Lp (V × V × V) q stripMeasure) z).2.2 -
               ω.hamiltonianVectorField (H z) (w z + continuousValue q ξ z)) := by
-  -- Truncate the data outside a neighbourhood of `B₀`.
+  -- Truncate the data outside a neighbourhood of `B`.
   obtain ⟨J', H', hJ', hH', hev, -, A, hJC, hJ'K, hJ'L, hG'K, hG'L⟩ :=
     exists_floerData_eventually_eq_and_bounds (ω := ω) hcyl (hH.of_le (by simp)) hHper
-      (hJ.of_le (by simp)) hJper hB₀
+      (hJ.of_le (by simp)) hJper hB
   obtain ⟨hJd, hGd, ⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ := ω.floerData_of_contDiff_uncurry
     (Ks := fun _ _ ↦ 0) (hJ'.of_le one_le_two) contDiff_const (hH'.of_le (by norm_num))
   obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet hcyl contDiff_const
@@ -101,14 +100,15 @@ theorem exists_hasStrictFDerivAt_eventually_ae_eq_of_mem_floerCylinderSet
     (ContinuousLinearMap.unit_le_opNorm _ (0, 1) (by simp)).trans (hM w hwE z)
   have hwm := (contDiff_of_mem_floerCylinderSet (n := 1) hwE).continuous.aestronglyMeasurable
     (μ := stripMeasure)
-  have hww (z : ℝ × ℝ) := hev.self_of_nhdsSet _ (hwB₀ z) z
+  have hww (z : ℝ × ℝ) := hev.self_of_nhdsSet _ (mem_of_mem_floerCylinderSet hwE z) z
   refine ⟨ω.floerSection (continuousValue q) J' (fun _ _ ↦ 0) H' w, floerSection_zero .., ?_, ?_⟩
   · rw [ω.floerSobolevOperator_congr_data_of_eventuallyEq q w (fun z ↦ (hww z).1.symm)
       (fun _ ↦ .rfl) fun z ↦ (hww z).2.symm]
     exact hasStrictFDerivAt_floerSection_zero hq hqt hJc hGc hJ'c hG'c hwm hwM hJC hJd hJ'K
       (LipschitzWith.uniformEquicontinuous _ A hJ'L) hGd hG'K
       (LipschitzWith.uniformEquicontinuous _ A hG'L) (fun z ↦ (hX z _).1) fun z ↦ (hX z _).2
-  filter_upwards [eventually_forall_add_continuousValue_mem hB₀ hwB₀ hev] with ξ hξ
+  filter_upwards [eventually_forall_add_continuousValue_mem hB
+    (mem_of_mem_floerCylinderSet hwE) hev] with ξ hξ
   refine (floerSection_ae_eq_of_ae_floerOperator_eq_zero (fst_ae_eq_continuousValue hq hqt) hJc hGc
     hwm hwM hJC (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hJd z) (hJ'K z))
     (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hGd z) (hG'K z))
@@ -126,10 +126,10 @@ include hxm hxp
 /-- **Continuation cylinders near a cylinder are the zeros of a section.** In the situation of
 `TauCeti.SymplecticForm.`
 `exists_hasStrictFDerivAt_eventually_ae_eq_of_mem_floerCylinderSet`, let `w` run from the orbit `x₋`
-of `H₋` to the orbit `x₊` of `H₊`, and let `B` be a neighbourhood of `B₀`. There is a map
-`S : W^{1,q}(ℝ × S¹, V) → L^q(ℝ × S¹, V)` with `S 0 = 0`, strictly differentiable at `0` with
-derivative the linearized operator `D_w`, such that, for small `ξ`, the map `w + ξ` is a Floer
-cylinder in `B` from `x₋` to `x₊` exactly when `S ξ = 0`. -/
+of `H₋` to the orbit `x₊` of `H₊`, with values in a compact set `B₀` of which `B` is a
+neighbourhood. There is a map `S : W^{1,q}(ℝ × S¹, V) → L^q(ℝ × S¹, V)` with `S 0 = 0`, strictly
+differentiable at `0` with derivative the linearized operator `D_w`, such that, for small `ξ`, the
+map `w + ξ` is a Floer cylinder in `B` from `x₋` to `x₊` exactly when `S ξ = 0`. -/
 theorem exists_hasStrictFDerivAt_eventually_eq_zero_iff_of_mem_connectingCylinderSet
     (hB₀ : IsCompact B₀) (hB₀B : B ∈ 𝓝ˢ B₀)
     (hw : w ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp) (hwB₀ : ∀ z, w z ∈ B₀) :
@@ -141,7 +141,7 @@ theorem exists_hasStrictFDerivAt_eventually_eq_zero_iff_of_mem_connectingCylinde
   obtain ⟨⟨E, hwE⟩, -, -⟩ := mem_connectingCylinderSet.1 hw
   obtain ⟨S, hS0, hS, hSξ⟩ :=
     exists_hasStrictFDerivAt_eventually_ae_eq_of_mem_floerCylinderSet hq hqt hcyl hH hHper hJ
-      hJper hB hJt hB₀ hwE hwB₀
+      hJper hB hJt hwE
   refine ⟨S, hS0, hS, ?_⟩
   filter_upwards [eventually_forall_add_continuousValue_mem hB₀ hwB₀ hB₀B, hSξ] with ξ hξB hξ
   rw [add_continuousValue_mem_connectingCylinderSet_iff_ae_floer hcyl hH hJ hJper hB hJt hHper hxm

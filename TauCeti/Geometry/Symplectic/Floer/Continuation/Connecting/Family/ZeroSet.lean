@@ -264,7 +264,7 @@ theorem exists_hasStrictFDerivAt_eventually_eq_zero_iff_of_mem_connectingCylinde
     (hJt p₀ hp₀) E
   obtain ⟨Φ, hΦ0, hΦ, hΦξ⟩ :=
     exists_hasStrictFDerivAt_eventually_ae_eq_of_mem_floerCylinderSet hq hqt (hcyl p₀ hp₀) hH₀
-      (hHper p₀ hp₀) hJ₀ (hJper p₀ hp₀) hB (hJt p₀ hp₀) hB₀ hwE hwB₀
+      (hHper p₀ hp₀) hJ₀ (hJper p₀ hp₀) hB (hJt p₀ hp₀) hwE
   obtain ⟨T, hT, hT0, hTr⟩ := exists_contDiffAt_ae_eq_sub (ω := ω) (q := q) hO hp₀ hcyl hH hJ hws
   refine ⟨fun r ↦ Φ r.2 + T r, by simp [hΦ0, hT0], ?_, ?_⟩
   · have h : HasStrictFDerivAt (fun r : P × CylinderSobolev.W1p V q ↦ Φ r.2) _ (p₀, 0) :=
