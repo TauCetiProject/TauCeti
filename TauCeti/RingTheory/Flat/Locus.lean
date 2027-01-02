@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 import TauCeti.RingTheory.Support.Basic
 import TauCeti.RingTheory.Flat.LocalCriterion
+import TauCeti.RingTheory.Flat.Localization
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.Spectrum.Prime.GenericFreeness
 import TauCeti.RingTheory.Localization.Module.TensorProduct
@@ -110,14 +111,10 @@ theorem isOpen_setOf_flat_localizedModule [IsNoetherianRing R] [Algebra.FiniteTy
   · intro q q' hspec hflat
     have hle : q'.asIdeal ≤ q.asIdeal := (PrimeSpectrum.le_iff_specializes _ _).mpr hspec
     have : Module.Flat R (LocalizedModule q.asIdeal.primeCompl M) := hflat
-    refine Module.Flat.iff_lTensor_injective'.mpr fun J ↦ ?_
-    rw [IsLocalizedModule.lTensor_injective_iff q'.asIdeal.primeCompl
-      (LocalizedModule.mkLinearMap q'.asIdeal.primeCompl M)]
-    intro t ht
-    obtain ⟨s, hs, hst⟩ := (IsLocalizedModule.lTensor_injective_iff q.asIdeal.primeCompl
-      (LocalizedModule.mkLinearMap q.asIdeal.primeCompl M) J.subtype).mp
-      (Module.Flat.lTensor_preserves_injective_linearMap _ Subtype.val_injective) t ht
-    exact ⟨s, fun h ↦ hs (hle h), hst⟩
+    have hcompl : q.asIdeal.primeCompl ≤ q'.asIdeal.primeCompl := fun _ hx h ↦ hx (hle h)
+    exact IsLocalizedModule.flat_of_le hcompl
+      (LocalizedModule.mkLinearMap q.asIdeal.primeCompl M)
+      (LocalizedModule.mkLinearMap q'.asIdeal.primeCompl M) (LinearMap.map_smul_of_tower _)
   · intro q hflat
     obtain ⟨a, ha, h⟩ := relative_flat_neighborhood (M := M) q.asIdeal hflat
     exact ⟨a, ha, fun q' hle haq' ↦ h q'.asIdeal hle haq'⟩

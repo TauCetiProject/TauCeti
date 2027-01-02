@@ -114,7 +114,7 @@ private lemma exists_unitLocus_corepresentableBy (e : R.CorepresentableBy c)
     (mem_unitLocus e a q _).1 ((unitLocus e a).map g ((mem_unitLocus e a p PUnit.unit).2 hp))
   have := flat_exteriorModuleObj_initial e
   refine ⟨p, ⟨{ homEquiv {q} := ?_, homEquiv_comp _ _ := Subtype.ext rfl }⟩,
-    hH p (IsLocalizedModule.flat (.powers a) ((exteriorModule e).map η).hom)⟩
+    hH p (IsLocalizedModule.flat (.powers a) ((exteriorModule e).map η).hom (map_smul _))⟩
   exact
     { toFun g := ⟨PUnit.unit, hunit g⟩
       invFun x := (hη x.property (e₀.homEquiv.symm PUnit.unit)).exists.choose

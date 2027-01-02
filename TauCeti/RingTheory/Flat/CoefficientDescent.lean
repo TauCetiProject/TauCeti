@@ -87,6 +87,62 @@ attribute [local instance] Algebra.TensorProduct.rightAlgebra
 
 namespace Module.Flat
 
+section FlatLocus
+
+variable {R S M B : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+  [AddCommMonoid M] [Module S M] [CommSemiring B] [Algebra R B]
+
+private def coefficientFlatLocus (A : Subalgebra R B) : Set (PrimeSpectrum (A ⊗[R] S)) :=
+  {q | Flat A (LocalizedModule q.asIdeal.primeCompl ((A ⊗[R] S) ⊗[S] M))}
+
+@[simp]
+private theorem mem_coefficientFlatLocus {A : Subalgebra R B} (q : PrimeSpectrum (A ⊗[R] S)) :
+    q ∈ coefficientFlatLocus (M := M) A ↔
+      Flat A (LocalizedModule q.asIdeal.primeCompl ((A ⊗[R] S) ⊗[S] M)) := Iff.rfl
+
+private theorem flatLocus_mono {A C : Subalgebra R B} (hAC : A ≤ C)
+    (q : PrimeSpectrum (B ⊗[R] S))
+    (hq : PrimeSpectrum.comap (Algebra.TensorProduct.rTensor S A.val).toRingHom q ∈
+      coefficientFlatLocus (M := M) A) :
+    PrimeSpectrum.comap (Algebra.TensorProduct.rTensor S C.val).toRingHom q ∈
+      coefficientFlatLocus (M := M) C := by
+  rw [mem_coefficientFlatLocus]
+  let g := Algebra.TensorProduct.map (Subalgebra.inclusion hAC) (AlgHom.id R S)
+  let f := Algebra.TensorProduct.map C.val (AlgHom.id R S)
+  have hfg : f.toRingHom.comp g.toRingHom =
+      (Algebra.TensorProduct.rTensor S A.val).toRingHom := by
+    simp only [AlgHom.toRingHom_eq_coe]
+    rw [← AlgHom.comp_toRingHom, Subalgebra.rTensor_val_comp_rTensor_inclusion]
+  rw [← hfg, PrimeSpectrum.comap_comp_apply, mem_coefficientFlatLocus] at hq
+  exact baseChange_localizedModule_of_le_comap (Subalgebra.inclusion hAC)
+    (Localization.le_comap_primeCompl_iff.mpr (PrimeSpectrum.comap_asIdeal g.toRingHom _).ge)
+
+private theorem flat_of_map_nonflat_eq_top {A C : Subalgebra R B} (hAC : A ≤ C)
+    (J : Ideal (A ⊗[R] S))
+    (hZ : PrimeSpectrum.zeroLocus (J : Set (A ⊗[R] S)) =
+      (coefficientFlatLocus (S := S) (M := M) A)ᶜ)
+    (hJ : J.map (Algebra.TensorProduct.map (Subalgebra.inclusion hAC)
+      (AlgHom.id R S)).toRingHom = ⊤) : Flat C ((C ⊗[R] S) ⊗[S] M) := by
+  let T := C ⊗[R] S
+  let P := T ⊗[S] M
+  refine Module.flat_of_isLocalized_maximal T P
+    (fun p _ ↦ LocalizedModule p.primeCompl P)
+    (fun p _ ↦ LocalizedModule.mkLinearMap p.primeCompl P) fun p hp ↦ ?_
+  let g := Algebra.TensorProduct.map (Subalgebra.inclusion hAC) (AlgHom.id R S)
+  by_contra hn
+  have hle : J ≤ p.comap g.toRingHom := by
+    have hm : PrimeSpectrum.comap g.toRingHom ⟨p, inferInstance⟩ ∈
+        PrimeSpectrum.zeroLocus (J : Set _) := by
+      rw [hZ, Set.mem_compl_iff, mem_coefficientFlatLocus]
+      exact fun _ ↦ hn <| baseChange_localizedModule_of_le_comap (Subalgebra.inclusion hAC)
+        (Localization.le_comap_primeCompl_iff.mpr
+          (PrimeSpectrum.comap_asIdeal g.toRingHom ⟨p, inferInstance⟩).ge)
+    simpa only [PrimeSpectrum.mem_zeroLocus, SetLike.coe_subset_coe,
+      PrimeSpectrum.comap_asIdeal] using hm
+  exact hp.ne_top (top_le_iff.mp (hJ ▸ Ideal.map_le_iff_le_comap.mpr hle))
+
+end FlatLocus
+
 variable {R S M : Type u} [CommRing R] [CommRing S] [Algebra R S]
   [AddCommGroup M] [Module R M] [Module S M] [IsScalarTower R S M]
 
@@ -197,15 +253,6 @@ section Global
 
 variable {B : Type u} [CommRing B] [Algebra R B]
 
-private def coefficientFlatLocus (A : Subalgebra R B) : Set (PrimeSpectrum (A ⊗[R] S)) :=
-  {q | Flat A (LocalizedModule q.asIdeal.primeCompl ((A ⊗[R] S) ⊗[S] M))}
-
-omit [Module R M] [IsScalarTower R S M] in
-@[simp]
-private theorem mem_coefficientFlatLocus {A : Subalgebra R B} (q : PrimeSpectrum (A ⊗[R] S)) :
-    q ∈ coefficientFlatLocus (M := M) A ↔
-      Flat A (LocalizedModule q.asIdeal.primeCompl ((A ⊗[R] S) ⊗[S] M)) := Iff.rfl
-
 omit [Module R M] [IsScalarTower R S M] in
 private theorem isOpen_coefficientFlatLocus (A : Subalgebra R B) [IsNoetherianRing A]
     [Algebra.FiniteType R S] [Module.Finite S M] :
@@ -218,25 +265,6 @@ private theorem isOpen_preimage_coefficientFlatLocus (A : Subalgebra R B) [IsNoe
     IsOpen (PrimeSpectrum.comap (Algebra.TensorProduct.rTensor S A.val).toRingHom ⁻¹'
       coefficientFlatLocus (M := M) A) :=
   (isOpen_coefficientFlatLocus A).preimage (PrimeSpectrum.continuous_comap _)
-
-private theorem flatLocus_mono {A C : Subalgebra R B} (hAC : A ≤ C)
-    (q : PrimeSpectrum (B ⊗[R] S))
-    (hq : PrimeSpectrum.comap (Algebra.TensorProduct.rTensor S A.val).toRingHom q ∈
-      coefficientFlatLocus (M := M) A) :
-    PrimeSpectrum.comap (Algebra.TensorProduct.rTensor S C.val).toRingHom q ∈
-      coefficientFlatLocus (M := M) C := by
-  rw [mem_coefficientFlatLocus]
-  refine baseChange_localizedModule_of_flat_comap (Subalgebra.inclusion hAC) _ ?_
-  let g := Algebra.TensorProduct.map (Subalgebra.inclusion hAC) (AlgHom.id R S)
-  let f := Algebra.TensorProduct.map C.val (AlgHom.id R S)
-  refine (mem_coefficientFlatLocus (M := M) (PrimeSpectrum.comap g.toRingHom
-    (PrimeSpectrum.comap f.toRingHom q))).mp ?_
-  have hfg : f.toRingHom.comp g.toRingHom =
-      (Algebra.TensorProduct.rTensor S A.val).toRingHom := by
-    simp only [AlgHom.toRingHom_eq_coe]
-    rw [← AlgHom.comp_toRingHom, Subalgebra.rTensor_val_comp_rTensor_inclusion]
-  rw [← PrimeSpectrum.comap_comp_apply, hfg]
-  exact hq
 
 private theorem exists_fg_cover_flatLocus [IsNoetherianRing R] [Algebra.FiniteType R S]
     [Module.Finite S M] [Flat B ((B ⊗[R] S) ⊗[S] M)] :
@@ -259,29 +287,6 @@ private theorem exists_fg_cover_flatLocus [IsNoetherianRing R] [Algebra.FiniteTy
       exact Set.mem_iUnion.mpr ⟨⟨A, hA⟩, hq⟩)
     (fun A C ↦ ⟨⟨A.val ⊔ C.val, A.property.sup C.property⟩, hmono le_sup_left, hmono le_sup_right⟩)
   exact ⟨A, hA, fun q ↦ h (Set.mem_univ q)⟩
-
-private theorem flat_of_map_nonflat_eq_top {A C : Subalgebra R B} (hAC : A ≤ C)
-    (J : Ideal (A ⊗[R] S))
-    (hZ : PrimeSpectrum.zeroLocus (J : Set (A ⊗[R] S)) =
-      (coefficientFlatLocus (S := S) (M := M) A)ᶜ)
-    (hJ : J.map (Algebra.TensorProduct.map (Subalgebra.inclusion hAC)
-      (AlgHom.id R S)).toRingHom = ⊤) : Flat C ((C ⊗[R] S) ⊗[S] M) := by
-  let T := C ⊗[R] S
-  let P := T ⊗[S] M
-  refine Module.flat_of_isLocalized_maximal T P
-    (fun p _ ↦ LocalizedModule p.primeCompl P)
-    (fun p _ ↦ LocalizedModule.mkLinearMap p.primeCompl P) fun p hp ↦ ?_
-  refine baseChange_localizedModule_of_flat_comap (Subalgebra.inclusion hAC) p ?_
-  by_contra hn
-  let g := Algebra.TensorProduct.map (Subalgebra.inclusion hAC) (AlgHom.id R S)
-  have hle : J ≤ p.comap g.toRingHom := by
-    have hm : PrimeSpectrum.comap g.toRingHom ⟨p, inferInstance⟩ ∈
-        PrimeSpectrum.zeroLocus (J : Set _) := by
-      rw [hZ]
-      rwa [Set.mem_compl_iff, mem_coefficientFlatLocus]
-    simpa only [PrimeSpectrum.mem_zeroLocus, SetLike.coe_subset_coe,
-      PrimeSpectrum.comap_asIdeal] using hm
-  exact hp.ne_top (top_le_iff.mp (hJ ▸ Ideal.map_le_iff_le_comap.mpr hle))
 
 /-- For a finite module over a finite-type algebra over a Noetherian base, flatness of a
 scalar extension descends to every intermediate subalgebra containing a suitable finitely

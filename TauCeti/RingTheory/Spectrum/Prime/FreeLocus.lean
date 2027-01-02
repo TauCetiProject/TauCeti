@@ -19,6 +19,7 @@ import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.LocalRing.Module
 import TauCeti.Algebra.Module.Projective.Reduction.Basic
+import TauCeti.RingTheory.Flat.Localization
 import TauCeti.RingTheory.Flat.Pi
 import TauCeti.RingTheory.Flat.TensorProduct
 import TauCeti.RingTheory.Ideal.Pure
@@ -660,15 +661,8 @@ theorem flat_of_isLocalizedModule_of_comap_mem_freeLocus {S N P : Type*} [CommSe
     Flat.trans R (Localization.AtPrime p.asIdeal) _
   have : Flat R (LocalizedModule U N) := Flat.of_linearEquiv
     (IsLocalizedModule.iso p.asIdeal.primeCompl (f₁.restrictScalars R)).symm
-  -- `P` is the further localization `S_q ⊗[S] N_U`, flat over `R` since `S_q` is flat over `S`.
-  let C := Localization.AtPrime q.asIdeal
-  have : Flat R (C ⊗[S] LocalizedModule U N) := Flat.tensorProduct_of_flat C
-  have : IsLocalizedModule q.asIdeal.primeCompl (TensorProduct.mk S C (LocalizedModule U N) 1) :=
-    (isLocalizedModule_iff_isBaseChange q.asIdeal.primeCompl C _).mpr
-      (TensorProduct.isBaseChange S _ C)
-  exact Flat.of_linearEquiv ((IsLocalizedModule.linearEquiv q.asIdeal.primeCompl
-    (TensorProduct.mk S C (LocalizedModule U N) 1)
-    (IsLocalizedModule.liftOfLE U q.asIdeal.primeCompl hU f₁ g)).symm.restrictScalars R)
+  -- `P` is a further localization of `N_U`.
+  exact IsLocalizedModule.flat_of_le hU f₁ g (LinearMap.map_smul_of_tower _)
 
 /-- If a base prime belongs to the free locus of an algebra, that algebra is flat
 over the base after localizing at any prime above it. -/

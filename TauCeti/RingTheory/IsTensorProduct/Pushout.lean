@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.Unramified.Basic
 public import TauCeti.RingTheory.TensorProduct.Maps
 
 import Mathlib.RingTheory.TensorProduct.Finite
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -46,6 +47,8 @@ A subalgebra `A` of `R'` gives a homomorphism `S ⊗[R] A → S'`. It is injecti
   subalgebra `A` of `R'`.
 * `Algebra.IsPushout.baseChangeEquiv R S T S'`: the algebra isomorphism
   `T ⊗[R] R' ≃ₐ[T] T ⊗[S] S'` for an `S`-algebra `T`.
+* `Algebra.IsPushout.cancelBaseChangeₛ R S R' S' M`: the `S`-linear isomorphism
+  `S' ⊗[R'] M ≃ₗ[S] S ⊗[R] M` for an `R'`-module `M` over commutative semirings.
 
 ## Main results
 
@@ -410,6 +413,43 @@ theorem baseChangeEquiv_symm_tmul (t : T) (a : R') :
   rw [AlgEquiv.symm_apply_eq, baseChangeEquiv_tmul]
 
 end BaseChangeEquiv
+
+section CancelBaseChangeSemiring
+
+variable (R S R' S' M : Type*) [CommSemiring R] [CommSemiring S] [CommSemiring R']
+  [CommSemiring S'] [Algebra R S] [Algebra R R'] [Algebra R' S'] [Algebra R S'] [Algebra S S']
+  [IsScalarTower R R' S'] [IsScalarTower R S S'] [IsPushout R S R' S']
+  [AddCommMonoid M] [Module R M] [Module R' M] [IsScalarTower R R' M]
+
+/-- If `S'` is the pushout of `S` and `R'` over `R`, then `S' ⊗[R'] M ≃ₗ[S] S ⊗[R] M` for any
+`R'`-module `M`. This is the semiring version of `Algebra.IsPushout.cancelBaseChange`. -/
+noncomputable def cancelBaseChangeₛ : S' ⊗[R'] M ≃ₗ[S] S ⊗[R] M := by
+  have : IsPushout R R' S S' := IsPushout.symm inferInstance
+  let eAux : S' ⊗[R'] M ≃ₗ[R] S ⊗[R] M :=
+    (TensorProduct.AlgebraTensorModule.congr (equiv R R' S S').toLinearEquiv.symm
+      (LinearEquiv.refl R' M)).restrictScalars R ≪≫ₗ
+      TensorProduct.cancelBaseChangeLeft R R' S M
+  exact LinearEquiv.symm <| AddEquiv.toLinearEquiv eAux.symm fun s x ↦ by
+    induction x with
+    | add x y hx hy => simp only [smul_add, map_add, hx, hy]
+    | tmul s' m => simp [eAux, equiv_tmul, Algebra.smul_def, TensorProduct.smul_tmul']
+
+@[simp]
+theorem cancelBaseChangeₛ_symm_tmul (s : S) (m : M) :
+    (cancelBaseChangeₛ R S R' S' M).symm (s ⊗ₜ m) = algebraMap S S' s ⊗ₜ m := by
+  simp [cancelBaseChangeₛ, equiv_tmul]
+
+@[simp]
+theorem cancelBaseChangeₛ_algebraMap_tmul (s : S) (m : M) :
+    cancelBaseChangeₛ R S R' S' M (algebraMap S S' s ⊗ₜ m) = s ⊗ₜ m := by
+  rw [← cancelBaseChangeₛ_symm_tmul R S R' S' M, LinearEquiv.apply_symm_apply]
+
+@[simp]
+theorem cancelBaseChangeₛ_tmul (m : M) :
+    cancelBaseChangeₛ R S R' S' M (1 ⊗ₜ m) = 1 ⊗ₜ m := by
+  simpa only [map_one] using cancelBaseChangeₛ_algebraMap_tmul R S R' S' M 1 m
+
+end CancelBaseChangeSemiring
 
 /-- Let `S'` be the pushout of `S` and `R'` over `R`, and let `D` be an `R'`-algebra, not
 necessarily commutative. Then `D → S' ⊗[R'] D`, `d ↦ 1 ⊗ d`, exhibits `S' ⊗[R'] D` as the base

@@ -204,12 +204,14 @@ theorem _root_.Ideal.exists_notMem_flat_localizedModule_quotient
   let Sq := Localization.AtPrime prime
   obtain ⟨hreg', hflat⟩ := prime.isSMulRegular_and_flat_quotient_localization b
     ((isSMulRegular_quotient_iff_mem_of_smul_mem _ _).mpr hfib)
+  have hmap : (Ideal.span {b}).map (algebraMap B Sq) = Ideal.span {algebraMap B Sq b} := by
+    rw [Ideal.map_span, Set.image_singleton]
   have hflatq : Flat R (LocalizedModule prime.primeCompl C) :=
-    (flat_localizedModule_quotient_span_singleton_iff b prime.primeCompl Sq).mpr hflat
+    ((Ideal.span {b}).flat_localizedModule_quotient_iff prime.primeCompl Sq).mpr (hmap.symm ▸ hflat)
   obtain ⟨g₁, hg₁, hopen⟩ := Module.Flat.exists_notMem_forall_flat_localizedModule
     (M := C) prime hflatq
   obtain ⟨g₂, hg₂, -, hg₂K⟩ := Ideal.exists_notMem_smul_le_span_singleton_of_map_eq
-    (P := prime) Sq (q := Ideal.span {b}) (by rw [Ideal.map_span, Set.image_singleton]) hreg'
+    (P := prime) Sq (q := Ideal.span {b}) hmap hreg'
   refine ⟨g₁ * g₂, fun h ↦ (Ideal.IsPrime.mul_mem_iff_mem_or_mem ‹_›).mp h |>.elim
     hg₁ hg₂,
     fun x hx ↦ ?_, ?_⟩
@@ -248,8 +250,10 @@ theorem _root_.Ideal.exists_notMem_forall_pow_smul_eq_zero
   have hreg' : IsSMulRegular Bg (algebraMap B Bg b) :=
     (IsLocalization.Away.isSMulRegular_algebraMap_iff (r := g) (B := Bg)).2
       fun y hy ↦ ⟨1, by simpa only [pow_one] using hreg y hy⟩
+  have hmap : (Ideal.span {b}).map (algebraMap B Bg) = Ideal.span {algebraMap B Bg b} := by
+    rw [Ideal.map_span, Set.image_singleton]
   have : Flat R (Bg ⧸ Ideal.span {algebraMap B Bg b}) :=
-    (flat_localizedModule_quotient_span_singleton_iff b (Submonoid.powers g) Bg).mp hflat
+    hmap ▸ ((Ideal.span {b}).flat_localizedModule_quotient_iff (Submonoid.powers g) Bg).mp hflat
   let ℓ : B ⊗[R] N →ₗ[B] Bg ⊗[R] N :=
     AlgebraTensorModule.rTensor R N (Algebra.linearMap B Bg)
   have : IsLocalizedModule (Submonoid.powers g) ℓ :=

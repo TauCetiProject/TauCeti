@@ -236,8 +236,10 @@ theorem flat_stalkMap_iff {f : X ⟶ Y} {x : X} (U : Y.Opens) (hU : IsAffineOpen
   algebraize [(f.appLE U V hVU).hom]
   rw [RingHom.Flat.respectsIso.arrow_mk_iso_iff
     (IsAffineOpen.arrowStalkMapIso f U hU V hV hVU hx)]
-  exact Localization.flat_localRingHom_iff _ _
-    congr($(IsAffineOpen.comap_primeIdealOf_appLE U hU V hV hVU hx).asIdeal).symm
+  rw [CommRingCat.hom_ofHom, Localization.flat_localRingHom_iff _ _ _
+    congr($(IsAffineOpen.comap_primeIdealOf_appLE U hU V hV hVU hx).asIdeal).symm,
+    ← RingHom.algebraMap_toAlgebra (f.appLE U V hVU).hom,
+    ← IsScalarTower.algebraMap_eq Γ(Y, U) Γ(X, V), RingHom.flat_algebraMap_iff]
 
 /-- The stalk map of `Spec S ⟶ Spec R` at `q` is flat iff `S_q` is flat over `R`. -/
 theorem flat_stalkMap_specMap_iff {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
@@ -247,7 +249,8 @@ theorem flat_stalkMap_specMap_iff {R S : Type u} [CommRing R] [CommRing S] [Alge
   have h := RingHom.Flat.respectsIso.arrow_mk_iso_iff
     (Scheme.arrowStalkMapSpecIso (CommRingCat.ofHom (algebraMap R S)) q)
   simp only [CommRingCat.hom_ofHom] at h
-  exact h.trans (Localization.flat_localRingHom_iff _ _ _)
+  exact h.trans <| (Localization.flat_localRingHom_iff _ _ _ _).trans <| by
+    rw [← IsScalarTower.algebraMap_eq R S, RingHom.flat_algebraMap_iff]
 
 /-- **Flatness descends along flat surjections.** If `g` is flat and surjective and `g ≫ f` is
 flat, then `f` is flat. -/
