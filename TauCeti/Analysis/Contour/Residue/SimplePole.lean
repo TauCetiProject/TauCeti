@@ -259,6 +259,61 @@ theorem residue_add_div_sub_mul_of_analyticAt {G H : ℂ → ℂ} {r : ℂ} (hG 
   have hz' : z - z₀ ≠ 0 := sub_ne_zero.mpr hz
   field_simp
 
+open Complex Set
+
+/-- Subtracting principal parts at the `β_k` keeps a function analytic off the `β_k`. -/
+theorem analyticAt_sub_sum {ι : Type*}
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {β : ι → ℂ} (u : Finset ι) {b : ι → E} {G : ℂ → E} {z : ℂ} (hG : AnalyticAt ℂ G z)
+    (hz : ∀ k ∈ u, z ≠ β k) :
+    AnalyticAt ℂ (fun z ↦ G z - ∑ k ∈ u, (z - β k)⁻¹ • b k) z := by
+  refine hG.sub (Finset.analyticAt_fun_sum _ fun k hk ↦ ?_)
+  have hks : z - β k ≠ 0 := sub_ne_zero.mpr (hz k hk)
+  fun_prop (disch := exact hks)
+
+/-- Subtracting principal parts from a function bounded on `U` keeps it bounded on the points of
+`U` of large `|Im z|`. -/
+theorem exists_norm_sub_sum_le {ι : Type*}
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {G : ℂ → E} {U : Set ℂ} {C : ℝ}
+    (hG : ∀ z ∈ U, ‖G z‖ ≤ C) (b : ι → E) (β : ι → ℂ) (u : Finset ι) :
+    ∃ C' T : ℝ, ∀ z ∈ U, T ≤ |z.im| →
+      ‖G z - ∑ k ∈ u, (z - β k)⁻¹ • b k‖ ≤ C' := by
+  refine ⟨C + ∑ k ∈ u, ‖b k‖, ∑ k ∈ u, |(β k).im| + 1,
+    fun z hz hT ↦ (norm_sub_le _ _).trans (add_le_add (hG z hz) ?_)⟩
+  refine norm_sum_le_of_le _ fun k hk ↦ ?_
+  have h1 : 1 ≤ ‖z - β k‖ := by
+    have hk' := Finset.single_le_sum (f := fun k ↦ |(β k).im|) (fun _ _ ↦ abs_nonneg _) hk
+    have hi := abs_im_le_norm (z - β k)
+    rw [sub_im] at hi
+    linarith [abs_sub_abs_le_abs_sub z.im (β k).im]
+  rw [norm_smul, norm_inv]
+  exact mul_le_of_le_one_left (norm_nonneg _) (inv_le_one_of_one_le₀ h1)
+
+/-- For `G` and `W` analytic at `s`, the residue at `s` of `W(z) (G(z) - ∑_{k∈u} b_k/(z - β_k))` is
+`-∑ b_k W(β_k)`, summed over the `k ∈ u` with `β_k = s`. -/
+theorem residue_mul_sub_sum {ι : Type*}
+    {G W : ℂ → ℂ} (b β : ι → ℂ) (u : Finset ι) {s : ℂ}
+    (hG : AnalyticAt ℂ G s) (hW : AnalyticAt ℂ W s) :
+    residue (fun z ↦ W z * (G z - ∑ k ∈ u, (z - β k)⁻¹ • b k)) s =
+      -∑ k ∈ u with β k = s, b k * W (β k) := by
+  have hH : AnalyticAt ℂ
+      (fun z ↦ G z - ∑ k ∈ u with β k ≠ s, (z - β k)⁻¹ • b k) s := by
+    exact analyticAt_sub_sum _ hG fun _ hk ↦ (Finset.mem_filter.mp hk).2.symm
+  have h := residue_add_div_sub_mul_of_analyticAt
+    (r := -∑ k ∈ u with β k = s, b k) hH hW
+  rw [neg_mul, Finset.sum_mul] at h
+  refine Eq.trans ?_ (h.trans (congrArg Neg.neg (Finset.sum_congr rfl fun k hk ↦ by
+    rw [(Finset.mem_filter.mp hk).2])))
+  congr 1
+  funext z
+  have hk : ∑ k ∈ u with β k = s, (z - β k)⁻¹ • b k =
+      (z - s)⁻¹ * ∑ k ∈ u with β k = s, b k := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun k hk ↦ by rw [(Finset.mem_filter.mp hk).2, smul_eq_mul]
+  rw [← Finset.sum_filter_add_sum_filter_not u (fun k ↦ β k = s), hk]
+  ring
+
 end TauCeti.Contour
 
 open TauCeti.Contour in

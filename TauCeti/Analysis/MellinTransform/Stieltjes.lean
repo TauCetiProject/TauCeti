@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.MellinTransform.Continued
+public import TauCeti.Analysis.MellinTransform.Continued.Basic
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.MellinTransform.Basic

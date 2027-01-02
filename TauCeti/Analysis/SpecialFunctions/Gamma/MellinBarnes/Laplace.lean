@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.MellinTransform
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
 
@@ -26,6 +27,8 @@ for `c > 0` and `Re z > 0`, whenever the Mellin transform of `φ` converges abso
 
 * `MellinConvergent.integral_cexp_neg_mul_smul_eq_mellinBarnes`: the formula, with the absolute
   convergence of the vertical integral.
+* `MellinConvergent.integral_cexp_neg_mul_smul_eq_inv_smul_mellinInv` expresses the transform
+  for positive real parameters by Mellin inversion (DLMF 2.5.40).
 
 ## References
 
@@ -74,3 +77,25 @@ theorem MellinConvergent.integral_cexp_neg_mul_smul_eq_mellinBarnes {φ : ℝ �
   refine integral_congr_ae (.of_forall fun y ↦ ?_)
   beta_reduce
   rw [mul_ofReal_cpow _ ht.le, mul_assoc, sub_sub_cancel_left]
+
+/-- The Laplace transform as a Mellin inversion integral on a line `Re z = p < 1` on which the
+Mellin transform converges absolutely (DLMF 2.5.40). -/
+theorem MellinConvergent.integral_cexp_neg_mul_smul_eq_inv_smul_mellinInv
+    {φ : ℝ → E} {p ζ : ℝ}
+    (hφ : MellinConvergent φ p) (hp : p < 1) (hζ : 0 < ζ) :
+    ∫ t in Ioi (0 : ℝ), cexp (-(ζ * t)) • φ t =
+      (ζ : ℂ)⁻¹ • mellinInv p (fun z ↦ Gamma (1 - z) • mellin φ z) ζ⁻¹ := by
+  have h := (MellinConvergent.integral_cexp_neg_mul_smul_eq_mellinBarnes (φ := φ) (c := 1 - p)
+    (by simpa using hφ) (by linarith) (z := ζ) (by simpa using hζ)).2
+  have hinv := TauCeti.integral_cpow_add_mul_eq_mellinInv
+    (fun z ↦ Gamma (1 - z) • mellin φ z) p (-1) hζ.le
+  rw [ofReal_neg, ofReal_one, cpow_neg_one, ← Complex.coe_smul, ofReal_inv, ofReal_mul,
+    ofReal_ofNat] at hinv
+  rw [h, ← hinv,
+    ← integral_neg_eq_self (fun y : ℝ ↦ (Gamma ((1 - p : ℝ) + y * I) *
+      (ζ : ℂ) ^ (-(((1 - p : ℝ) : ℂ) + y * I))) • mellin φ (1 - (((1 - p : ℝ) : ℂ) + y * I)))
+      volume]
+  refine congrArg _ (integral_congr_ae (.of_forall fun y ↦ ?_))
+  push_cast
+  rw [show (1 : ℂ) - p + -y * I = 1 - (p + y * I) by ring, neg_sub, sub_sub_cancel,
+    mul_comm, mul_smul, sub_eq_add_neg (p + y * I : ℂ)]

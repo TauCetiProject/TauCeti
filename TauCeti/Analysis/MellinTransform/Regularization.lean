@@ -5,7 +5,7 @@ Authors: Claude Code
 -/
 module
 
-public import TauCeti.Analysis.MellinTransform.Continued
+public import TauCeti.Analysis.MellinTransform.Continued.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.MellinTransform.Basic

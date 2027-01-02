@@ -350,4 +350,21 @@ theorem integral_cpow_neg_mul_Gamma {σ : ℝ} (hσ : 0 < σ) {y : ℝ} (hy : 0 
   rw [← h, ← mul_assoc,
     show (2 * π : ℂ) * ((1 / (2 * π) : ℝ) : ℂ) = 1 by push_cast; field_simp, one_mul]
 
+/-- If `F` is continuous on the line `Re z = σ`, bounded there at large heights, and `1 - σ` is
+not a pole of `Γ`, then `Γ(1 - z) F(z)` is integrable on that line. -/
+theorem verticalIntegrable_Gamma_one_sub_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {F : ℂ → E} {σ C T : ℝ}
+    (hσ : ∀ m : ℕ, σ ≠ m + 1) (hF : Continuous fun y : ℝ ↦ F (σ + y * I))
+    (hb : ∀ y : ℝ, T ≤ |y| → ‖F (σ + y * I)‖ ≤ C) :
+    VerticalIntegrable (fun z ↦ Gamma (1 - z) • F z) σ := by
+  obtain ⟨K, hK⟩ := (isCompact_Icc (a := -T) (b := T)).exists_bound_of_continuousOn hF.continuousOn
+  have hΓ : VerticalIntegrable Gamma (1 - σ) :=
+    verticalIntegrable_Gamma fun n hn ↦ hσ n (by linear_combination -hn)
+  have hΓ' : Integrable fun y : ℝ ↦ Gamma (1 - (σ + y * I)) :=
+    hΓ.comp_neg.congr (.of_forall fun y ↦ by push_cast; ring_nf)
+  refine hΓ'.smul_bdd (max K C) hF.aestronglyMeasurable (.of_forall fun y ↦ ?_)
+  rcases le_total T |y| with hy | hy
+  · exact (hb y hy).trans (le_max_right _ _)
+  · exact (hK y (abs_le.mp hy)).trans (le_max_left _ _)
+
 end Complex

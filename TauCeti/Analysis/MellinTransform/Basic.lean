@@ -92,8 +92,8 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
   the substitution `u = x t` turns the Mellin integrals of `t ↦ g (x t)` over `(0, 1]` and
   `(1, ∞)` into `x^{-z}` times those of `g` over `(0, x]` and `(x, ∞)`.
 * `TauCeti.integrableOn_Ioc_cpow_smul_of_isBigO`, `TauCeti.integrableOn_Ioi_cpow_smul_of_isBigO`,
-  `TauCeti.differentiableAt_integral_Ioc_cpow_smul_of_isBigO`,
-  `TauCeti.differentiableAt_integral_Ioi_cpow_smul_of_isBigO`: absolute convergence and
+  `TauCeti.analyticAt_mellin_indicator_Ioc_of_isBigO`,
+  `TauCeti.analyticAt_integral_Ioi_cpow_smul_of_isBigO`: absolute convergence and
   holomorphy of the Mellin integrals over `(0, 1]` and `(1, ∞)` from power bounds.
 * `TauCeti.mellinConvergent_indicator_Ioc_of_isBigO`,
   `TauCeti.mellinConvergent_indicator_Ioi_of_isBigO`: the half-planes of convergence of the
@@ -622,17 +622,14 @@ open scoped Topology
 
 variable {g : ℝ → E}
 
-omit [NormedSpace ℂ E] in
-/-- The restriction of `g` to `(0, 1]` keeps the Mellin hypotheses of `g` at `0+` and has every
+/-- The restriction of `g` to `(0, 1]` keeps the power bound of `g` at `0+` and has every
 power decay at `+∞`. -/
-private theorem indicator_Ioc_mellin_hyp (hg : LocallyIntegrableOn g (Ioi 0)) {b : ℝ}
+private theorem isBigO_indicator_Ioc_zero_one {F : Type*} [SeminormedAddCommGroup F] {g : ℝ → F}
+    {b : ℝ}
     (hg0 : g =O[𝓝[>] 0] (· ^ (-b))) (a : ℝ) :
-    LocallyIntegrableOn ((Ioc 0 1).indicator g) (Ioi 0) ∧
-      (Ioc 0 1).indicator g =O[atTop] (· ^ (-a)) ∧
+    (Ioc 0 1).indicator g =O[atTop] (· ^ (-a)) ∧
       (Ioc 0 1).indicator g =O[𝓝[>] 0] (· ^ (-b)) := by
-  refine ⟨?_, ?_, ?_⟩
-  · rw [locallyIntegrableOn_iff isOpen_Ioi.isLocallyClosed] at hg ⊢
-    exact fun k hk hkc ↦ (hg k hk hkc).indicator measurableSet_Ioc
+  constructor
   · refine (isBigO_zero _ _).congr' ?_ EventuallyEq.rfl
     filter_upwards [eventually_gt_atTop 1] with t ht
     exact (indicator_of_notMem (fun (h : t ∈ Ioc 0 1) ↦ ht.not_ge h.2) g).symm
@@ -640,17 +637,14 @@ private theorem indicator_Ioc_mellin_hyp (hg : LocallyIntegrableOn g (Ioi 0)) {b
     filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with t ht
     exact (indicator_of_mem (Ioo_subset_Ioc_self ht) g).symm
 
-omit [NormedSpace ℂ E] in
-/-- The restriction of `g` to `(1, ∞)` keeps the Mellin hypotheses of `g` at `+∞` and has every
+/-- The restriction of `g` to `(1, ∞)` keeps the power bound of `g` at `+∞` and has every
 power bound at `0+`. -/
-private theorem indicator_Ioi_mellin_hyp (hg : LocallyIntegrableOn g (Ioi 0)) {a : ℝ}
+theorem isBigO_indicator_Ioi_one {F : Type*} [SeminormedAddCommGroup F] {g : ℝ → F}
+    {a : ℝ}
     (hg1 : g =O[atTop] (· ^ (-a))) (b : ℝ) :
-    LocallyIntegrableOn ((Ioi 1).indicator g) (Ioi 0) ∧
-      (Ioi 1).indicator g =O[atTop] (· ^ (-a)) ∧
+    (Ioi 1).indicator g =O[atTop] (· ^ (-a)) ∧
       (Ioi 1).indicator g =O[𝓝[>] 0] (· ^ (-b)) := by
-  refine ⟨?_, ?_, ?_⟩
-  · rw [locallyIntegrableOn_iff isOpen_Ioi.isLocallyClosed] at hg ⊢
-    exact fun k hk hkc ↦ (hg k hk hkc).indicator measurableSet_Ioi
+  constructor
   · refine hg1.congr' ?_ EventuallyEq.rfl
     filter_upwards [eventually_gt_atTop 1] with t ht
     exact (indicator_of_mem ht g).symm
@@ -663,7 +657,10 @@ locally integrable on `(0, ∞)` and `O(t^{-b})` as `t → 0+`. -/
 theorem integrableOn_Ioc_cpow_smul_of_isBigO (hg : LocallyIntegrableOn g (Ioi 0)) {b : ℝ}
     (hg0 : g =O[𝓝[>] 0] (· ^ (-b))) {z : ℂ} (hz : b < z.re) :
     IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) • g t) (Ioc 0 1) := by
-  obtain ⟨h₁, h₂, h₃⟩ := indicator_Ioc_mellin_hyp hg hg0 (z.re + 1)
+  have h₁ : LocallyIntegrableOn ((Ioc 0 1).indicator g) (Ioi 0) := by
+    rw [locallyIntegrableOn_iff isOpen_Ioi.isLocallyClosed] at hg ⊢
+    exact fun k hk hkc ↦ (hg k hk hkc).indicator measurableSet_Ioc
+  obtain ⟨h₂, h₃⟩ := isBigO_indicator_Ioc_zero_one hg0 (z.re + 1)
   exact (mellinConvergent_indicator_iff_of_subset_Ioi measurableSet_Ioc Ioc_subset_Ioi_self).mp
     (mellinConvergent_of_isBigO_rpow h₁ h₂ (lt_add_one _) h₃ hz)
 
@@ -672,7 +669,10 @@ locally integrable on `(0, ∞)` and `O(t^{-a})` as `t → +∞`. -/
 theorem integrableOn_Ioi_cpow_smul_of_isBigO (hg : LocallyIntegrableOn g (Ioi 0)) {a : ℝ}
     (hg1 : g =O[atTop] (· ^ (-a))) {z : ℂ} (hz : z.re < a) :
     IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) • g t) (Ioi 1) := by
-  obtain ⟨h₁, h₂, h₃⟩ := indicator_Ioi_mellin_hyp hg hg1 (z.re - 1)
+  have h₁ : LocallyIntegrableOn ((Ioi 1).indicator g) (Ioi 0) := by
+    rw [locallyIntegrableOn_iff isOpen_Ioi.isLocallyClosed] at hg ⊢
+    exact fun k hk hkc ↦ (hg k hk hkc).indicator measurableSet_Ioi
+  obtain ⟨h₂, h₃⟩ := isBigO_indicator_Ioi_one hg1 (z.re - 1)
   exact (mellinConvergent_indicator_iff_of_subset_Ioi measurableSet_Ioi
     (Ioi_subset_Ioi zero_le_one)).mp (mellinConvergent_of_isBigO_rpow h₁ h₂ hz h₃ (sub_one_lt _))
 
@@ -693,16 +693,6 @@ theorem mellinConvergent_indicator_Ioi_of_isBigO {f : ℝ → E} (hf : LocallyIn
     MellinConvergent ((Ioi 1).indicator f) z :=
   (mellinConvergent_indicator_Ioi_iff zero_le_one).mpr
     (integrableOn_Ioi_cpow_smul_of_isBigO hf hf1 hz)
-
-/-- The Mellin integral over `(0, 1]` is holomorphic on `b < Re z` when the function is locally
-integrable on `(0, ∞)` and `O(t^{-b})` as `t → 0+`. -/
-theorem differentiableAt_integral_Ioc_cpow_smul_of_isBigO (hg : LocallyIntegrableOn g (Ioi 0))
-    {b : ℝ} (hg0 : g =O[𝓝[>] 0] (· ^ (-b))) {z : ℂ} (hz : b < z.re) :
-    DifferentiableAt ℂ (fun w : ℂ ↦ ∫ t : ℝ in Ioc 0 1, (t : ℂ) ^ (w - 1) • g t) z := by
-  obtain ⟨h₁, h₂, h₃⟩ := indicator_Ioc_mellin_hyp hg hg0 (z.re + 1)
-  have h := mellin_differentiableAt_of_isBigO_rpow h₁ h₂ (lt_add_one _) h₃ hz
-  rwa [show mellin ((Ioc 0 1).indicator g) = _ from
-    funext (mellin_indicator_of_subset_Ioi g measurableSet_Ioc Ioc_subset_Ioi_self)] at h
 
 /-- If `t ^ (σ - 1) g(t)` is integrable on `(0, 1]`, then `g` is a.e. strongly measurable there,
 since the weight vanishes nowhere on `(0, 1]`, and for `σ ≤ Re z` the Mellin integrand at `z` is
@@ -741,16 +731,6 @@ theorem continuousOn_integral_Ioc_cpow_smul {σ : ℝ}
   filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
   exact ((continuous_id.sub continuous_const).const_cpow
     (Or.inl (ofReal_ne_zero.mpr ht.1.ne'))).continuousOn.smul continuousOn_const
-
-/-- The Mellin integral over `(1, ∞)` is holomorphic on `Re z < a` when the function is locally
-integrable on `(0, ∞)` and `O(t^{-a})` as `t → +∞`. -/
-theorem differentiableAt_integral_Ioi_cpow_smul_of_isBigO (hg : LocallyIntegrableOn g (Ioi 0))
-    {a : ℝ} (hg1 : g =O[atTop] (· ^ (-a))) {z : ℂ} (hz : z.re < a) :
-    DifferentiableAt ℂ (fun w : ℂ ↦ ∫ t : ℝ in Ioi 1, (t : ℂ) ^ (w - 1) • g t) z := by
-  obtain ⟨h₁, h₂, h₃⟩ := indicator_Ioi_mellin_hyp hg hg1 (z.re - 1)
-  have h := mellin_differentiableAt_of_isBigO_rpow h₁ h₂ hz h₃ (sub_one_lt _)
-  rwa [show mellin ((Ioi 1).indicator g) = _ from
-    funext (mellin_indicator_Ioi g zero_le_one)] at h
 
 end Truncated
 
@@ -959,22 +939,61 @@ theorem MellinConvergent.locallyIntegrableOn {E : Type*} [NormedAddCommGroup E] 
     rw [← mul_smul, ← Complex.cpow_add _ _ this, show 1 - s + (s - 1) = 0 by ring,
       Complex.cpow_zero, one_smul]
 
+open Filter Asymptotics Topology in
+/-- Power bounds at both ends give analyticity of the Mellin transform inside the strip.
+Without local integrability every defining integral is zero. -/
+theorem TauCeti.analyticAt_mellin_of_isBigO_rpow {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {f : ℝ → E} {a b : ℝ} {z : ℂ}
+    (ht : f =O[atTop] (· ^ (-a))) (ha : z.re < a)
+    (h₀ : f =O[𝓝[>] 0] (· ^ (-b))) (hb : b < z.re) : AnalyticAt ℂ (mellin f) z := by
+  by_cases hE : CompleteSpace E; swap
+  · rw [show mellin f = 0 from funext fun _ ↦ integral_of_not_completeSpace hE]
+    exact analyticAt_const
+  by_cases hi : LocallyIntegrableOn f (Ioi 0); swap
+  · rw [show mellin f = 0 from funext fun s ↦ integral_undef fun hs ↦
+      hi (MellinConvergent.locallyIntegrableOn (s := s) hs)]
+    exact analyticAt_const
+  exact DifferentiableOn.analyticAt (s := re ⁻¹' Ioo b a) (fun w hw ↦
+    (mellin_differentiableAt_of_isBigO_rpow hi ht hw.2 h₀ hw.1).differentiableWithinAt)
+    (continuous_re.continuousAt.preimage_mem_nhds (Ioo_mem_nhds hb ha))
+
+namespace TauCeti
+
+open Filter Asymptotics Topology
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {g : ℝ → E}
+
+/-- The Mellin transform of the restriction to `(0, 1]` is analytic on `Re z > -c`
+when the function is `O(t^c)` at `0+`. -/
+theorem analyticAt_mellin_indicator_Ioc_of_isBigO {c : ℝ} (hg : g =O[𝓝[>] 0] (· ^ c))
+    {z : ℂ} (hz : -c < z.re) : AnalyticAt ℂ (mellin ((Ioc 0 1).indicator g)) z := by
+  obtain ⟨ht, h₀⟩ := isBigO_indicator_Ioc_zero_one (g := g) (b := -c) (by rwa [neg_neg]) (z.re + 1)
+  exact analyticAt_mellin_of_isBigO_rpow ht (lt_add_one _) h₀ hz
+
+/-- The Mellin integral over `(1, ∞)` is holomorphic on `Re z < a` when the function is
+`O(t^{-a})` as `t → +∞`. -/
+theorem analyticAt_integral_Ioi_cpow_smul_of_isBigO
+    {a : ℝ} (hg1 : g =O[atTop] (· ^ (-a))) {z : ℂ} (hz : z.re < a) :
+    AnalyticAt ℂ (fun w : ℂ ↦ ∫ t : ℝ in Ioi 1, (t : ℂ) ^ (w - 1) • g t) z := by
+  obtain ⟨h₂, h₃⟩ := isBigO_indicator_Ioi_one hg1 (z.re - 1)
+  have h := analyticAt_mellin_of_isBigO_rpow h₂ hz h₃ (sub_one_lt _)
+  rwa [show mellin ((Ioi 1).indicator g) = _ from
+    funext (mellin_indicator_Ioi g zero_le_one)] at h
+
+end TauCeti
+
 /-- The Mellin transform of a function with compact positive closed support is entire. If `f` is not
 locally integrable on `(0, ∞)`, then no `t ↦ t ^ (s - 1) • f t` is integrable there, so the Mellin
 transform is the zero function. -/
 theorem IsCompact.differentiable_mellin_of_tsupport_inter_Ioi
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℝ → E}
     (hc : IsCompact (tsupport f ∩ Ioi 0)) : Differentiable ℂ (mellin f) := by
-  by_cases hf : LocallyIntegrableOn f (Ioi 0)
-  · exact fun s ↦
-      mellin_differentiableAt_of_isBigO_rpow (a := s.re + 1) (b := s.re - 1) hf
-        (hc.eventuallyEq_zero_atTop_of_tsupport_inter_Ioi.trans_isBigO
-          (Asymptotics.isBigO_zero _ _)) (by linarith)
-        (hc.eventuallyEq_zero_nhdsGT_of_tsupport_inter_Ioi.trans_isBigO
-          (Asymptotics.isBigO_zero _ _)) (by linarith)
-  · rw [show mellin f = 0 from funext fun s ↦ integral_undef fun h ↦
-      hf (MellinConvergent.locallyIntegrableOn (s := s) h)]
-    exact differentiable_const 0
+  intro s
+  exact (TauCeti.analyticAt_mellin_of_isBigO_rpow (z := s)
+    (hc.eventuallyEq_zero_atTop_of_tsupport_inter_Ioi.trans_isBigO
+      (Asymptotics.isBigO_zero _ _)) (lt_add_one _)
+    (hc.eventuallyEq_zero_nhdsGT_of_tsupport_inter_Ioi.trans_isBigO
+      (Asymptotics.isBigO_zero _ _)) (sub_one_lt _)).differentiableAt
 
 /-- The Mellin transform of a function with compact positive closed support grows at most
 exponentially in `|Re s|`, uniformly in `Im s`. The bound holds even when the defining integral

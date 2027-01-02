@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Contour.Residue.Basic
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Order
 import Mathlib.Analysis.Complex.RemovableSingularity
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
+import TauCeti.Analysis.Contour.Residue.ChangeOfVariables
 import TauCeti.Analysis.Contour.Residue.LogDeriv
 import TauCeti.Analysis.Contour.Residue.SimplePole
 
@@ -33,6 +34,8 @@ Equivalently `(z + n) ψ(z) → -1` as `z → -n`.
 * `Complex.residue_Gamma_mul_neg_nat`: `residue (fun s ↦ Γ(s) w(s)) (-n) = ((-1)^n / n!) w(-n)`
   for `w` analytic at `-n`.
 * `Complex.residue_Gamma_mul_zero`: `residue (fun s ↦ Γ(s) w(s)) 0 = w(0)` for `w` analytic at `0`.
+* `Complex.residue_Gamma_one_sub_mul_natCast_add_one`:
+  `residue (fun z ↦ Γ(1 - z) w(z)) (n + 1) = -((-1)^n / n!) w(n + 1)` for `w` analytic at `n + 1`.
 * `Complex.residue_Gamma_neg_nat`: `residue Γ (-n) = (-1)^n / n!`.
 * `Complex.residue_Gamma_zero`: `residue Γ 0 = 1`.
 * `Complex.analyticAt_update_add_natCast_mul_Gamma`: `(z + n) Γ(z)`, extended by `(-1)^n / n!` at
@@ -81,6 +84,23 @@ theorem residue_Gamma_mul_neg_nat (n : ℕ) {w : ℂ → ℂ} (hw : AnalyticAt �
 theorem residue_Gamma_mul_zero {w : ℂ → ℂ} (hw : AnalyticAt ℂ w 0) :
     TauCeti.Contour.residue (fun s ↦ Gamma s * w s) 0 = w 0 := by
   simpa using residue_Gamma_mul_neg_nat 0 (by simpa using hw)
+
+/-- At the positive integer `n + 1`, a simple pole of `z ↦ Γ(1 - z)`, the residue of
+`Γ(1 - z) w(z)` is `-((-1)^n / n!) w(n + 1)` for `w` analytic at `n + 1`. -/
+theorem residue_Gamma_one_sub_mul_natCast_add_one (n : ℕ) {w : ℂ → ℂ}
+    (hw : AnalyticAt ℂ w ((n : ℂ) + 1)) :
+    TauCeti.Contour.residue (fun z ↦ Gamma (1 - z) * w z) ((n : ℂ) + 1) =
+      -((-1) ^ n / (n.factorial : ℂ) * w ((n : ℂ) + 1)) := by
+  have h := TauCeti.Contour.residue_comp_mul_deriv
+    (f := fun s ↦ Gamma s * w (1 - s)) (φ := fun z ↦ 1 - z) (p := (n : ℂ) + 1)
+    (by fun_prop) (by simp)
+  have hw' : AnalyticAt ℂ (fun s : ℂ ↦ w (1 - s)) (-(n : ℂ)) :=
+    AnalyticAt.comp (f := fun s : ℂ ↦ 1 - s) (by simpa [add_comm] using hw) (by fun_prop)
+  simp only [sub_sub_cancel, deriv_const_sub_id, mul_comm _ (-1 : ℂ),
+    TauCeti.Contour.residue_const_mul, show 1 - ((n : ℂ) + 1) = -n by ring,
+    residue_Gamma_mul_neg_nat n hw', sub_neg_eq_add, add_comm (1 : ℂ)] at h
+  rw [neg_one_mul] at h
+  exact neg_eq_iff_eq_neg.mp h
 
 /-- The residue of `Complex.Gamma` at `0` is `1`. -/
 @[simp]

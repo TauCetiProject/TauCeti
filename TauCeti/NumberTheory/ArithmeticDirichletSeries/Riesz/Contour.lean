@@ -12,6 +12,7 @@ import TauCeti.Analysis.Contour.Residue.Rectangle
 import TauCeti.Analysis.Contour.Residue.SimplePole
 import TauCeti.Analysis.MellinTransform.EdgeBounds
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Finite-height contour shift for first Riesz sums
@@ -37,16 +38,14 @@ open scoped Real Interval
 
 namespace TauCeti
 
-private lemma analyticAt_ofReal_cpow {y : ℝ} (hy : 0 < y) (s : ℂ) :
-    AnalyticAt ℂ (fun w : ℂ ↦ (y : ℂ) ^ w) s :=
-  analyticAt_const.cpow analyticAt_id (ofReal_mem_slitPlane.mpr hy)
-
-private lemma perronRiesz_integrand_residue {F : ℂ → ℂ} {y : ℝ} (hy : 0 < y)
+private lemma perronRiesz_integrand_residue {F : ℂ → ℂ} {y : ℝ}
     (hF : AnalyticAt ℂ F 1) :
     let f := fun s : ℂ ↦ F s * ((y : ℂ) ^ s / (s * (s - 1)))
     Contour.residue f 1 = F 1 * y := by
   let g := fun s : ℂ ↦ F s * ((y : ℂ) ^ s / s)
-  have hg : AnalyticAt ℂ g 1 := hF.mul ((analyticAt_ofReal_cpow hy 1).div analyticAt_id one_ne_zero)
+  have hg : AnalyticAt ℂ g 1 :=
+    hF.mul ((analyticAt_id.const_cpow (.inr one_ne_zero)).div
+      analyticAt_id one_ne_zero)
   have heq (s : ℂ) : F s * ((y : ℂ) ^ s / (s * (s - 1))) = g s / (s - 1) := by
     simp [g, div_mul_eq_div_div, mul_div_assoc]
   simpa [g, cpow_one] using
@@ -73,7 +72,8 @@ theorem rieszSum_eq_residue_add_contour {a : ℕ → ℂ} {F : ℂ → ℂ} {y �
   have hkernel (s : ℂ) (hs : σ ≤ s.re) (hs₁ : s ≠ 1) :
       AnalyticAt ℂ (fun w : ℂ ↦ (y : ℂ) ^ w / (w * (w - 1))) s := by
     have hs₀ : s ≠ 0 := fun h ↦ by simp [h, hσ.not_ge] at hs
-    exact (analyticAt_ofReal_cpow hy s).div (analyticAt_id.mul (analyticAt_id.sub analyticAt_const))
+    exact (analyticAt_id.const_cpow (.inl (ofReal_ne_zero.mpr hy.ne'))).div
+      (analyticAt_id.mul (analyticAt_id.sub analyticAt_const))
       (mul_ne_zero hs₀ (sub_ne_zero.mpr hs₁))
   have hfc : ContinuousOn f (Icc σ c ×ℂ Icc (-T) T \ {1}) := fun s hs ↦
     ((hFc s hs.1).mono sdiff_subset).mul
@@ -85,7 +85,7 @@ theorem rieszSum_eq_residue_add_contour {a : ℕ → ℂ} {F : ℂ → ℂ} {y �
     rw [hline, perronRieszKernel_def]
   have hint := (integrable_LSeries_mul_perronRieszKernel a hy.le
     (zero_lt_one.trans hc).ne' (ne_of_gt hc)).congr (Filter.Eventually.of_forall heq)
-  have hres := perronRiesz_integrand_residue hy
+  have hres := perronRiesz_integrand_residue (y := y)
     (hFd.analyticAt ((isOpen_Ioo.reProdIm isOpen_Ioo).mem_nhds h1))
   have hshift := Contour.integral_vertical_eq_uShaped_symm_add_two_pi_mul_sum_residue
     (P := {1}) (hσ₁.trans hc).le hT.le (by simpa using h1)

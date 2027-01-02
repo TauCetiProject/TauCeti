@@ -859,6 +859,14 @@ theorem IsBigO.nhdsGT_zero_rpow_of_le {R : Type*} [Norm R] {f : ℝ → R} {a c 
   rw [Real.norm_of_nonneg (Real.rpow_nonneg ht.1.le a)]
   exact Real.rpow_le_rpow_of_exponent_ge ht.1 ht.2.le h
 
+/-- A finite sum of complex powers with real parts at least `L` is `O(t^L)` at `0+`. -/
+theorem _root_.TauCeti.isBigO_sum_mul_cpow_nhdsGT_zero {ι : Type*} {L : ℝ} {s : Finset ι}
+    (a w : ι → ℂ) (hs : ∀ k ∈ s, L ≤ (w k).re) :
+    (fun t : ℝ ↦ ∑ k ∈ s, a k * (t : ℂ) ^ w k) =O[𝓝[>] 0] (· ^ L) := by
+  refine IsBigO.fun_sum fun k hk ↦ IsBigO.const_mul_left ?_ _
+  exact (TauCeti.isTheta_ofReal_cpow_rpow self_mem_nhdsWithin _).isBigO.nhdsGT_zero_rpow_of_le
+    (hs k hk)
+
 namespace IsBigO
 
 variable {X Y V W U : Type*} {H : X → ℝ} {F : Y → ℝ}
