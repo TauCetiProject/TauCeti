@@ -144,16 +144,8 @@ private theorem differentiableAt_coeff
     (hα : α.IsOfType (ofComplexManifold E (HopfManifold E c)) p 0)
     (hd : (ofComplexManifold E (HopfManifold E c)).delBar α = 0) (w : Fin p → E) {v : E}
     (hv : v ≠ 0) : DifferentiableAt ℂ (coeff α w) v := by
-  have hβ := hα.mpullback contMDiff_proj_comp_val isPseudoholomorphic_proj_comp_val
-  have hdβ : (ofComplexManifold E (puncturedSpace E)).delBar
-      (SmoothForm.mpullback _ contMDiff_proj_comp_val α) = 0 := by
-    rw [← (ofComplexManifold E (puncturedSpace E)).mpullback_delBar contMDiff_proj_comp_val
-      isPseudoholomorphic_proj_comp_val, hd, map_zero]
-  have h := hβ.mdifferentiable_apply_of_delBar_eq_zero hdβ w ⟨v, mem_puncturedSpace.2 hv⟩
-  rw [← funext (coeff_eq_mpullback α w)] at h
-  exact mdifferentiableAt_iff_differentiableAt.1
-    ((Manifold.mdifferentiableAt_comp_subtype_val_iff
-      (x := (⟨v, mem_puncturedSpace.2 hv⟩ : puncturedSpace E))).1 h)
+  exact hα.differentiableAt_mpullback_coeff hd contMDiff_proj_comp_val
+    isPseudoholomorphic_proj_comp_val w (coeff_eq_mpullback α w) (mem_puncturedSpace.2 hv)
 
 /-- **Dilation invariance of the coefficients.** The coefficients of a form of type `(p,0)`
 satisfy `f(v) = aᵖ f(a v)` for every power `a` of `c`. -/
