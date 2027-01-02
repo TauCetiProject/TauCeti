@@ -157,6 +157,15 @@ theorem norm_mul_mul_le_of_norm_le_one (hp : ‖p‖ ≤ 1) (hq : ‖q‖ ≤ 1)
     ‖p * x * q‖ ≤ ‖x‖ :=
   (norm_mul_le_of_norm_le_one_right hq _).trans (norm_mul_le_of_norm_le_one_left hp x)
 
+/-- If the intermediate factors have norm at most `A` and the two changes are bounded by
+`D / x` and `D / y`, the product changes by at most `A * D * (1 / x + 1 / y)`. -/
+theorem norm_mul_sub_mul_le_of_le {A D : ℝ} {a b a' b' : R} {x y : ℝ} (hb : ‖b‖ ≤ A)
+    (ha' : ‖a'‖ ≤ A) (ha : ‖a - a'‖ ≤ D / x) (hb' : ‖b - b'‖ ≤ D / y) :
+    ‖a * b - a' * b'‖ ≤ A * D * (1 / x + 1 / y) := by
+  rw [← sub_add_sub_cancel (a * b) (a' * b) (a' * b'), ← sub_mul, ← mul_sub]
+  refine (norm_add_le_of_le (norm_mul_le_of_le ha hb) (norm_mul_le_of_le ha' hb')).trans_eq ?_
+  ring
+
 /-- Changing both factors of a product costs at most the sum of the changes
 when the intermediate product has both factors in the closed unit ball. -/
 theorem norm_mul_sub_mul_le {a b c d : R} (hb : ‖b‖ ≤ 1) (hc : ‖c‖ ≤ 1) :

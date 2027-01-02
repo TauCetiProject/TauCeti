@@ -11,6 +11,7 @@ import Mathlib.Analysis.BoundedVariation
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Fourier.JordanTest
 import TauCeti.Analysis.Fourier.RiemannLebesgue
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Finite
 import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Kernel
 import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.LeadingForm
@@ -31,8 +32,9 @@ By the Parseval relation the truncated integral is `∫₀^∞ f(r) D_K(r) r dr`
 `D_K(r) = ∫₀ᴷ k J_ν(rk) J_ν(r₀k) dk`, which Lommel's integral gives in closed form. Replacing
 `x^{1/2} J_ν(x)` by `(2/π)^{1/2} cos(x − νπ/2 − π/4)` in the closed form changes
 `π (r r₀)^{1/2} D_K(r)` into `sin(K(r − r₀))/(r − r₀) − cos(K(r + r₀) − νπ)/(r + r₀)`. The error of
-this replacement is bounded uniformly in `K` and `r` and tends to `0` for each `r ≠ r₀`, so it
-contributes nothing in the limit by dominated convergence. The second term contributes nothing by
+this replacement is uniformly bounded for `K > 0` and `r > 0` with `r ≠ r₀`. For each such `r` it
+tends to `0` as `K → ∞`, so it contributes nothing in the limit by dominated convergence.
+The second term contributes nothing by
 the Riemann–Lebesgue lemma, and the first is the Dirichlet kernel, for which Jordan's theorem gives
 the mean of the one-sided limits.
 
@@ -77,18 +79,6 @@ private theorem lommelForm_def (u v : ℝ → ℂ) (x y : ℝ) :
 private theorem lommelForm_self (u v : ℝ → ℂ) (x : ℝ) : lommelForm u v x x = 0 := by
   rw [lommelForm_def]
   ring
-
-/-- The estimate for the difference of two corresponding products in the Lommel forms. -/
-private theorem norm_mul_sub_mul_le_of_le {A D : ℝ} {a b a' b' : ℂ} {x y : ℝ} (hb : ‖b‖ ≤ A)
-    (ha' : ‖a'‖ ≤ A) (ha : ‖a - a'‖ ≤ D / x) (hb' : ‖b - b'‖ ≤ D / y) :
-    ‖a * b - a' * b'‖ ≤ A * D * (1 / x + 1 / y) := by
-  have hA : 0 ≤ A := (norm_nonneg _).trans hb
-  calc ‖a * b - a' * b'‖ = ‖(a - a') * b + a' * (b - b')‖ := by ring_nf
-    _ ≤ D / x * A + A * (D / y) := by
-        refine (norm_add_le _ _).trans (add_le_add ?_ ?_) <;> rw [norm_mul]
-        · exact mul_le_mul ha hb (norm_nonneg _) ((norm_nonneg _).trans ha)
-        · exact mul_le_mul ha' hb' (norm_nonneg _) hA
-    _ = A * D * (1 / x + 1 / y) := by ring
 
 /-- If two bounded pairs differ by `O(1/t)`, their Lommel forms differ by a bounded multiple of
 `(x + y)² / (x y)`. -/
@@ -157,7 +147,7 @@ private theorem hasDerivAt_leadingCos (ν : ℂ) (x : ℝ) :
 private theorem exists_norm_leadingCos_le (ν : ℂ) : ∃ B, ∀ x, ‖leadingCos ν x‖ ≤ B := by
   refine ⟨√(2 / π) * Real.cosh (ν * π / 2 + π / 4).im, fun x ↦ ?_⟩
   rw [leadingCos_def, norm_mul, norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), sub_sub]
-  exact mul_le_mul_of_nonneg_left (norm_cos_ofReal_sub_le_cosh_im _ _) (Real.sqrt_nonneg _)
+  exact mul_le_mul_of_nonneg_left (norm_cos_ofReal_sub_le_cosh_im _ x) (Real.sqrt_nonneg _)
 
 private theorem hasDerivAt_sqrtBessel (ν : ℂ) {x : ℝ} (hx : x ≠ 0) :
     HasDerivAt (sqrtBessel ν) ((ν + 1 / 2) / x * sqrtBessel ν x - sqrtBessel (ν + 1) x) x ∧
@@ -355,8 +345,8 @@ private theorem kernelError_eq {ν : ℂ} (hν : -1 < ν.re) {r₀ K r : ℝ} (h
   field_simp
   ring
 
-/-- The error of the leading form of the truncated kernel is bounded uniformly in `K` and `r`, and
-is `O(1/K)` for each `r ≠ r₀`. -/
+/-- The error of the leading form of the truncated kernel is uniformly bounded for `K > 0` and
+`r > 0` with `r ≠ r₀`. For each such `r` it is `O(1/K)`. -/
 private theorem exists_norm_kernelError_le {ν : ℂ} (hν : -1 / 2 ≤ ν.re) {r₀ : ℝ} (hr₀ : 0 < r₀) :
     ∃ M, ∀ K r : ℝ, 0 < K → 0 < r → r ≠ r₀ →
       ‖kernelError ν r₀ K r‖ ≤ M ∧

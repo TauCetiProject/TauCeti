@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 public import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.MeasureTheory.Function.Lp.Translation
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 
 /-!
 # Riemann--Lebesgue for Fourier coefficients, sine and cosine modulation and along a vertical line
@@ -318,21 +319,12 @@ theorem MeasureTheory.Integrable.tendsto_integral_cos_mul_add_smul_atTop
 
 namespace MeasureTheory.IntegrableOn
 
-private theorem inv_add_mul_Ioi {g : ℝ → ℂ} (hg : IntegrableOn g (Ioi 0)) {r₀ : ℝ}
-    (hr₀ : 0 < r₀) : IntegrableOn (fun r : ℝ ↦ ((r : ℂ) + r₀)⁻¹ * g r) (Ioi 0) := by
-  refine Integrable.bdd_mul (c := r₀⁻¹) hg
-    (by fun_prop : Measurable fun r : ℝ ↦ ((r : ℂ) + r₀)⁻¹).aestronglyMeasurable
-    (ae_restrict_of_forall_mem measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_)
-  rw [← ofReal_add, norm_inv, norm_real, Real.norm_of_nonneg (by positivity)]
-  gcongr
-  linarith
-
 /-- The shifted cosine kernel preserves integrability on the positive half-line. -/
 theorem mul_cos_mul_add_sub_div {g : ℝ → ℂ} (hg : IntegrableOn g (Ioi 0)) {r₀ : ℝ}
     (hr₀ : 0 < r₀) (c : ℂ) (K : ℝ) :
     IntegrableOn (fun r : ℝ ↦ g r * (cos (K * (r + r₀) - c) / (r + r₀))) (Ioi 0) := by
   have hcos (r : ℝ) : ‖cos (K * (r + r₀) - c)‖ ≤ Real.cosh c.im := by
-    simpa only [ofReal_mul, ofReal_add] using norm_cos_ofReal_sub_le_cosh_im (K * (r + r₀)) c
+    simpa only [ofReal_mul, ofReal_add] using norm_cos_ofReal_sub_le_cosh_im c (K * (r + r₀))
   refine (Integrable.bdd_mul (hg.inv_add_mul_Ioi hr₀)
     (Measurable.aestronglyMeasurable (by fun_prop)) (.of_forall hcos)).congr (.of_forall fun r ↦ ?_)
   dsimp only

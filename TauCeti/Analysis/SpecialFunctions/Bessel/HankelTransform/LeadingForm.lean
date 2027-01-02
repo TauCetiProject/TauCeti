@@ -73,7 +73,7 @@ theorem exists_norm_sqrt_mul_besselJ_sub_cos_le {ν : ℂ} (hν : -3 / 2 ≤ ν.
     have hcos : ‖cos (x - ν * π / 2 - π / 4)‖ ≤ Real.cosh (ν * π / 2).im := by
       rw [sub_sub]
       simpa [← ofReal_ofNat, ← ofReal_div] using
-        norm_cos_ofReal_sub_le_cosh_im x (ν * π / 2 + π / 4)
+        norm_cos_ofReal_sub_le_cosh_im (ν * π / 2 + π / 4) x
     have hp : 0 ≤ ν.re + 3 / 2 := by linarith
     calc ‖(√x : ℂ) * besselJ ν x - √(2 / π) * cos (x - ν * π / 2 - π / 4)‖ * x
         ≤ (√x * (M * x ^ ν.re) + √(2 / π) * Real.cosh (ν * π / 2).im) * x := by

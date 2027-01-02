@@ -44,8 +44,8 @@ multiple of the variation of `g` there, uniformly in `T`, since the sine integra
   theorem for the integral of an integrable function against the sinc kernel.
 * `MeasureTheory.IntegrableOn.tendsto_setIntegral_Ioi_sin_mul_sub_div_smul`: the Dirichlet
   kernel limit on the positive half-line at an interior point.
-* `MeasureTheory.Integrable.tendsto_integral_sin_mul_sub_div_smul_of_boundedVariationOn`: the same
-  for the kernel `sin (T (t - x)) / (t - x)`.
+* `MeasureTheory.Integrable.tendsto_integral_sin_mul_sub_div_smul_of_boundedVariationOn`:
+  the Dirichlet kernel limit on `ℝ` for `sin (T (t - x)) / (t - x)`.
 * `MeasureTheory.Integrable.tendsto_intervalIntegral_fourierInv_fourier_of_boundedVariationOn`:
   pointwise Fourier inversion at a point of bounded variation.
 
