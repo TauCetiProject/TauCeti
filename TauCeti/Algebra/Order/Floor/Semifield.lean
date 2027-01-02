@@ -63,6 +63,8 @@ lying under a line above a block lower polygon.
   `a`, `b` and `t`.
 * `TauCeti.natCast_ceil_div_sub_ceil_div_lt`: `⌈t / τ⌉₊ - ⌈s / τ⌉₊ < (t - s) / τ + 1`.
 * `TauCeti.mem_Ico_ceil_div_iff`: `n ∈ [⌈s / τ⌉₊, ⌈t / τ⌉₊)` if and only if `n τ ∈ [s, t)`.
+* `TauCeti.mem_Ioc_floor_div_iff`: for `a`, `b > 0`, `n ∈ (⌊t / b⌋₊, ⌊t / a⌋₊]` if and only if
+  `t / n ∈ [a, b)`.
 * `TauCeti.exists_pos_nat_mul_bounds`: a positive multiple `N a` lies in `(t, t + a]`.
 * `TauCeti.exists_eq_natCast_mul_of_pos`: a positive `t` is `N τ` for some `N : ℕ` and
   `0 < τ < 1`.
@@ -152,6 +154,17 @@ theorem natCast_ceil_div_sub_ceil_div_lt [Sub K] [OrderedSub K] (hτ : 0 ≤ τ)
 theorem mem_Ico_ceil_div_iff (hτ : 0 < τ) {n : ℕ} :
     n ∈ Finset.Ico ⌈s / τ⌉₊ ⌈t / τ⌉₊ ↔ n * τ ∈ Set.Ico s t := by
   rw [Finset.mem_Ico, Nat.ceil_le, Nat.lt_ceil, div_le_iff₀ hτ, lt_div_iff₀ hτ, Set.mem_Ico]
+
+/-- For `a`, `b > 0`, an index `n` lies in `(⌊t / b⌋₊, ⌊t / a⌋₊]` exactly when the quotient `t / n`
+lies in `[a, b)`. No sign condition on `t` is needed: for `t ≤ 0` both sides are false. -/
+theorem mem_Ioc_floor_div_iff {a b : K} (ha : 0 < a) (hb : 0 < b) {n : ℕ} :
+    n ∈ Finset.Ioc ⌊t / b⌋₊ ⌊t / a⌋₊ ↔ t / n ∈ Set.Ico a b := by
+  rw [Finset.mem_Ioc, Set.mem_Ico]
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp [ha.not_ge]
+  have hn' : (0 : K) < n := Nat.cast_pos.2 hn
+  rw [Nat.floor_lt' hn.ne', Nat.le_floor_iff' hn.ne', div_lt_iff₀ hb, le_div_iff₀ ha,
+    div_lt_iff₀ hn', le_div_iff₀ hn', Nat.cast_comm, Nat.cast_comm, and_comm]
 
 /-- For a step `τ > 0`, the index sets `[⌈sᵢ / τ⌉₊, ⌈tᵢ / τ⌉₊)` of the multiples of `τ` in
 `[sᵢ, tᵢ)` are pairwise disjoint whenever the intervals `(sᵢ, tᵢ]` are. -/

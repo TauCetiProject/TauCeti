@@ -12,7 +12,7 @@ import Mathlib.NumberTheory.LSeries.Dirichlet
 import Mathlib.NumberTheory.LSeries.Linearity
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.MellinTransform.UpperTail
-import TauCeti.NumberTheory.AbelSummation
+import TauCeti.NumberTheory.AbelSummation.Basic
 
 /-!
 # Analytic continuation of an L-series from a bound on its partial sums

@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -48,6 +49,11 @@ Integrating by parts against a nondecreasing weight `W`, which need not be diffe
 Stieltjes form the omitted term `-∫ F dW` is nonpositive. The proof uses Mathlib's second mean
 value theorem in place of the Stieltjes integral.
 
+Integrating by parts against `κ log t + c` on an interval that avoids `0` moves the derivative off a
+weight `w` and leaves the integral of `w` against `dt / t`:
+`∫ t in a..b, (κ log t + c) • w' t
+  = κ • (log b • w b - log a • w a - ∫ t in a..b, t⁻¹ • w t) + c • (w b - w a)`.
+
 The substitution for arbitrary positive real powers adapts B. Braams's `integral_comp_pow`
 from `lean-DLMF`, `DLMF/Gamma/IntegralRepresentations/PrymAndOscillatory.lean`.
 
@@ -61,6 +67,7 @@ from `lean-DLMF`, `DLMF/Gamma/IntegralRepresentations/PrymAndOscillatory.lean`.
 * `TauCeti.intervalIntegral.integral_mul_deriv_le_integral_of_le_comp`
 * `TauCeti.intervalIntegral.norm_integral_smul_le_of_forall_norm_integral_le`
 * `TauCeti.intervalIntegral.integral_mul_deriv_le_of_monotoneOn`
+* `TauCeti.intervalIntegral.integral_mul_log_add_smul_deriv`
 -/
 
 public section
@@ -222,6 +229,34 @@ theorem integral_mul_deriv_le_of_monotoneOn {W F F' : ℝ → ℝ} {a b : ℝ} (
     exact _root_.intervalIntegral.integral_congr fun x _ => by ring
   rw [hsplit, hξeq, hFTC hξ, hFTC ha]
   nlinarith [hF0 ξ hξ, sub_nonneg.2 (hW ha hb hab)]
+
+/-- **Integration by parts against `κ log t + c`.** Let `[[a, b]]` avoid `0`, and let `w` be
+continuous on `[[a, b]]` with an integrable derivative `w'` on its interior. Then
+`∫ t in a..b, (κ log t + c) • w' t
+  = κ • (log b • w b - log a • w a - ∫ t in a..b, t⁻¹ • w t) + c • (w b - w a)`. -/
+theorem integral_mul_log_add_smul_deriv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {w w' : ℝ → E} {a b : ℝ} (κ c : ℝ) (h0 : (0 : ℝ) ∉ [[a, b]])
+    (hwc : ContinuousOn w [[a, b]])
+    (hw : ∀ t ∈ Ioo (min a b) (max a b), HasDerivAt w (w' t) t)
+    (hw' : IntervalIntegrable w' volume a b) :
+    ∫ t in a..b, (κ * Real.log t + c) • w' t =
+      κ • (Real.log b • w b - Real.log a • w a - ∫ t in a..b, t⁻¹ • w t) + c • (w b - w a) := by
+  have hne (t : ℝ) (ht : t ∈ [[a, b]]) : t ≠ 0 := ne_of_mem_of_not_mem ht h0
+  have hlog : ContinuousOn Real.log [[a, b]] := Real.continuousOn_log.mono hne
+  have hparts : ∫ t in a..b, Real.log t • w' t =
+      Real.log b • w b - Real.log a • w a - ∫ t in a..b, t⁻¹ • w t :=
+    _root_.intervalIntegral.integral_smul_deriv_eq_deriv_smul_of_hasDerivAt hlog hwc
+      (fun t ht ↦ Real.hasDerivAt_log (hne t (Ioo_subset_Icc_self ht))) hw
+      (continuousOn_inv₀.mono hne).intervalIntegrable hw'
+  have hFTC : ∫ t in a..b, w' t = w b - w a :=
+    _root_.intervalIntegral.integral_eq_sub_of_hasDeriv_right hwc
+      (fun t ht ↦ (hw t ht).hasDerivWithinAt) hw'
+  have hlogi : IntervalIntegrable (fun t ↦ κ • Real.log t • w' t) volume a b :=
+    (hw'.continuousOn_smul hlog).smul κ
+  have hci : IntervalIntegrable (fun t ↦ c • w' t) volume a b := hw'.smul c
+  simp only [add_smul, mul_smul]
+  rw [_root_.intervalIntegral.integral_add hlogi hci,
+    _root_.intervalIntegral.integral_smul, _root_.intervalIntegral.integral_smul, hparts, hFTC]
 
 open Filter
 open scoped Topology

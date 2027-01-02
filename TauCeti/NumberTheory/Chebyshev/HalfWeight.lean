@@ -9,7 +9,7 @@ public import Mathlib.Topology.Order.LeftRightLim
 public import TauCeti.NumberTheory.PrimeCounting.RiemannPrimeCount
 
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
-import TauCeti.NumberTheory.AbelSummation
+import TauCeti.NumberTheory.AbelSummation.Basic
 import TauCeti.NumberTheory.ArithmeticFunction.VonMangoldt
 import TauCeti.NumberTheory.Chebyshev.Basic
 import TauCeti.NumberTheory.PrimeCounting
