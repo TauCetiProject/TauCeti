@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 public import TauCeti.Probability.Distributions.Dirichlet.Marginal
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Extension
 import TauCeti.Probability.Distributions.Dirichlet.Factorization
 
 /-!
@@ -15,7 +16,8 @@ import TauCeti.Probability.Distributions.Dirichlet.Factorization
 The squared coordinates of a uniform point on a real Euclidean unit sphere have the Dirichlet
 law with every concentration parameter equal to one half. Consequently, the sum of squares
 over any nonempty proper block of coordinates has a Beta law, with parameters half the sizes
-of the block and its complement. In particular, an individual squared coordinate has shapes
+of the block and its complement. The same holds for coordinates along any nonempty orthonormal
+family smaller than the dimension. In particular, an individual squared coordinate has shapes
 `1 / 2` and `(d - 1) / 2` in dimension `d ≥ 2`.
 
 These measure identities describe the magnitudes of sphere coordinates and supply their
@@ -97,6 +99,33 @@ theorem map_sum_sq_uniformSphereMeasure [DecidableEq ι] {s : Finset ι}
     map_sum_dirichletMeasure (fun _ ↦ by norm_num) hs hsc] at h
   simpa [Function.comp_def, div_eq_mul_inv] using h
 
+/-- The sum of squared coordinates along a nonempty orthonormal family of size `k` in real
+dimension `d > k` has the Beta law with shapes `k / 2` and `(d - k) / 2`. -/
+theorem map_sum_sq_inner_uniformSphereMeasure [Nonempty ι] {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    {v : ι → E} (hv : Orthonormal ℝ v) (hcard : Fintype.card ι < Module.finrank ℝ E) :
+    (uniformSphereMeasure E).map (fun x : sphere (0 : E) 1 ↦ ∑ i, inner ℝ (v i) (x : E) ^ 2) =
+      betaMeasure ((Fintype.card ι : ℝ) / 2)
+        (((Module.finrank ℝ E : ℝ) - Fintype.card ι) / 2) := by
+  let e := (Fintype.equivFin ι).symm
+  obtain ⟨B, hB⟩ := exists_orthonormalBasis_fin_apply_castLE_eq rfl hcard.le
+    (hv.comp e e.injective)
+  let s := Finset.univ.map (Fin.castLEEmb hcard.le)
+  have hs : s.card = Fintype.card ι := by simp [s]
+  have hc : sᶜ.card = Module.finrank ℝ E - Fintype.card ι := by
+    rw [Finset.card_compl, Fintype.card_fin, hs]
+  have h := map_sum_sq_uniformSphereMeasure (s := s)
+    (Finset.card_pos.mp (hs.symm ▸ Fintype.card_pos))
+    (Finset.card_pos.mp (by rw [hc]; exact Nat.sub_pos_of_lt hcard))
+  rw [hc, hs, Nat.cast_sub hcard.le, ← B.repr.map_uniformSphereMeasure,
+    Measure.map_map (by fun_prop) (B.repr.continuous.measurable.subtype_map _)] at h
+  rw [← h]
+  congr 1
+  funext x
+  simp only [Function.comp_apply, Subtype.map_coe, s, Finset.sum_map, Fin.castLEEmb_apply,
+    B.repr_apply_apply, hB]
+  exact (e.sum_comp fun i ↦ inner ℝ (v i) (x : E) ^ 2).symm
+
 /-- In dimension at least two, a squared coordinate of a uniform sphere point has the
 Beta law with shapes `1 / 2` and `(d - 1) / 2`. -/
 @[simp]
@@ -119,6 +148,17 @@ open TauCeti.Probability
 
 variable {ι Ω : Type*} [Fintype ι] [MeasurableSpace Ω] {P : Measure Ω}
   {U : Ω → sphere (0 : EuclideanSpace ℝ ι) 1}
+
+/-- The sum of squared coordinates of a uniform sphere point along a nonempty proper
+orthonormal family has a Beta law. -/
+theorem HasLaw.sum_sq_inner_uniformSphereMeasure [Nonempty ι] {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    {U : Ω → sphere (0 : E) 1} (hU : HasLaw U (uniformSphereMeasure E) P)
+    {v : ι → E} (hv : Orthonormal ℝ v) (hcard : Fintype.card ι < Module.finrank ℝ E) :
+    HasLaw (fun ω ↦ ∑ i, inner ℝ (v i) (U ω : E) ^ 2)
+      (betaMeasure ((Fintype.card ι : ℝ) / 2)
+        (((Module.finrank ℝ E : ℝ) - Fintype.card ι) / 2)) P :=
+  (HasLaw.mk (by fun_prop) (map_sum_sq_inner_uniformSphereMeasure hv hcard)).fun_comp hU
 
 /-- Squaring all coordinates of a uniform sphere random vector gives a Dirichlet vector
 with all shapes one half. -/
