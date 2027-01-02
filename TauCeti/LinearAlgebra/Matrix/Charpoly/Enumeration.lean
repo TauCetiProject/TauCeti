@@ -51,6 +51,10 @@ field its values are the spectrum. See L. N. Trefethen and D. Bau,
   eigenvalues of diagonal and triangular matrices.
 * `Matrix.isEigenvalueEnumeration_map_iff`: enumerations and injective ring homomorphisms.
 * `Matrix.IsEigenvalueEnumeration.smul`: scaling a matrix scales its eigenvalue enumerations.
+* `Matrix.isEigenvalueEnumeration_cons_zero_iff`: the eigenvalues are `b, 0, …, 0` exactly when
+  the characteristic polynomial is `(X - b) X ^ k`.
+* `Matrix.isEigenvalueEnumeration_vecMulVec`: the rank-one matrix `u vᵀ` has the eigenvalues
+  `u ⬝ᵥ v, 0, …, 0`.
 
 Analytic properties of these enumerations are developed in
 `TauCeti.Analysis.Matrix.Eigenvalues.Enumeration`.
@@ -145,6 +149,21 @@ theorem IsEigenvalueEnumeration.smul {A : Matrix n n R} {α : n → R}
     (h : A.IsEigenvalueEnumeration α) (c : R) : (c • A).IsEigenvalueEnumeration (c • α) :=
   isEigenvalueEnumeration_iff_charpoly_eq_prod.2
     (charpoly_smul_eq_prod_X_sub_C (isEigenvalueEnumeration_iff_charpoly_eq_prod.1 h) c)
+
+/-- A matrix has the eigenvalues `b, 0, …, 0` exactly when its characteristic polynomial is
+`(X - b) X ^ k`. -/
+theorem isEigenvalueEnumeration_cons_zero_iff {k : ℕ} {A : Matrix (Fin (k + 1)) (Fin (k + 1)) R}
+    {b : R} : A.IsEigenvalueEnumeration (Fin.cons b 0) ↔ A.charpoly = (X - C b) * X ^ k := by
+  rw [isEigenvalueEnumeration_iff_charpoly_eq_prod, Fin.prod_univ_succ]
+  simp only [Fin.cons_zero, Fin.cons_succ, Pi.zero_apply, map_zero, sub_zero, Finset.prod_const,
+    Finset.card_univ, Fintype.card_fin]
+
+/-- The rank-one matrix `u vᵀ` has the eigenvalues `u ⬝ᵥ v, 0, …, 0`. -/
+theorem isEigenvalueEnumeration_vecMulVec {k : ℕ} (u v : Fin (k + 1) → R) :
+    (vecMulVec u v).IsEigenvalueEnumeration (Fin.cons (u ⬝ᵥ v) 0) := by
+  rw [isEigenvalueEnumeration_cons_zero_iff, charpoly_vecMulVec]
+  simp only [Fintype.card_fin, add_tsub_cancel_right, smul_eq_C_mul]
+  ring
 
 /-- The diagonal entries enumerate the eigenvalues of an upper triangular matrix. -/
 theorem IsUpperTriangular.isEigenvalueEnumeration_diag [LinearOrder n] {A : Matrix n n R}

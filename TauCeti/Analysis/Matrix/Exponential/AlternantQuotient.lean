@@ -51,6 +51,9 @@ exponentials `exp (aᵢ z)`; it is a polynomial in the coefficients.
 * `Matrix.det_vandermonde_mul_expAlternantQuotient`: the bialternant formula.
 * `Matrix.expAlternantQuotient_congr_charpoly`: the quotient depends only on the characteristic
   polynomial of the matrix.
+* `Matrix.pow_mul_prod_factorial_mul_expAlternantQuotient`: the value at a matrix with eigenvalues
+  `b, 0, …, 0`, where the bialternant formula degenerates, as a Vandermonde determinant with its
+  last column replaced by `(exp (aᵢ b))ᵢ`.
 * `Matrix.differentiable_expAlternantQuotient`: the quotient is differentiable in the entries of the
   matrix, so it is entire over `ℂ`; `Matrix.continuous_expAlternantQuotient`: it is continuous.
 
@@ -121,6 +124,100 @@ theorem det_vandermonde_mul_expAlternantQuotient (a : Fin n → 𝕜) {Z : Matri
   ext j i
   simpa only [transpose_apply, Matrix.mul_apply, vandermonde_apply, of_apply] using
     sum_pow_mul_exp_smul_charpolyCompanion (hb.eval_charpoly j) (a i)
+
+/-! ### Matrices with eigenvalues `b, 0, …, 0` -/
+
+/-- If the eigenvalues of `Z` are `b, 0, …, 0`, the powers of the companion matrix `C` of its
+characteristic polynomial move `e₀` along the basis vectors `e₀, e₁, …, eₙ` and then stay on the
+line of `eₙ`, so the entry of `C ^ k e₀` at a coordinate `l < n` is `1` if `k = l` and `0`
+otherwise. -/
+private theorem charpolyCompanion_pow_apply_zero_of_lt {Z : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜}
+    {b : 𝕜} (hZ : Z.IsEigenvalueEnumeration (Fin.cons b 0)) (k : ℕ) {l : Fin (n + 1)}
+    (hl : (l : ℕ) < n) : (Z.charpolyCompanion ^ k) l 0 = if k = l then 1 else 0 := by
+  have hcoeff (l : ℕ) (hl : l < n) : Z.charpoly.coeff l = 0 := by
+    rw [isEigenvalueEnumeration_cons_zero_iff.1 hZ, coeff_mul_X_pow', ite_eq_right hl.not_ge]
+  induction k generalizing l with
+  | zero => simp only [pow_zero, Matrix.one_apply, Fin.ext_iff, Fin.val_zero, @eq_comm ℕ 0]
+  | succ k ih =>
+    rw [pow_succ', Matrix.mul_apply]
+    simp only [charpolyCompanion_apply, hcoeff l hl, neg_zero, ite_self]
+    cases l using Fin.cases with
+    | zero => simp
+    | succ m =>
+      have hm : (m : ℕ) < n := by rw [Fin.val_succ] at hl; omega
+      rw [Finset.sum_eq_single m.castSucc]
+      · simp [ih (l := m.castSucc) (by simp [hm])]
+      · intro j _ hj
+        rw [ite_eq_right_iff.2, zero_mul]
+        simp only [Fin.val_succ, add_left_inj]
+        exact fun h ↦ (hj (Fin.ext (by simpa using h.symm))).elim
+      · simp
+
+/-- If the eigenvalues of `Z` are `b, 0, …, 0`, the coordinate `l < n` of `exp (c C) e₀` is
+`c ^ l / l!`: it is the coefficient of `z ^ l` in the Taylor expansion of `exp (c z)` at the
+`n`-fold root `0`. -/
+private theorem exp_smul_charpolyCompanion_mulVec_apply_of_lt
+    {Z : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜} {b : 𝕜}
+    (hZ : Z.IsEigenvalueEnumeration (Fin.cons b 0)) (c : 𝕜) {l : Fin (n + 1)} (hl : (l : ℕ) < n) :
+    (NormedSpace.exp (c • Z.charpolyCompanion) *ᵥ fun l ↦ if (l : ℕ) = 0 then 1 else 0) l =
+      c ^ (l : ℕ) / (l : ℕ).factorial := by
+  have h := exp_series_hasSum_exp_apply (c • Z.charpolyCompanion) l 0
+  simp only [smul_pow, Matrix.smul_apply, charpolyCompanion_pow_apply_zero_of_lt hZ _ hl,
+    smul_eq_mul, mul_ite, mul_one, mul_zero, smul_ite, smul_zero] at h
+  have he : NormedSpace.exp (c • Z.charpolyCompanion) l 0 =
+      ((l : ℕ).factorial⁻¹ : ℚ) • c ^ (l : ℕ) := by
+    rw [h.unique (hasSum_single (l : ℕ) fun k hk ↦ ite_eq_right hk), ite_eq_left rfl]
+  calc _ = NormedSpace.exp (c • Z.charpolyCompanion) l 0 := by
+        simp [mulVec, dotProduct, Fin.val_eq_zero_iff]
+    _ = _ := by
+        rw [he, Rat.smul_def]
+        push_cast
+        ring
+
+/-- **The exponential alternant quotient at a matrix with eigenvalues `b, 0, …, 0`.** Then
+`b ^ n (∏_{k<n} k!)` times the quotient is the determinant of the Vandermonde matrix of `a` with its
+last column `(aᵢ ^ n)ᵢ` replaced by `(exp (aᵢ b))ᵢ`. -/
+theorem pow_mul_prod_factorial_mul_expAlternantQuotient (a : Fin (n + 1) → 𝕜)
+    {Z : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜} {b : 𝕜}
+    (hZ : Z.IsEigenvalueEnumeration (Fin.cons b 0)) :
+    b ^ n * (∏ k ∈ Finset.range n, (k.factorial : 𝕜)) * expAlternantQuotient a Z =
+      ((vandermonde a).updateCol (Fin.last n) fun i ↦ NormedSpace.exp (a i * b)).det := by
+  set v : Fin (n + 1) → Fin (n + 1) → 𝕜 := fun i ↦
+    NormedSpace.exp (a i • Z.charpolyCompanion) *ᵥ fun l ↦ if (l : ℕ) = 0 then 1 else 0 with hv
+  -- `W` is upper triangular: it scales the first `n` coordinates by `k!` and pairs the
+  -- coordinates with the powers of the root `b` in the last column.
+  set W : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜 := of fun l k ↦
+    if (k : ℕ) = n then b ^ (l : ℕ) else if l = k then ((k : ℕ).factorial : 𝕜) else 0
+  have hW : W.det = b ^ n * ∏ k ∈ Finset.range n, (k.factorial : 𝕜) := by
+    have htri : W.IsUpperTriangular := fun l k hkl ↦ by
+      have hk : (k : ℕ) ≠ n := by have := l.is_lt; simp only [id] at hkl; omega
+      have hlk : l ≠ k := fun h ↦ by simp [h] at hkl
+      simp [W, hk, hlk]
+    have hdiag (i : Fin n) : W i.castSucc i.castSucc = ((i : ℕ).factorial : 𝕜) := by
+      simp [W, i.is_lt.ne]
+    rw [det_of_isUpperTriangular htri, Fin.prod_univ_castSucc,
+      Finset.prod_congr rfl fun i _ ↦ hdiag i,
+      Fin.prod_univ_eq_prod_range (fun k ↦ (k.factorial : 𝕜)), mul_comm]
+    simp [W]
+  have hMW : (of fun k i ↦ v i k)ᵀ * W =
+      (vandermonde a).updateCol (Fin.last n) fun i ↦ NormedSpace.exp (a i * b) := by
+    ext i k
+    simp only [Matrix.mul_apply, transpose_apply, of_apply]
+    by_cases hk : (k : ℕ) = n
+    · obtain rfl : k = Fin.last n := Fin.ext hk
+      have hroot : Z.charpoly.IsRoot b := by simpa using hZ.eval_charpoly 0
+      simp only [W, of_apply, Fin.val_last, ↓reduceIte, updateCol_self]
+      simp only [hv]
+      simpa only [mul_comm (b ^ _)] using sum_pow_mul_exp_smul_charpolyCompanion hroot (a i)
+    · have hk' : (k : ℕ) < n := by have := k.is_lt; omega
+      rw [Finset.sum_eq_single k (fun l _ hl ↦ by simp [W, hk, hl]) (by simp),
+        updateCol_ne (fun h ↦ hk (by simp [h]))]
+      simp only [W, of_apply, hk, ↓reduceIte, hv,
+        exp_smul_charpolyCompanion_mulVec_apply_of_lt hZ (a i) hk', vandermonde_apply]
+      field_simp
+  rw [← hMW, det_mul, det_transpose, hW, expAlternantQuotient_def]
+  simp only [hv]
+  ring
 
 open scoped Matrix.Norms.Elementwise in
 /-- The exponential alternant quotient is differentiable along every family of matrices with
