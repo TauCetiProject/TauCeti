@@ -35,6 +35,8 @@ Hopf-algebra morphisms, and for Hopf-ideal quotients; the coordinate-ring triang
 * `TauCeti.CommHopfAlgCat.kernelHopfIdeal_comp_eq_augmentation_iff` and
   `TauCeti.CommHopfAlgCat.kernelHopfIdeal_comp_mkQuotient_eq_augmentation_iff`: the kernel of the
   restriction to a closed subgroup is trivial exactly when the subgroup meets the kernel trivially.
+* `CommHopfAlgCat.Hom.kernelHopfIdeal_le_kerOfSurjective_iff`: a closed subgroup `N` of `G` is
+  contained in the kernel of `G → Q` exactly when the composite `N → G → Q` is trivial.
 * `TauCeti.CommHopfAlgCat.comp_mkQuotient_kernelHopfIdeal`: the coordinate-ring triangle.
 * `TauCeti.CommHopfAlgCat.kernelHopfIdeal_le_iff`: the Hopf-ideal-quotient form.
 * `TauCeti.CommHopfAlgCat.kernelHopfIdeal_toIdeal_eq_map_of_mkQuotient_comp_eq`: the kernel of
@@ -223,6 +225,17 @@ theorem comp_eq_unit_comp_counit_iff (f : H ⟶ K) {L : _root_.CommHopfAlgCat.{v
     have hval := congrArg (fun ψ : ↥H →ₐ[R] ↥L => ψ h) heq
     simpa [_root_.CommHopfAlgCat.comp_apply, _root_.CommHopfAlgCat.hom_ofHom,
       BialgHom.comp_apply, Algebra.ofId_apply] using hval
+
+/-- A closed subgroup `N` of `G` is contained in the scheme-theoretic kernel of `G → Q` exactly when
+the composite `N → G → Q` is trivial: on coordinate algebras, when every function pulled back from
+`Q` to `N` is the constant function given by its value at the identity. -/
+theorem _root_.CommHopfAlgCat.Hom.kernelHopfIdeal_le_kerOfSurjective_iff
+    {Q G N : _root_.CommHopfAlgCat.{v} R} (i : G ⟶ N) {p : Q ⟶ G} {hi : Function.Surjective i.hom} :
+    kernelHopfIdeal p ≤ HopfIdeal.kerOfSurjective i.hom hi ↔
+      ∀ x, i.hom (p.hom x) = algebraMap R N (Coalgebra.counit x) := by
+  rw [← HopfIdeal.toIdeal_le_toIdeal, HopfIdeal.kerOfSurjective_toIdeal,
+    ← AlgHom.toRingHom_eq_coe, kernelHopfIdeal_toIdeal_le_ker_iff]
+  simp [AlgHom.ext_iff, Algebra.ofId_apply]
 
 /-- The coordinate-ring triangle: composing `f` with the quotient by its kernel Hopf
 ideal is the counit-unit composite, i.e. the coordinate map of the trivial group-scheme
