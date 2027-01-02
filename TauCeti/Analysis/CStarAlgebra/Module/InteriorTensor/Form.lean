@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable
 public import TauCeti.Analysis.CStarAlgebra.Module.Gram
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
-import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 
 /-!
 # The inner product on the algebraic interior tensor product
@@ -128,10 +127,7 @@ variable [StarOrderedRing A] [StarOrderedRing B] in
 (Raeburn–Williams, Lemma 2.65). -/
 theorem innerForm_self_nonneg (t : E ⊗[ℂ] F) : 0 ≤ innerForm φ t t := by
   obtain ⟨n, x, y, rfl⟩ := TensorProduct.exists_sum_tmul_eq t
-  obtain ⟨R, hR⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp (CStarMatrix.gram_nonneg (A := B) x)
-  have hG (i j : Fin n) : unop (inner Bᵐᵒᵖ (x i) (x j)) = ∑ k, star (R k i) * R k j := by
-    rw [← CStarMatrix.gram_apply, hR, CStarMatrix.mul_apply]
-    exact Finset.sum_congr rfl fun k _ => by rw [CStarMatrix.star_apply]
+  obtain ⟨R, hG⟩ := CStarMatrix.exists_inner_eq_sum_star_mul (A := B) x
   have h : innerForm φ (∑ i, x i ⊗ₜ y i) (∑ j, x j ⊗ₜ y j) =
       ∑ k, inner A (∑ i, φ (R k i) (y i)) (∑ j, φ (R k j) (y j)) := by
     rw [innerForm_sum_tmul_sum_tmul]

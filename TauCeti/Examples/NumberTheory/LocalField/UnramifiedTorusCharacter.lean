@@ -36,7 +36,7 @@ namespace TauCeti.MaxUnramifiedCompletion
 
 variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] {H : Type*} [CommRing H] [HopfAlgebra E H]
-  [Coalgebra.IsCocomm E H] {A : Type*} [CommRing A]
+  {A : Type*} [CommRing A]
 
 /-! ### Split tori -/
 
@@ -69,8 +69,8 @@ variable (hsplit : SplitsOver E (Breve E) H)
 
 include hinv hsplit
 
-example : compactElements (WithConv (H →ₐ[E] E)) = ⊤ := by
-  rw [compactElements_eq_ker_torusValuation hsplit]
+example : generatedByCompactSubgroups (WithConv (H →ₐ[E] E)) = ⊤ := by
+  rw [generatedByCompactSubgroups_eq_ker_torusValuation hsplit]
   exact eq_top_iff.mpr fun t _ ↦ torusValuation_eq_one_of_smul_eq_inv hsplit hinv t
 
 example : unramifiedCharacters (WithConv (H →ₐ[E] E)) Aˣ = ⊥ :=
@@ -105,9 +105,9 @@ noncomputable example (hsplit : SplitsOver E (Breve E) H)
 -- For an unramified torus `T`, the compact elements of `T(E)` form an open subgroup.
 example {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
     [IsNonarchimedeanLocalField E] {T : TorusCommHopfAlgCat E} (hT : T.IsUnramified) :
-    IsOpen (compactElements (WithConv (T.obj.obj →ₐ[E] E)) :
+    IsOpen (generatedByCompactSubgroups (WithConv (T.obj.obj →ₐ[E] E)) :
       Set (WithConv (T.obj.obj →ₐ[E] E))) :=
   have : Algebra.FiniteType E T.obj.obj := T.obj.property
-  isOpen_compactElements_of_splitsOver hT.splitsOver_breve
+  isOpen_generatedByCompactSubgroups_of_splitsOver hT.splitsOver_breve
 
 end TauCeti.MaxUnramifiedCompletion
