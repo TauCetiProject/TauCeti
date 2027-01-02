@@ -23,8 +23,8 @@ These are the points on the principal orbits of the action, in the local sense. 
 action of a Lie group they are exactly the points whose stabilizer is locally minimal, and they
 form a dense open set
 (`ProperSMul.mem_principalPoints_iff`, `ProperSMul.dense_principalPoints`, in
-`TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType.Principal`). This file proves the facts that
-need no structure beyond continuity of the action.
+`TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType.Principal`). This file studies local orbit
+type for actions on a topological space.
 
 * **Openness.** The set of principal points is open
   (`TauCeti.MulAction.isOpen_principalPoints`): if the orbit type is constant on a neighbourhood
@@ -50,12 +50,15 @@ need no structure beyond continuity of the action.
 
 ## Main results
 
+* `Filter.Eventually.mem_principalPoints_iff_eventually_stabilizer_eq` gives the criterion by
+  local constancy of the stabilizer itself when nearby stabilizers lie in a finite stabilizer.
 * `TauCeti.MulAction.isOpen_principalPoints`: the principal points form an open set.
 * `TauCeti.MulAction.subset_principalPoints_of_isOpen`: an open set of constant orbit type
   consists of principal points.
 * `TauCeti.MulAction.smul_mem_principalPoints_iff`: it is invariant under the action.
 * `TauCeti.MulAction.mk_mem_image_principalPoints_iff`: an orbit is principal exactly when its
   points are.
+* `TauCeti.MulAction.isOpen_image_principalPoints` gives openness of the principal orbits.
 * `TauCeti.MulAction.exists_stabilizer_smul_eq_of_isPreconnected`: on a preconnected set of
   principal points all stabilizers are conjugate.
 * `TauCeti.MulAction.exists_stabilizer_smul_eq_of_eventually_nhdsWithin`: on an invariant set whose
@@ -91,6 +94,17 @@ variable {G M}
 theorem mem_principalPoints {x : M} :
     x ∈ principalPoints G M ↔ ∀ᶠ y in 𝓝 x, ∃ g : G, stabilizer G (g • y) = stabilizer G x :=
   Iff.rfl
+
+/-- If nearby stabilizers lie in the finite stabilizer of `x`, local constancy of the orbit type
+is equivalent to local constancy of the stabilizer itself. -/
+theorem _root_.Filter.Eventually.mem_principalPoints_iff_eventually_stabilizer_eq {x : M}
+    [Finite (stabilizer G x)]
+    (hle : ∀ᶠ y in 𝓝 x, stabilizer G y ≤ stabilizer G x) :
+    x ∈ principalPoints G M ↔ ∀ᶠ y in 𝓝 x, stabilizer G y = stabilizer G x := by
+  refine ⟨fun h ↦ ?_, fun h ↦ mem_principalPoints.2 (h.mono fun y hy ↦ ⟨1, ?_⟩)⟩
+  · filter_upwards [hle, mem_principalPoints.1 h] with y hy ⟨g, hg⟩
+    exact Subgroup.eq_of_le_of_card_ge hy (by rw [← hg, TauCeti.card_stabilizer_smul])
+  · simpa only [one_smul] using hy
 
 /-- **The principal points form an open set.** -/
 theorem isOpen_principalPoints : IsOpen (principalPoints G M) := by
@@ -142,6 +156,12 @@ theorem mk_mem_image_principalPoints_iff [ContinuousConstSMul G M] {x : M} :
   rintro ⟨y, hy, hyx⟩
   obtain ⟨g, rfl⟩ := orbitRel_apply.1 (Quotient.exact hyx)
   exact (smul_mem_principalPoints_iff g).1 hy
+
+/-- For an action by homeomorphisms, the image of the principal points is open in the orbit
+space. -/
+theorem isOpen_image_principalPoints [ContinuousConstSMul G M] :
+    IsOpen (Quotient.mk (orbitRel G M) '' principalPoints G M) :=
+  MulAction.isOpenQuotientMap_quotientMk.isOpenMap _ isOpen_principalPoints
 
 /-- **The orbit type is constant on connected sets of principal points.** If `s` is a preconnected
 set of principal points, then any two points `x, y ∈ s` have conjugate stabilizers: some
