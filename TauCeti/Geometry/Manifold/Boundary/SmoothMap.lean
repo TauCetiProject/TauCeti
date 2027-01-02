@@ -14,10 +14,11 @@ import TauCeti.Geometry.Manifold.Boundary.Derivative
 A map to the actual boundary manifold is smooth exactly when its composite with the boundary
 inclusion is smooth. This holds even before proving smooth compatibility of the ambient atlas:
 `TauCeti.boundaryParam_extChartAt` identifies the inclusion with insertion of a zero coordinate
-in preferred charts. Conversely, a smooth map on the ambient manifold
-restricts to a smooth map on the boundary manifold (`ContMDiff.comp_subtypeVal_boundary`), and a
-proper map on it restricts to a proper map on the closed boundary
-(`IsProperMap.comp_subtypeVal_boundary`).
+in preferred charts. The same holds for differentiability
+(`TauCeti.mdifferentiableAt_iff_comp_subtypeVal_boundary`). Conversely, a smooth map on the
+ambient manifold restricts to a smooth map on the boundary manifold
+(`ContMDiff.comp_subtypeVal_boundary`), and a proper map on it restricts to a proper map on the
+closed boundary (`IsProperMap.comp_subtypeVal_boundary`).
 -/
 
 public section
@@ -65,6 +66,30 @@ theorem contMDiff_iff_comp_subtypeVal_boundary
       ContMDiff I (𝓡∂ (n + 1)) k (Subtype.val ∘ f) := by
   simp only [ContMDiff, ← contMDiffWithinAt_univ,
     contMDiffWithinAt_iff_comp_subtypeVal_boundary]
+
+/-- A map to the induced boundary manifold is differentiable within a set precisely when its
+ambient inclusion is differentiable within that set. -/
+theorem mdifferentiableWithinAt_iff_comp_subtypeVal_boundary
+    {f : X → (𝓡∂ (n + 1)).boundary M} {s : Set X} {x : X} :
+    MDifferentiableWithinAt I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) f s x ↔
+      MDifferentiableWithinAt I (𝓡∂ (n + 1)) (Subtype.val ∘ f) s x := by
+  refine ⟨fun hf ↦ ((contMDiff_subtypeVal_boundary (k := 1)).mdifferentiableAt one_ne_zero
+    |>.comp_mdifferentiableWithinAt x hf), fun hf ↦ ?_⟩
+  obtain ⟨hc, hd⟩ := mdifferentiableWithinAt_iff_target.mp hf
+  refine mdifferentiableWithinAt_iff_target.mpr
+    ⟨Topology.IsInducing.subtypeVal.continuousWithinAt_iff.mpr hc, ?_⟩
+  exact (((euclideanHalfSpaceBoundaryProj n).contMDiff (n := 1)).mdifferentiableAt one_ne_zero
+    |>.comp_mdifferentiableWithinAt x hd).congr
+    (fun y _ ↦ (boundaryProj_extChartAt (f x) (f y)).symm)
+    (boundaryProj_extChartAt (f x) (f x)).symm
+
+/-- A map to the induced boundary manifold is differentiable at a point precisely when its ambient
+inclusion is differentiable there. -/
+theorem mdifferentiableAt_iff_comp_subtypeVal_boundary
+    {f : X → (𝓡∂ (n + 1)).boundary M} {x : X} :
+    MDifferentiableAt I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) f x ↔
+      MDifferentiableAt I (𝓡∂ (n + 1)) (Subtype.val ∘ f) x := by
+  simp only [← mdifferentiableWithinAt_univ, mdifferentiableWithinAt_iff_comp_subtypeVal_boundary]
 
 /-- The restriction of a smooth map to the boundary manifold is smooth. -/
 theorem _root_.ContMDiff.comp_subtypeVal_boundary {F : M → X}

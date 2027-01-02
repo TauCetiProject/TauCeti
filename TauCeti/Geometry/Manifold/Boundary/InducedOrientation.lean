@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Manifold.Boundary.Orientation
 public import TauCeti.Geometry.Manifold.Orientation.Basic
 public import TauCeti.Geometry.Manifold.Orientation.Preserving
 public import TauCeti.LinearAlgebra.Orientation.Basis
+import TauCeti.Geometry.Manifold.Boundary.TangentSpace
+import TauCeti.LinearAlgebra.Basis.Fin
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 
 /-!
@@ -25,6 +27,11 @@ preserves orientations at a boundary point `x`, then an oriented boundary basis 
 `dφ` and preceded by the image of an outward vector, is oriented in the target
 (`TauCeti.boundaryOrientation_spec_of_isOrientationPreservingAt`). This applies to the inclusion of
 a regular domain into an oriented manifold, with the pulled-back orientation.
+
+At a boundary point `x`, a basis `b` of the tangent space of the boundary gives the basis
+`TauCeti.outwardBasis x b` of the tangent space at `x`: the outward vector `-e₀` of the preferred
+chart, followed by the image of `b`. Then `b` is oriented for the induced boundary orientation
+exactly when `TauCeti.outwardBasis x b` is oriented (`TauCeti.outwardBasis_orientation_iff`).
 
 On the zero-dimensional boundary of a one-manifold, the induced orientation at a point is a sign
 `Orientation.signBasis` against a basis indexed by `Fin 0`. That sign is `1` exactly when an
@@ -251,6 +258,43 @@ theorem orientation_boundary_basisAt_stdBasis_eq_neg
       rw [mfderiv_subtypeVal_boundary] at h2
       exact h1.trans h2) k)
   exact (hspec.2 hB_neg_orient).trans (Orientation.halfSpaceBoundaryOrientation_neg _)
+
+/-! ### An outward-first basis -/
+
+omit [IsManifold (𝓡∂ (n + 1)) 1 M] in
+/-- At a boundary point `x`, the outward vector `-e₀` of the preferred chart followed by the image
+of a basis `b` of the tangent space of the boundary: a basis of the tangent space at `x`. -/
+def outwardBasis (x : (𝓡∂ (n + 1)).boundary M)
+    (b : Module.Basis (Fin n) ℝ (TangentSpace (𝓡 n) x)) :
+    Module.Basis (Fin (n + 1)) ℝ (TangentSpace (𝓡∂ (n + 1)) (x : M)) :=
+  Module.Basis.mkFinConsOfNotMem
+    (-(EuclideanSpace.single 0 1 : TangentSpace (𝓡∂ (n + 1)) (x : M)))
+    (b.map (boundaryTangentEquiv x))
+    (isOutwardPointing_neg_single_zero x.property).notMem_boundaryTangentSpace (by simp)
+
+omit [IsManifold (𝓡∂ (n + 1)) 1 M] in
+/-- The outward-first basis is `-e₀` followed by the image of `b`. -/
+@[simp]
+theorem coe_outwardBasis (x : (𝓡∂ (n + 1)).boundary M)
+    (b : Module.Basis (Fin n) ℝ (TangentSpace (𝓡 n) x)) :
+    ⇑(outwardBasis x b) =
+      Fin.cons (-(EuclideanSpace.single 0 1 : TangentSpace (𝓡∂ (n + 1)) (x : M)))
+      fun i ↦ mfderiv (𝓡 n) (𝓡∂ (n + 1)) (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) x (b i) := by
+  -- The negation of `-e₀` is that of the tangent space, not of `EuclideanSpace`, so `rw` cannot
+  -- match `Module.Basis.coe_mkFinConsOfNotMem`; unification up to unfolding can.
+  refine (Module.Basis.coe_mkFinConsOfNotMem _ _ _ _).trans (congrArg _ (funext fun i ↦ ?_))
+  simp only [Function.comp_apply, Submodule.subtype_apply, Module.Basis.map_apply,
+    coe_boundaryTangentEquiv_apply]
+
+/-- A basis `b` of the tangent space of the boundary is oriented for the induced boundary
+orientation exactly when the outward-first basis built from it is oriented. -/
+theorem outwardBasis_orientation_iff
+    (o : Manifold.Orientation (𝓡∂ (n + 1)) M (Fin (n + 1))) (x : (𝓡∂ (n + 1)).boundary M)
+    (b : Module.Basis (Fin n) ℝ (TangentSpace (𝓡 n) x)) :
+    b.orientation = (boundaryOrientation o).orientationAt x ↔
+      (outwardBasis x b).orientation = o.orientationAt (x : M) :=
+  boundaryOrientation_spec o x (isOutwardPointing_neg_single_zero x.property) b _
+    (coe_outwardBasis x b)
 
 section Preserving
 

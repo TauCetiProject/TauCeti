@@ -419,6 +419,13 @@ theorem isLocalDiffeomorphAt_symm_of_contMDiffOn (hΘ : ContMDiffOn I J n Θ Θ.
 
 end OpenPartialHomeomorph
 
+/-- A local homeomorphism between manifolds is a `C⁰` local diffeomorphism. -/
+theorem IsLocalHomeomorph.isLocalDiffeomorph_zero {f : M → N} (hf : IsLocalHomeomorph f) :
+    IsLocalDiffeomorph I J 0 f := fun x ↦ by
+  obtain ⟨e, hx, rfl⟩ := hf x
+  exact e.isLocalDiffeomorphAt_of_contMDiffOn (contMDiffOn_zero_iff.2 e.continuousOn)
+    (contMDiffOn_zero_iff.2 e.continuousOn_symm) hx
+
 /-- Postcomposing a partial diffeomorphism with a continuous linear equivalence keeps its
 source. -/
 theorem PartialDiffeomorph.trans_toPartialDiffeomorph_source
