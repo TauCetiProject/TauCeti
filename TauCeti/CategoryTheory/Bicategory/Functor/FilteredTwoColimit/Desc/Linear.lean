@@ -20,8 +20,8 @@ linear, components induces an additive, respectively linear, functor of the 2-co
 
 * `TauCeti.CategoryTheory.FilteredTwoColimit.additive_desc_iff`,
   `TauCeti.CategoryTheory.FilteredTwoColimit.linear_desc_iff`: the criteria for the induced functor.
-* `TauCeti.CategoryTheory.FilteredTwoColimit.additive_map`,
-  `TauCeti.CategoryTheory.FilteredTwoColimit.linear_map`: the functor that a strong transformation
+* `CategoryTheory.Pseudofunctor.StrongTrans.additive_map`,
+  `CategoryTheory.Pseudofunctor.StrongTrans.linear_map`: the functor that a strong transformation
   induces.
 -/
 
@@ -76,16 +76,18 @@ variable {G : LocallyDiscrete J ⥤ᵖ Cat.{v', u'}} [∀ j : J, Preadditive (G.
   [∀ {i j : J} (a : i ⟶ j), (G.map a.toLoc).toFunctor.Additive] (σ : StrongTrans F G)
 
 /-- The functor induced by a strong transformation with additive components is additive. -/
-instance additive_map [∀ j : J, (σ.app (.mk j)).toFunctor.Additive] : (map σ).Additive :=
+instance _root_.CategoryTheory.Pseudofunctor.StrongTrans.additive_map
+    [∀ j : J, (σ.app (.mk j)).toFunctor.Additive] : (FilteredTwoColimit.map σ).Additive :=
   (additive_desc_iff (mapCocone σ)).2 fun j ↦
     inferInstanceAs ((σ.app (.mk j)).toFunctor ⋙ ι G j).Additive
 
 /-- The functor induced by a strong transformation with linear components is linear. -/
-instance linear_map (R : Type*) [Semiring R] [∀ j : J, Linear R (F.obj (.mk j))]
+instance _root_.CategoryTheory.Pseudofunctor.StrongTrans.linear_map (R : Type*) [Semiring R]
+    [∀ j : J, Linear R (F.obj (.mk j))]
     [∀ {i j : J} (a : i ⟶ j), (F.map a.toLoc).toFunctor.Linear R]
     [∀ j : J, Linear R (G.obj (.mk j))]
     [∀ {i j : J} (a : i ⟶ j), (G.map a.toLoc).toFunctor.Linear R]
-    [∀ j : J, (σ.app (.mk j)).toFunctor.Linear R] : (map σ).Linear R :=
+    [∀ j : J, (σ.app (.mk j)).toFunctor.Linear R] : (FilteredTwoColimit.map σ).Linear R :=
   (linear_desc_iff (mapCocone σ) R).2 fun j ↦
     inferInstanceAs (((σ.app (.mk j)).toFunctor ⋙ ι G j).Linear R)
 
