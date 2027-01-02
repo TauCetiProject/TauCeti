@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Kaehler.Logarithmic.Basic
 import TauCeti.RingTheory.Derivation.LogDeriv
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.UnitPart
+import TauCeti.RingTheory.Kaehler.Logarithmic.FractionRing
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 
 /-!
@@ -56,6 +57,9 @@ gives exactness in the middle. For injectivity of `Ω¹_{A/R} → ω¹`, the log
   annihilator of `d π`.
 * `TauCeti.IsDiscreteValuationRing.span_dlog_eq_top_iff`: `dlog π` generates `ω¹` exactly when
   `d π` generates `Ω¹_{A/R}`.
+* `TauCeti.IsDiscreteValuationRing.annihilator_logKaehlerDifferential_ne_bot`: if `A` is essentially
+  of finite type over `R` and `K` is formally unramified over `R`, then `ω¹` has a nonzero
+  annihilator.
 * `TauCeti.IsDiscreteValuationRing.logResidue_map`: in an extension of discrete valuation rings the
   residue is multiplied by the ramification index.
 
@@ -355,6 +359,27 @@ theorem span_dlog_eq_top_iff :
     exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
 
 end Cyclic
+
+/-- Let `A` be a discrete valuation ring, essentially of finite type over `R`, whose fraction field
+`K` is formally unramified over `R`; for instance, let `A` be finite over a domain `R`, with `K`
+separable over the fraction field of `R`. Then the logarithmic differentials of `A` over `R` have a
+nonzero annihilator: they are finitely generated, and they are torsion because `Ω¹_{K/R} = 0`. -/
+theorem annihilator_logKaehlerDifferential_ne_bot (K : Type*) [CommRing K] [Algebra A K]
+    [IsFractionRing A K] [Algebra R K] [IsScalarTower R A K] [Algebra.EssFiniteType R A]
+    [Algebra.FormallyUnramified R K] :
+    Module.annihilator A (LogKaehlerDifferential R (nonZeroDivisors A).subtype ⊥) ≠ ⊥ := by
+  obtain ⟨π, hπ⟩ := exists_irreducible A
+  let b : nonZeroDivisors A := ⟨π, mem_nonZeroDivisors_of_ne_zero hπ.ne_zero⟩
+  have hfin : Module.Finite A (LogKaehlerDifferential R (nonZeroDivisors A).subtype ⊥) := by
+    rw [Module.finite_def, ← range_ofKaehlerDifferential_sup_span_dlog (b := b) hπ]
+    exact (Submodule.fg_range _).sup (Submodule.fg_span_singleton _)
+  have htors : Module.IsTorsion A (LogKaehlerDifferential R (nonZeroDivisors A).subtype ⊥) := by
+    intro ω
+    rw [← Submodule.mem_torsion_iff, ← ker_toKaehlerDifferential R K, LinearMap.mem_ker]
+    exact Subsingleton.elim _ _
+  obtain ⟨a, ha, ha0⟩ := Submodule.annihilator_top_inter_nonZeroDivisors htors
+  rw [SetLike.mem_coe, Submodule.annihilator_top] at ha
+  exact (Submodule.ne_bot_iff _).2 ⟨a, ha, nonZeroDivisors.ne_zero ha0⟩
 
 section Extension
 

@@ -100,6 +100,8 @@ by vectors of that submodule does not change the product.
   of one of the subgroups.
 * `exteriorPower.map_smul_eq_pow_smul`: the map induced by `c • f` on the `n`th exterior power is
   `c ^ n` times the map induced by `f`.
+* `IsUnit.algebraMap_end_exteriorPower`: a scalar which acts invertibly on `M` acts invertibly on
+  `⋀ⁿ M` for `n ≠ 0`.
 * `exteriorPower.ofEq_ιMulti`: the identification of exterior powers of equal degree renumbers the
   factors of an exterior product, and `exteriorPower.coe_ιMulti_comp_cast` reads a renumbered
   exterior product in the exterior algebra.
@@ -645,6 +647,17 @@ theorem exists_map_subtype_eq_of_directed {n : ℕ} {A : Type*} [CommGroup A] {�
   have hm : ⇑(c • f) ∘ m = fun i ↦ c • (f ∘ m) i := funext fun _ ↦ rfl
   simp only [LinearMap.compAlternatingMap_apply, map_apply_ιMulti, LinearMap.smul_apply, hm,
     AlternatingMap.map_smul_univ, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+
+/-- If `a` acts invertibly on `M`, it acts invertibly on `⋀ⁿ M` for `n ≠ 0`: its `n`th power acts as
+the `n`th exterior power of multiplication by `a`. -/
+theorem _root_.IsUnit.algebraMap_end_exteriorPower {a : R}
+    (h : IsUnit (algebraMap R (Module.End R M) a)) {n : ℕ} (hn : n ≠ 0) :
+    IsUnit (algebraMap R (Module.End R (⋀[R]^n M)) a) := by
+  have hpow : algebraMap R (Module.End R (⋀[R]^n M)) (a ^ n) =
+      map n (algebraMap R (Module.End R M) a) := by
+    simp [Algebra.algebraMap_eq_smul_one, map_smul_eq_pow_smul, Module.End.one_eq_id]
+  rw [← isUnit_pow_iff hn, ← _root_.map_pow, hpow, Module.End.isUnit_iff]
+  exact map_bijective ((Module.End.isUnit_iff _).1 h)
 
 end Bijective
 
