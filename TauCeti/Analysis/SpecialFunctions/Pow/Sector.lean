@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Basic.Real.Sign
 
 import Mathlib.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Complex.Sector.Bounds
@@ -51,6 +52,8 @@ from its principal root is `TauCeti.cpow_inv_cpow_of_arg_mem_Ioc`.
 * `TauCeti.eq_zero_or_one_or_neg_one_of_arg_mul_exp_int_mul_pi_mul_I`: the principal phase of
   `z e^{mπi}` is `arg z + mπ` only for `m = 0`, for `m = 1` with `z ≠ 0` and `arg z ≤ 0`, and for
   `m = -1` with `0 < arg z`; in the last two cases `z e^{mπi} = -z`.
+* `Complex.neg_cpow_of_im_ne_zero`, `Complex.exp_sign_im_mul_cpow_neg`: off the real axis
+  `(-z)^s = e^{-σsπi} z^s` and `e^{σsπi} z^{-s} = (-z)^{-s}`, with `σ` the sign of `Im z`.
 * `Complex.I_mul_cpow`, `Complex.neg_I_mul_cpow`: `(± i z)^s = e^{± iπs/2} z^s`, with the upper
   sign for `arg z ≤ π / 2` and the lower sign for `-(π / 2) < arg z`.
 * `Complex.norm_one_add_cpow_le_of_abs_arg_le`: on the sector `|arg u| ≤ π - δ` the power
@@ -284,6 +287,22 @@ theorem div_cpow_of_re_nonneg_of_re_pos {x y : ℂ} (hx : 0 ≤ x.re) (hy : 0 < 
 end TauCeti
 
 namespace Complex
+
+/-- For `z` off the real axis, `(-z)^s = e^{-σsπi} z^s`, where `σ` is the sign of `Im z`: the factor
+is `e^{-sπi}` in the upper and `e^{sπi}` in the lower half-plane. -/
+theorem neg_cpow_of_im_ne_zero {z : ℂ} (hz : z.im ≠ 0) (s : ℂ) :
+    (-z) ^ s = exp (-(Real.sign z.im * (s * Real.pi * I))) * z ^ s := by
+  rcases hz.lt_or_gt with h | h
+  · rw [TauCeti.neg_cpow_of_arg_nonpos (arg_neg_iff.mpr h).le, Real.sign_of_neg h, ofReal_neg,
+      ofReal_one, neg_one_mul, neg_neg]
+  · rw [TauCeti.neg_cpow_of_arg_pos (arg_pos_of_im_pos h), Real.sign_of_pos h, ofReal_one, one_mul]
+
+/-- For `z` off the real axis, `e^{σsπi} z^{-s} = (-z)^{-s}`, where `σ` is the sign of `Im z`: the
+phase factor `e^{sπi}` in the upper and `e^{-sπi}` in the lower half-plane turns the principal power
+of `z` into that of `-z`. -/
+theorem exp_sign_im_mul_cpow_neg {z : ℂ} (hz : z.im ≠ 0) (s : ℂ) :
+    exp (Real.sign z.im * (s * Real.pi * I)) * z ^ (-s) = (-z) ^ (-s) := by
+  rw [neg_cpow_of_im_ne_zero hz, neg_mul, neg_mul, mul_neg, neg_neg]
 
 /-- `(i z)^s = e^{iπs/2} z^s` for `arg z ≤ π / 2`. For `z ≠ 0`, `i z` has the principal argument
 `arg z + π / 2` (`Complex.arg_I_mul`). The formula also holds at `z = 0`. -/
