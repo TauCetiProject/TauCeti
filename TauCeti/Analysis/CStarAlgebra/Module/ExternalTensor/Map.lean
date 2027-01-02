@@ -621,20 +621,22 @@ noncomputable local instance : Module ℂ
     (compactOperatorIdeal (MinTensorProduct B B')ᵐᵒᵖ (ExternalTensorProduct B B' E E')) :=
   TwoSidedIdeal.instModuleComplex _
 
-private theorem rankOne_mem_range_compactHom (u v : ExternalTensorProduct B B' E E') :
-    rankOne (MinTensorProduct B B')ᵐᵒᵖ u v ∈
+private theorem compactOperator_le_range_compactHom :
+    compactOperator (MinTensorProduct B B')ᵐᵒᵖ (ExternalTensorProduct B B' E E')
+        (ExternalTensorProduct B B' E E') ≤
       LinearMap.range (LinearMap.ofClass (compactHom B B' E E')) := by
   set R := LinearMap.range (LinearMap.ofClass (compactHom B B' E E'))
   have hRc : IsClosed (R : Set (AdjointableMap (MinTensorProduct B B')ᵐᵒᵖ
-      (ExternalTensorProduct B B' E E') (ExternalTensorProduct B B' E E'))) :=
-    (compactHom B B' E E').isClosed_setRange
+      (ExternalTensorProduct B B' E E') (ExternalTensorProduct B B' E E'))) := by
+    rw [LinearMap.coe_range, LinearMap.coe_ofClass]
+    exact (compactHom B B' E E').isClosed_setRange
   have hd : Dense (Submodule.span ℂ (Set.range fun p : E × E' ↦ tmul B B' p.1 p.2) :
       Set (ExternalTensorProduct B B' E E')) :=
     Submodule.dense_iff_topologicalClosure_eq_top.2 (topologicalClosure_span_range_tmul B B' E E')
   -- Elementary tensors span a dense subspace, so it suffices to treat `θ_{x ⊗ x', y ⊗ y'}`.
-  refine compactOperator_le_of_dense_span hRc hd hd ?_ (rankOne_mem_compactOperator u v)
+  refine compactOperator_le_of_dense_span hRc hd hd ?_
   rintro _ ⟨⟨x, x'⟩, rfl⟩ _ ⟨⟨y, y'⟩, rfl⟩
-  refine ⟨CStarTensorProduct.of (minCStarTensorNorm _ _)
+  refine LinearMap.mem_range.mpr ⟨CStarTensorProduct.of (minCStarTensorNorm _ _)
     (rankOneIdeal Bᵐᵒᵖ x y ⊗ₜ rankOneIdeal B'ᵐᵒᵖ x' y'), ?_⟩
   rw [LinearMap.coe_ofClass, compactHom_of_tmul, coe_rankOneIdeal, coe_rankOneIdeal, map_rankOne]
 
@@ -645,8 +647,10 @@ noncomputable def compactStarAlgEquiv :
     MinTensorProduct (compactOperatorIdeal Bᵐᵒᵖ E) (compactOperatorIdeal B'ᵐᵒᵖ E') ≃⋆ₐ[ℂ]
       compactOperatorIdeal (MinTensorProduct B B')ᵐᵒᵖ (ExternalTensorProduct B B' E E') :=
   (compactHom B B' E E').compactOperatorIdealEquivOfInjective compactHom_injective
-    compactHom_mem_compactOperator fun u v ↦
-      Set.mem_range.mpr (LinearMap.mem_range.mp (rankOne_mem_range_compactHom u v))
+    compactHom_mem_compactOperator fun _ hT ↦ by
+      have h := compactOperator_le_range_compactHom hT
+      rw [LinearMap.mem_range', LinearMap.coe_ofClass] at h
+      exact Set.mem_range.mp h
 
 /-- The compact-operator isomorphism is the restriction of the endomorphism homomorphism. -/
 theorem coe_compactStarAlgEquiv_apply

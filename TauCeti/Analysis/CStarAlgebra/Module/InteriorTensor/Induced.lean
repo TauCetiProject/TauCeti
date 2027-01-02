@@ -444,12 +444,10 @@ theorem rTensor_injective (hφ : Function.Injective φ) :
   have hd (y : F) : tmul E' φ (S x - T x) y = 0 := by
     rw [sub_tmul, ← rTensor_tmul (φ := φ) S, ← rTensor_tmul (φ := φ) T, h, sub_self]
   generalize S x - T x = d at hd ⊢
-  -- `⟨d ⊗ φ⟨d, d⟩ y, d ⊗ y⟩ = ⟨φ⟨d, d⟩ y, φ⟨d, d⟩ y⟩` vanishes, so `φ⟨d, d⟩ = 0`.
-  have h0 : φ (unop (inner Bᵐᵒᵖ d d)) = 0 := AdjointableMap.ext fun y ↦ by
-    have h' : inner A (φ (unop (inner Bᵐᵒᵖ d d)) y) (φ (unop (inner Bᵐᵒᵖ d d)) y) = 0 := by
-      rw [← inner_tmul_tmul, hd]
-      simp
-    simpa using CStarModule.inner_self.mp h'
+  -- `⟨y, φ⟨d, d⟩ y⟩ = ⟨d ⊗ y, d ⊗ y⟩` vanishes, so `φ⟨d, d⟩ = 0`.
+  have h0 : φ (unop (inner Bᵐᵒᵖ d d)) = 0 := AdjointableMap.inner_map_self_eq_zero.mp fun y ↦ by
+    rw [← inner_tmul_tmul, hd]
+    simp
   rw [← map_zero φ] at h0
   exact CStarModule.inner_self.mp (unop_injective ((hφ h0).trans unop_zero.symm))
 

@@ -331,7 +331,8 @@ faithful left action of `A` by module-compact operators, such that every rank-on
 action of some element of `A`, is an `A`–`B` imprimitivity bimodule. -/
 noncomputable def ofAction : ImprimitivityBimodule A B E where
   isFull := hE
-  compactEquiv := φ.compactOperatorIdealEquivOfInjective hφ hK hθ
+  compactEquiv := φ.compactOperatorIdealEquivOfInjective hφ hK fun _ ↦
+    φ.exists_apply_eq_of_mem_compactOperator hθ
 
 @[simp]
 theorem action_ofAction : (ofAction φ hφ hE hK hθ).action = φ :=

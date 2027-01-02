@@ -283,7 +283,8 @@ noncomputable def compactOperatorMulOppositeStarAlgEquiv :
     (fun a ↦ by
       rw [mulLeftStarHom_apply]
       exact mulLeft_mem_compactOperator a)
-    rankOne_mem_range_mulLeftStarHom
+    fun _ ↦ (mulLeftStarHom A).exists_apply_eq_of_mem_compactOperator
+      rankOne_mem_range_mulLeftStarHom
 
 @[simp]
 theorem coe_compactOperatorMulOppositeStarAlgEquiv_apply (a : A) :
