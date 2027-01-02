@@ -43,6 +43,10 @@ same-universe restriction is inherited from Mathlib's current `hopfSpec` constru
 * `TauCeti.hopfSpec_map_hom_hom_left`: the underlying spectrum map of a Hopf-algebra morphism.
 * `CommHopfAlgCat.isSchemeTheoreticallyDominant_hopfSpec_map_iff`: schematic dominance
   of this map corresponds to injectivity of the Hopf-algebra morphism.
+* `CommHopfAlgCat.flat_and_surjective_hopfSpec_map_iff`: this map is flat and surjective
+  exactly when the Hopf-algebra morphism is faithfully flat.
+* `CommHopfAlgCat.isFinite_hopfSpec_map_iff`: this map is finite exactly when the
+  Hopf-algebra morphism is finite.
 * `TauCeti.isIso_lift_hopfSpec_map`: if Hopf-algebra morphisms `A ⟶ C` and `B ⟶ C` induce a
   bijection `A ⊗[R] B → C`, then `Spec C` is the product of `Spec A` and `Spec B` as group
   schemes over `Spec R`.
@@ -206,6 +210,29 @@ theorem _root_.CommHopfAlgCat.isSchemeTheoreticallyDominant_hopfSpec_map_iff {S 
   rw [hopfSpec_map_hom_hom_left]
   exact (isSchemeTheoreticallyDominant_SpecMap_iff
     (CommRingCat.ofHom f.hom.toAlgHom.toRingHom)).trans (by simp)
+
+/-- The scheme map of `hopfSpec.map f.op` is flat and surjective, that is, faithfully flat,
+exactly when the Hopf-algebra morphism `f` is faithfully flat. -/
+theorem _root_.CommHopfAlgCat.flat_and_surjective_hopfSpec_map_iff {S : CommRingCat.{u}}
+    {A B : _root_.CommHopfAlgCat.{u} S} {f : A ⟶ B} :
+    Flat ((hopfSpec S).map f.op).hom.hom.left ∧
+        Surjective ((hopfSpec S).map f.op).hom.hom.left ↔
+      f.hom.toAlgHom.toRingHom.FaithfullyFlat := by
+  rw [hopfSpec_map_hom_hom_left]
+  -- `rw` cannot match `flat_and_surjective_SpecMap_iff` here: the source and target are still
+  -- `hopfSpec` objects, which are `Spec` of the coordinate rings only by definition
+  -- (`hopfSpec_obj_X_left`), so the lemma is applied as a term.
+  exact (flat_and_surjective_SpecMap_iff _).trans (by rw [CommRingCat.hom_ofHom])
+
+/-- The scheme map of `hopfSpec.map f.op` is finite exactly when the Hopf-algebra morphism `f`
+is finite. -/
+theorem _root_.CommHopfAlgCat.isFinite_hopfSpec_map_iff {S : CommRingCat.{u}}
+    {A B : _root_.CommHopfAlgCat.{u} S} {f : A ⟶ B} :
+    IsFinite ((hopfSpec S).map f.op).hom.hom.left ↔ f.hom.toAlgHom.Finite := by
+  rw [hopfSpec_map_hom_hom_left]
+  -- As above, the endpoints are `hopfSpec` objects, which are `Spec`s only by definition, so
+  -- `IsFinite.SpecMap_iff` is applied as a term rather than by `rw`.
+  exact (IsFinite.SpecMap_iff _).trans (by rw [CommRingCat.hom_ofHom, AlgHom.Finite])
 
 variable {R} in
 /-- **Products of Hopf spectra.** Let `a : A ⟶ C` and `b : B ⟶ C` be morphisms of commutative

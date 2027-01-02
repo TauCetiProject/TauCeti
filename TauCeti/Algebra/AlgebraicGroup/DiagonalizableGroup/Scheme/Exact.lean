@@ -65,14 +65,10 @@ private theorem flat_and_surjective_groupSchemeMap_iff_faithfullyFlat (φ : G �
   rw [MorphismProperty.cancel_left_of_respectsIso (P := @Flat),
     MorphismProperty.cancel_right_of_respectsIso (P := @Flat),
     MorphismProperty.cancel_left_of_respectsIso (P := @Surjective),
-    MorphismProperty.cancel_right_of_respectsIso (P := @Surjective),
-    hopfSpec_map_hom_hom_left]
-  -- `rw` cannot match `flat_and_surjective_SpecMap_iff` here: the source and target are
-  -- `hopfSpec` objects, which are `Spec` of the coordinate rings only by definition.
-  refine (flat_and_surjective_SpecMap_iff _).trans ?_
+    MorphismProperty.cancel_right_of_respectsIso (P := @Surjective)]
+  refine CommHopfAlgCat.flat_and_surjective_hopfSpec_map_iff.trans ?_
   -- `toBialgHom_coordinateMap` is stated through the `toBialgHom` abbreviation.
-  rw [CommRingCat.hom_ofHom,
-    show (coordinateMap R φ).hom.hom = _ from toBialgHom_coordinateMap R φ,
+  rw [show (coordinateMap R φ).hom.hom = _ from toBialgHom_coordinateMap R φ,
     AlgHom.toRingHom_eq_coe, MonoidAlgebra.mapDomainBialgHom_toRingHom]
 
 /-- An injective homomorphism `φ : G → H` of character groups induces a flat morphism
