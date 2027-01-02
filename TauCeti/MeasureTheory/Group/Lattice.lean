@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import TauCeti.MeasureTheory.Group.FundamentalDomain
 import TauCeti.Algebra.Group.Subgroup.MulOpposite
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Compact
+import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
+import TauCeti.MeasureTheory.Group.ModularCharacter.FiniteCovolume
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 public import TauCeti.MeasureTheory.Group.ProperlyDiscontinuous
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
@@ -52,6 +54,8 @@ formula (`QuotientGroup.lintegral_eq_lintegral_automorphize`), and `G ⧸ Γ` is
 * `Subgroup.isLattice_of_isFundamentalDomain_measure_lt_top`: for an inversion invariant Haar
   measure, a discrete subgroup whose left action has a fundamental domain of finite measure is a
   lattice.
+* `Subgroup.isLattice_of_forall_exists_mul_mem`: a discrete subgroup is a lattice if a set of finite
+  Haar measure meets all its orbits by left multiplication.
 * `Subgroup.isLattice_iff_discreteTopology_and_exists_isFundamentalDomain_measure_lt_top`: for a
   right invariant Haar measure, `Γ` is a lattice exactly when it is discrete and its left action has
   a fundamental domain of finite measure.
@@ -215,6 +219,21 @@ theorem isLattice_of_isFundamentalDomain_measure_lt_top [MeasurableMul G] [Measu
   -- a left invariant measure that is invariant under inversion is right invariant
   ⟨inferInstance, μ.inv_eq_self ▸ inferInstance, inferInstance, _, hs.preimage_inv_op,
     by rwa [Measure.measure_preimage_inv]⟩
+
+/-- **Lattices from reduction theory.** A discrete subgroup `Γ` is a lattice if some set of finite
+Haar measure meets every orbit `Γ g`. The group is not assumed to be unimodular: this follows. -/
+theorem isLattice_of_forall_exists_mul_mem [LocallyCompactSpace G]
+    [SecondCountableTopology G] [T2Space G] [BorelSpace G] [μ.IsHaarMeasure] [DiscreteTopology Γ]
+    {S : Set G} (hS : μ S ≠ ∞) (hΓS : ∀ g, ∃ γ ∈ Γ, γ * g ∈ S) : Γ.IsLattice μ := by
+  have : Countable Γ := countable_of_Lindelof_of_discrete
+  obtain ⟨D, -, hD⟩ := Γ.exists_isFundamentalDomain_mul_left μ
+  have hDS : D ⊆ ⋃ γ : Γ, γ • S := fun x _ ↦ by
+    obtain ⟨γ, hγ, hγx⟩ := hΓS x
+    exact mem_iUnion.2 ⟨⟨γ, hγ⟩⁻¹, by simpa [mem_smul_set_iff_inv_smul_mem, Subgroup.smul_def]⟩
+  have hD_lt : μ D < ∞ := (hD.measure_le_of_subset_iUnion_smul hDS).trans_lt hS.lt_top
+  have : μ.IsMulRightInvariant := hD.isMulRightInvariant_of_measure_ne_top hD_lt.ne
+  have : μ.IsInvInvariant := Measure.isInvInvariant_of_isMulRightInvariant μ
+  exact isLattice_of_isFundamentalDomain_measure_lt_top hD hD_lt
 
 omit [IsTopologicalGroup G] in
 /-- **Lattices by left multiplication**: for a right invariant Haar measure, a subgroup is a lattice

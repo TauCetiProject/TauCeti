@@ -6,18 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
+public import Mathlib.Algebra.Group.Commute.Defs
+public import Mathlib.Algebra.Notation.Pi.Basic
 public import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.List.OfFn
 
 /-!
 # Products of tuples with one entry appended or changed
 
-This file complements the `OfFn` section of `TauCeti.Algebra.BigOperators.Group.List` with two
+This file complements the `OfFn` section of `TauCeti.Algebra.BigOperators.Group.List` with three
 facts about the ordered product `(List.ofFn g).prod` of a tuple `g` in a monoid:
 
 * appending an entry `a` multiplies the product on the right by `a` (`List.prod_ofFn_snoc`);
 * multiplying one entry on the left by an element `z` commuting with all earlier entries multiplies
-  the product on the left by `z` (`List.prod_ofFn_update_mul`).
+  the product on the left by `z` (`List.prod_ofFn_update_mul`);
+* the product of a tuple with a single entry `x` different from `1` is `x`
+  (`List.prod_ofFn_mulSingle`).
 -/
 
 public section
@@ -54,5 +58,13 @@ theorem prod_ofFn_update_mul {n : ℕ} {z : M} {g : Fin n → M} (i : Fin n)
         mul_assoc, ← ih j fun k hk ↦ hg k.succ (Fin.succ_lt_succ_iff.2 hk)]
       congr 3
       exact Function.update_comp_eq_of_injective g (Fin.succ_injective _) j _
+
+/-- The ordered product of a tuple whose only entry different from `1` is `x` is `x`. -/
+@[to_additive (attr := simp)
+/-- The ordered sum of a tuple whose only entry different from `0` is `x` is `x`. -/]
+theorem prod_ofFn_mulSingle {n : ℕ} (i : Fin n) (x : M) :
+    (ofFn (Pi.mulSingle i x : Fin n → M)).prod = x := by
+  simpa [Pi.mulSingle, Pi.one_def] using
+    prod_ofFn_update_mul (z := x) (g := 1) i fun _ _ ↦ Commute.one_left x
 
 end List
