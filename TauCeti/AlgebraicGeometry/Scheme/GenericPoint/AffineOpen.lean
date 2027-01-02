@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.Topology.JacobsonSpace
 public import Mathlib.Topology.KrullDimension
+import TauCeti.AlgebraicGeometry.AffineScheme.Height
 import TauCeti.AlgebraicGeometry.Scheme.DenseAffineCover
 import TauCeti.Topology.KrullDimension.Irreducible
 import TauCeti.Topology.NoetherianSpace.ClosedPoints
@@ -84,9 +85,7 @@ theorem IsAffineOpen.finite_compl_basicOpen [IsLocallyNoetherian X] {U : X.Opens
     {a : Γ(X, U)} (ha : ∀ p ∈ minimalPrimes Γ(X, U), a ∉ p) :
     ((X.basicOpen a : X.Opens) : Set X)ᶜ.Finite := by
   have : IsNoetherianRing Γ(X, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
-  have hdim : ringKrullDim Γ(X, U) ≤ 1 := by
-    rw [← PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim Γ(X, U)]
-    exact hU.fromSpec.isOpenEmbedding.isInducing.topologicalKrullDim_le.trans hX
+  have hdim : ringKrullDim Γ(X, U) ≤ 1 := hU.ringKrullDim_le_topologicalKrullDim.trans hX
   -- A point outside `X.basicOpen a` lies outside `U` or is the image of a prime containing `a`.
   have hZ :=
     (TauCeti.finite_zeroLocus_singleton_of_forall_notMem_minimalPrimes hdim ha).image hU.fromSpec

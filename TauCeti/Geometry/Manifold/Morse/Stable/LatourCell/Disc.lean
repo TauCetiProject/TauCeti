@@ -255,7 +255,8 @@ theorem exists_relCWComplex_morseLatourCell (hx : x ∈ criticalPoints 𝓘(ℝ,
   rw [← huniv]
   refine ⟨morseRelCWComplex (c := f x) hfe (fun _ : PUnit ↦ Φ) Subsingleton.pairwise (fun _ ↦ k)
     (fun _ ↦ le_rfl) hε hdisc hfΦ, finite_morseRelCWComplex _ _ _ _ _ _ _ _,
-    cellFrontier_morseRelCWComplex_subset _ _ _ _ _ _ _ _, (e k).symm ⟨⟨⟩, rfl⟩,
+    fun m j ↦ (cellFrontier_morseRelCWComplex_subset _ _ _ _ _ _ _ _ m j).trans fun _ ↦ le_of_eq,
+    (e k).symm ⟨⟨⟩, rfl⟩,
     fun ⟨m, s⟩ ↦ ?_, fun z hz ↦ ?_⟩
   · obtain ⟨⟨u, hu⟩, rfl⟩ := (e m).symm.surjective s
     subst hu

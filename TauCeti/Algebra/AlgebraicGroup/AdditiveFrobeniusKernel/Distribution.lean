@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveFrobeniusKernel.PowerBasis
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Distribution
 public import TauCeti.Algebra.AlgebraicGroup.Distribution.HopfAlgebra
+import Mathlib.Algebra.CharP.Invertible
 import Mathlib.Data.Nat.Choose.Dvd
 
 /-!
@@ -331,9 +332,9 @@ theorem ker_distributionAlgebraMap_frobeniusBialgHom_eq_map :
     rw [RingHom.coe_coe, Bialgebra.distributionAlgebraCounit_apply,
       ofConv_dividedPowerBasis_one, Fin.val_mk, ite_eq_right h0.ne']
   · rw [RingHom.mem_ker, RingHom.coe_coe, Bialgebra.distributionAlgebraCounit_apply] at hμ
-    rw [Ideal.mem_comap, ← (dividedPowerBasis p).sum_repr μ, map_sum]
+    rw [Ideal.mem_comap, RingHom.coe_coe, ← (dividedPowerBasis p).sum_repr μ, map_sum]
     refine Ideal.sum_mem _ fun k _ ↦ ?_
-    rw [RingHom.coe_coe, map_smul, distributionAlgebraMap_mkBialgHom_dividedPowerBasis]
+    rw [map_smul, distributionAlgebraMap_mkBialgHom_dividedPowerBasis]
     rcases Nat.eq_zero_or_pos (k : ℕ) with hk | hk
     · have h0 : (dividedPowerBasis p).repr μ k = 0 := by
         rw [dividedPowerBasis_repr_apply, hk, pow_zero]

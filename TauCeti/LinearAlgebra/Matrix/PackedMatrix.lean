@@ -8,6 +8,8 @@ module
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.Data.Nat.Bit.Field
+public import TauCeti.Data.Nat.Bit.Mod
+public import TauCeti.Data.Nat.Bit.Pack
 public import TauCeti.Data.Nat.SumRange
 import TauCeti.Data.Nat.Digits
 
@@ -25,16 +27,19 @@ every `m`, but for `m = 0` nothing is reduced, a value need not fit in its field
 number does not determine a table of entries. So the bound `TauCeti.PackedMatrix.entry_lt`, the
 other statements on the entries, the monoid structure and the maps to matrices all assume
 `NeZero m`, and the descriptions below of entries less than `m` and of fields that do not overflow
-are for `m ≠ 0`. Only the lemmas that unfold a definition hold for every `m`.
+are for `m ≠ 0`. Only the lemmas that unfold a definition, and
+`TauCeti.PackedMatrix.row_eq_sum`, which writes a row as the word of its entries, hold for every
+`m`.
 
 The point is evaluation by the kernel. The product of two matrices of `Matrix (Fin n) (Fin n)
 (ZMod m)` is a sum over `Fin n` for each of the `n * n` entries, each term a multiplication in
-`ZMod m`; this is far too slow to decide for `n` beyond a few dozen. Here row `i` of a product
-`A * B` is first computed without reduction, as the sum over `j` of the natural-number products of
-the entry `(i, j)` of `A` and the packed row `j` of `B`. The width `w` is chosen so that
-`n * (m - 1) ^ 2 < 2 ^ w` (`TauCeti.PackedMatrix.mul_sq_lt_two_pow_width`): no field overflows
-into the next one, and field `k` of the sum is the sum of the products of the entries `(i, j)` and
-`(j, k)`. The `n` fields of this row are then reduced modulo `m`. For `m ≠ 0`, an equation between
+`ZMod m`; this is far too slow to decide for `n` beyond a few dozen. Here a product `A * B` is
+first computed without reduction, as the sum over `j` of `n` products of natural numbers: column `j`
+of `A`, with one entry at the start of each row, times the packed row `j` of `B`. The width `w` is
+chosen so that `n * (m - 1) ^ 2 < 2 ^ w` (`TauCeti.PackedMatrix.mul_sq_lt_two_pow_width`): no field
+overflows into the next one, and field `k` of row `i` of the sum is the sum of the products of the
+entries `(i, j)` and `(j, k)`. All `n * n` fields are then reduced modulo `m` at once, by
+`Nat.modBitFields`. No step runs over the entries. For `m ≠ 0`, an equation between
 words in matrices over `ZMod m` is thus decided by `decide +kernel` on the packed side and
 transported along `TauCeti.PackedMatrix.toMatrixHom`, or along `TauCeti.PackedMatrix.toGL` for
 invertible matrices.
@@ -42,9 +47,9 @@ invertible matrices.
 The definitions that the kernel evaluates apply the binary operations of `ℕ` themselves, such as
 `Nat.mul` and `Nat.shiftRight`, and sum with `Nat.sumRange`: the kernel evaluates these on binary
 representations in one step, where notation has to be unfolded first. A product of two matrices of
-size `133` modulo `5` takes the kernel about a second in this form, and several times as long with
-the notation of `ℕ` and sums over lists. Reasoning does not see these forms: the lemmas
-`TauCeti.PackedMatrix.pack_eq_sum`, `TauCeti.PackedMatrix.row_def`,
+size `133` modulo `5` takes the kernel about a twentieth of a second in this form. Reasoning does
+not see these forms: the lemmas
+`TauCeti.PackedMatrix.pack_def`, `TauCeti.PackedMatrix.pack_eq_sum`, `TauCeti.PackedMatrix.row_def`,
 `TauCeti.PackedMatrix.entry_def`, `TauCeti.PackedMatrix.mul_def` and
 `TauCeti.PackedMatrix.one_def` restate them with sums over `Finset.range n` and `Nat.bitField`.
 
@@ -112,13 +117,20 @@ number with `f i k % m` in the bits `width m n * k` to `width m n * k + width m 
 and the rows are placed one after the other, row `i` in the bits from `width m n * n * i` on.
 This describes the case `m ≠ 0`: for `m = 0` the values are not reduced, and a value that does not
 fit in its field of one bit carries into the next fields. The operations of `ℕ` are applied
-without notation, which costs the kernel fewer reduction steps; `pack_eq_sum` is the form to
-reason with. -/
+without notation, which costs the kernel fewer reduction steps; `pack_def` and `pack_eq_sum` are
+the forms to reason with. -/
 @[expose]
 def pack (m n : ℕ) (f : ℕ → ℕ → ℕ) : ℕ :=
-  Nat.sumRange (fun i ↦ Nat.mul
-    (Nat.sumRange (fun k ↦ Nat.mul (Nat.mod (f i k) m) (Nat.pow 2 (Nat.mul (width m n) k))) n)
-    (Nat.pow 2 (Nat.mul (Nat.mul (width m n) n) i))) n
+  Nat.packRow (Nat.mul (width m n) n) (fun i ↦
+    Nat.packRow (width m n) (fun k ↦ Nat.mod (f i k) m) n) n
+
+/-- The packed number of a table is the row (`Nat.packRow`) of its packed rows. -/
+protected theorem pack_def (m n : ℕ) (f : ℕ → ℕ → ℕ) :
+    pack m n f = Nat.packRow (width m n * n) (fun i ↦
+      Nat.packRow (width m n) (fun k ↦ f i k % m) n) n :=
+  -- `pack` applies the functions `Nat.mul` and `Nat.mod` themselves, which are the operations `*`
+  -- and `%` of `ℕ` by unfolding the instances.
+  (rfl)
 
 /-- The packed number of a table, as the value of the word of its rows in base
 `2 ^ (width m n * n)`, each row the value of the word of its reduced entries in base
@@ -126,12 +138,7 @@ def pack (m n : ℕ) (f : ℕ → ℕ → ℕ) : ℕ :=
 theorem pack_eq_sum (m n : ℕ) (f : ℕ → ℕ → ℕ) :
     pack m n f = ∑ i ∈ Finset.range n,
       (∑ k ∈ Finset.range n, f i k % m * (2 ^ width m n) ^ k) * (2 ^ (width m n * n)) ^ i := by
-  -- `pack` applies the functions `Nat.mul`, `Nat.mod` and `Nat.pow` themselves, which are the
-  -- operations `*`, `%` and `^` of `ℕ` by unfolding the instances. No lemma rewrites `Nat.mod a b`
-  -- to `a % b`, so `change` restates the definition in notation, for the rewriting below.
-  change Nat.sumRange (fun i ↦
-    Nat.sumRange (fun k ↦ f i k % m * 2 ^ (width m n * k)) n * 2 ^ (width m n * n * i)) n = _
-  simp only [Nat.sumRange_eq_sum_range, pow_mul]
+  simp only [PackedMatrix.pack_def, Nat.packRow_eq_sum]
 
 /-- The packed number depends only on the values `f i k` modulo `m` for `i, k < n`. -/
 theorem pack_congr {f g : ℕ → ℕ → ℕ} (h : ∀ i < n, ∀ k < n, f i k % m = g i k % m) :
@@ -216,7 +223,7 @@ theorem row_def (A : PackedMatrix m n) (i : ℕ) :
   -- which are the operations `%`, `>>>`, `*` and `^` of `ℕ` by unfolding the instances. No lemma
   -- rewrites `Nat.mod a b` to `a % b`, so `change` restates the definition in notation.
   change A.toNat >>> (width m n * n * i) % 2 ^ (width m n * n) = _
-  rw [Nat.bitField, Nat.shiftRight_eq_div_pow]
+  rw [Nat.bitField]
 
 /-- The entry in row `i` and column `k` is field `k` of `width m n` bits of row `i`. -/
 theorem entry_def (A : PackedMatrix m n) (i k : ℕ) :
@@ -225,7 +232,14 @@ theorem entry_def (A : PackedMatrix m n) (i k : ℕ) :
   -- which are the operations `%`, `>>>`, `*` and `^` of `ℕ` by unfolding the instances. No lemma
   -- rewrites `Nat.mod a b` to `a % b`, so `change` restates the definition in notation.
   change A.row i >>> (width m n * k) % 2 ^ width m n = _
-  rw [Nat.bitField, Nat.shiftRight_eq_div_pow]
+  rw [Nat.bitField]
+
+/-- Row `i` of a packed matrix is the value of the word of its entries in base
+`2 ^ width m n`. -/
+theorem row_eq_sum (A : PackedMatrix m n) (i : ℕ) :
+    A.row i = ∑ k ∈ Finset.range n, A.entry i k * (2 ^ width m n) ^ k := by
+  simp only [entry_def]
+  rw [← Nat.packRow_eq_sum, Nat.packRow_bitField (A.row_def i ▸ Nat.bitField_lt _ _ i)]
 
 section NeZero
 
@@ -236,10 +250,8 @@ base `2 ^ width m n`, and the rows from `n` on are zero. -/
 theorem row_ofFn (f : ℕ → ℕ → ℕ) (i : ℕ) :
     (ofFn m n f).row i =
       if i < n then ∑ k ∈ Finset.range n, f i k % m * (2 ^ width m n) ^ k else 0 := by
-  rw [row_def, Nat.bitField, pow_mul, toNat_ofFn, pack_eq_sum, Nat.sum_range_mul_pow_div_pow_mod]
-  intro j _
-  rw [pow_mul]
-  exact Nat.sum_range_mul_pow_lt fun k _ ↦
+  rw [row_def, toNat_ofFn, PackedMatrix.pack_def, Nat.bitField_packRow, Nat.packRow_eq_sum]
+  exact fun j _ ↦ Nat.packRow_lt fun k _ ↦
     lt_two_pow_width (by omega) (Nat.mod_lt _ (NeZero.pos m))
 
 /-- **The entries of `ofFn m n f`** are the values of `f` reduced modulo `m`, and zero outside the
@@ -247,9 +259,9 @@ square. -/
 @[simp]
 theorem entry_ofFn (f : ℕ → ℕ → ℕ) (i k : ℕ) :
     (ofFn m n f).entry i k = if i < n ∧ k < n then f i k % m else 0 := by
-  rw [entry_def, Nat.bitField, pow_mul, row_ofFn]
+  rw [entry_def, row_ofFn]
   by_cases hi : i < n
-  · rw [ite_eq_left hi, Nat.sum_range_mul_pow_div_pow_mod fun k _ ↦
+  · rw [ite_eq_left hi, ← Nat.packRow_eq_sum, Nat.bitField_packRow fun k _ ↦
       lt_two_pow_width (by omega) (Nat.mod_lt _ (NeZero.pos m))]
     simp [hi]
   · simp [hi]
@@ -281,18 +293,6 @@ theorem ext_of_entry {A B : PackedMatrix m n}
   rw [← ofFn_entry A, ← ofFn_entry B]
   exact ofFn_congr fun i hi k hk ↦ by rw [h i hi k hk]
 
-/-- Row `i` of a packed matrix is the value of the word of its entries in base
-`2 ^ width m n`. -/
-theorem row_eq_sum (A : PackedMatrix m n) (i : ℕ) :
-    A.row i = ∑ k ∈ Finset.range n, A.entry i k * (2 ^ width m n) ^ k := by
-  obtain ⟨f, rfl⟩ := A.exists_eq_ofFn
-  rw [row_ofFn]
-  split_ifs with hi
-  · refine Finset.sum_congr rfl fun k hk ↦ ?_
-    rw [entry_ofFn, ite_eq_left ⟨hi, Finset.mem_range.1 hk⟩]
-  · refine (Finset.sum_eq_zero fun k _ ↦ ?_).symm
-    rw [entry_ofFn, ite_eq_right fun h ↦ hi h.1, zero_mul]
-
 end NeZero
 
 /-! ### Matrices given by their digits in base `m` -/
@@ -323,18 +323,87 @@ theorem entry_ofNat [NeZero m] (M i k : ℕ) :
 
 /-! ### The product and the unit -/
 
-/-- The product of packed matrices. Row `i` of the product is first computed without reduction,
-as the sum over `j` of the natural-number products of the entry `(i, j)` of `A` and row `j` of
-`B`: for `m ≠ 0` the entries are less than `m` and no field overflows, so field `k` of this sum is
-the sum of the products of the entries `(i, j)` and `(j, k)`. The fields are then reduced modulo
-`m` by `ofFn`. For `m = 0` the same formula defines an operation, but fields can overflow and it
-is not a matrix product; the entries of the product (`entry_mul`) and the monoid structure are
-for `m ≠ 0` only. -/
+/-- A sum of `n` products of entries fits in a field: each of them is at most `(m - 1) ^ 2`. -/
+private theorem sum_entry_mul_entry_lt [NeZero m] (A B : PackedMatrix m n) (i k : ℕ) :
+    ∑ j ∈ Finset.range n, A.entry i j * B.entry j k < 2 ^ width m n := by
+  refine lt_of_le_of_lt ?_ (mul_sq_lt_two_pow_width m n)
+  have hle : ∀ j ∈ Finset.range n, A.entry i j * B.entry j k ≤ (m - 1) ^ 2 := fun j _ ↦ by
+    have h1 := A.entry_lt i j
+    have h2 := B.entry_lt j k
+    rw [sq]
+    exact Nat.mul_le_mul (by omega) (by omega)
+  simpa using Finset.sum_le_card_nsmul _ _ _ hle
+
+/-- Row `i` of a product before the reduction is the word, in base `2 ^ width m n`, of the sums of
+products of entries. -/
+private theorem sum_entry_mul_row (A B : PackedMatrix m n) (i : ℕ) :
+    ∑ j ∈ Finset.range n, A.entry i j * B.row j = ∑ k ∈ Finset.range n,
+      (∑ j ∈ Finset.range n, A.entry i j * B.entry j k) * (2 ^ width m n) ^ k := by
+  simp only [row_eq_sum, Finset.mul_sum, Finset.sum_mul, mul_assoc]
+  exact Finset.sum_comm
+
+/-- **The packed number of the product**, for `m ≠ 0` (`mulNat_eq_pack`). Column `j` of `A`, with
+its entries in the first fields of the rows, times row `j` of `B` is the table of the products of
+the entries `(i, j)` of `A` and `(j, k)` of `B`. The sum of these `n` products of numbers is thus
+the packed table of the unreduced entries of the product, and `Nat.modBitFields` reduces all of
+them at once. The operations of `ℕ` are applied without notation, for the kernel. -/
+@[expose]
+def mulNat (A B : PackedMatrix m n) : ℕ :=
+  Nat.modBitFields (width m n) m (Nat.mul n n)
+    (Nat.sumRange (fun j ↦
+      Nat.mul (Nat.bitFieldStripe (width m n) n j n A.toNat) (B.row j)) n)
+
+/-- For `m ≠ 0`, the number `mulNat A B` is the packed number of the table whose row `i` consists
+of the `n` fields of the sum of the products of the entry `(i, j)` of `A` and row `j` of `B`. -/
+theorem mulNat_eq_pack [NeZero m] (A B : PackedMatrix m n) :
+    mulNat A B = pack m n fun i k ↦
+      Nat.bitField (width m n) (∑ j ∈ Finset.range n, A.entry i j * B.row j) k := by
+  set w := width m n
+  set r : ℕ → ℕ := fun i ↦ ∑ j ∈ Finset.range n, A.entry i j * B.row j
+  -- No row of the unreduced product overflows into the next one.
+  have hr : ∀ i < n, r i < 2 ^ (w * n) := fun i _ ↦ by
+    simp only [r]
+    rw [sum_entry_mul_row, pow_mul]
+    exact Nat.sum_range_mul_pow_lt fun k _ ↦ sum_entry_mul_entry_lt A B i k
+  have hlt : Nat.packRow (w * n) r n < 2 ^ (w * (n * n)) := by
+    rw [← mul_assoc]
+    exact Nat.packRow_lt hr
+  have hsum : ∑ j ∈ Finset.range n, Nat.bitFieldStripe w n j n A.toNat * B.row j =
+      Nat.packRow (w * n) r n := by
+    rw [Nat.packRow_eq_sum, Finset.sum_congr rfl fun i _ ↦ Finset.sum_mul _ _ _, Finset.sum_comm]
+    refine Finset.sum_congr rfl fun j hj ↦ ?_
+    have hj' := Finset.mem_range.1 hj
+    rw [Nat.bitFieldStripe_eq_packRow w (Nat.ne_zero_of_lt hj'), Nat.packRow_eq_sum,
+      Finset.sum_mul]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [entry_def, A.row_def, Nat.bitField_bitField_mul _ _ i hj', mul_right_comm]
+  -- `mulNat` applies the operations of `ℕ` themselves; `change` restores the notation.
+  change Nat.modBitFields w m (n * n)
+    (Nat.sumRange (fun j ↦ Nat.bitFieldStripe w n j n A.toNat * B.row j) n) = _
+  rw [Nat.sumRange_eq_sum_range, hsum, Nat.modBitFields_eq_packRow w m hlt,
+    ← Nat.packRows_eq_packRow, Nat.packRows_def, pack_eq_sum]
+  simp only [Nat.packRow_eq_sum (w * n) _ n, Nat.packRow_eq_sum w _ n]
+  refine Finset.sum_congr rfl fun i hi ↦ congrArg (· * _) (Finset.sum_congr rfl fun k hk ↦ ?_)
+  rw [← Nat.packRow_eq_sum, ← Nat.bitField_bitField_mul w _ i (Finset.mem_range.1 hk),
+    Nat.bitField_packRow hr, ite_eq_left (Finset.mem_range.1 hi)]
+
+/-- The product of packed matrices. For `m ≠ 0` it is computed as one table, `mulNat A B`, with `n`
+products of large numbers and a reduction of all entries at once. For `m = 0` the rows of this
+table could overflow into each other, so there each row is computed by itself, and the entry
+`(i, k)` is read from the sum of the products of the entries `(i, j)` of `A` and the rows `j` of
+`B`. This formula describes the product for every `m` (`PackedMatrix.mul_def`), but for `m = 0`
+fields can overflow and it is not a matrix product; the entries of the product (`entry_mul`) and
+the monoid structure are for `m ≠ 0` only. -/
 instance : Mul (PackedMatrix m n) where
-  mul A B := ofFn m n fun i k ↦ Nat.mod
-    (Nat.shiftRight (Nat.sumRange (fun j ↦ Nat.mul (A.entry i j) (B.row j)) n)
-      (Nat.mul (width m n) k))
-    (Nat.pow 2 (width m n))
+  mul A B :=
+    if h : m = 0 then
+      ofFn m n fun i k ↦ Nat.mod
+        (Nat.shiftRight (Nat.sumRange (fun j ↦ Nat.mul (A.entry i j) (B.row j)) n)
+          (Nat.mul (width m n) k))
+        (Nat.pow 2 (width m n))
+    else
+      have : NeZero m := ⟨h⟩
+      ⟨mulNat A B, _, (mulNat_eq_pack A B).symm⟩
 
 /-- The packed identity matrix: the table with `1` on the diagonal and `0` elsewhere, reduced
 modulo `m`. Its entries are computed for `m ≠ 0` (`entry_one`), and it is the unit of the monoid
@@ -342,19 +411,32 @@ of packed matrices for `m ≠ 0`. -/
 instance : One (PackedMatrix m n) where
   one := ofFn m n fun i k ↦ if i = k then 1 else 0
 
+/-- For `m ≠ 0`, the packed number of a product is `mulNat A B`, the number that the kernel
+computes. -/
+theorem toNat_mul [NeZero m] (A B : PackedMatrix m n) : (A * B).toNat = mulNat A B :=
+  -- The instance `Mul` is a case distinction on `m = 0`. Unfolding it makes `A * B` a `dite`, and
+  -- `dite_eq_right` selects the case `m ≠ 0`, a structure with the packed number `mulNat A B`.
+  congrArg toNat (dite_eq_right (NeZero.ne m))
+
 /-- The product unfolded: the entry `(i, k)` is field `k` of `width m n` bits of the sum over `j`
 of the products of the entry `(i, j)` of the left factor and row `j` of the right factor, reduced
 modulo `m`. -/
 protected theorem mul_def (A B : PackedMatrix m n) :
     A * B = ofFn m n fun i k ↦
       Nat.bitField (width m n) (∑ j ∈ Finset.range n, A.entry i j * B.row j) k := by
-  -- The product is defined with the functions `Nat.mul`, `Nat.mod`, `Nat.pow` and
-  -- `Nat.shiftRight` themselves, which are the operations `*`, `%`, `^` and `>>>` of `ℕ` by
-  -- unfolding the instances. No lemma rewrites `Nat.mod a b` to `a % b`, so `change` unfolds the
-  -- product and restates it in notation, for the rewriting below.
-  change ofFn m n (fun i k ↦
-    Nat.sumRange (fun j ↦ A.entry i j * B.row j) n >>> (width m n * k) % 2 ^ width m n) = _
-  simp only [Nat.sumRange_eq_sum_range, Nat.shiftRight_eq_div_pow, Nat.bitField]
+  by_cases h : m = 0
+  · -- The instance `Mul` is a case distinction on `m = 0`. Unfolding it makes `A * B` a `dite`, and
+    -- `dite_eq_left` selects the case `m = 0`.
+    refine (dite_eq_left h).trans ?_
+    -- The product is defined with the functions `Nat.mul`, `Nat.mod`, `Nat.pow` and
+    -- `Nat.shiftRight` themselves, which are the operations `*`, `%`, `^` and `>>>` of `ℕ` by
+    -- unfolding the instances. No lemma rewrites `Nat.mod a b` to `a % b`, so `change` restates
+    -- the product in notation, for the rewriting below.
+    change ofFn m n (fun i k ↦
+      Nat.sumRange (fun j ↦ A.entry i j * B.row j) n >>> (width m n * k) % 2 ^ width m n) = _
+    simp only [Nat.sumRange_eq_sum_range, Nat.bitField]
+  · have : NeZero m := ⟨h⟩
+    exact PackedMatrix.ext (by rw [toNat_mul, mulNat_eq_pack, toNat_ofFn])
 
 /-- The unit unfolded: the entries are `1` on the diagonal and `0` elsewhere, reduced modulo
 `m`. -/
@@ -379,24 +461,10 @@ theorem entry_mul (A B : PackedMatrix m n) (i k : ℕ) :
         · rw [A.entry_eq_zero fun h ↦ hi h.1, zero_mul]
         · rw [B.entry_eq_zero fun h ↦ hk h.2, mul_zero]
     rw [(A * B).entry_eq_zero h, hzero, Nat.zero_mod]
-  rw [PackedMatrix.mul_def, entry_ofFn, ite_eq_left h, Nat.bitField, pow_mul]
+  rw [PackedMatrix.mul_def, entry_ofFn, ite_eq_left h, Nat.bitField_eq_div_mod, pow_mul]
   congr 1
-  -- The unreduced row is the word, in base `2 ^ width m n`, of the sums of products of entries.
-  have hrow : ∑ j ∈ Finset.range n, A.entry i j * B.row j = ∑ l ∈ Finset.range n,
-      (∑ j ∈ Finset.range n, A.entry i j * B.entry j l) * (2 ^ width m n) ^ l := by
-    rw [Finset.sum_congr rfl fun j _ ↦ by rw [B.row_eq_sum, Finset.mul_sum], Finset.sum_comm]
-    exact Finset.sum_congr rfl fun l _ ↦ by simp only [Finset.sum_mul, mul_assoc]
-  -- Each of these sums fits in a field: its `n` terms are at most `(m - 1) ^ 2`.
-  have hlt : ∀ l < n, ∑ j ∈ Finset.range n, A.entry i j * B.entry j l < 2 ^ width m n := by
-    intro l _
-    refine lt_of_le_of_lt ?_ (mul_sq_lt_two_pow_width m n)
-    have hle : ∀ j ∈ Finset.range n, A.entry i j * B.entry j l ≤ (m - 1) ^ 2 := fun j _ ↦ by
-      have h1 := A.entry_lt i j
-      have h2 := B.entry_lt j l
-      rw [sq]
-      exact Nat.mul_le_mul (by omega) (by omega)
-    simpa using Finset.sum_le_card_nsmul _ _ _ hle
-  rw [hrow, Nat.sum_range_mul_pow_div_pow_mod hlt, ite_eq_left h.2]
+  rw [sum_entry_mul_row, Nat.sum_range_mul_pow_div_pow_mod
+    fun l _ ↦ sum_entry_mul_entry_lt A B i l, ite_eq_left h.2]
 
 /-- The entries of the packed unit. -/
 @[simp]

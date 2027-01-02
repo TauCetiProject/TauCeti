@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Lie.Heisenberg.Representation
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.OfEnd
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.PDeriv
 public import TauCeti.RingTheory.Derivation.FirstOrder
+import TauCeti.Data.Finsupp.Nat
 
 /-!
 # The Fock module of the Heisenberg Lie algebra
@@ -148,6 +149,12 @@ theorem annihilation_ι (j : ℕ) (h : H) (v : ℕ →₀ H) :
     annihilation B j h (ι R (ℕ →₀ H) v) =
       algebraMap R (HeisenbergFockSpace R H) (((j : R) + 1) * B h (v j)) := by
   simp [annihilation, Algebra.smul_def]
+
+/-- The derivation by which the positive mode `h(j+1)` acts is the derivative along the linear form
+`v ↦ (j+1) B(h, v j)`. -/
+theorem annihilation_eq_pderiv (j : ℕ) (h : H) :
+    annihilation B j h = pderiv (((j : R) + 1) • (B h ∘ₗ FunLike.evalLinearMap R (ℕ →₀ H) j)) :=
+  (rfl)
 
 /-- The **mode operator** `h(n)` on the Fock space: for `n = -(j+1) < 0` multiplication by the
 generator `ι (single j h)`, for `n = 0` zero, and for `n = j + 1 > 0` the derivation
@@ -387,11 +394,8 @@ theorem exists_forall_modeOperator_eq_zero (p : HeisenbergFockSpace R H) :
   induction p using SymmetricAlgebra.induction with
   | algebraMap r => exact ⟨0, fun j _ h ↦ by simp⟩
   | ι v =>
-    refine ⟨v.support.sup (· + 1), fun j hj h ↦ ?_⟩
-    have hv : v j = 0 := Finsupp.notMem_support_iff.mp fun hjv ↦ by
-      have := Finset.le_sup (f := (· + 1)) hjv
-      omega
-    simp [hv]
+    obtain ⟨N, hN⟩ := v.exists_forall_le_eq_zero
+    exact ⟨N, fun j hj h ↦ by simp [hN j hj]⟩
   | mul a b ha hb =>
     obtain ⟨M, hM⟩ := ha
     obtain ⟨N, hN⟩ := hb

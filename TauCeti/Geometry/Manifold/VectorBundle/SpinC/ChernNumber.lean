@@ -12,7 +12,7 @@ public import TauCeti.Topology.VectorBundle.SpinStructure.FirstChernClass
 /-!
 # The curvature energy of the determinant connection of a `Spinᶜ` structure
 
-Let `s` be a `Spinᶜ` structure on a real vector bundle over a closed connected oriented
+Let `s` be a `Spinᶜ` structure on a real vector bundle over a closed oriented
 four-manifold `X`, with a smooth principal bundle, and let `A'` be a connection form on its
 determinant circle bundle, with curvature `F_A = i F`. The determinant circle bundle has the first
 Chern class `l = c₁(s)` of the `Spinᶜ` structure
@@ -53,7 +53,7 @@ variable {n : ℕ} [NeZero n]
 variable {EB HB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
   [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} [IB.Boundaryless]
   {B : Type} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B] [T2Space B]
-  [CompactSpace B] [ConnectedSpace B] [ChartedSpace EB B]
+  [CompactSpace B] [ChartedSpace EB B]
   {F : Type*} {E : B → Type} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
   [∀ x, InnerProductSpace ℝ (E x)] (s : SpinCStructure F E n)
   [ContMDiffFiberBundle ∞ (spinCGroup (realCliffordForm n 0)
@@ -63,7 +63,7 @@ variable {EB HB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDime
       (EuclideanSpace ℝ (Fin 1)) 1}
 
 /-- **The curvature square of a determinant connection integrates to a Chern number.** Let `s` be a
-`Spinᶜ` structure over a closed connected four-manifold `X` oriented by `om`, and `A'` a connection
+`Spinᶜ` structure over a closed four-manifold `X` oriented by `om`, and `A'` a connection
 form on its determinant circle bundle with curvature `F_A = i F`. Then
 `∫_X F ∧ F = 4π² ⟨c₁(s) ⌣ c₁(s), [X]⟩`. -/
 theorem integralTopForm_wedge_self_circleCurvature (hE : finrank ℝ EB = 3 + 1)
@@ -86,7 +86,7 @@ local instance : IsContinuousRiemannianBundle EB (fun x : B ↦ TangentSpace IB 
     (IB := IB) (n := 1) (F := EB) (V := fun x : B ↦ TangentSpace IB x)
 
 /-- **The curvature energy of a determinant connection.** Let `s` be a `Spinᶜ` structure over a
-closed connected Riemannian four-manifold `X` oriented by `om`, and `A'` a connection form on its
+closed Riemannian four-manifold `X` oriented by `om`, and `A'` a connection form on its
 determinant circle bundle with curvature `F_A = i F`. Then
 `∫ |F|² = 2 ∫ |F⁺|² - 4π² ⟨c₁(s) ⌣ c₁(s), [X]⟩`, against the Riemannian volume. -/
 theorem integral_inner_circleCurvature_self (hE : finrank ℝ EB = 3 + 1)

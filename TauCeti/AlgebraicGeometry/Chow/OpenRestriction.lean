@@ -17,7 +17,7 @@ Let `k` be a field, `X` a scheme locally of finite type over `k` and `j : U ⟶ 
 immersion; no structure over `k` is needed on `U`. The restriction of a cycle `α` on `X` to `U`
 is `α ∘ j`, which sends `[V]` to `[V ∩ U]`: the flat pullback along the open immersion `j`, of
 relative dimension zero. Over a field, `j` preserves the
-dimension of points (`TauCeti.AlgebraicGeometry.height_apply_of_isOpenImmersion`, since its
+dimension of points (`TauCeti.AlgebraicGeometry.height_apply_of_surjectiveOnStalks`, since its
 residue degrees are one), so restriction sends `n`-cycles to `n`-cycles.
 
 * `Chow.cyclesRestrict k j`: the restriction `Z_n(X) →+ Z_n(U)`, with `Chow.cyclesRestrict_id`
@@ -50,7 +50,7 @@ lemma comap_mem_cyclesOfDimension (j : U ⟶ X) [IsOpenImmersion j]
       cyclesOfDimension U n := by
   rw [mem_cyclesOfDimension_iff, Function.locallyFinsupp.support_comap]
   intro u hu
-  simpa only [mem_pointsOfDimension, height_apply_of_isOpenImmersion k j] using
+  simpa only [mem_pointsOfDimension, height_apply_of_surjectiveOnStalks k j] using
     mem_cyclesOfDimension_iff.mp hα hu
 
 /-- The restriction `Z_n(X) →+ Z_n(U)`, `α ↦ α ∘ j`, of `n`-cycles along an open immersion over a

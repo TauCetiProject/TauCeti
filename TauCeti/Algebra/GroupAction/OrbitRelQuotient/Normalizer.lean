@@ -151,6 +151,14 @@ lemma MulAction.normalizerOrbitRelQuotientEquiv_apply (H : Subgroup G)
       Quotient.mk'' ((g : G) • x) :=
   by simp [MulAction.normalizerOrbitRelQuotientEquiv]
 
+/-- The inverse of the permutation by `g` is the permutation by `g⁻¹`. This is not a simp lemma,
+since `simp` evaluates the inverse by `MulAction.normalizerOrbitRelQuotientEquiv_symm_apply`. -/
+lemma MulAction.normalizerOrbitRelQuotientEquiv_symm (H : Subgroup G)
+    (g : Subgroup.normalizer (H : Set G)) :
+    (MulAction.normalizerOrbitRelQuotientEquiv (X := X) H g).symm =
+      MulAction.normalizerOrbitRelQuotientEquiv H g⁻¹ :=
+  Equiv.ext <| Quotient.ind fun x ↦ by simp [MulAction.normalizerOrbitRelQuotientEquiv]
+
 /-- The inverse normalizer permutation translates representatives by the inverse element. -/
 @[simp]
 lemma MulAction.normalizerOrbitRelQuotientEquiv_symm_apply (H : Subgroup G)

@@ -46,6 +46,8 @@ when the vectors `π a ξ` are dense in `H` for each `ξ ≠ 0`.
   irreducible representation have essential subspace `⊤`.
 * `NonUnitalStarAlgHom.isIrreducible_iff_forall_dense_range_apply`: a nonzero representation is
   irreducible exactly when every nonzero vector is cyclic.
+* `NonUnitalStarAlgHom.IsIrreducible.exists_apply_ne_zero_on_orbit`: a nonzero operator does not
+  vanish on the orbit of a nonzero vector.
 * `NonUnitalStarAlgHom.IsIrreducible.finrank_eq_one_of_forall_commute`: an irreducible
   representation with commuting operators is one-dimensional.
 * `NonUnitalStarAlgHom.isIrreducible_of_surjective`: a representation onto `H →L[ℂ] H` is
@@ -53,6 +55,8 @@ when the vectors `π a ξ` are dense in `H` for each `ξ ≠ 0`.
 * `NonUnitalStarAlgHom.isIrreducible_comp_iff`,
   `NonUnitalStarAlgHom.isIrreducible_conjStarAlgEquiv_comp_iff`: irreducibility is unchanged by
   precomposition with a surjective star homomorphism and by unitary conjugation.
+* `NonUnitalStarAlgHom.IsIrreducible.comp_inrNonUnitalStarAlgHom`: an irreducible representation of
+  `Unitization ℂ A` that does not vanish on `A` restricts to an irreducible representation of `A`.
 * `NonUnitalStarAlgHom.IsIrreducible.isNondegenerate`,
   `NonUnitalStarAlgHom.IsNondegenerate.isIrreducible_iff_centralizer_range`: an irreducible
   representation of a C⋆-algebra is nondegenerate, and a nondegenerate representation on a nonzero
@@ -225,6 +229,17 @@ theorem IsIrreducible.dense_range_apply (hπ : π.IsIrreducible) {ξ : H} (hξ :
   · rw [← hK]
     exact Submodule.dense_iff_topologicalClosure_eq_top.2 h
 
+/-- A nonzero operator cannot vanish on a dense orbit. -/
+theorem IsIrreducible.exists_apply_ne_zero_on_orbit (hπ : π.IsIrreducible)
+    {T : H →L[ℂ] H} (hT : T ≠ 0) {ξ : H} (hξ : ξ ≠ 0) : ∃ b, T (π b ξ) ≠ 0 := by
+  by_contra! h
+  have hz : Set.EqOn T (fun _ ↦ (0 : H)) (Set.range fun b ↦ π b ξ) := by
+    rintro _ ⟨b, rfl⟩
+    exact h b
+  refine hT (ContinuousLinearMap.ext fun x ↦ ?_)
+  rw [_root_.zero_apply]
+  exact hz.closure T.continuous continuous_const (hπ.dense_range_apply hξ x)
+
 /-- A nonzero star representation is irreducible exactly when every nonzero vector is cyclic. -/
 theorem isIrreducible_iff_forall_dense_range_apply :
     π.IsIrreducible ↔
@@ -261,6 +276,24 @@ theorem isIrreducible_conjStarAlgEquiv_comp_iff {K : Type*}
     rwa [← Set.range_comp] at this
 
 end Star
+
+section Unitization
+
+variable {A H : Type*} [NonUnitalSemiring A] [Module ℂ A] [Star A]
+  [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+  {π : Unitization ℂ A →⋆ₙₐ[ℂ] (H →L[ℂ] H)}
+
+/-- An irreducible representation of the unitization `Unitization ℂ A` restricts to an irreducible
+representation of `A`, unless it vanishes on `A`: it is unital, so a subspace invariant under `A`
+is invariant under the unitization. -/
+theorem IsIrreducible.comp_inrNonUnitalStarAlgHom (hπ : π.IsIrreducible)
+    (h : ∃ a : A, π a ≠ 0) : (π.comp (Unitization.inrNonUnitalStarAlgHom ℂ A)).IsIrreducible := by
+  refine ⟨by simpa using h, fun S hS hinv ↦ hπ.eq_bot_or_eq_top S hS fun x ξ hξ ↦ ?_⟩
+  have hinl : (Unitization.inl x.fst : Unitization ℂ A) = x.fst • 1 := by ext <;> simp
+  rw [← Unitization.inl_fst_add_inr_snd_eq x, hinl, map_add, map_smul, hπ.map_one]
+  simpa using S.add_mem (S.smul_mem x.fst hξ) (hinv x.snd ξ hξ)
+
+end Unitization
 
 section CStarAlgebra
 

@@ -137,6 +137,16 @@ def ofSectionLocalization (i : Fin A.n) (j : Fin (finrank ℝ (F →L[ℝ] ℝ))
     BundleTest 𝓘(ℝ, E) F V →L[ℝ] 𝓢(E, ℂ) :=
   ∑ l, (haarFactor E * finBasis ℝ (F →L[ℝ] ℝ) j (finBasis ℝ F l)) • (𝒬).testLocalization i l
 
+/-- `A.ofSectionLocalization ρ hρ i j` is the combination
+`∑ₗ c b'ⱼ(eₗ) • (A.squareChartPartition ρ hρ).testLocalization i l` of the test localizations, where
+`(eₗ)` and `(b'ⱼ)` are the fixed bases of `F` and `F →L[ℝ] ℝ` and `c` is the factor between the
+Haar measure of the fixed basis of `E` and `volume`. -/
+theorem ofSectionLocalization_def (i : Fin A.n) (j : Fin (finrank ℝ (F →L[ℝ] ℝ))) :
+    A.ofSectionLocalization ρ hρ i j =
+      ∑ l, ((Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E) : ℝ) *
+        finBasis ℝ (F →L[ℝ] ℝ) j (finBasis ℝ F l)) • (𝒬).testLocalization i l :=
+  (rfl)
+
 /-- Off the target of the `i`-th chart, `A.ofSectionLocalization ρ hρ i j φ` vanishes. -/
 theorem ofSectionLocalization_apply_of_notMem (i : Fin A.n) (j : Fin (finrank ℝ (F →L[ℝ] ℝ)))
     (φ : BundleTest 𝓘(ℝ, E) F V) {y : E} (hy : y ∉ (A.dualDensityCenterChart i).target) :

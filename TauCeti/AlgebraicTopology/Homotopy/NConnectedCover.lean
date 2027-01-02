@@ -12,6 +12,7 @@ public import TauCeti.Topology.Homotopy.HomotopyGroup.LoopSpace
 public import TauCeti.Topology.Homotopy.MappingPath.Exact
 public import TauCeti.Topology.Homotopy.MappingPath.PathFibration
 public import TauCeti.Topology.Homotopy.SerreFibration.Connected
+import TauCeti.Topology.Homotopy.SerreFibration.MappingPath
 
 /-!
 # The `n`-connected cover of a space
@@ -166,9 +167,6 @@ private abbrev endpointHom :
       killHomotopyGroups (n + 1) X x :=
   TopCat.ofHom (MappingPathSpace.endpoint _)
 
-private theorem endpointHom_mem_serreFibrations : TopCat.serreFibrations (endpointHom n X x) :=
-  (MappingPathSpace.isHurewiczFibration_endpoint.{0} _).mem_serreFibrations
-
 /-- The `n`-connected cover is the fibre of the endpoint map over the image of `x`. -/
 private def nConnectedCoverHomeomorphFiber :
     nConnectedCover n X x ≃ₜ (endpointHom n X x).fiber (killHomotopyGroupsIncl (n + 1) X x x) :=
@@ -258,7 +256,8 @@ theorem bijective_homotopyGroupMap_nConnectedCoverProj (y : nConnectedCover n X 
     MappingPathSpace.isWeakHomotopyEquivalence_proj (killHomotopyGroupsIncl (n + 1) X x).hom
   have h := (hproj.bijective (j + 1) (ψ.toFun y).val).comp
     ((TopCat.bijective_homotopyGroupMap_fiberι_of_mem_serreFibrations
-      (endpointHom_mem_serreFibrations n X x) (hK j hk) (hK (j + 1) (by omega)) (ψ.toFun y)).comp
+      (MappingPathSpace.mem_serreFibrations_endpoint (killHomotopyGroupsIncl (n + 1) X x).hom)
+      (hK j hk) (hK (j + 1) (by omega)) (ψ.toFun y)).comp
         (ψ.isWeakHomotopyEquivalence.bijective (j + 1) y))
   rw [HomotopyGroup.map_comp_map, HomotopyGroup.map_comp_map] at h
   -- The base point `z` is the image of `y` under the factorization.

@@ -19,7 +19,9 @@ import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 When an integer is invertible on the base, multiplication by that integer on a commutative
 group scheme is formally unramified.
 Across a first-order thickening, the correction to a lift of the underlying point is the unique
-integer root of the discrepancy in the reduction kernel.
+integer root of the discrepancy in the reduction kernel. By the same uniqueness of roots, a group
+scheme, not necessarily commutative, that is killed by an integer invertible on the base is formally
+unramified.
 
 ## References
 
@@ -114,5 +116,27 @@ theorem formallyUnramified_zpow_id_left_of_isUnit {S : Scheme.{u}} (G : Over S) 
   have := IsFirstOrderThickening.SpecMap_of_ker_sq_eq_bot hφ hker
   exact congrArg ThickeningLift.hom ((subsingleton_thickeningLift_zpow (Spec.map φ) G hn
     (Spec.map φ ≫ g₁) (g₁ ≫ (𝟙 G ^ n).left)).elim ⟨g₁, rfl, rfl⟩ ⟨g₂, h₁.symm, h₂.symm⟩)
+
+/-- **A group scheme killed by an integer that is invertible on the base is formally unramified.**
+It need not be commutative. -/
+theorem formallyUnramified_hom_of_id_zpow_eq_one {S : Scheme.{u}} (G : Over S) [GrpObj G] {n : ℤ}
+    (hn : IsUnit (n : Γ(S, ⊤))) (hG : 𝟙 G ^ n = 1) : FormallyUnramified G.hom := by
+  refine .of_hom_ext _ fun R R' φ hφ hker g₁ g₂ h₁ h₂ ↦ ?_
+  have := IsFirstOrderThickening.SpecMap_of_ker_sq_eq_bot hφ hker
+  let i := Spec.map φ
+  let h := g₁ ≫ G.hom
+  let x₁ : Over.mk h ⟶ G := Over.homMk g₁
+  let x₂ : Over.mk h ⟶ G := Over.homMk g₂ h₂.symm
+  -- the quotient `x₁ / x₂` reduces to the unit, and it is killed by `n` like every point of `G`
+  have hx : x₁ / x₂ ∈ infinitesimalPoints G i h :=
+    div_mem_infinitesimalPoints_iff.2 (Over.OverMorphism.ext (by simpa [i, x₁, x₂] using h₁))
+  have hpow (y : Over.mk h ⟶ G) : y ^ n = 1 := by
+    rw [← Category.comp_id y, ← GrpObj.comp_zpow, hG, MonObj.comp_one]
+  have h1 : (⟨x₁ / x₂, hx⟩ : infinitesimalPoints G i h) = 1 :=
+    (bijective_zpow_infinitesimalPoints_of_isUnit i h G (h.isUnit_intCast hn)).1 <|
+      Subtype.ext <| by simp [hpow]
+  have h12 : x₁ = x₂ :=
+    div_eq_one.1 (by simpa only [Subgroup.coe_one] using congrArg Subtype.val h1)
+  simpa only [x₁, x₂, Over.homMk_left] using congrArg Over.Hom.left h12
 
 end TauCeti.GroupScheme

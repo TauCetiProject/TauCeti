@@ -30,8 +30,12 @@ Equivalently, every simplex boundary whose first vertex is `x` extends to a simp
 projection `X_{x/} ⟶ X` from the coslice under `x` is a trivial fibration
 (`SSet.isInitialVertex_iff_rlp_monomorphisms_π`): it is the opposite of the projection from the
 slice of `Xᵒᵖ` over `x`, which is a trivial fibration exactly when `x` is terminal in `Xᵒᵖ`.
+More generally, for a diagram `p : K ⟶ X` whose vertices are all initial, the projection
+`X_{p/} ⟶ X` is a trivial fibration
+(`SSet.coslice.rlp_monomorphisms_π_of_forall_isInitialVertex`).
 It follows that the inclusion of an initial vertex is left anodyne
-(`SSet.IsInitialVertex.leftAnodyneExtensions_const`).
+(`SSet.IsInitialVertex.leftAnodyneExtensions_const`), and dually the inclusion of a terminal vertex
+is right anodyne (`SSet.IsTerminalVertex.rightAnodyneExtensions_const`).
 
 Through the identification of the edges and `2`-simplices of `Xᵒᵖ` with those of `X`
 (`SSet.Edge.opEquiv`, `SSet.Edge.CompStruct.opEquiv`), the properties of terminal vertices give
@@ -157,6 +161,12 @@ lemma nonempty_invStruct (hx : X.IsInitialVertex x) {x' : X _⦋0⦌}
 lemma map_iso (hx : X.IsInitialVertex x) (e : X ≅ Y) : Y.IsInitialVertex (e.hom.app _ x) :=
   IsTerminalVertex.map_iso hx (opFunctor.mapIso e)
 
+/-- Every edge between two initial vertices of a simplicial set is an equivalence. -/
+lemma isEquivalence {y : X _⦋0⦌} (hx : X.IsInitialVertex x)
+    (hy : X.IsInitialVertex y) (e : X.Edge x y) : e.IsEquivalence := by
+  obtain ⟨i⟩ := hx.nonempty_invStruct hy e
+  exact i.isEquivalence
+
 end IsInitialVertex
 
 /-- Initial vertices correspond under isomorphisms of simplicial sets. -/
@@ -204,6 +214,20 @@ theorem isInitialVertex_iff_rlp_monomorphisms_π (x : X _⦋0⦌) :
     ← coslice.opSliceIso_inv_comp_π, cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp]
 
 open MorphismProperty in
+/-- If every vertex of the diagram is initial, then the projection `X_{p/} ⟶ X` is a trivial
+fibration. -/
+lemma coslice.rlp_monomorphisms_π_of_forall_isInitialVertex
+    {K : SSet.{u}} {p : K ⟶ X} (hp : ∀ k : K _⦋0⦌, X.IsInitialVertex (p.app _ k)) :
+    (monomorphisms SSet.{u}).rlp (π p) := by
+  rw [← cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp
+      (opSliceIso p).inv, opSliceIso_inv_comp_π,
+    cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp,
+    rlp_monomorphisms_opFunctor_map_iff]
+  refine slice.rlp_monomorphisms_π_of_forall_isTerminalVertex fun k ↦ ?_
+  rw [opFunctor_map]
+  exact (isInitialVertex_iff_isTerminalVertex_op _).1 (hp (opObjEquiv k))
+
+open MorphismProperty in
 /-- The inclusion of an initial vertex is left anodyne. -/
 theorem IsInitialVertex.leftAnodyneExtensions_const {x : X _⦋0⦌} (hx : X.IsInitialVertex x) :
     leftAnodyneExtensions (const x : Δ[0] ⟶ X) := by
@@ -232,6 +256,17 @@ theorem IsInitialVertex.leftAnodyneExtensions_const {x : X _⦋0⦌} (hx : X.IsI
   refine ⟨⟨⟨join.inr _ _ ≫ w'.lift, ?_, by rw [Category.assoc, w'.fac_right, reassoc_of% hθ]⟩⟩⟩
   rw [← join.inr_map_assoc, w'.fac_left, ← Category.assoc,
     stdSimplex.isTerminalObj₀.hom_ext (_ ≫ _) (𝟙 _), Category.id_comp]
+
+/-- The inclusion of a terminal vertex is right anodyne. -/
+theorem IsTerminalVertex.rightAnodyneExtensions_const {x : X _⦋0⦌} (hx : X.IsTerminalVertex x) :
+    rightAnodyneExtensions (const x : Δ[0] ⟶ X) := by
+  -- The opposite of the inclusion of `x` is the inclusion of the initial vertex `x` of `Xᵒᵖ`.
+  have e : opFunctor.map (const x : Δ[0] ⟶ X) =
+      (stdSimplex.opIso ⦋0⦌).hom ≫ const (X.opObjEquiv.symm x) := by
+    rw [opFunctor_map_const, comp_const]
+  rw [← leftAnodyneExtensions_opFunctor_map_iff, e,
+    MorphismProperty.cancel_left_of_respectsIso leftAnodyneExtensions]
+  exact ((isInitialVertex_op_iff x).2 hx).leftAnodyneExtensions_const
 
 /-- A simplicial set with an initial vertex is weakly contractible. -/
 lemma IsInitialVertex.isWeaklyContractible {x : X _⦋0⦌} (hx : X.IsInitialVertex x) :

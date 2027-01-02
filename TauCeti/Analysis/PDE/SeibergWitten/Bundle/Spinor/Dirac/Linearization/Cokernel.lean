@@ -253,7 +253,7 @@ a point `x` where `|ψ|² ≥ m > 0` and `‖∇_(A, v) ψ‖ ≤ κ ‖v‖` fo
 pairing of `(f, β, χ)` with the gauge-fixed linearization on `(θ, φ)` is at least
 
 `(1 / 2 - 3 κ / m) (4 f² + ‖β‖² / 2 + ‖χ‖²) + Re⟪D_A⁺ φ, χ⟫ - Re⟪φ, D_A⁻ χ⟫`. -/
-private theorem pointwise_pairing_estimate (hA' : IsConnectionForm A')
+private theorem pointwise_pairing_estimate
     {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y} {x : B}
     (hψ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1))
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (ψ y)) x) {m κ : ℝ} (hm₀ : 0 < m)
@@ -268,7 +268,7 @@ private theorem pointwise_pairing_estimate (hA' : IsConnectionForm A')
           (⟪χ x, (s.gaugeFixedLinearization hs A' ψ (θ, testSpinor s ψ f β) x).2.2⟫_ℂ).re := by
   have hψ₀ : ψ x ≠ 0 := fun h ↦ (hm₀.trans_le hm).ne' (by simp [h])
   have hκ₀ := s.nonneg_of_forall_norm_covariantDerivative_le hs hκ
-  have hE := s.abs_re_inner_halfSpinorDiracOperator_cliffordMul_I_smul_sub_le hs hA' θ hψ hκ
+  have hE := s.abs_re_inner_halfSpinorDiracOperator_cliffordMul_I_smul_sub_le hs θ hψ hκ
     (testSpinor s ψ f β x)
   simp only [funext hθ, re_inner_I_smul_testSpinor s f β hψ₀] at hE
   -- The zeroth-order term of the Dirac row is `χ / 2`.
@@ -388,7 +388,7 @@ theorem exists_mul_integral_norm_sq_le_integral_inner_gaugeFixedLinearization
     (μ := riemannianVolume IB B)
   have h := integral_mono ((hN.const_mul (1 / 2 - 3 * κ / m)).add hT)
     (integrable_inner_gaugeFixedLinearization s hs hA' hψ hψ₀ hf hβ hχ θ) fun x ↦
-      pointwise_pairing_estimate s hs hA' ((hψ x).mdifferentiableAt (by simp)) hm₀ (hm x) (hκ x) f
+      pointwise_pairing_estimate s hs ((hψ x).mdifferentiableAt (by simp)) hm₀ (hm x) (hκ x) f
         (hβ x) hθ
   rwa [integral_add' (hN.const_mul _) hT, integral_sub hD hD',
     s.integral_re_inner_halfSpinorDiracOperator_left_eq_right_of_compactSpace hs A' rfl hA' hφ hχ,
@@ -430,8 +430,7 @@ theorem eq_zero_of_forall_integral_inner_gaugeFixedLinearization_eq_zero
   have hN₀ : 0 ≤ fun x ↦ 4 * f x ^ 2 + ‖b♯[β, x]‖ ^ 2 / 2 + ‖χ x‖ ^ 2 := fun x ↦ by positivity
   have hint := le_antisymm (nonpos_of_mul_nonpos_right hle hc) (integral_nonneg hN₀)
   have := isOpenPosMeasure_riemannianVolume (I := IB) (M := B)
-  have hN₁ := (hN.ae_eq_iff_eq (riemannianVolume IB B) continuous_const).1
-    ((integral_eq_zero_iff_of_nonneg hN₀ hN.integrable_of_compactSpace).1 hint)
+  have hN₁ := hN.eq_zero_of_integral_eq_zero_of_nonneg hN₀ hint
   have h (x : B) : f x = 0 ∧ b♯[β, x] = 0 ∧ χ x = 0 := by
     have hx : 4 * f x ^ 2 + ‖b♯[β, x]‖ ^ 2 / 2 + ‖χ x‖ ^ 2 = 0 := congrFun hN₁ x
     refine ⟨sq_eq_zero_iff.1 ?_, norm_eq_zero.1 (sq_eq_zero_iff.1 ?_),
@@ -458,17 +457,12 @@ theorem exists_forall_eq_zero_of_forall_integral_inner_gaugeFixedLinearization_s
             (⟪χ x, (s.gaugeFixedLinearization hs A' (√r • u) (θ, φ) x).2.2⟫_ℂ).re)
           ∂riemannianVolume IB B = 0) →
       f = 0 ∧ β = 0 ∧ χ = 0 := by
-  obtain ⟨m, hm₀, K, hmK⟩ :=
-    s.exists_forall_le_norm_sqrt_smul_sq_and_norm_covariantDerivative_sqrt_smul_le hs hA' hu hu₀
-  refine ⟨max 1 ((6 * K / m + 1) ^ 2), fun r hr f β χ hf hβ hχ horth ↦ ?_⟩
-  have hr₀ : 0 < r := zero_lt_one.trans_le ((le_max_left _ _).trans hr)
-  have hsqrt : 6 * K / m + 1 ≤ √r := Real.le_sqrt_of_sq_le ((le_max_right _ _).trans hr)
-  refine s.eq_zero_of_forall_integral_inner_gaugeFixedLinearization_eq_zero hs h₂ hA'
-    (hu.const_smul_section (a := √r)) (hmK r hr₀.le).1 (hmK r hr₀.le).2 ?_ hf hβ
-      hχ horth
-  have h : 6 * K < √r * m := (div_lt_iff₀ hm₀).1 (by linarith)
-  calc 6 * (√r * K) = √r * (6 * K) := by ring
-    _ < √r * (√r * m) := mul_lt_mul_of_pos_left h (Real.sqrt_pos.2 hr₀)
-    _ = r * m := by rw [← mul_assoc, Real.mul_self_sqrt hr₀.le]
+  obtain ⟨R, hR⟩ :=
+    s.exists_forall_exists_le_norm_sqrt_smul_sq_and_norm_covariantDerivative_sqrt_smul_le_and_mul_lt
+      hs hA' hu hu₀ 6
+  refine ⟨R, fun r hr f β χ hf hβ hχ horth ↦ ?_⟩
+  obtain ⟨m, -, κ, hm, hκ, hκm⟩ := hR r hr
+  exact s.eq_zero_of_forall_integral_inner_gaugeFixedLinearization_eq_zero hs h₂ hA'
+    (hu.const_smul_section (a := √r)) hm hκ hκm hf hβ hχ horth
 
 end TauCeti.SpinCStructure

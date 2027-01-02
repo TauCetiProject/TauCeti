@@ -27,7 +27,11 @@ If every homogeneous term of a classical symbol `a` from index `K` on vanishes, 
 positive number of terms the remainder of the classical symbol
 `TauCeti.ClassicalSymbol.ofContDiffHomogeneous f` of a smooth coefficient `f`, homogeneous in the
 frequency, is `(1 - χ(ξ)) f(x, ξ)`
-(`TauCeti.ClassicalSymbol.coefficient_remainder_ofContDiffHomogeneous`).
+(`TauCeti.ClassicalSymbol.coefficient_remainder_ofContDiffHomogeneous`). Dually, if the terms of
+`a` before index `J` vanish, then `a` has the coefficient of its remainder after `J` terms
+(`TauCeti.ClassicalSymbol.coefficient_remainder_of_forall_lt_term_eq_zero`), and the remainders
+after `J` and `J + 1` terms differ by the `J`-th cut-off term
+(`TauCeti.ClassicalSymbol.coefficient_remainder_succ`).
 
 A symbol `p` that agrees near a compact set `K` with the principal symbol `σ(a)` at large
 frequencies, such as a model of `σ(a)` modified at low frequencies or far from `K`, can replace the
@@ -58,6 +62,26 @@ theorem coefficient_remainder_eq_of_term_eq_zero (a : ClassicalSymbol n V W m)
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hN
   rw [coefficient_remainder, coefficient_remainder, Finset.sum_range_add,
     Finset.sum_eq_zero (s := Finset.range k) fun j _ ↦ by rw [add_comm, hK]; simp, add_zero]
+
+/-- If the terms of a classical symbol of order `m` vanish before the `J`-th one, then its
+coefficient is that of its remainder after `J` terms, a symbol of order `m - J`. -/
+theorem coefficient_remainder_of_forall_lt_term_eq_zero (a : ClassicalSymbol n V W m)
+    (χ : FrequencyCutoff (CoordinateSpace n)) {J : ℕ} (hJ : ∀ j < J, a.term j = 0) :
+    (a.remainder χ J).coefficient = a.toSymbol.coefficient := by
+  funext p
+  rw [coefficient_remainder, Finset.sum_eq_zero fun j hj ↦ by
+    rw [hJ j (Finset.mem_range.1 hj), HomogeneousSymbol.coefficient_zero, Pi.zero_apply,
+      smul_zero], sub_zero]
+
+/-- The remainders of a classical symbol after `J` and `J + 1` terms differ by the cut-off `J`-th
+term. -/
+theorem coefficient_remainder_succ (a : ClassicalSymbol n V W m)
+    (χ : FrequencyCutoff (CoordinateSpace n)) (J : ℕ) :
+    (a.remainder χ (J + 1)).coefficient =
+      (a.remainder χ J).coefficient - (cutoffSymbol χ (a.term J)).coefficient := by
+  funext p
+  rw [Pi.sub_apply, coefficient_remainder, coefficient_remainder, Finset.sum_range_succ,
+    coefficient_cutoffSymbol, sub_sub]
 
 /-- If every homogeneous term of `a` from index `K` on vanishes, then the remainder after any
 `N ≥ K` terms is smoothing: it agrees with the remainders after more terms, of arbitrarily

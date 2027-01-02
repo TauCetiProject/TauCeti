@@ -54,6 +54,8 @@ isomorphisms on homology in a range.
   is `n`-connected.
 * `ContinuousMap.IsNConnected.iteratedLoopSpace`: the `k`-fold iterated loop map of an
   `(n + k)`-connected based map is `n`-connected.
+* `ContinuousMap.IsWeakHomotopyEquivalence.loopMap`: the loop map of a weak homotopy equivalence is
+  a weak homotopy equivalence.
 
 ## References
 
@@ -244,5 +246,11 @@ theorem iteratedLoopSpace {X Y : TauCeti.BasedTopologicalSpace} {f : Hom X Y} {k
     exact ih (Hom.loopSpace_toContinuousMap f ▸ hf.loopMap f.map_basepoint)
 
 end IsNConnected
+
+/-- **The loop map of a weak homotopy equivalence is a weak homotopy equivalence.** -/
+theorem IsWeakHomotopyEquivalence.loopMap {f : C(X, Y)} (hf : f.IsWeakHomotopyEquivalence)
+    (hx : f x = y) : (f.loopMap hx).IsWeakHomotopyEquivalence :=
+  isWeakHomotopyEquivalence_iff_forall_isNConnected.2 fun n ↦
+    (hf.isNConnected (n + 1)).loopMap hx
 
 end ContinuousMap

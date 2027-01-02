@@ -20,8 +20,8 @@ decreasing multiplicative filtration. No commutativity, freeness, or local
 finiteness assumption on the graded algebra is required.
 
 If the degree is positive on the positive elements of a canonically ordered grading monoid, then the
-`n`-th power of the irrelevant ideal lies in degrees at least `n`. So these powers have zero
-intersection.
+`n`-th power of the irrelevant ideal lies in degrees at least `n`. So its elements have no component
+of degree less than `n`, and these powers have zero intersection.
 
 The filtration measures how far an element lies in positive degree. The order-zero
 ideal is the whole algebra, unit component included. This filtration feeds
@@ -193,15 +193,27 @@ theorem irrelevant_pow_le_degreeIdeal (hneg : ∀ i, d i < 0 → 𝒜 i = ⊥)
   refine (Ideal.pow_right_mono h n).trans ?_
   simpa only [degreeFiltration_ideal] using (degreeFiltration 𝒜 d hneg).ideal_one_pow_le n
 
+omit [_root_.GradedAlgebra 𝒜] [DecidableEq ι] in
+/-- If the degree is positive on positive elements, there is no component of negative degree. -/
+private theorem eq_bot_of_neg (hd : ∀ i, 0 < i → 0 < d i) (i : ι) (hi : d i < 0) : 𝒜 i = ⊥ := by
+  obtain rfl | h := eq_zero_or_pos i
+  · simp at hi
+  · exact absurd (hd i h) hi.not_gt
+
+/-- Elements of the `n`-th power of the irrelevant ideal have no homogeneous components of degree
+less than `n`. For an `ℕ`-grading take `d = Nat.castAddMonoidHom ℤ`. -/
+theorem decompose_apply_eq_zero_of_mem_irrelevant_pow (hd : ∀ i, 0 < i → 0 < d i) {n : ℕ} {i : ι}
+    (hi : d i < n) {a : A} (ha : a ∈ (irrelevant 𝒜).toIdeal ^ n) :
+    _root_.DirectSum.decompose 𝒜 a i = 0 :=
+  Subtype.ext <| (mem_degreeTail_iff 𝒜 d).1 ((mem_degreeIdeal_iff 𝒜 d _ n a).1
+    (irrelevant_pow_le_degreeIdeal 𝒜 d (eq_bot_of_neg 𝒜 d hd) hd n ha)) i hi
+
 /-- The powers of the irrelevant ideal have zero intersection, if there is an additive integral
 degree on the grading monoid that is positive on positive elements. For an `ℕ`-grading take
 `Nat.castAddMonoidHom ℤ`. -/
 theorem iInf_irrelevant_pow_eq_bot (hd : ∀ i, 0 < i → 0 < d i) :
     ⨅ n : ℕ, (irrelevant 𝒜).toIdeal ^ n = ⊥ := by
-  have hneg (i : ι) (hi : d i < 0) : 𝒜 i = ⊥ := by
-    obtain rfl | h := eq_zero_or_pos i
-    · simp at hi
-    · exact absurd (hd i h) hi.not_gt
+  have hneg := eq_bot_of_neg 𝒜 d hd
   exact le_bot_iff.1 <| (iInf_mono (irrelevant_pow_le_degreeIdeal 𝒜 d hneg hd)).trans
     (iInf_degreeIdeal_eq_bot 𝒜 d hneg).le
 

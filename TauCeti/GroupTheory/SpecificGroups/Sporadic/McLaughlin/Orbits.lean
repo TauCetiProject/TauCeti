@@ -9,8 +9,8 @@ public import TauCeti.GroupTheory.SpecificGroups.Sporadic.McLaughlin.Basic
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Chain
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.GroupAction.Transitive
-import Mathlib.Data.Nat.Bits
-import TauCeti.Logic.Function.Rigidity
+import TauCeti.GroupTheory.Perm.Table.BinaryWord
+import TauCeti.GroupTheory.Perm.InvariantRelation.BitMask.Rigidity
 
 /-!
 # Basic orbits and a base of the McLaughlin permutation model
@@ -30,18 +30,24 @@ orbit consists of the points in the row at `2` absent from both rows at `0` and 
 The six points `0, …, 5` form a base, and the stabilizer of `0, …, 4` has order two:
 its orbit of `5` is exactly `{5, 215}`.
 
-Rigidity uses the rank-and-anchor method also used in `HigmanSims.Orbits`: adjacency to
-short lists of already determined vertices uniquely determines the next vertex. Starting with five
-fixed points determines 35 vertices and restricts the image of `5` to two possibilities;
-fixing `5` as well determines
-all 275 vertices. Every finite equation is checked in the kernel; the word and relation data
-carry no unproved group-theoretic assumptions.
+For the last two statements, an element fixing some points preserves the adjacency to these points
+and the parities of the numbers of neighbours in the sets which the adjacencies cut out
+(`TauCeti.bitRowCell`). For the points `0, …, 4` this restricts the image of `5` to two
+possibilities. An element fixing `0, …, 5` fixes sixteen points whose rows tell all 275 points
+apart, so it is the identity.
+
+The words are evaluated through the tables of the inverse generators in `McLaughlin.Basic`
+(`Equiv.Perm.binaryWord_apply_eq_iff`), and the generators act on the rows of the relation, kept as
+bit masks, as networks of delta swaps (`Nat.benesDeltaSwaps`). Every finite equation is checked in
+the kernel; the word, relation and network data carry no unproved group-theoretic assumptions.
 
 ## References
 
 * ATLAS of Finite Group Representations, version 3, representation `McLG1-p275B0`,
   whose generator tables are defined in `McLaughlin.Basic`.
 * Á. Seress, *Permutation Group Algorithms*, Cambridge University Press, 2003, §4.1.
+* D. E. Knuth, *The Art of Computer Programming*, Volume 4A, Addison-Wesley, 2011, §7.1.3
+  (permutation networks).
 -/
 
 public section
@@ -49,17 +55,6 @@ public section
 open MulAction
 
 namespace TauCeti.Sporadic.McL
-
-/- A word is encoded by its letters, least significant bit first, followed by a terminal
-1-bit. Dropping that final bit retains initial and final occurrences of `a`. -/
-private def wordValue (w : ℕ) : Equiv.Perm (Fin 275) :=
-  (w.bits.dropLast.map (fun t ↦ if t then b else a)).prod
-
-private theorem wordValue_mem (w : ℕ) : wordValue w ∈ McL := by
-  apply Subgroup.list_prod_mem
-  intro g hg
-  obtain ⟨t, _, rfl⟩ := List.mem_map.mp hg
-  cases t <;> simp [a_mem, b_mem]
 
 private def pointWords : Fin 275 → ℕ := fun i ↦
   (#[
@@ -89,13 +84,14 @@ private def pointWords : Fin 275 → ℕ := fun i ↦
     |>.getD (i.val / 25) #[]
     |>.getD (i.val % 25) 0
 
-private theorem pointWords_apply : ∀ x : Fin 275, wordValue (pointWords x) 0 = x := by
+private theorem pointWords_apply : ∀ x : Fin 275, binaryWord a b (pointWords x) 0 = x := by
+  simp only [Equiv.Perm.binaryWord_apply_eq_iff]
   decide +kernel
 
 /-- The ATLAS McLaughlin model is transitive on its 275 points. -/
 instance : IsPretransitive McL (Fin 275) :=
   isPretransitive_iff_base (G := McL) (0 : Fin 275) |>.mpr fun x ↦
-    ⟨⟨wordValue (pointWords x), wordValue_mem _⟩, pointWords_apply x⟩
+    ⟨⟨binaryWord a b (pointWords x), binaryWord_mem a_mem b_mem _⟩, pointWords_apply x⟩
 
 /-- The first basic orbit contains all 275 points. -/
 @[simp] theorem ncard_orbit_zero : (orbit McL (0 : Fin 275)).ncard = 275 := by
@@ -396,28 +392,100 @@ exactly when `y` is adjacent to `x`. Its row at `0` is the orbit `orbit_stabiliz
 rows `relationRows`. Every element of `McL` preserves it (`related_apply_apply`). -/
 @[expose] def related (x y : Fin 275) : Bool := (relationRows x).testBit y.val
 
-private theorem related_a : ∀ x y : Fin 275, related (a x) (a y) = related x y := by
+/- The rows of the relation as a function on `ℕ`. The generators act on them, as bit masks, by
+networks of delta swaps. How the networks were found is not checked. That they act as the
+generators, on the bits of the points and on the rows, is checked in `testBit_row_apply_apply`. -/
+private def row (x : ℕ) : ℕ := relationRows (Fin.ofNat 275 x)
+
+private theorem related_eq (x y : Fin 275) : related x y = (row x).testBit y := by
+  rw [related, row, Fin.ofNat_val_eq_self]
+
+private theorem row_lt : ∀ x : Fin 275, row x < 2 ^ 275 := by
   decide +kernel
 
-private theorem related_b : ∀ x y : Fin 275, related (b x) (b y) = related x y := by
-  decide +kernel
+/- The masks of the first nine of the 17 delta swaps that permute the bits of a bit mask as the
+generator `a` permutes the points, as fields of width `512` of a number
+that is written in base `2 ^ 368`. -/
+private def swapMasksALow : ℕ :=
+  Nat.ofDigits (2 ^ 368)
+    [0x00000000000000000000000000000010000040000000004009000000000000930400000051001000000100028000,
+     0x0000000000000000000000003063d0efbda84f34d3b5a4878640c100000000000000000000000000000000000000,
+     0x0000064538074cd7c390000000000000000000000000000000000010000040000000004009000000000800000000,
+     0x001000000000000000000000000000000093040000014100000000000000000017f176822be10820000000000000,
+     0x000010d36c8000000000eac4624400000000f37d60140000000055c12c8a00000000af621b520000000000000000,
+     0x0000cd7200009e3400007e100000fe1400000c500000000000000000000000000010000000000000000000000000,
+     0x00f00000000000000000000000000000001000000000000001000000040000001222000005e40000570000008288,
+     0x000000000000000000040000004000180094001800f600c800ec009800580092008600f60000007c0090003200b2,
+     0x00000c00000404000a0c0000000c0a0e040e0c0c0002080204040c0e0c0e00000000000000000000000000000000,
+     0x00200020200220020222002000000000000000000000000000000008000000000000000000000a08040808000004,
+     0x00000000000000000020000000000000000000020002020000000020000000002200000002002200000022200002,
+     0x00044101041504051140000050004444051004001110054014400054054155141104401141410410000000000000,
+     0x00000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000]
+
+/- The masks of the last eight delta swaps for the generator `a`. -/
+private def swapMasksAHigh : ℕ :=
+  Nat.ofDigits (2 ^ 368)
+    [0x00000000000000020002020000100121002232002020200332122200000220322313201102331323113000133201,
+     0x0c0f060804000a0c0b04000d050e0a0f0e09000f0400020d0703080d000000000000000000000000000000200000,
+     0x0078007500b7006600f000000000000000000000000000000008000000000000000000000a08040b09000804080f,
+     0x0000000000000000000000000001000000040000004000180094001800f600e500ec009a005800fe009600b7002b,
+     0x040000001222000005e400005700000082880000cd720000e83000007e140000be2400005c8b0000000000000000,
+     0xf37d60540000000051c32d8600000000e88219d10000000000000000000000000000001000000000000041000000,
+     0xeb900000000000000000000000000010000000000000000000000000000010d36c8000000000eac4624400000000,
+     0x00000000000000000093040000015100000000000000000017f1768229e108200000000000000000024720936f51,
+     0x00000000000000000000000000003063d1edbfa84f30d3b5a4870448c10000000000000000000010000000000000,
+     0x00005100100000010002800000000000000000000000000000000000001000004000000000400900000000080000,
+     0x00000000000000000000000000000000000000000000000000000010000040000000004009000000000000930400,
+     0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000]
+
+/- The masks of the first nine delta swaps for the generator `b`. -/
+private def swapMasksBLow : ℕ :=
+  Nat.ofDigits (2 ^ 368)
+    [0x00000000000000000000000000001e06581a108000e2056046230010d0010c905701808000418708000806129a00,
+     0x0000000000000000000000004314809a476300ad88d39bc18d0b94c2000000000000000000000000000000000000,
+     0x0000f0c86c40771c99bc0000000000000000000000000000000006040a0210000083024040030207b00800000000,
+     0x1c2256180080806000000000000000008a0414031490df840000000000000000886e15566f87f604000000000000,
+     0x00000dc04068000000000a63a1fc00000000831f514000000000b10dc74c000000004d052a000000000000000000,
+     0x00009df80000249000002c1400000422000032e400000000002006000000000017035070000000008010d9840000,
+     0x0030000000000000002000000a000000233e000080820000c7400000028c00001d400000a1960000b41600000024,
+     0x000400d80012008c00000030000000980010002000e40084008200d4001c00f000ae0040001a006e0052004400bc,
+     0x00000808080600020c040a0a00060e0002000a060c00000c000204000a0200000000000000860002002800200040,
+     0x020000220000022200002200000000000000000a0000080004000004000600000404000c00000004000000040802,
+     0x00020000000000000000000000020002000000000202000000002200000000200202202000020002200002000200,
+     0x00000401000044044101100505100414114004441401444014000110110104415140511400404105000000000000,
+     0x00000000000000000000000000000000000000000000000000000000000400014000101001010050004100040040]
+
+/- The masks of the last eight delta swaps for the generator `b`. -/
+private def swapMasksBHigh : ℕ :=
+  Nat.ofDigits (2 ^ 368)
+    [0x00120102000200000201000000012203002013000122302113023300203022010010021202030030110210003102,
+     0x0d040a06010e0c030e0e000c0300000809070e080a080a00000b020f000000000000000100003000102000100020,
+     0x004e000300d200a40059000000000000000800000a00040800010006000d01040004000002090000050401060302,
+     0x0000006000000042000400590052008c00000036000000810030000100b900a600c20097009800fa008f0048002b,
+     0x028c00001d400000a03b0000bd92000032e500001bac000005100000a45600000d22000082ae0000000000000086,
+     0x011a56d800000000e12ce36c00000000cd0e13400000000000000020000008000000333e000000820000c7400000,
+     0x9eab000000000020060000000000170100780000000084109986000000000dc040680000000061e391c400000000,
+     0x00000000000000008e0454031490df8600000000000000008aa214d64483d5080000000000000000a0c9e4840716,
+     0x0000000000000000000000000000e315807a4a2eeca1f844b3c5cd409c1800000000000000001822561800808060,
+     0x808000418708000806129a00000000000000000000000000000000000a044a02100000c3074040030207a0090000,
+     0x00000000000000000000000000000000000000000000000000001e06581a108000e2056046230010d0010c905701,
+     0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000]
+
+/- The networks of delta swaps for the generators. -/
+private def networkA : List (ℕ × ℕ) := Nat.benesDeltaSwaps 9 swapMasksALow swapMasksAHigh
+
+private def networkB : List (ℕ × ℕ) := Nat.benesDeltaSwaps 9 swapMasksBLow swapMasksBHigh
+
+private theorem testBit_row_apply_apply {g : Equiv.Perm (Fin 275)} (hg : g ∈ McL)
+    (x y : Fin 275) : (row (g x)).testBit (g y) = (row x).testBit y := by
+  rw [McL_def] at hg
+  exact testBit_bitRow_apply_apply_of_mem_closure_pair (la := networkA) (lb := networkB) row_lt
+    (by decide +kernel) (by decide +kernel) hg x y
 
 /-- Every element of the McLaughlin model preserves the adjacency relation `related`. -/
 theorem related_apply_apply {g : Equiv.Perm (Fin 275)} (hg : g ∈ McL) :
     ∀ x y, related (g x) (g y) = related x y := by
-  rw [McL_def] at hg
-  induction hg using Subgroup.closure_induction with
-  | mem g hg =>
-    rcases hg with rfl | rfl
-    · exact related_a
-    · exact related_b
-  | one => intro x y; rfl
-  | mul g h _ _ hg hh =>
-    intro x y
-    exact (hg (h x) (h y)).trans (hh x y)
-  | inv g _ hg =>
-    intro x y
-    simpa using (hg (g⁻¹ x) (g⁻¹ y)).symm
+  simpa only [related_eq] using testBit_row_apply_apply hg
 
 /-- An element of the McLaughlin model fixing `s` preserves adjacency to `s`. -/
 theorem related_apply_of_apply_eq {g : Equiv.Perm (Fin 275)} {s : Fin 275}
@@ -454,7 +522,8 @@ private def stabilizerWords : Fin 275 → ℕ := fun i ↦
     |>.getD (i.val % 25) 0
 
 private theorem stabilizerWords_apply : ∀ x : Fin 275, related 0 x = true →
-    wordValue (stabilizerWords x) 0 = 0 ∧ wordValue (stabilizerWords x) 1 = x := by
+    binaryWord a b (stabilizerWords x) 0 = 0 ∧ binaryWord a b (stabilizerWords x) 1 = x := by
+  simp only [Equiv.Perm.binaryWord_apply_eq_iff]
   decide +kernel
 
 private theorem mem_orbit_stabilizer_iff (x : Fin 275) :
@@ -468,7 +537,11 @@ private theorem mem_orbit_stabilizer_iff (x : Fin 275) :
     exact h.trans (by decide +kernel)
   · intro hx
     obtain ⟨h0, h1⟩ := stabilizerWords_apply x hx
-    exact ⟨⟨wordValue (stabilizerWords x), wordValue_mem _, h0⟩, h1⟩
+    have hfix : binaryWord a b (stabilizerWords x) ∈
+        stabilizer (Equiv.Perm (Fin 275)) (0 : Fin 275) :=
+      mem_stabilizer_iff.mpr (by simpa only [Equiv.Perm.smul_def] using h0)
+    refine ⟨⟨_, Subgroup.mem_inf.mpr ⟨binaryWord_mem a_mem b_mem _, hfix⟩⟩, ?_⟩
+    simpa only [subgroup_smul_def, Equiv.Perm.smul_def] using h1
 
 /-- The exact orbit of `1` under the stabilizer of `0` in the ATLAS model. -/
 theorem orbit_stabilizer_zero_one :
@@ -584,8 +657,9 @@ private def twoPointWords : Fin 275 → ℕ := fun i ↦
 
 private theorem twoPointWords_apply : ∀ x : Fin 275,
     related 0 x = true → related 1 x = false → x ≠ 1 →
-      wordValue (twoPointWords x) 0 = 0 ∧ wordValue (twoPointWords x) 1 = 1 ∧
-        wordValue (twoPointWords x) 2 = x := by
+      binaryWord a b (twoPointWords x) 0 = 0 ∧ binaryWord a b (twoPointWords x) 1 = 1 ∧
+        binaryWord a b (twoPointWords x) 2 = x := by
+  simp only [Equiv.Perm.binaryWord_apply_eq_iff]
   decide +kernel
 
 private theorem mem_orbit_fixing_zero_one_iff (x : Fin 275) :
@@ -605,10 +679,11 @@ private theorem mem_orbit_fixing_zero_one_iff (x : Fin 275) :
       (g : Equiv.Perm (Fin 275)).injective.ne (by decide : (2 : Fin 275) ≠ 1)
   · rintro ⟨h0, h1, hx⟩
     obtain ⟨hg0, hg1, hg2⟩ := twoPointWords_apply x h0 h1 hx
-    have hfix : wordValue (twoPointWords x) ∈
+    have hfix : binaryWord a b (twoPointWords x) ∈
         fixingSubgroup (Equiv.Perm (Fin 275)) ({0, 1} : Set (Fin 275)) := by
       simpa [mem_fixingSubgroup_iff] using And.intro hg0 hg1
-    exact ⟨⟨wordValue (twoPointWords x), wordValue_mem _, hfix⟩, hg2⟩
+    refine ⟨⟨_, Subgroup.mem_inf.mpr ⟨binaryWord_mem a_mem b_mem _, hfix⟩⟩, ?_⟩
+    simpa only [subgroup_smul_def, Equiv.Perm.smul_def] using hg2
 
 /-- The exact orbit of `2` under the pointwise stabilizer of `{0, 1}` in the ATLAS model. -/
 theorem orbit_fixing_zero_one_two :
@@ -674,8 +749,9 @@ private def threePointWords : Fin 275 → ℕ := fun i ↦
 
 private theorem threePointWords_apply : ∀ x : Fin 275,
     related 0 x = false → related 1 x = false → related 2 x = true →
-      wordValue (threePointWords x) 0 = 0 ∧ wordValue (threePointWords x) 1 = 1 ∧
-        wordValue (threePointWords x) 2 = 2 ∧ wordValue (threePointWords x) 3 = x := by
+      binaryWord a b (threePointWords x) 0 = 0 ∧ binaryWord a b (threePointWords x) 1 = 1 ∧
+        binaryWord a b (threePointWords x) 2 = 2 ∧ binaryWord a b (threePointWords x) 3 = x := by
+  simp only [Equiv.Perm.binaryWord_apply_eq_iff]
   decide +kernel
 
 private theorem mem_orbit_fixing_zero_one_two_iff (x : Fin 275) :
@@ -694,10 +770,10 @@ private theorem mem_orbit_fixing_zero_one_two_iff (x : Fin 275) :
     simpa only [subgroup_smul_def, Equiv.Perm.smul_def] using And.intro h0 (And.intro h1 h2)
   · rintro ⟨h0, h1, h2⟩
     obtain ⟨hg0, hg1, hg2, hg3⟩ := threePointWords_apply x h0 h1 h2
-    have hfix : wordValue (threePointWords x) ∈
+    have hfix : binaryWord a b (threePointWords x) ∈
         fixingSubgroup (Equiv.Perm (Fin 275)) ({0, 1, 2} : Set (Fin 275)) := by
       simpa [mem_fixingSubgroup_iff] using And.intro hg0 (And.intro hg1 hg2)
-    refine ⟨⟨wordValue (threePointWords x), wordValue_mem _, hfix⟩, ?_⟩
+    refine ⟨⟨binaryWord a b (threePointWords x), binaryWord_mem a_mem b_mem _, hfix⟩, ?_⟩
     simpa only [subgroup_smul_def, Equiv.Perm.smul_def] using hg3
 
 /-- The exact orbit of `3` under the pointwise stabilizer of `{0, 1, 2}` in the ATLAS model. -/
@@ -739,214 +815,35 @@ theorem card_eq_89812800_mul_card_fixingSubgroup :
 
 /-! ### Rigidity and the last basic orbit -/
 
--- Ranks encode the order in which vertices become uniquely determined. The first five
--- vertices force 35 vertices; vertex 5 is the last seed, of rank 35.
-private def rigidRank (i : Fin 275) : ℕ :=
-  (#[
-    #[0, 1, 2, 3, 4, 35, 36, 37, 148, 38, 149, 150, 151, 11, 152, 39, 40, 23, 153, 41,
-      154, 155, 42, 156, 157],
-    #[43, 158, 159, 44, 160, 24, 161, 45, 162, 46, 163, 47, 48, 164, 49, 50, 165, 166,
-      167, 168, 169, 51, 170, 52, 53],
-    #[171, 172, 173, 54, 55, 56, 25, 26, 174, 175, 176, 177, 178, 12, 179, 180, 27, 57,
-      58, 59, 181, 60, 182, 61, 13],
-    #[183, 184, 185, 62, 63, 64, 65, 66, 67, 68, 69, 186, 187, 7, 188, 189, 190, 70, 8,
-      71, 14, 72, 73, 74, 191],
-    #[192, 193, 75, 194, 195, 28, 76, 29, 77, 196, 15, 78, 79, 80, 16, 81, 197, 5,
-      198, 82, 199, 200, 17, 201, 202],
-    #[203, 83, 204, 84, 9, 205, 85, 86, 87, 206, 18, 207, 88, 89, 208, 90, 6, 30, 209,
-      210, 211, 91, 212, 213, 31],
-    #[214, 92, 215, 216, 93, 217, 19, 218, 32, 94, 219, 95, 96, 97, 220, 221, 222, 223,
-      98, 224, 225, 99, 226, 100, 101],
-    #[102, 227, 103, 104, 105, 106, 228, 33, 229, 107, 230, 231, 108, 109, 232, 233, 234,
-      20, 235, 110, 236, 237, 34, 238, 239],
-    #[111, 240, 241, 112, 113, 242, 243, 114, 115, 116, 117, 244, 245, 246, 118, 247,
-      248, 249, 119, 250, 251, 120, 121, 252, 122],
-    #[123, 124, 253, 10, 125, 126, 254, 127, 128, 255, 256, 257, 129, 130, 131, 258,
-      259, 260, 261, 262, 263, 132, 133, 134, 264],
-    #[135, 136, 137, 265, 21, 138, 139, 266, 267, 140, 141, 268, 269, 270, 271, 142,
-      143, 272, 22, 144, 145, 273, 274, 146, 147]] : Array (Array ℕ))
-    |>.getD (i.val / 25) #[]
-    |>.getD (i.val % 25) 0
-
--- Each nonseed vertex is uniquely determined by its adjacencies to these earlier vertices.
--- The lists were found by greedy refinement of adjacency signatures.
-private def rigidAnchors (i : Fin 275) : List (Fin 275) :=
-  (#[
-    #[[], [], [], [], [], [], [0, 141, 88, 105, 5], [0, 141, 129, 56, 5], [1, 141, 207, 88],
-      [4, 141, 93, 63, 5], [0, 2, 73, 4], [0, 117, 88, 229], [1, 141, 2, 156, 6],
-      [1, 117, 3, 228, 0], [1, 4, 88, 114, 7], [1, 141, 129, 13, 5], [0, 141, 88, 142, 5],
-      [0, 4, 93, 192], [4, 117, 210, 2], [3, 4, 141, 156, 5], [1, 141, 2, 156, 6],
-      [4, 141, 19, 2], [1, 117, 88, 110, 5], [0, 117, 187, 2], [0, 117, 151, 88]],
-    #[[1, 117, 88, 192, 5], [3, 117, 151, 1], [1, 117, 3, 177], [3, 117, 141, 93, 5],
-      [2, 141, 4, 53], [2, 141, 254, 4], [0, 141, 7, 3], [1, 117, 2, 110, 5], [0, 2, 83, 1],
-      [2, 3, 1, 149, 5], [2, 141, 82, 4], [0, 1, 88, 13, 5], [0, 1, 88, 156, 5],
-      [0, 4, 3, 34], [1, 141, 2, 95, 5], [0, 1, 129, 63, 5], [0, 141, 251, 88],
-      [4, 117, 2, 178], [2, 3, 1, 107, 9], [3, 4, 141, 93, 6], [0, 2, 178, 4],
-      [4, 117, 2, 17, 5], [1, 117, 159, 3], [1, 4, 129, 114, 5], [0, 2, 3, 117, 5]],
-    #[[1, 141, 88, 63, 7], [0, 2, 117, 129, 7], [1, 4, 200, 3], [4, 141, 93, 63, 5],
-      [0, 141, 88, 105, 5], [0, 141, 88, 57, 5], [3, 117, 13, 0], [3, 4, 63, 0],
-      [1, 117, 88, 168], [117, 141, 88, 93, 15], [2, 141, 39, 4], [1, 4, 48, 2],
-      [0, 117, 49, 88], [1, 4, 3, 228, 0], [0, 2, 4, 95, 6], [0, 4, 3, 174],
-      [2, 141, 254, 4], [1, 4, 88, 5], [1, 141, 2, 13, 5], [2, 228, 1, 57, 5],
-      [0, 1, 102, 2], [2, 93, 1, 142, 5], [0, 2, 4, 95, 6], [0, 1, 2, 95, 5],
-      [1, 117, 2, 88, 0]],
-    #[[4, 117, 69, 2], [0, 141, 94, 3], [1, 4, 221, 2], [117, 141, 93, 74, 5],
-      [3, 4, 141, 74, 5], [1, 4, 129, 110, 5], [117, 141, 93, 13, 5], [1, 141, 2, 95, 5],
-      [0, 2, 3, 4, 5], [117, 141, 88, 228, 5], [0, 117, 3, 95, 5], [0, 117, 177, 2],
-      [2, 93, 1, 105, 6], [3, 4, 117, 2], [0, 141, 16, 3], [0, 2, 128, 3],
-      [0, 1, 2, 156, 6], [1, 4, 2, 268, 5], [0, 2, 141, 3], [0, 141, 88, 57, 5],
-      [1, 4, 93, 129, 0], [1, 141, 129, 63, 5], [4, 141, 129, 228, 5],
-      [1, 117, 129, 114, 5], [1, 4, 2, 192, 6]],
-    #[[0, 2, 117, 129, 7], [3, 117, 141, 175], [0, 1, 129, 63, 5], [0, 4, 3, 74, 7],
-      [2, 93, 22, 1], [117, 141, 93, 268], [1, 141, 129, 13, 5], [0, 4, 3, 63],
-      [0, 141, 3, 66, 5], [0, 1, 2, 156, 6], [0, 1, 3, 228, 2], [4, 141, 129, 228, 5],
-      [1, 141, 88, 5], [1, 117, 88, 192, 5], [1, 141, 3, 228, 2],
-      [0, 117, 129, 228, 5], [4, 141, 88, 228, 6], [0, 1, 4, 2], [0, 4, 3, 79],
-      [0, 1, 88, 156, 5], [0, 1, 88, 132], [1, 4, 92, 3], [0, 1, 2, 88, 3],
-      [3, 117, 141, 81], [1, 117, 3, 28]],
-    #[[117, 141, 88, 93, 15], [2, 93, 1, 66, 5], [2, 93, 48, 1], [0, 1, 2, 63, 5],
-      [2, 3, 1, 0, 141], [0, 1, 3, 19], [0, 117, 3, 95, 5], [2, 141, 4, 63, 5],
-      [117, 141, 93, 74, 5], [0, 1, 36, 2], [1, 4, 2, 88, 0], [1, 4, 3, 268, 6],
-      [2, 141, 117, 13, 5], [2, 141, 117, 13, 5], [2, 3, 1, 107, 9],
-      [1, 4, 129, 114, 5], [0, 1, 4, 2], [4, 141, 93, 268], [0, 141, 3, 32],
-      [1, 117, 25, 2], [1, 117, 2, 192, 6], [1, 141, 3, 156, 5], [0, 4, 88, 228, 9],
-      [1, 117, 22, 2], [0, 2, 122, 4]],
-    #[[4, 141, 34, 88], [0, 2, 3, 117, 5], [4, 141, 111, 2], [4, 141, 214, 2],
-      [0, 4, 5, 2], [2, 141, 4, 9], [1, 117, 93, 129, 0], [1, 4, 88, 114, 7],
-      [0, 117, 3, 13], [1, 117, 2, 268, 5], [2, 141, 117, 84], [0, 117, 93, 74, 5],
-      [1, 117, 2, 114, 5], [1, 117, 2, 114, 5], [1, 141, 106, 2], [2, 228, 1, 56, 16],
-      [0, 4, 93, 63, 6], [1, 117, 32, 88], [117, 141, 88, 228, 5], [3, 4, 141, 93, 6],
-      [1, 117, 98, 2], [0, 1, 88, 13, 5], [1, 4, 67, 2], [0, 141, 3, 142, 5],
-      [3, 4, 141, 74, 5]],
-    #[[2, 141, 117, 110, 5], [0, 4, 93, 63, 6], [0, 117, 3, 135, 5], [0, 1, 2, 95, 5],
-      [0, 1, 2, 63, 5], [1, 4, 2, 110, 5], [0, 117, 3, 93, 6], [0, 117, 93, 192],
-      [0, 141, 129, 98], [1, 141, 88, 156, 5], [4, 117, 194, 2], [0, 2, 49, 1],
-      [0, 117, 3, 135, 5], [0, 1, 2, 13, 5], [3, 117, 49, 1], [1, 4, 140, 2],
-      [2, 141, 117, 28], [0, 1, 93, 129, 2], [1, 141, 3, 95, 6], [2, 228, 1, 66, 5],
-      [0, 141, 3, 208], [0, 141, 88, 17, 15], [0, 2, 122, 4], [1, 141, 15, 2],
-      [0, 117, 3, 93, 6]],
-    #[[1, 4, 2, 268, 5], [0, 4, 88, 228, 9], [4, 117, 71, 2], [0, 141, 129, 56, 5],
-      [0, 1, 2, 13, 5], [1, 141, 88, 63, 7], [0, 141, 129, 92], [1, 141, 2, 13, 5],
-      [1, 4, 3, 192, 5], [117, 141, 93, 13, 5], [2, 93, 1, 66, 5], [0, 141, 88, 17, 15],
-      [1, 141, 68, 88], [1, 117, 2, 192, 6], [3, 4, 141, 156, 5], [0, 4, 226, 88],
-      [1, 141, 39, 3], [0, 117, 88, 22], [0, 2, 117, 114, 5], [0, 4, 93, 114, 6],
-      [0, 4, 93, 114, 6], [1, 4, 88, 192, 5], [2, 228, 1, 57, 5], [1, 141, 3, 95, 6],
-      [2, 141, 4, 63, 5]],
-    #[[1, 4, 2, 110, 5], [0, 2, 3, 4, 5], [0, 1, 88, 84], [0, 2, 141, 3],
-      [2, 141, 117, 110, 5], [1, 117, 129, 114, 5], [1, 117, 88, 84], [3, 117, 141, 93, 5],
-      [0, 117, 129, 228, 5], [2, 228, 1, 56, 16], [0, 1, 73, 3], [4, 141, 88, 228, 6],
-      [1, 141, 3, 156, 5], [1, 117, 2, 268, 5], [2, 3, 1, 149, 5], [1, 4, 3, 268, 6],
-      [0, 2, 151, 1], [2, 93, 1, 105, 6], [0, 141, 55, 3], [1, 141, 82, 3],
-      [0, 1, 119, 2], [4, 117, 2, 17, 5], [1, 4, 129, 110, 5], [0, 4, 129, 228, 5],
-      [0, 4, 3, 74, 7]],
-    #[[2, 228, 1, 66, 5], [0, 141, 3, 66, 5], [2, 228, 1, 30, 5], [1, 4, 2, 192, 6],
-      [1, 141, 2, 88, 3], [2, 93, 1, 142, 5], [1, 4, 3, 192, 5], [117, 141, 129, 98],
-      [117, 141, 129, 230], [1, 141, 129, 63, 5], [1, 117, 88, 110, 5], [0, 141, 6, 3],
-      [1, 117, 113, 2], [0, 4, 3, 225], [4, 117, 2, 68], [0, 141, 88, 142, 5],
-      [0, 117, 93, 5], [0, 1, 40, 2], [1, 141, 93, 129, 2], [1, 117, 2, 110, 5],
-      [2, 228, 1, 30, 5], [0, 1, 3, 214], [0, 1, 37, 2], [0, 2, 117, 114, 5],
-      [0, 141, 3, 142, 5]]] : Array (Array (List (Fin 275))))
-    |>.getD (i.val / 25) #[]
-    |>.getD (i.val % 25) []
-
-private theorem rigidAnchors_rank : ∀ x, ∀ z ∈ rigidAnchors x, rigidRank z < rigidRank x := by
+/- An element fixing `0, …, 4` moves `5` only to a point with the same adjacency to these five
+points and the same parities of the numbers of neighbours in the sets that these adjacencies cut
+out: to `5` or `215`. -/
+private theorem testBit_bitRowCell_five : ∀ y : Fin 275,
+    (bitRowCell row 1 ([0, 1, 2, 3, 4] : List (Fin 275)) 5).testBit y = true →
+      y = 5 ∨ y = 215 := by
   decide +kernel
-
--- Split the finite uniqueness check into blocks of 25 vertices to stay within the
--- default resource budget. Each block still compares its vertices with all 275 candidates.
-private def rigidCheck (i : ℕ) : Prop := ∀ x : Fin 275, x.val / 25 = i → 6 ≤ x.val → ∀ y,
-  (rigidAnchors x).map (related · y) = (rigidAnchors x).map (related · x) → y = x
-
-private theorem rigidCheck_zero : rigidCheck 0 := by
-  unfold rigidCheck
-  decide +kernel
-
-private theorem rigidCheck_one : rigidCheck 1 := by
-  unfold rigidCheck
-  decide +kernel
-
-private theorem rigidCheck_two : rigidCheck 2 := by
-  unfold rigidCheck
-  decide +kernel
-
-private theorem rigidCheck_three : rigidCheck 3 := by
-  unfold rigidCheck
-  decide +kernel
-
-private theorem rigidCheck_four : rigidCheck 4 := by
-  unfold rigidCheck
-  decide +kernel
-
-private theorem rigidCheck_five : rigidCheck 5 := by
-  unfold rigidCheck
-  decide +kernel
-
-private theorem rigidCheck_six : rigidCheck 6 := by
-  unfold rigidCheck
-  decide +kernel
-
-private theorem rigidCheck_seven : rigidCheck 7 := by
-  unfold rigidCheck
-  decide +kernel
-
-private theorem rigidCheck_eight : rigidCheck 8 := by
-  unfold rigidCheck
-  decide +kernel
-
-private theorem rigidCheck_nine : rigidCheck 9 := by
-  unfold rigidCheck
-  decide +kernel
-
-private theorem rigidCheck_ten : rigidCheck 10 := by
-  unfold rigidCheck
-  decide +kernel
-
-private theorem rigidAnchors_unique (x : Fin 275) (hx : 6 ≤ x.val) : ∀ y,
-    (rigidAnchors x).map (related · y) = (rigidAnchors x).map (related · x) → y = x := by
-  have h : ∀ i < 11, rigidCheck i := by
-    intro i hi
-    interval_cases i
-    exacts [rigidCheck_zero, rigidCheck_one, rigidCheck_two, rigidCheck_three, rigidCheck_four,
-      rigidCheck_five, rigidCheck_six, rigidCheck_seven, rigidCheck_eight, rigidCheck_nine,
-      rigidCheck_ten]
-  exact h (x.val / 25) (by omega) x rfl hx
-
-private theorem fixed_of_rank {g : Equiv.Perm (Fin 275)} (hg : g ∈ McL) (n : ℕ)
-    (hseed : ∀ x : Fin 275, rigidRank x < n → x.val < 6 → g x = x) :
-    ∀ x, rigidRank x < n → g x = x := by
-  apply Function.apply_eq_self_of_rank (⇑g) (seed := fun x ↦ x.val < 6)
-    (related_apply_apply hg) n hseed
-  intro x _ hx y hy
-  apply rigidAnchors_unique x (by omega) y
-  exact List.map_congr_left fun z hz ↦ hy z (rigidAnchors_rank x z hz)
 
 private theorem image_five {g : Equiv.Perm (Fin 275)} (hg : g ∈ McL)
     (hfix : ∀ x : Fin 275, x.val < 5 → g x = x) : g 5 = 5 ∨ g 5 = 215 := by
-  have hseed : ∀ x : Fin 275, rigidRank x < 35 → x.val < 6 → g x = x := by
-    intro x hx h6
-    apply hfix
-    have : ∀ x : Fin 275, rigidRank x < 35 → x.val < 6 → x.val < 5 := by decide +kernel
-    exact this x hx h6
-  have hf := fixed_of_rank hg 35 hseed
-  have hbound' : ∀ y : Fin 275, related 0 y = related 0 5 → related 4 y = related 4 5 →
-      related 88 y = related 88 5 → related 93 y = related 93 5 → y = 5 ∨ y = 215 := by
-    decide +kernel
-  have hbound : ∀ y : Fin 275,
-      (∀ z ∈ ([0, 4, 88, 93] : List (Fin 275)), related z y = related z 5) →
-        y = 5 ∨ y = 215 := fun y h ↦
-    hbound' y (h 0 (by simp)) (h 4 (by simp)) (h 88 (by simp)) (h 93 (by simp))
-  apply hbound
-  intro z hz
-  have hr : ∀ z ∈ ([0, 4, 88, 93] : List (Fin 275)), rigidRank z < 35 := by decide +kernel
-  exact related_apply_of_apply_eq hg (hf z (hr z hz)) 5
+  have hseeds : ∀ s ∈ ([0, 1, 2, 3, 4] : List (Fin 275)), s.val < 5 := by simp
+  exact testBit_bitRowCell_five _ (testBit_bitRowCell_apply (testBit_row_apply_apply hg)
+    (fun s hs ↦ hfix s (hseeds s hs)) 1 5)
+
+/- The points `0, …, 5`. -/
+private def seeds : List (Fin 275) := [0, 1, 2, 3, 4, 5]
+
+/- Points whose rows tell all the points apart. Each of them is told apart from all the other points
+by its adjacency to `0, …, 5` and the parities of its numbers of neighbours in the sets that these
+adjacencies cut out, so an element fixing `0, …, 5` fixes it. -/
+private def fixedPts : List (Fin 275) :=
+  [0, 1, 2, 3, 6, 41, 38, 16, 215, 85, 181, 5, 54, 27, 12, 39]
 
 private theorem eq_one_of_fix_six {g : Equiv.Perm (Fin 275)} (hg : g ∈ McL)
     (hfix : ∀ x : Fin 275, x.val < 6 → g x = x) : g = 1 := by
-  apply Equiv.ext
-  intro x
-  apply fixed_of_rank hg 275 (fun x _ hx ↦ hfix x hx)
-  have : ∀ x, rigidRank x < 275 := by decide +kernel
-  exact this x
+  have hseeds : ∀ s ∈ seeds, s.val < 6 := by simp [seeds]
+  exact eq_one_of_bitRowCell_of_bitPlanesCell (row := row) (k := 1) (F := fixedPts)
+    (testBit_row_apply_apply hg) (fun s hs ↦ hfix s (hseeds s hs)) (by decide +kernel)
+    (by decide +kernel)
 
 /-- The points `0, 1, 2, 3, 4, 5` form a base of the exact ATLAS McLaughlin model. -/
 theorem stabilizerChain_six_eq_bot : McL.stabilizerChain (Fin.ofNat 275) 6 = ⊥ := by
@@ -959,10 +856,15 @@ theorem stabilizerChain_six_eq_bot : McL.stabilizerChain (Fin.ofNat 275) 6 = ⊥
 
 -- A collision on ordered five-tuples gives a word fixing 0,...,4 and exchanging 5 and 215.
 -- Its letters use the same terminal-bit encoding as the preceding orbit witnesses.
-private def tailWord : Equiv.Perm (Fin 275) := wordValue 17219424491389283195
+private def tailWord : Equiv.Perm (Fin 275) := binaryWord a b 17219424491389283195
+
+private theorem tailWord_mem : tailWord ∈ McL := by
+  rw [tailWord]
+  exact binaryWord_mem a_mem b_mem _
 
 private theorem tailWord_spec :
     (∀ x : Fin 275, x.val < 5 → tailWord x = x) ∧ tailWord 5 = 215 := by
+  simp only [tailWord, Equiv.Perm.binaryWord_apply_eq_iff]
   decide +kernel
 
 /-- The orbit of `5` under the pointwise stabilizer of `{0, 1, 2, 3, 4}` is `{5, 215}`. -/
@@ -981,7 +883,7 @@ theorem orbit_fixing_zero_one_two_three_four_five :
   · intro hx
     rcases hx with rfl | rfl
     · exact mem_orbit_self _
-    · refine mem_orbit_iff.mpr ⟨⟨tailWord, wordValue_mem _, ?_⟩, tailWord_spec.2⟩
+    · refine mem_orbit_iff.mpr ⟨⟨tailWord, tailWord_mem, ?_⟩, tailWord_spec.2⟩
       apply (mem_fixingSubgroup_iff (Equiv.Perm (Fin 275))).mpr
       intro z hz
       rcases hz with rfl | rfl | rfl | rfl | rfl

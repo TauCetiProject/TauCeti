@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Current.Center
 public import TauCeti.Algebra.Lie.Current.NormalOrder.Basic
 public import TauCeti.Algebra.Lie.Killing.Duality
 
+import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
@@ -99,10 +100,14 @@ central characters on the Sugawara modes.
 * `TauCeti.CurrentAlgebra.two_mul_ne_zero_of_smul_eq_killingForm`,
   `TauCeti.CurrentAlgebra.neZero_two_of_smul_eq_killingForm`: at the critical level of a nontrivial
   Lie algebra `2 a ≠ 0`, and in particular the characteristic is not two.
+* `TauCeti.CurrentAlgebra.neg_six_div_mul_finrank_ne_zero`: in characteristic zero also
+  `-6 / (a dim L) ≠ 0`.
 * `TauCeti.CurrentAlgebra.sugawaraMode_mem_center`: at the critical level `2 a Φ = κ_L`, the
   Segal--Sugawara modes are central.
 * `TauCeti.CurrentAlgebra.limπ_sugawaraMode`, `TauCeti.CurrentAlgebra.limSmul_sugawaraMode`:
   finite-window formulas for the coordinates and smooth-module action of `Sₙ`.
+* `TauCeti.CurrentAlgebra.limSmul_sugawaraMode_zero_of_forall_smul_eq_zero`: on a vector killed by
+  the currents of positive order, `S₀` acts as a sum of products of constant currents.
 * `TauCeti.CurrentAlgebra.sugawaraMode_eq_inv_smul_sum_dualBasis`: expansion of `Sₙ` along the
   `B`-dual basis when `κ_L = d • B`.
 * `TauCeti.CurrentAlgebra.levelCompletedEnvelopingEquiv_sugawaraMode`,
@@ -277,6 +282,25 @@ theorem neZero_two_of_smul_eq_killingForm [Nontrivial L]
     (h : (2 * a) • Φ = killingForm K L) : NeZero (2 : K) :=
   ⟨left_ne_zero_of_mul (two_mul_ne_zero_of_smul_eq_killingForm h)⟩
 
+omit [FiniteDimensional K L] in
+/-- At the critical level `2 a Φ = κ_L` of a nontrivial Lie algebra in characteristic zero the
+scalar `-6 / (a dim L)` is not zero. -/
+theorem neg_six_div_mul_finrank_ne_zero [CharZero K] [Nontrivial L]
+    (h : (2 * a) • Φ = killingForm K L) : -(6 / (a * Module.finrank K L)) ≠ 0 := by
+  have h2 := two_mul_ne_zero_of_smul_eq_killingForm h
+  have : FiniteDimensional K L := finite_of_isKilling
+  simp [right_ne_zero_of_mul h2, Module.finrank_pos.ne']
+
+omit [FiniteDimensional K L] in
+/-- At the critical level `2 a Φ = κ_L` one can halve the central value, even if the Lie algebra is
+zero and the characteristic is two. -/
+theorem two_mul_half_smul_eq_of_smul_eq_killingForm (h : (2 * a) • Φ = killingForm K L) :
+    (2 * (a / 2)) • Φ = a • Φ := by
+  rcases subsingleton_or_nontrivial L with _ | _
+  · exact Subsingleton.elim _ _
+  have := neZero_two_of_smul_eq_killingForm h
+  rw [mul_div_cancel₀ _ two_ne_zero]
+
 /-- **The Segal--Sugawara modes are central at the critical level.** If `2 a Φ = κ_L` (in
 arbitrary characteristic; when `2 ≠ 0`, for the affine level form `κ = -Φ` at central value `1` this
 is the critical level `κ = -½ κ_L`), then every `Sₙ` lies in the center of `Û`. -/
@@ -329,6 +353,22 @@ theorem limSmul_sugawaraMode {M : ModuleCat UK}
         normalOrderedSummand Φ hΦ hΦs a 0 n m (b i) (killingDualBasis b i) • v := by
   rw [ModuleTower.limSmul_eq_smul hM _ hv (limπ_sugawaraMode b n N).symm]
   simp only [Finset.sum_smul]
+
+/-- **`S₀` on a vector killed by the currents of positive order** is the sum `∑ᵢ (b^i ⊗ 1)(bᵢ ⊗ 1)`
+of products of constant currents, for a basis `b` and its Killing dual basis `b^i`. This applies to
+the highest weight vectors of all smooth modules, such as the generators of Verma modules. -/
+theorem limSmul_sugawaraMode_zero_of_forall_smul_eq_zero {M : ModuleCat UK}
+    (hM : smoothModules (fun n : ℕ ↦ orderLeftIdeal Φ hΦ hΦs a n) M)
+    {ι : Type*} [DecidableEq ι] [Fintype ι] (b : Module.Basis ι K L) {v : M}
+    (hv : ∀ c ∈ orderLeftIdeal Φ hΦ hΦs a 1, c • v = 0) :
+    ModuleTower.limSmul hM (sugawaraMode Φ hΦ hΦs a 0) v =
+      ∑ i, envelopingι (twoCocycleOfBilinear K L Φ hΦ hΦs) a (1 ⊗ₜ killingDualBasis b i) •
+        envelopingι (twoCocycleOfBilinear K L Φ hΦ hΦs) a (1 ⊗ₜ b i) • v := by
+  rw [limSmul_sugawaraMode hM b 0 (N := 1) hv]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [show Finset.Ico (min ((0 : ℤ) + 1 - (1 : ℕ)) 0) (1 : ℕ) = {0} by decide,
+    Finset.sum_singleton, normalOrderedSummand_of_le le_rfl, sub_zero, HahnSeries.single_zero_one,
+    mul_smul]
 
 /-- **Expansion of the Segal--Sugawara modes along a rescaled bilinear form.** If `κ_L = d • B` for
 a nondegenerate form `B` and `d ≠ 0`, then `Sₙ = d⁻¹ • ∑ᵢ :bᵢ b^i:_n`, where `b^i` is the basis

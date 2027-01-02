@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.SequentialCompactness
-public import TauCeti.Geometry.Manifold.Morse.Stable.TrajectorySpace
+public import TauCeti.Geometry.Manifold.Morse.Stable.Trajectory.Space
+import TauCeti.Dynamics.Flow.BrokenOrbit.Chain
 import Mathlib.Geometry.Manifold.Metrizable
-import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Fin.StrictAnti
+import TauCeti.Order.Interval.Set.Basic
 
 /-!
 # Compactified spaces of trajectories, recorded on countably many levels
@@ -250,13 +251,13 @@ theorem level_mem_Ioo_of_mem_morseBrokenTrajectoryRecords {p r : M} {c : ι → 
     hX.value_apply_mem_Ioo_of_mem_morseBrokenTrajectoryRecords hw i
 
 /-- **Unbroken trajectories are broken trajectories with one component.** -/
-theorem morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords {p r : M}
-    (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0) (hr : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f r = 0) (hpr : p ≠ r)
+theorem morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords {p r : M} (hpr : p ≠ r)
     (c : ι → ℝ) : hX.morseTrajectoryRecords p r c ⊆ hX.morseBrokenTrajectoryRecords p r c := by
   rintro w ⟨y, hy, hw⟩
   refine ⟨1, ![p, r], ![y], rfl, rfl, fun j ↦ ?_, fun j ↦ ?_, fun j ↦ ?_, fun i ↦
     ⟨(hw i).1, 0, (hw i).2⟩⟩ <;> fin_cases j
-  exacts [hp, hr, hpr, hy]
+  exacts [hX.mfderiv_eq_zero_of_mem_unstableSet hy.1, hX.mfderiv_eq_zero_of_mem_stableSet hy.2, hpr,
+    hy]
 
 /-- **A broken trajectory with one component is unbroken.** The record of a broken trajectory from
 `p` to `r` whose chain of critical points is `p, r` is the record of the trajectory from `p` to `r`
@@ -278,11 +279,11 @@ point of `f` takes a value strictly between `f r` and `f p`, every broken trajec
 critical point after a first step would take such a value. Its records are those of the unbroken
 trajectories from `p` to `r`. -/
 theorem morseBrokenTrajectoryRecords_eq_morseTrajectoryRecords_of_forall_notMem {p r : M}
-    (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0) (hr : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f r = 0) (hpr : p ≠ r)
+    (hpr : p ≠ r)
     (hcrit : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 → f y ∉ Ioo (f r) (f p)) (c : ι → ℝ) :
     hX.morseBrokenTrajectoryRecords p r c = hX.morseTrajectoryRecords p r c := by
   refine Subset.antisymm ?_
-    (hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hp hr hpr c)
+    (hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hpr c)
   rintro w ⟨k, x, z, hx0, hxk, hxc, hxne, hz, hw⟩
   have hanti : StrictAnti fun j ↦ f (x j) := Fin.strictAnti_iff_succ_lt.2 fun j ↦
     (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet (hxne j) (hz j)).1.trans
@@ -296,17 +297,6 @@ theorem morseBrokenTrajectoryRecords_eq_morseTrajectoryRecords_of_forall_notMem 
       exact hanti (Fin.lt_last_iff_ne_last.2 (by simp [Fin.ext_iff]))
     · rw [← hx0]
       exact hanti Fin.zero_lt_one
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- Along a chain of critical points from `p` to `r`, every regular level strictly between `f r`
-and `f p` lies strictly between the values at the two ends of some step of the chain. -/
-private theorem exists_lt_lt_of_chain {p r : M}
-    {k : ℕ} {x : Fin (k + 1) → M} (hx0 : x 0 = p) (hxk : x (Fin.last k) = r)
-    (hxc : ∀ j, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f (x j) = 0) {c : ℝ}
-    (hreg : ∀ y, f y = c → mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0) (hc : c ∈ Ioo (f r) (f p)) :
-    ∃ j : Fin k, f (x j.succ) < c ∧ c < f (x j.castSucc) :=
-  Fin.exists_succ_lt_lt_castSucc (g := fun j ↦ f (x j)) (fun j he ↦ hreg _ he (hxc j))
-    (hx0 ▸ hc.2) (hxk ▸ hc.1)
 
 /-- **Broken convergence gives convergence of the records.** Let `x`, `z` be a broken trajectory
 from `p` to `r`, and `u a` points converging to it in the sense that for each component `j` the
@@ -324,32 +314,26 @@ theorem exists_tendsto_mem_morseBrokenTrajectoryRecords
     (hlim : ∀ j, Tendsto (fun a ↦ hX.flow (s j a) (u a)) l (𝓝 (z j)))
     {w : α → ι → M} (hw : ∀ a i, f (w a i) = c i ∧ ∃ t, hX.flow t (u a) = w a i) :
     ∃ w₀ ∈ hX.morseBrokenTrajectoryRecords p r c, Tendsto w l (𝓝 w₀) := by
-  choose hwc t ht using hw
-  -- For each level, the component crossing it, the time at which it does, and the convergence of
-  -- the points of the records on that level.
-  have key : ∀ i, ∃ (j : Fin k) (σ : ℝ), f (hX.flow σ (z j)) = c i ∧
-      Tendsto (fun a ↦ w a i) l (𝓝 (hX.flow σ (z j))) := by
-    intro i
-    obtain ⟨j, hlo, hhi⟩ := exists_lt_lt_of_chain hx0 hxk hxc (hreg i) (hc i)
-    -- The point of `w a` on the level `c i` is the point of the orbit of the shifted point at the
-    -- time `t a i - s j a`.
-    have hshift : ∀ a, hX.flow (t a i - s j a) (hX.flow (s j a) (u a)) = w a i := fun a ↦ by
-      rw [← Flow.map_add, sub_add_cancel, ht]
-    obtain ⟨σ, hσ, hlimσ⟩ := hX.exists_tendsto_flow_of_tendsto (hz j) hlo hhi (hlim j)
-      (s := fun a ↦ t a i - s j a) fun a ↦ by rw [hshift]; exact hwc a i
-    exact ⟨j, σ, hσ, hlimσ.congr hshift⟩
-  choose j σ hσ hlimσ using key
-  exact ⟨fun i ↦ hX.flow (σ i) (z (j i)),
-    ⟨k, x, z, hx0, hxk, hxc, hxne, hz, fun i ↦ ⟨hσ i, j i, σ i, rfl⟩⟩, tendsto_pi_nhds.2 hlimσ⟩
+  subst hx0 hxk
+  -- The point of `w a` on a level converges along the component crossing it.
+  obtain ⟨w₀, hw₀, hlim⟩ := Flow.exists_tendsto_record_of_forall_tendsto (A := f) (y := x) (z := z)
+    (τ := s) hc (fun j i he ↦ hreg i (x j) he.symm (hxc j))
+    (fun j i hi u hu ↦ Flow.exists_tendsto_flow_of_apply_eq hX.apply_flow_lt_of_flow_ne
+      hX.mdifferentiable.continuous
+      (Flow.not_forall_eq_of_ne_of_mem_unstableSet_inter_stableSet (hxne j) (hz j))
+      (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet (hz j) hi.1 hi.2).exists
+      (hlim j) hu) hw
+  exact ⟨w₀, ⟨k, x, z, rfl, rfl, hxc, hxne, hz, hw₀⟩, hlim⟩
 
 /-- **The records of unbroken trajectories form a copy of a level slice.** Reading off the point on
 the level `c i₀` identifies the records of trajectories from `p` to `r` on levels strictly between
 `f r` and `f p` with the level slice `W^u(p) ∩ W^s(r) ∩ {f = c i₀}`. -/
-theorem exists_homeomorph_morseTrajectoryRecords {p r : M} (hpr : p ≠ r) {c : ι → ℝ}
+theorem exists_homeomorph_morseTrajectoryRecords {p r : M} {c : ι → ℝ}
     (hc : ∀ i, c i ∈ Ioo (f r) (f p)) (i₀ : ι) :
     ∃ Φ : hX.morseTrajectoryRecords p r c ≃ₜ
         ↥(hX.flow.unstableSet p ∩ hX.flow.stableSet r ∩ {y | f y = c i₀}),
       ∀ w, (Φ w : M) = (w : ι → M) i₀ := by
+  have hpr : p ≠ r := Set.ne_of_mem_Ioo_apply (hc i₀)
   set C := hX.flow.unstableSet p ∩ hX.flow.stableSet r
   set S := C ∩ {y | f y = c i₀}
   -- The orbit of each point of `W^u(p) ∩ W^s(r)` meets the level `c i` at the unique time
@@ -398,13 +382,12 @@ theorem exists_homeomorph_morseTrajectoryRecords {p r : M} (hpr : p ≠ r) {c : 
 nonempty family of levels strictly between `f r` and `f p`, the records of trajectories from `p` to
 `r` are homeomorphic to the quotient of `W^u(p) ∩ W^s(r)` by the orbits of the flow. -/
 theorem exists_homeomorph_morseTrajectoryRecords_orbitQuotient [Nonempty ι]
-    {p r : M} (hpr : p ≠ r) {c : ι → ℝ}
-    (hc : ∀ i, c i ∈ Ioo (f r) (f p)) :
+    {p r : M} {c : ι → ℝ} (hc : ∀ i, c i ∈ Ioo (f r) (f p)) :
     Nonempty
       (hX.morseTrajectoryRecords p r c ≃ₜ Quotient (Flow.connectingOrbitSetoid hX.flow p r)) := by
   obtain ⟨i₀⟩ := ‹Nonempty ι›
-  obtain ⟨Φ, -⟩ := hX.exists_homeomorph_morseTrajectoryRecords hpr hc i₀
-  obtain ⟨e, -⟩ := hX.exists_orbitQuotient_homeomorph_levelSlice hpr (hc i₀)
+  obtain ⟨Φ, -⟩ := hX.exists_homeomorph_morseTrajectoryRecords hc i₀
+  obtain ⟨e, -⟩ := hX.exists_orbitQuotient_homeomorph_levelSlice (hc i₀)
   exact ⟨Φ.trans e.symm⟩
 
 namespace IsMorseSmale
@@ -460,17 +443,16 @@ theorem closure_morseTrajectoryRecords_subset [Countable ι] (h : hX.IsMorseSmal
   rwa [tendsto_nhds_unique (hvw.comp hn.tendsto_atTop) hlim]
 
 /-- **Between consecutive indices broken trajectories are unbroken.** Under the Morse–Smale
-condition, let `p ≠ r` be critical points with `ind p ≤ ind r + 1`. Then every broken trajectory
+condition, let `p ≠ r` be points with `ind p ≤ ind r + 1`. Then every broken trajectory
 from `p` to `r` has a single component, since the Morse index drops strictly along its chain of
 critical points (`IsMorseSmale.add_manifoldMorseIndex_le_of_chain`): its records are those of the
 unbroken trajectories from `p` to `r`. -/
 theorem morseBrokenTrajectoryRecords_eq_morseTrajectoryRecords (h : hX.IsMorseSmale)
-    (hf : IsMorse 𝓘(ℝ, E) f) {p r : M} (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0)
-    (hr : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f r = 0) (hpr : p ≠ r)
+    (hf : IsMorse 𝓘(ℝ, E) f) {p r : M} (hpr : p ≠ r)
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f p ≤ manifoldMorseIndex 𝓘(ℝ, E) f r + 1)
     (c : ι → ℝ) : hX.morseBrokenTrajectoryRecords p r c = hX.morseTrajectoryRecords p r c := by
   refine Subset.antisymm ?_
-    (hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hp hr hpr c)
+    (hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hpr c)
   rintro w ⟨k, x, z, hx0, hxk, -, hxne, hz, hw⟩
   have hk := h.add_manifoldMorseIndex_le_of_chain hf hx0 hxk hxne hz
   -- A chain without steps would make `p = r`, and one with two steps would drop the index by two.

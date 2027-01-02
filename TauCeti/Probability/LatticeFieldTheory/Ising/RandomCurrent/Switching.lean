@@ -26,7 +26,10 @@ Both sides are sums over the total current `N = n₁ + n₂`. For given `N`, the
 
 ## Main declarations
 
-* `switching_lemma`: the switching lemma.
+* `switching_lemma`: the switching lemma. It is the case `S = Set.univ` of
+  `switching_lemma_indicator`, where the second current is carried by a set `S` of pairs, the
+  coupling is nonnegative on `S`, and the current with sources `B` is sought below the part of
+  `n₁ + n₂` on `S`.
 * `TauCeti.LatticeFieldTheory.currentLaw J D`: the law `P^D` of a random current with sources `D`,
   with mass `w_J(n) / Z_D` at each `n` with `∂n = D`. It is a probability measure when `0 < Z_D`
   (`isProbabilityMeasure_currentLaw`).
@@ -39,6 +42,9 @@ Both sides are sums over the total current `N = n₁ + n₂`. For given `N`, the
 
 * M. Aizenman, H. Duminil-Copin, *Marginal triviality of the scaling limits of critical 4D Ising
   and φ⁴₄ models*, Ann. of Math. 194 (2021), Lemma 3.3 and (3.6)–(3.9).
+* The switching lemma with a restricted second current is adapted from LML
+  (https://github.com/anhhuyalex/LML at commit b7f89bbbaba0620760fb5964cbea4b02acacbdae,
+  Apache 2.0), file `LeanMachineLearning/ForMathlib/Probability/Gibbs/RandomCurrent.lean`.
 -/
 
 public section
@@ -54,28 +60,92 @@ variable {V : Type*} [Fintype V] [DecidableEq V] {J : Sym2 V → ℝ}
 
 /-! ### The switching lemma -/
 
+open scoped Classical in
 /-- The part of a sum over pairs of currents with a given total current `N`, in terms of binomial
-coefficients. -/
-private theorem sum_Iic_mul_ofReal_currentWeight (hJ : ∀ e : Edge V, 0 ≤ J e) (A B : Finset V)
-    (N : Current V) (c : ℝ≥0∞) :
+coefficients. The second current is carried by the set `S` of pairs, on which the coupling is
+nonnegative. -/
+private theorem sum_Iic_mul_ofReal_currentWeight (S : Set (Sym2 V))
+    (hJ : ∀ e : Edge V, e.val ∈ S → 0 ≤ J e) (A B : Finset V) (N : Current V) (c : ℝ≥0∞) :
     ∑ m ∈ Iic N, (if sources (N - m) = A ∧ sources m = B then
-        c * ENNReal.ofReal (currentWeight J (N - m)) * ENNReal.ofReal (currentWeight J m) else 0) =
+        c * ENNReal.ofReal (currentWeight J (N - m)) *
+          ENNReal.ofReal (currentWeight (S.indicator J) m) else 0) =
       if sources N = A ∆ B then c * ENNReal.ofReal (currentWeight J N) *
-        ((∑ m ∈ Iic N with sources m = B, multiIndexChoose N m : ℕ) : ℝ≥0∞) else 0 := by
-  calc _ = ∑ m ∈ Iic N, if sources N = A ∆ B then (if sources m = B then
+        ((∑ m ∈ Iic ((Subtype.val ⁻¹' S).indicator N) with sources m = B,
+          multiIndexChoose ((Subtype.val ⁻¹' S).indicator N) m : ℕ) : ℝ≥0∞) else 0 := by
+  set N' : Current V := (Subtype.val ⁻¹' S).indicator N with hN'
+  have hN'N : N' ≤ N := Set.indicator_le_self _ _
+  have hle {m : Current V} (hm : m ≤ N) : m ≤ N' ↔ ∀ e : Edge V, m e ≠ 0 → e.val ∈ S := by
+    refine forall_congr' fun e ↦ ?_
+    by_cases he : e.val ∈ S <;> simp [hN', he, hm e]
+  have hchoose {m : Current V} (hm : m ≤ N') : multiIndexChoose N m = multiIndexChoose N' m := by
+    simp only [multiIndexChoose_def]
+    refine prod_congr rfl fun e _ ↦ ?_
+    by_cases he : e.val ∈ S
+    · simp [hN', he]
+    · have h₀ : m e = 0 := by simpa [hN', Set.indicator, he] using hm e
+      simp [h₀]
+  have hweight {m : Current V} (hm : m ≤ N') :
+      ENNReal.ofReal (currentWeight J (N - m)) * ENNReal.ofReal (currentWeight J m) =
+        ENNReal.ofReal (currentWeight J N) * (multiIndexChoose N' m : ℝ≥0∞) := by
+    have hm₀ : 0 ≤ currentWeight J m := by
+      have h := currentWeight_nonneg (J := S.indicator J)
+        (fun e ↦ Set.indicator_apply_nonneg (hJ e)) m
+      rwa [currentWeight_indicator, ite_eq_left ((hle (hm.trans hN'N)).1 hm)] at h
+    have hw := currentWeight_mul_currentWeight J (N - m) m
+    rw [tsub_add_cancel_of_le (hm.trans hN'N), hchoose hm] at hw
+    rw [← ENNReal.ofReal_mul' hm₀, hw, ENNReal.ofReal_mul' (Nat.cast_nonneg _),
+      ENNReal.ofReal_natCast]
+  calc _ = ∑ m ∈ Iic N, if sources N = A ∆ B then (if m ≤ N' then (if sources m = B then
           c * ENNReal.ofReal (currentWeight J N) *
-            (multiIndexChoose N m : ℝ≥0∞) else 0) else 0 := by
+            (multiIndexChoose N' m : ℝ≥0∞) else 0) else 0) else 0 := by
         refine sum_congr rfl fun m hm ↦ ?_
         have hm' := mem_Iic.1 hm
-        simp only [sources_sub_eq_and_iff hm', ite_and]
-        refine if_congr Iff.rfl (if_congr Iff.rfl ?_ rfl) rfl
-        rw [mul_assoc, mul_assoc, ← ENNReal.ofReal_mul (currentWeight_nonneg hJ _),
-          currentWeight_mul_currentWeight, tsub_add_cancel_of_le hm',
-          ENNReal.ofReal_mul (currentWeight_nonneg hJ _), ENNReal.ofReal_natCast]
+        simp only [sources_sub_eq_and_iff hm', ite_and, currentWeight_indicator, ← hle hm']
+        split_ifs with h₁ h₂ h₃
+        · rw [mul_assoc, hweight h₃, mul_assoc]
+        all_goals simp
     _ = _ := by
+        have hsub : Iic N' = {m ∈ Iic N | m ≤ N'} := by
+          ext m
+          simpa using fun hm : m ≤ N' ↦ hm.trans hN'N
         split_ifs with h
-        · rw [← sum_filter, ← mul_sum, Nat.cast_sum]
+        · rw [← sum_filter, ← hsub, ← sum_filter, ← mul_sum, Nat.cast_sum]
         · exact sum_const_zero
+
+open scoped Classical in
+/-- **The switching lemma with a restricted second current.** Let `S` be a set of pairs of sites,
+and let the coupling `J` be nonnegative on `S`. Let `w⁺(n) = max(w_J(n), 0)`; if `J` is
+ferromagnetic, this is the weight of `n`. For sets `A` and `B` of sites and a function `F` of a
+current with values in `[0, ∞]`, the sum of `F(n₁ + n₂) w⁺(n₁) w⁺(n₂)` over the
+currents `n₁` with sources `A` and the currents `n₂` carried by `S` with sources `B` is the same sum
+over the pairs with `∂n₁ = A ∆ B` and `∂n₂ = ∅` for which the part of `n₁ + n₂` on `S` admits a
+current `m` below it with sources `B`. The condition that `S` carries `n₂` is
+expressed through the coupling `S.indicator J`, see `currentWeight_indicator`. -/
+theorem switching_lemma_indicator (S : Set (Sym2 V))
+    (hJ : ∀ e : Edge V, e.val ∈ S → 0 ≤ J e) (A B : Finset V) (F : Current V → ℝ≥0∞) :
+    ∑' (n₁ : Current V) (n₂ : Current V), (if sources n₁ = A ∧ sources n₂ = B then
+        F (n₁ + n₂) * ENNReal.ofReal (currentWeight J n₁) *
+          ENNReal.ofReal (currentWeight (S.indicator J) n₂) else 0) =
+      ∑' (n₁ : Current V) (n₂ : Current V), (if sources n₁ = A ∆ B ∧ sources n₂ = ∅ ∧
+          (Subtype.val ⁻¹' S).indicator (n₁ + n₂) ∈ subcurrentEvent B then
+        F (n₁ + n₂) * ENNReal.ofReal (currentWeight J n₁) *
+          ENNReal.ofReal (currentWeight (S.indicator J) n₂) else 0) := by
+  rw [tsum_tsum_eq_tsum_sum_Iic, tsum_tsum_eq_tsum_sum_Iic]
+  refine tsum_congr fun N ↦ ?_
+  have hN (m) (hm : m ∈ Iic N) : N - m + m = N := tsub_add_cancel_of_le (mem_Iic.1 hm)
+  have hL := sum_Iic_mul_ofReal_currentWeight S hJ A B N (F N)
+  have hR := sum_Iic_mul_ofReal_currentWeight S hJ (A ∆ B) ∅ N (F N)
+  rw [← bot_eq_empty, symmDiff_bot, bot_eq_empty] at hR
+  rw [sum_congr rfl fun m hm ↦ by rw [hN m hm], hL]
+  by_cases hB : (Subtype.val ⁻¹' S).indicator N ∈ subcurrentEvent B
+  · rw [sum_multiIndexChoose_sources_eq hB, ← hR]
+    exact sum_congr rfl fun m hm ↦ by simp only [hN m hm, hB, and_true]
+  · -- without a current `m` below `N` on `S` with sources `B`, both sides vanish
+    have hempty : ({m ∈ Iic ((Subtype.val ⁻¹' S).indicator N) | sources m = B} :
+        Finset (Current V)) = ∅ :=
+      filter_eq_empty_iff.2 fun m hm hmB ↦ hB (mem_subcurrentEvent.2 ⟨m, mem_Iic.1 hm, hmB⟩)
+    rw [hempty, sum_empty, Nat.cast_zero, mul_zero, ite_self]
+    exact (sum_eq_zero fun m hm ↦ by simp only [hN m hm, hB, and_false, ite_false]).symm
 
 open scoped Classical in
 /-- **The switching lemma.** For a ferromagnetic coupling `J`, sets `A` and `B` of sites and a
@@ -90,21 +160,8 @@ theorem switching_lemma (hJ : ∀ e : Edge V, 0 ≤ J e) (A B : Finset V) (F : C
         (if sources n₁ = A ∆ B ∧ sources n₂ = ∅ ∧ n₁ + n₂ ∈ subcurrentEvent B then
           F (n₁ + n₂) * ENNReal.ofReal (currentWeight J n₁) *
             ENNReal.ofReal (currentWeight J n₂) else 0) := by
-  rw [tsum_tsum_eq_tsum_sum_Iic, tsum_tsum_eq_tsum_sum_Iic]
-  refine tsum_congr fun N ↦ ?_
-  have hN (m) (hm : m ∈ Iic N) : N - m + m = N := tsub_add_cancel_of_le (mem_Iic.1 hm)
-  have hL := sum_Iic_mul_ofReal_currentWeight hJ A B N (F N)
-  have hR := sum_Iic_mul_ofReal_currentWeight hJ (A ∆ B) ∅ N (F N)
-  rw [← bot_eq_empty, symmDiff_bot, bot_eq_empty] at hR
-  rw [sum_congr rfl fun m hm ↦ by rw [hN m hm], hL]
-  by_cases hB : N ∈ subcurrentEvent B
-  · rw [sum_multiIndexChoose_sources_eq hB, ← hR]
-    exact sum_congr rfl fun m hm ↦ by simp only [hN m hm, hB, and_true]
-  · -- without a current `m ≤ N` with sources `B`, both sides vanish
-    have hempty : ({m ∈ Iic N | sources m = B} : Finset (Current V)) = ∅ :=
-      filter_eq_empty_iff.2 fun m hm hmB ↦ hB (mem_subcurrentEvent.2 ⟨m, mem_Iic.1 hm, hmB⟩)
-    rw [hempty, sum_empty, Nat.cast_zero, mul_zero, ite_self]
-    exact (sum_eq_zero fun m hm ↦ by simp only [hN m hm, hB, and_false, ite_false]).symm
+  simpa only [Set.preimage_univ, Set.indicator_univ] using
+    switching_lemma_indicator Set.univ (fun e _ ↦ hJ e) A B F
 
 /-! ### The law of a random current -/
 
@@ -180,13 +237,14 @@ private theorem lintegral_prod_currentLaw (A B : Finset V) (f : Current V × Cur
   refine tsum_congr fun n₂ ↦ ?_
   split_ifs <;> simp_all [mul_comm, mul_left_comm]
 
-/-- For a ferromagnetic coupling, the product `Z_A Z_B` in `[0, ∞]` is the sum of `w(n₁) w(n₂)` over
-the pairs of currents with `∂n₁ = A` and `∂n₂ = B`. -/
-private theorem ofReal_mul_ofReal_eq_tsum_tsum (hJ : ∀ e : Edge V, 0 ≤ J e) (A B : Finset V) :
-    ENNReal.ofReal (sourcePartitionFunction J A) * ENNReal.ofReal (sourcePartitionFunction J B) =
+/-- For ferromagnetic couplings `J` and `K`, the product `Z_A(J) Z_B(K)` in `[0, ∞]` is the sum of
+`w_J(n₁) w_K(n₂)` over the pairs of currents with `∂n₁ = A` and `∂n₂ = B`. -/
+theorem ofReal_sourcePartitionFunction_mul_ofReal {K : Sym2 V → ℝ} (hJ : ∀ e : Edge V, 0 ≤ J e)
+    (hK : ∀ e : Edge V, 0 ≤ K e) (A B : Finset V) :
+    ENNReal.ofReal (sourcePartitionFunction J A) * ENNReal.ofReal (sourcePartitionFunction K B) =
       ∑' (n₁ : Current V) (n₂ : Current V), if sources n₁ = A ∧ sources n₂ = B then
-        ENNReal.ofReal (currentWeight J n₁) * ENNReal.ofReal (currentWeight J n₂) else 0 := by
-  rw [← tsum_ite_sources_ofReal_currentWeight hJ A, ← tsum_ite_sources_ofReal_currentWeight hJ B,
+        ENNReal.ofReal (currentWeight J n₁) * ENNReal.ofReal (currentWeight K n₂) else 0 := by
+  rw [← tsum_ite_sources_ofReal_currentWeight hJ A, ← tsum_ite_sources_ofReal_currentWeight hK B,
     ← ENNReal.tsum_mul_right]
   simp only [← ENNReal.tsum_mul_left, ite_zero_mul_ite_zero]
 
@@ -201,7 +259,7 @@ private theorem ofReal_mul_eq_tsum (hJ : ∀ e : Edge V, 0 ≤ J e) (A B : Finse
   classical
   have h := switching_lemma hJ A B 1
   simp only [Pi.one_apply, one_mul] at h
-  rw [ofReal_mul_ofReal_eq_tsum_tsum hJ, h]
+  rw [ofReal_sourcePartitionFunction_mul_ofReal hJ hJ, h]
   refine tsum_congr fun n₁ ↦ tsum_congr fun n₂ ↦ ?_
   by_cases hB : n₁ + n₂ ∈ subcurrentEvent B
   · simp only [hB, and_true, Set.indicator_of_mem hB, Pi.one_apply, one_mul]
@@ -213,7 +271,8 @@ theorem sourcePartitionFunction_mul_le (hJ : ∀ e : Edge V, 0 ≤ J e) (A B : F
       sourcePartitionFunction J (A ∆ B) * sourcePartitionFunction J ∅ := by
   have hnn := sourcePartitionFunction_nonneg hJ
   rw [← ENNReal.ofReal_le_ofReal_iff (mul_nonneg (hnn _) (hnn _)), ENNReal.ofReal_mul (hnn _),
-    ENNReal.ofReal_mul (hnn _), ofReal_mul_eq_tsum hJ A B, ofReal_mul_ofReal_eq_tsum_tsum hJ]
+    ENNReal.ofReal_mul (hnn _), ofReal_mul_eq_tsum hJ A B,
+    ofReal_sourcePartitionFunction_mul_ofReal hJ hJ]
   refine tsum_le_tsum fun n₁ ↦ tsum_le_tsum fun n₂ ↦ ?_
   split_ifs
   · exact mul_le_mul_left (mul_le_of_le_one_left'

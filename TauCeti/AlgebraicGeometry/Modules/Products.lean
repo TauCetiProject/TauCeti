@@ -10,6 +10,9 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 public import Mathlib.CategoryTheory.Limits.Types.Products
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import TauCeti.AlgebraicGeometry.Modules.Sections
+import TauCeti.Algebra.Category.ModuleCat.Biproducts
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
+import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 
 /-!
 # Sections of products of modules on a scheme
@@ -22,7 +25,8 @@ assembled as products of modules supported on disjoint open sets: if every facto
 (`AlgebraicGeometry.Scheme.Modules.bijective_app_π_of_subsingleton`).
 
 For a finite biproduct the comparison is linear over `Γ(X, U)`, and its inverse is the sum of the
-inclusions (`AlgebraicGeometry.Scheme.Modules.sectionsLinearEquivPi`).
+inclusions (`AlgebraicGeometry.Scheme.Modules.sectionsLinearEquivPi`). For the direct sum of two
+modules this is `AlgebraicGeometry.Scheme.Modules.sectionsLinearEquivProd`.
 
 -/
 
@@ -84,9 +88,8 @@ noncomputable def sectionsLinearEquivPi (hb : b.IsBilimit) (U : X.Opens) :
   invFun t := ∑ i, (b.ι i).app U (t i)
   left_inv s := by
     -- Evaluate the identity `∑ i, π i ≫ ι i = 𝟙` at `s`.
-    let ev : (b.pt ⟶ b.pt) →+ Γ(b.pt, U) :=
-      { toFun f := f.app U s, map_zero' := by simp, map_add' f g := by simp }
-    simpa [ev, map_sum] using congrArg ev (IsBilimit.total hb)
+    simpa [map_sum] using
+      congrArg (evalAtSectionAddHom b.pt U s (N := b.pt)) (IsBilimit.total hb)
   right_inv t := by
     classical
     ext i
@@ -107,6 +110,32 @@ theorem sectionsLinearEquivPi_apply (hb : b.IsBilimit) (U : X.Opens) (s : Γ(b.p
 theorem sectionsLinearEquivPi_symm_apply (hb : b.IsBilimit) (U : X.Opens) (t : ∀ i, Γ(N i, U)) :
     (sectionsLinearEquivPi hb U).symm t = ∑ i, (b.ι i).app U (t i) :=
   (rfl)
+
+variable (M M' : X.Modules) (U : X.Opens)
+
+/-- The sections over `U` of a direct sum of two `𝒪_X`-modules are the pairs of sections of the
+summands, through the projections. This is `CategoryTheory.Functor.mapBiprodLinearEquiv` for the
+functor of sections over `U`. -/
+noncomputable def sectionsLinearEquivProd : Γ(M ⊞ M', U) ≃ₗ[Γ(X, U)] Γ(M, U) × Γ(M', U) :=
+  haveI := preservesBinaryBiproducts_of_preservesBiproducts (sectionsFunctor U)
+  -- By definition `sectionsFunctor U` takes a module to its sections over `U`.
+  (sectionsFunctor U).mapBiprodLinearEquiv M M'
+
+@[simp]
+theorem sectionsLinearEquivProd_apply (s : Γ(M ⊞ M', U)) :
+    sectionsLinearEquivProd M M' U s =
+      ((biprod.fst : M ⊞ M' ⟶ M).app U s, (biprod.snd : M ⊞ M' ⟶ M').app U s) :=
+  haveI := preservesBinaryBiproducts_of_preservesBiproducts (sectionsFunctor U)
+  ((sectionsFunctor U).mapBiprodLinearEquiv_apply M M' s).trans
+    (Prod.ext (sectionsFunctor_map_hom_apply ..) (sectionsFunctor_map_hom_apply ..))
+
+@[simp]
+theorem sectionsLinearEquivProd_symm_apply (t : Γ(M, U) × Γ(M', U)) :
+    (sectionsLinearEquivProd M M' U).symm t =
+      (biprod.inl : M ⟶ M ⊞ M').app U t.1 + (biprod.inr : M' ⟶ M ⊞ M').app U t.2 :=
+  haveI := preservesBinaryBiproducts_of_preservesBiproducts (sectionsFunctor U)
+  ((sectionsFunctor U).mapBiprodLinearEquiv_symm_apply M M' t).trans
+    (congrArg₂ (· + ·) (sectionsFunctor_map_hom_apply ..) (sectionsFunctor_map_hom_apply ..))
 
 end Biproduct
 

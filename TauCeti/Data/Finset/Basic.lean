@@ -76,7 +76,8 @@ import TauCeti.Data.Set.PowersetCard
   key injective on `s`, enumerate the numbers below `#s` without repetition.
 * `Finset.Nonempty.exists_forall_lt_insert_eq` writes a nonempty finset of a linear order as its
   minimum inserted into a finset above it, and `Finset.min'_insert_of_forall_le` recovers that
-  minimum.
+  minimum. `Finset.filter_exists_lt_insert_of_forall_lt` recovers the finset above it, as the
+  elements that exceed some element.
 * `Finset.filter_lt_eq_erase_of_forall_le` identifies the elements above a lower bound with the
   erasure of the lower bound.
 * `Finset.exists_adjacent_eq_of_not_card_image_and_image_subset_Ioo` finds two consecutive points
@@ -92,6 +93,9 @@ import TauCeti.Data.Set.PowersetCard
 * `Finset.symmDiff_singleton`: the symmetric difference with `{a}` removes or inserts `a`. By
   `Finset.apply_symmDiff_singleton_eq_add_or_sub`, a function that changes by `± c` when `a` is
   inserted also does so when `a` is flipped in this way.
+  `Finset.card_symmDiff_singleton_eq_add_one_or_eq_add_one`,
+  `Finset.card_lt_card_symmDiff_singleton_iff` and `Finset.card_symmDiff_singleton_lt_card_iff`
+  say that the flip changes the cardinality by one, upwards exactly when `a ∉ s`.
 * `Finset.eq_or_eq_of_mem_pair`: every element of the pair `{a, b}`, as a subtype, is `a` or
   `b`.
 * `Finset.map_swap_pair`, `Finset.map_swap_pair_right` and `Finset.map_swap_eq_self_iff`
@@ -388,6 +392,29 @@ theorem apply_symmDiff_singleton_eq_add_or_sub {α G : Type*} [DecidableEq α] [
     rw [insert_erase ha] at h
     exact h.symm.imp (fun h ↦ sub_eq_iff_eq_add.mp h.symm) fun h ↦ eq_sub_of_add_eq h.symm
   · exact hf s ha
+
+/-- Inserting or removing an element changes the cardinality of a finite set by one. -/
+theorem card_symmDiff_singleton_eq_add_one_or_eq_add_one {α : Type*} [DecidableEq α]
+    (s : Finset α) (a : α) :
+    (s ∆ {a}).card = s.card + 1 ∨ s.card = (s ∆ {a}).card + 1 := by
+  rw [symmDiff_singleton]
+  split_ifs with ha
+  · exact .inr (card_erase_add_one ha).symm
+  · exact .inl (card_insert_of_notMem ha)
+
+/-- Flipping `a` enlarges a finite set exactly when `a` is not in it. -/
+@[simp]
+theorem card_lt_card_symmDiff_singleton_iff {α : Type*} [DecidableEq α] {s : Finset α} {a : α} :
+    s.card < (s ∆ {a}).card ↔ a ∉ s := by
+  by_cases ha : a ∈ s <;> simp [symmDiff_singleton, ha]
+
+/-- Flipping `a` shrinks a finite set exactly when `a` is in it. -/
+@[simp]
+theorem card_symmDiff_singleton_lt_card_iff {α : Type*} [DecidableEq α] {s : Finset α} {a : α} :
+    (s ∆ {a}).card < s.card ↔ a ∈ s := by
+  by_cases ha : a ∈ s
+  · simpa [symmDiff_singleton, ha] using ⟨a, ha⟩
+  · simp [symmDiff_singleton, ha]
 
 /-- Every element of the pair `{a, b}`, as a subtype, is `a` or `b`. -/
 theorem eq_or_eq_of_mem_pair {α : Type*} [DecidableEq α] {a b : α} (c : ({a, b} : Finset α)) :
@@ -880,6 +907,21 @@ theorem Nonempty.exists_forall_lt_insert_eq {α : Type*} [LinearOrder α] {s : F
     (hs : s.Nonempty) : ∃ a t, (∀ x ∈ t, a < x) ∧ insert a t = s :=
   ⟨s.min' hs, s.erase (s.min' hs), fun _ ht ↦ min'_lt_of_mem_erase_min' _ _ ht,
     insert_erase (min'_mem s hs)⟩
+
+/-- If `a` lies below every element of `s`, then the elements of `insert a s` that exceed some
+element of `insert a s` are those of `s`. -/
+theorem filter_exists_lt_insert_of_forall_lt {α : Type*} [Preorder α] [DecidableEq α] {a : α}
+    {s : Finset α} [DecidablePred fun x ↦ ∃ y ∈ insert a s, y < x] (h : ∀ x ∈ s, a < x) :
+    {x ∈ insert a s | ∃ y ∈ insert a s, y < x} = s := by
+  ext x
+  simp only [mem_filter, mem_insert]
+  constructor
+  · rintro ⟨rfl | hx, y, rfl | hy, hyx⟩
+    · exact absurd hyx (lt_irrefl _)
+    · exact absurd hyx (h y hy).not_gt
+    · exact hx
+    · exact hx
+  · exact fun hx ↦ ⟨Or.inr hx, a, Or.inl rfl, h x hx⟩
 
 /-- If a monotone map `f` is not injective on a finset `T` inside `Ioo a b`, or does not map `T`
 strictly between `f a` and `f b`, then it identifies two consecutive points `u < v` of

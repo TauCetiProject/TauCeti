@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.DiagonalTorus.Basic
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
@@ -17,7 +18,9 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.InnerAut
 
 The rank-`r` diagonal torus in `PGL_{r+1}` is a split maximal torus over every field.
 In fact, no reduced commutative closed subgroup properly contains it. This gives the
-maximality needed to use the normalized diagonal torus in the root datum of `PGL`.
+maximality needed to use the normalized diagonal torus in the root datum of `PGL`. Over an
+arbitrary commutative ring the diagonal torus is a split maximal torus in the sense of
+`TauCeti.SplitMaximalTorus`, because on every geometric fiber it is its own centralizer.
 
 Over an algebraically closed extension, every matrix-algebra automorphism is inner.
 Commuting with the projective diagonal torus forces its conjugating matrix to be diagonal.
@@ -29,6 +32,18 @@ The kernel-quotient presentation follows the general-linear diagonal torus in
 `GeneralLinear.DiagonalTorus.Maximal`. The point calculation uses
 `Matrix.GeneralLinearGroup.isDiag_of_commute_innerAut_diagGL` and Skolem–Noether
 (`Matrix.GeneralLinearGroup.innerAut_surjective`).
+
+## Main declarations
+
+* `TauCeti.ProjectiveGeneralLinear.splitMaximalTorus`: the split maximal torus of `PGL_{r+1}` over
+  every commutative ring.
+
+## Main results
+
+* `mem_range_mapDomain_diagonalTorusCoordinateMap_of_forall_commute`: the diagonal torus is its own
+  centralizer on geometric points.
+* `TauCeti.ProjectiveGeneralLinear.eq_diagonalTorusDefiningIdeal_of_le_of_isCocomm`: over a field,
+  no reduced commutative closed subgroup properly contains it.
 
 ## References
 
@@ -117,6 +132,56 @@ theorem mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_iff
     refine ⟨SplitTorus.pointsMulEquiv.symm s, (pointsMulEquiv (r + 1) R A).injective ?_⟩
     rw [pointsMulEquiv_mapPointsFunctor_diagonalTorusCoordinateMap, MulEquiv.apply_symm_apply, hs]
 
+/-- **The projective diagonal torus is its own centralizer on geometric points.** A point of
+`PGL_{r+1}` over an algebraically closed field which commutes with every point of the diagonal torus
+lies in the diagonal torus. The base ring is arbitrary. -/
+theorem mem_range_mapDomain_diagonalTorusCoordinateMap_of_forall_commute
+    {K : Type w} [Field K] [Algebra R K] [IsAlgClosed K]
+    {q : WithConv (coordinateHopfAlgebra (r + 1) R →ₐ[R] K)}
+    (hq : ∀ t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] K),
+      Commute (BialgHom.mapDomain (A := K) (diagonalTorusCoordinateMap r R).hom t) q) :
+    q ∈ (BialgHom.mapDomain (A := K) (diagonalTorusCoordinateMap r R).hom).range := by
+  let e := pointsMulEquiv (r + 1) R (CommAlgCat.of R K)
+  have he (t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] K)) :
+      e (BialgHom.mapDomain (A := K) (diagonalTorusCoordinateMap r R).hom t) =
+        Matrix.GeneralLinearGroup.innerAut (GeneralLinearGroup.diagonal
+          (Fin.lastCases 1 fun i ↦ SplitTorus.pointsMulEquiv t (ULift.up i))) :=
+    pointsMulEquiv_mapDomain_diagonalTorusCoordinateMap r R t
+  -- A tuple of `r + 1` units, divided by its last entry, is a point of the torus.
+  have he' (d : Fin (r + 1) → Kˣ) :
+      e (BialgHom.mapDomain (A := K) (diagonalTorusCoordinateMap r R).hom
+          (SplitTorus.pointsMulEquiv.symm fun i ↦ d i.down.castSucc / d (Fin.last r))) =
+        Matrix.GeneralLinearGroup.innerAut (GeneralLinearGroup.diagonal d) := by
+    rw [he, MulEquiv.apply_symm_apply, ← Matrix.GeneralLinearGroup.innerAut_diagGL_normalize]
+  obtain ⟨g, hg⟩ := Matrix.GeneralLinearGroup.innerAut_surjective K (e q)
+  have hdiag : (g : Matrix (Fin (r + 1)) (Fin (r + 1)) K).IsDiag :=
+    g.isDiag_of_commute_innerAut_diagGL fun d ↦ by
+      rw [hg, ← he']
+      exact ((hq _).map e).symm
+  obtain ⟨d, hd⟩ := TauCeti.mem_diagonalTorus_iff_exists_diagGL.mp
+    (TauCeti.mem_diagonalTorus_iff.mpr hdiag)
+  exact ⟨_, e.injective ((he' d).trans ((congrArg _ hd).trans hg))⟩
+
+/-- **The split maximal torus of `PGL_{r+1}`** over every commutative ring: the diagonal torus
+`diag(s₀, …, s_{r-1}, 1)`. -/
+def splitMaximalTorus : SplitMaximalTorus R (coordinateHopfAlgebra (r + 1) R) r :=
+  .ofCentralizer (diagonalTorusCoordinateMap r R) (diagonalTorusCoordinateMap_surjective r R)
+    fun _ _ _ _ _ ↦ mem_range_mapDomain_diagonalTorusCoordinateMap_of_forall_commute r R
+
+/-- The split maximal torus of `PGL_{r+1}` is embedded by the diagonal-torus coordinate map. -/
+@[simp]
+theorem splitMaximalTorus_coordinateMap :
+    (splitMaximalTorus r R).coordinateMap = diagonalTorusCoordinateMap r R :=
+  SplitMaximalTorus.ofCentralizer_coordinateMap _ _ _
+
+/-- The split maximal torus of `PGL_{r+1}` is cut out by the diagonal-torus ideal. -/
+@[simp]
+theorem splitMaximalTorus_definingIdeal :
+    (splitMaximalTorus r R).definingIdeal = diagonalTorusDefiningIdeal r R := by
+  ext x
+  rw [SplitMaximalTorus.mem_definingIdeal, splitMaximalTorus_coordinateMap,
+    mem_diagonalTorusDefiningIdeal]
+
 variable (k : Type u) [Field k]
 
 /-- The diagonal torus of the projective general linear group is a torus over every field. -/
@@ -136,40 +201,18 @@ theorem eq_diagonalTorusDefiningIdeal_of_le_of_isCocomm
     (hI : I ≤ diagonalTorusDefiningIdeal r k) : I = diagonalTorusDefiningIdeal r k := by
   apply le_antisymm hI
   apply HopfIdeal.le_of_quotientPointsSubgroup_le (K := AlgebraicClosure k)
+  have hrange : CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra (r + 1) k)
+      (diagonalTorusDefiningIdeal r k) (CommAlgCat.of k (AlgebraicClosure k)) =
+        ((diagonalTorusCoordinateMap r k).hom.mapDomain (A := AlgebraicClosure k)).range :=
+    HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range _ _ _
   intro q hq
-  let A := CommAlgCat.of k (AlgebraicClosure k)
-  let f := pointsMulEquiv (r + 1) k A q
-  obtain ⟨g, hg⟩ := Matrix.GeneralLinearGroup.innerAut_surjective (AlgebraicClosure k) f
-  have hcomm (d : Fin (r + 1) → (AlgebraicClosure k)ˣ) :
-      Commute f (Matrix.GeneralLinearGroup.innerAut (GeneralLinearGroup.diagonal d)) := by
-    let p := (CommHopfAlgCat.Hom.mapPointsFunctor (diagonalTorusCoordinateMap r k)).app A
-      (SplitTorus.pointsMulEquiv.symm (fun i : ULift.{u} (Fin r) ↦
-        d i.down.castSucc / d (Fin.last r)))
-    have hp : p ∈ CommHopfAlgCat.quotientPointsSubgroup
-        (coordinateHopfAlgebra (r + 1) k) (diagonalTorusDefiningIdeal r k) A := by
-      rw [quotientPointsSubgroup_diagonalTorusDefiningIdeal]
-      exact ⟨_, rfl⟩
-    have hpI := CommHopfAlgCat.quotientPointsSubgroup_le_of_le _ hI A hp
-    have hc := (CommHopfAlgCat.instIsMulCommutativeQuotientPointsSubgroup
-      (coordinateHopfAlgebra (r + 1) k) I A).is_comm.comm ⟨q, hq⟩ ⟨p, hpI⟩
-    have hqp : Commute q p := congrArg Subtype.val hc
-    have hc' : Commute f (pointsMulEquiv (r + 1) k A p) :=
-      hqp.map (pointsMulEquiv (r + 1) k A)
-    have hpn : pointsMulEquiv (r + 1) k A p =
-        Matrix.GeneralLinearGroup.innerAut
-          (GeneralLinearGroup.diagonal (Fin.lastCases 1 (fun i ↦
-              d i.castSucc / d (Fin.last r)))) := by
-      dsimp only [p]
-      rw [pointsMulEquiv_mapPointsFunctor_diagonalTorusCoordinateMap, MulEquiv.apply_symm_apply]
-    rwa [hpn, ← Matrix.GeneralLinearGroup.innerAut_diagGL_normalize] at hc'
-  have hdiag : (g : Matrix (Fin (r + 1)) (Fin (r + 1)) (AlgebraicClosure k)).IsDiag :=
-    g.isDiag_of_commute_innerAut_diagGL (fun d ↦ hg ▸ hcomm d)
-  obtain ⟨d, hd⟩ := TauCeti.mem_diagonalTorus_iff_exists_diagGL.mp
-    (TauCeti.mem_diagonalTorus_iff.mpr hdiag)
-  apply (mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_iff r k A q).mpr
-  refine ⟨fun i ↦ d i.down.castSucc / d (Fin.last r), ?_⟩
-  exact hg.symm.trans ((congrArg Matrix.GeneralLinearGroup.innerAut hd).symm.trans
-    (Matrix.GeneralLinearGroup.innerAut_diagGL_normalize r d))
+  rw [hrange]
+  refine mem_range_mapDomain_diagonalTorusCoordinateMap_of_forall_commute r k fun t ↦ ?_
+  have ht := CommHopfAlgCat.quotientPointsSubgroup_le_of_le _ hI
+    (CommAlgCat.of k (AlgebraicClosure k))
+    (hrange.ge (MonoidHom.mem_range.mpr ⟨t, rfl⟩))
+  exact congrArg Subtype.val ((CommHopfAlgCat.instIsMulCommutativeQuotientPointsSubgroup
+    (coordinateHopfAlgebra (r + 1) k) I _).is_comm.comm ⟨_, ht⟩ ⟨q, hq⟩)
 
 /-- The normalized rank-`r` diagonal torus is a maximal torus in `PGL_{r+1}` over every field. -/
 @[grind =>]

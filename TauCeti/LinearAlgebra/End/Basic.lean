@@ -8,13 +8,17 @@ module
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.Module.Submodule.Ker
+public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.Algebra.Module.Submodule.Invariant
 public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import Mathlib.SetTheory.Cardinal.NatCard
 public import Mathlib.Algebra.Algebra.Equiv
+import TauCeti.Algebra.Group.Action.List
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.LinearAlgebra.LinearMap.Ker
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Basic facts about module endomorphisms
@@ -53,7 +57,9 @@ Applying `T ^ (a + b)` is applying `T ^ b` and then `T ^ a` (`Module.End.pow_add
 `T ^ (k * j)` (`Module.End.pow_mul_apply_sub_mem`).
 
 Iterates of endomorphisms intertwined by a semilinear map are intertwined
-(`Module.End.pow_apply_of_comp_eq`), and a linear map intertwining `T` and `T'` intertwines
+(`Module.End.pow_apply_of_comp_eq`). The map preserves kernels and ranges of corresponding powers
+(`Module.End.ker_pow_le_comap_ker_pow`, `Module.End.range_pow_le_comap_range_pow`).
+A linear map intertwining `T` and `T'` intertwines
 `T - c` and `T' - c` for every scalar `c`
 (`Module.End.sub_algebraMap_comp_eq_comp_sub_algebraMap`). An additive map intertwining `u` and
 `u'` intertwines the powers of `u - 1` and `u' - 1` (`Module.End.map_pow_sub_one_apply`). An
@@ -157,12 +163,8 @@ end RestrictScalars
 `z ^ l.length`. -/
 theorem list_prod_apply_eq_pow_smul {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     {l : List (Module.End R M)} {z : R} {s : M} (h : ∀ a ∈ l, a s = z • s) :
-    l.prod s = z ^ l.length • s := by
-  induction l with
-  | nil => simp
-  | cons a l ih =>
-    rw [List.prod_cons, _root_.mul_apply_eq_comp, ih fun a ha ↦ h a (List.mem_cons_of_mem _ ha),
-      map_smul, h a List.mem_cons_self, smul_smul, List.length_cons, pow_succ]
+    l.prod s = z ^ l.length • s :=
+  l.prod_smul_eq_pow_smul h
 
 /-- `μ • g` squares to `1` for an involution `g` and `μ * μ = 1`. -/
 theorem smul_mul_smul_self_eq_one {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
@@ -219,6 +221,27 @@ theorem pow_apply_of_comp_eq {R R₂ M M₂ : Type*} [Semiring R] [Semiring R₂
     {g : Module.End R M} {g₂ : Module.End R₂ M₂} (h : f.comp g = g₂.comp f) (k : ℕ) (m : M) :
     (g₂ ^ k) (f m) = f ((g ^ k) m) :=
   LinearMap.congr_fun (commute_pow_left_of_commute h.symm k) m
+
+section Intertwiner
+
+variable {R S M N : Type*} [Semiring R] [Semiring S] [AddCommMonoid M] [Module R M]
+  [AddCommMonoid N] [Module S N] {σ : R →+* S} {f : M →ₛₗ[σ] N}
+  {d : Module.End R M} {e : Module.End S N}
+
+/-- A semilinear intertwiner sends the kernel of each power into the corresponding kernel. -/
+theorem ker_pow_le_comap_ker_pow (hf : Function.Semiconj f d e) (n : ℕ) :
+    LinearMap.ker (d ^ n) ≤ (LinearMap.ker (e ^ n)).comap f := by
+  have h : f.comp d = e.comp f := LinearMap.ext hf
+  intro x hx
+  exact LinearMap.map_mem_ker_of_comp_eq f (commute_pow_left_of_commute h.symm n).symm hx
+
+/-- A semilinear intertwiner sends the range of each power into the corresponding range. -/
+theorem range_pow_le_comap_range_pow (hf : Function.Semiconj f d e) (n : ℕ) :
+    LinearMap.range (d ^ n) ≤ (LinearMap.range (e ^ n)).comap f := by
+  have h : f.comp d = e.comp f := LinearMap.ext hf
+  exact LinearMap.range_le_comap_range_of_comp_eq (commute_pow_left_of_commute h.symm n).symm
+
+end Intertwiner
 
 /-- A linear map intertwining `T` and `T'` intertwines `T - c` and `T' - c` for every scalar `c`.
 Combined with `Module.End.ordinaryProjection_comp_eq_comp_ordinaryProjection`, it gives the

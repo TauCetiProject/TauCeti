@@ -41,6 +41,8 @@ that do not see rotations into statements about independent numbers.
 
 * `MeasureTheory.Measure.sizeConditionedLaw_singleton`: its mass at a tree.
 * `MeasureTheory.Measure.ae_size_eq_sizeConditionedLaw`: almost every tree has `n` vertices.
+* `MeasureTheory.Measure.sizeConditionedLaw_eq_zero_of_not_modEq`: it is zero unless `n ≡ 1` modulo
+  the span of the offspring law.
 * `MeasureTheory.Measure.map_mirror_sizeConditionedLaw`: invariance under mirroring.
 * `MeasureTheory.Measure.map_toLocallyFinite_sizeConditionedLaw`: it is the law of the BGW tree
   conditioned to have `n` vertices (Janson, (2.6)).
@@ -137,6 +139,14 @@ theorem sizeConditionedLaw_eq_zero_of_apply_singleton_zero_eq_zero {ν : Measure
     (h0 : ν {0} = 0) (n : ℕ) : ν.sizeConditionedLaw n = 0 := by
   rw [sizeConditionedLaw_def, TauCeti.PlaneTree.simplyGeneratedLaw_eq_zero_iff]
   exact .inl (TauCeti.PlaneTree.partitionFunction_eq_zero_of_apply_zero_eq_zero h0 n)
+
+/-- If `n` is not congruent to `1` modulo the span of `ν`, then no tree with `n` vertices has
+positive weight, and the size-conditioned law at size `n` is zero. -/
+theorem sizeConditionedLaw_eq_zero_of_not_modEq {ν : Measure ℕ} {n : ℕ}
+    (h : ¬ n ≡ 1 [MOD ν.offspringSpan]) : ν.sizeConditionedLaw n = 0 := by
+  rw [sizeConditionedLaw_def, TauCeti.PlaneTree.simplyGeneratedLaw_eq_zero_iff]
+  exact .inl (not_imp_comm.1 (TauCeti.PlaneTree.modEq_one_of_partitionFunction_ne_zero
+    fun _ ↦ offspringSpan_dvd) h)
 
 /-- Every size-conditioned law is invariant under mirroring. -/
 @[simp] theorem map_mirror_sizeConditionedLaw (ν : Measure ℕ) (n : ℕ) :
@@ -303,39 +313,18 @@ theorem sizeConditionedLaw_tiltedLaw (w : ℕ → ℝ≥0∞) {t : ℝ≥0∞} (
       (tiltedLaw w t).sizeConditionedLaw n = PlaneTree.simplyGeneratedLaw w n ∧
       (tiltedLaw w t).offspringMean = (∑' k, k * w k * t ^ k) / ∑' k, w k * t ^ k := by
   have finite_case (u : ℝ≥0∞) (hu : u ≠ 0) (hu' : u ≠ ⊤)
-      (hΦu : ∑' k, w k * u ^ k ≠ 0) (hΦu' : ∑' k, w k * u ^ k ≠ ⊤) :
+      (h : IsProbabilityMeasure (tiltedLaw w u)) :
       (tiltedLaw w u).sizeConditionedLaw n = PlaneTree.simplyGeneratedLaw w n := by
-    rw [Measure.sizeConditionedLaw_def]
-    have ha : (∑' k, w k * u ^ k)⁻¹ ≠ 0 := ENNReal.inv_ne_zero.mpr hΦu'
-    have ha' : (∑' k, w k * u ^ k)⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.mpr hΦu
-    have hw : (fun k ↦ (tiltedLaw w u) {k}) =
-        fun k ↦ (∑' j, w j * u ^ j)⁻¹ * u ^ k * w k := by
-      funext k
-      rw [tiltedLaw_singleton, ENNReal.div_eq_inv_mul]
-      ac_rfl
-    rw [hw]
-    exact PlaneTree.simplyGeneratedLaw_tilt w ha ha' hu hu' n
-  refine ⟨isProbabilityMeasure_tiltedLaw w hΦ hΦ', ?_, offspringMean_tiltedLaw w t⟩
+    obtain ⟨c, hc, hc', hw⟩ := exists_tiltedLaw_singleton_eq_mul w h
+    rw [Measure.sizeConditionedLaw_def, hw]
+    exact PlaneTree.simplyGeneratedLaw_tilt w hc hc' hu hu' n
+  have h := isProbabilityMeasure_tiltedLaw w hΦ hΦ'
+  refine ⟨h, ?_, offspringMean_tiltedLaw w t⟩
   by_cases ht' : t = ⊤
   · subst t
-    have hterm (k : ℕ) : w k * (⊤ : ℝ≥0∞) ^ k = w k * (1 : ℝ≥0∞) ^ k := by
-      by_cases hk : k = 0
-      · simp [hk]
-      · have hw : w k = 0 := by
-          by_contra hw
-          exact ne_top_of_tsum_ne_top hΦ' k (by simp [hk, hw])
-        simp [hk, hw]
-    have hseries : (∑' k, w k * (⊤ : ℝ≥0∞) ^ k) = ∑' k, w k * (1 : ℝ≥0∞) ^ k :=
-      tsum_congr hterm
-    have htilt : tiltedLaw w ⊤ = tiltedLaw w 1 := by
-      apply Measure.ext_of_singleton
-      intro k
-      rw [tiltedLaw_singleton, tiltedLaw_singleton, hterm k, hseries]
-    have hΦ1 : ∑' k, w k * (1 : ℝ≥0∞) ^ k ≠ 0 := hseries ▸ hΦ
-    have hΦ1' : ∑' k, w k * (1 : ℝ≥0∞) ^ k ≠ ⊤ := hseries ▸ hΦ'
-    rw [htilt]
-    exact finite_case 1 one_ne_zero ENNReal.one_ne_top hΦ1 hΦ1'
-  · exact finite_case t ht ht' hΦ hΦ'
+    rw [tiltedLaw_top_eq_tiltedLaw_one hΦ'] at h ⊢
+    exact finite_case 1 one_ne_zero ENNReal.one_ne_top h
+  · exact finite_case t ht ht' h
 
 /-- A tilted law of `w` of nonzero mean, in particular a critical one, is a probability measure, and
 its size-conditioned trees are the simply generated trees of `w` (Janson, Remark 4.3). -/

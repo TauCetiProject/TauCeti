@@ -94,11 +94,11 @@ end Pullback
 
 section Eisenstein
 
-/-- If `K / F` is an algebraic extension in characteristic zero and `x ∈ puiseuxField K` is
+/-- If `K / F` is an algebraic extension, in any characteristic, and `x ∈ puiseuxField K` is
 algebraic over `K(X)`, then all coefficients of `x` lie in a single finite-dimensional intermediate
 field of `K / F`. -/
 theorem exists_finiteDimensional_intermediateField_of_isAlgebraic {F K : Type*} [Field F]
-    [Field K] [CharZero K] [Algebra F K] [Algebra.IsAlgebraic F K] (x : puiseuxField K)
+    [Field K] [Algebra F K] [Algebra.IsAlgebraic F K] (x : puiseuxField K)
     (halg : IsAlgebraic K⟮X⟯ x) :
     ∃ E : IntermediateField F K, FiniteDimensional F E ∧
       ∀ q : ℚ, (x : HahnSeries ℚ K).coeff q ∈ E := by

@@ -35,6 +35,10 @@ hyperplane `ℓ = c` along a transverse vector `v` with `ℓ v = 1`, the map
 hyperplane pointwise. It needs no inner product: for the reflection in a hyperplane of a real
 inner product space orthogonal to its normal vector, see `TauCeti.hyperplaneReflection`. For a
 general norm it is not an isometry, but it is Lipschitz with constant `1 + 2 * (‖ℓ‖ * ‖v‖)`.
+A map `h` on the closed half-space `{y | c ≤ ℓ y}` extends across the hyperplane to
+`TauCeti.reflectedExtension ℓ v c ℓ' v' c' h`, conjugating `h` by the reflections in `ℓ = c` and
+in a hyperplane `ℓ' = c'` of the target; it is continuous when `h` maps the one hyperplane to
+the other.
 
 ## Main results
 
@@ -43,6 +47,10 @@ general norm it is not an isometry, but it is Lipschitz with constant `1 + 2 * (
   `TauCeti.hyperplaneReflectionAlong_hyperplaneReflectionAlong` (it is an involution),
   `TauCeti.hyperplaneReflectionAlong_of_eq` (it fixes the hyperplane) and
   `TauCeti.norm_hyperplaneReflectionAlong_sub_le` (its Lipschitz bound).
+* `TauCeti.reflectedExtension`: the extension of a map across the boundary hyperplane by the
+  reflections, with `TauCeti.continuousOn_reflectedExtension` (its continuity),
+  `TauCeti.injOn_reflectedExtension` (its injectivity) and
+  `TauCeti.apply_reflectedExtension_lt` (it sends the side `ℓ < c` to the side `ℓ' < c'`).
 * `TauCeti.exists_convexHull_affineBasis_mem_nhdsWithin_setOf_le`: every point of the closed
   half-space `{y | c ≤ ℓ y}` has, inside any neighbourhood, a full-dimensional simplex contained
   in the half-space which is a neighbourhood of the point within the half-space.
@@ -109,6 +117,94 @@ theorem norm_hyperplaneReflectionAlong_sub_le (y z : E) :
     _ = (1 + 2 * (‖ℓ‖ * ‖v‖)) * ‖y - z‖ := by ring
 
 end Reflection
+
+section ReflectedExtension
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] {ℓ : E →L[ℝ] ℝ} {v : E} {c : ℝ} {ℓ' : F →L[ℝ] ℝ} {v' : F} {c' : ℝ}
+  {h : E → F}
+
+/-- The extension of `h` from the closed half-space `{y | c ≤ ℓ y}` across the hyperplane `ℓ = c`:
+`h` on the half-space, and on the other side `h` conjugated by the reflections
+`TauCeti.hyperplaneReflectionAlong ℓ v c` and `TauCeti.hyperplaneReflectionAlong ℓ' v' c'`. -/
+noncomputable def reflectedExtension (ℓ : E →L[ℝ] ℝ) (v : E) (c : ℝ) (ℓ' : F →L[ℝ] ℝ) (v' : F)
+    (c' : ℝ) (h : E → F) (y : E) : F :=
+  if c ≤ ℓ y then h y
+  else hyperplaneReflectionAlong ℓ' v' c' (h (hyperplaneReflectionAlong ℓ v c y))
+
+/-- On the half-space `c ≤ ℓ`, the reflected extension of `h` is `h`. -/
+theorem reflectedExtension_of_le {y : E} (hy : c ≤ ℓ y) :
+    reflectedExtension ℓ v c ℓ' v' c' h y = h y :=
+  ite_eq_left hy
+
+/-- Off the half-space `c ≤ ℓ`, the reflected extension of `h` is `h` conjugated by the
+reflections. -/
+theorem reflectedExtension_of_not_le {y : E} (hy : ¬c ≤ ℓ y) :
+    reflectedExtension ℓ v c ℓ' v' c' h y =
+      hyperplaneReflectionAlong ℓ' v' c' (h (hyperplaneReflectionAlong ℓ v c y)) :=
+  ite_eq_right hy
+
+/-- Let `h` be continuous on `W` and send the points of `W` on the hyperplane `ℓ = c` to the
+hyperplane `ℓ' = c'`. Its reflected extension is continuous on any set `O` whose points in the
+half-space `c ≤ ℓ` lie in `W`, and whose points on the other side are reflected into `W`. -/
+theorem continuousOn_reflectedExtension {O W : Set E} (hc : ContinuousOn h W)
+    (hOW : ∀ z ∈ O, c ≤ ℓ z → z ∈ W)
+    (hρW : ∀ z ∈ O, ℓ z ≤ c → hyperplaneReflectionAlong ℓ v c z ∈ W)
+    (hbd : ∀ z ∈ W, ℓ z = c → ℓ' (h z) = c') :
+    ContinuousOn (reflectedExtension ℓ v c ℓ' v' c' h) O := by
+  unfold reflectedExtension
+  refine ContinuousOn.if (fun z hz => ?_) (hc.mono fun z hz => ?_) ?_
+  · -- On the hyperplane, `h z` lies on the other hyperplane, which the reflection fixes.
+    have hzc : ℓ z = c := (frontier_le_subset_eq continuous_const ℓ.continuous hz.2).symm
+    rw [hyperplaneReflectionAlong_of_eq hzc,
+      hyperplaneReflectionAlong_of_eq (hbd z (hOW z hz.1 hzc.ge) hzc)]
+  · exact hOW z hz.1 ((isClosed_le continuous_const ℓ.continuous).closure_subset hz.2)
+  · refine continuous_hyperplaneReflectionAlong.comp_continuousOn
+      (hc.comp continuous_hyperplaneReflectionAlong.continuousOn fun z hz => hρW z hz.1 ?_)
+    exact closure_lt_subset_le ℓ.continuous continuous_const (by simpa only [not_le] using hz.2)
+
+/-- On the side `ℓ < c`, the reflected extension of `h` takes values strictly on the side
+`ℓ' < c'`, provided `h` sends the reflection of the point strictly into the side `c' < ℓ'`. -/
+theorem apply_reflectedExtension_lt (hv : ℓ v = 1) (hv' : ℓ' v' = 1) {z : E} (hz : ¬c ≤ ℓ z)
+    (hside : c < ℓ (hyperplaneReflectionAlong ℓ v c z) →
+      c' < ℓ' (h (hyperplaneReflectionAlong ℓ v c z))) :
+    ℓ' (reflectedExtension ℓ v c ℓ' v' c' h z) < c' := by
+  have := hside (by rw [apply_hyperplaneReflectionAlong hv]; linarith)
+  rw [reflectedExtension_of_not_le hz, apply_hyperplaneReflectionAlong hv']
+  linarith
+
+/-- Let `h` be injective on `W`, map `W` into the half-space `c' ≤ ℓ'`, and send a point of `W`
+strictly into the side `c' < ℓ'` exactly when it lies strictly on the side `c < ℓ`. Its reflected
+extension is injective on any set `O` whose points in the half-space `c ≤ ℓ` lie in `W`, and whose
+points on the other side are reflected into `W`. -/
+theorem injOn_reflectedExtension {O W : Set E} (hv : ℓ v = 1) (hv' : ℓ' v' = 1) (hinj : InjOn h W)
+    (hmaps : MapsTo h W {z | c' ≤ ℓ' z}) (hOW : ∀ z ∈ O, c ≤ ℓ z → z ∈ W)
+    (hρW : ∀ z ∈ O, ℓ z ≤ c → hyperplaneReflectionAlong ℓ v c z ∈ W)
+    (hside : ∀ z ∈ W, c < ℓ z ↔ c' < ℓ' (h z)) :
+    InjOn (reflectedExtension ℓ v c ℓ' v' c' h) O := by
+  intro z₁ hz₁ z₂ hz₂ hg
+  by_cases h₁ : c ≤ ℓ z₁ <;> by_cases h₂ : c ≤ ℓ z₂
+  · rw [reflectedExtension_of_le h₁, reflectedExtension_of_le h₂] at hg
+    exact hinj (hOW z₁ hz₁ h₁) (hOW z₂ hz₂ h₂) hg
+  · -- One value lies in the half-space `c' ≤ ℓ'`, the other strictly outside.
+    have := apply_reflectedExtension_lt hv hv' h₂ (hside _ (hρW z₂ hz₂ (le_of_not_ge h₂))).mp
+    have h₁' : c' ≤ ℓ' (h z₁) := hmaps (hOW z₁ hz₁ h₁)
+    rw [← hg, reflectedExtension_of_le h₁] at this
+    linarith
+  · have := apply_reflectedExtension_lt hv hv' h₁ (hside _ (hρW z₁ hz₁ (le_of_not_ge h₁))).mp
+    have h₂' : c' ≤ ℓ' (h z₂) := hmaps (hOW z₂ hz₂ h₂)
+    rw [hg, reflectedExtension_of_le h₂] at this
+    linarith
+  · rw [reflectedExtension_of_not_le h₁, reflectedExtension_of_not_le h₂] at hg
+    have := congrArg (hyperplaneReflectionAlong ℓ' v' c') hg
+    rw [hyperplaneReflectionAlong_hyperplaneReflectionAlong hv',
+      hyperplaneReflectionAlong_hyperplaneReflectionAlong hv'] at this
+    have := congrArg (hyperplaneReflectionAlong ℓ v c) (hinj (hρW z₁ hz₁ (le_of_not_ge h₁))
+      (hρW z₂ hz₂ (le_of_not_ge h₂)) this)
+    rwa [hyperplaneReflectionAlong_hyperplaneReflectionAlong hv,
+      hyperplaneReflectionAlong_hyperplaneReflectionAlong hv] at this
+
+end ReflectedExtension
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 

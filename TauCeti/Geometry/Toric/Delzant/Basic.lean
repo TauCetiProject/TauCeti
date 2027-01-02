@@ -15,6 +15,8 @@ import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.FiniteType
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
+import TauCeti.Analysis.Convex.Recession.Basic
+import TauCeti.Analysis.LocallyConvex.SeparatingDual
 
 /-!
 # Delzant polytopes
@@ -82,10 +84,16 @@ the labelled presentation is Delzant exactly when `(u, c)` is Delzant and every 
 
 ## Main results
 
+* `TauCeti.Toric.eq_zero_of_isBounded_facetPolyhedron`,
+  `TauCeti.Toric.finiteDimensional_of_isBounded_facetPolyhedron`: a nonempty bounded facet
+  polyhedron contains no half-line, and with finitely many normals it lives in a finite-dimensional
+  space.
 * `TauCeti.Toric.IsDelzant.isCompact`: a Delzant polytope is compact.
 * `TauCeti.Toric.IsDelzant.extremePoints_nonempty`: a Delzant polytope has a vertex.
 * `TauCeti.Toric.mem_extremePoints_facetPolyhedron_iff_span_eq_top`: in finite dimension, the
   vertices are the points of the polyhedron at which the active normals span `V`.
+* `TauCeti.Toric.mem_extremePoints_of_span_eq_top`: a point at which valid inequalities with
+  spanning normals are active is a vertex.
 * `TauCeti.Toric.injOn_activeSet_extremePoints_facetPolyhedron`,
   `TauCeti.Toric.finite_extremePoints_facetPolyhedron`: a vertex is determined by its active
   constraints, so a facet polyhedron has finitely many vertices.
@@ -108,6 +116,8 @@ the labelled presentation is Delzant exactly when `(u, c)` is Delzant and every 
 * `TauCeti.Toric.isSmoothVertex_of_forall_apply_eq`: when the normals form a lattice basis, a
   point at which every constraint is active is a smooth vertex.
 * `TauCeti.Toric.IsDelzant.isPrimitive`: the facet normals of a Delzant polytope are primitive.
+* `TauCeti.Toric.IsDelzant.injective`: distinct facets of a Delzant polytope have distinct
+  normals.
 * `TauCeti.Toric.IsDelzant.exists_basis_apply_zero`: every facet normal of a Delzant polytope is
   the first vector of a lattice basis.
 * `TauCeti.Toric.IsDelzant.facetPairing_ne_zero`: for an injective lattice map, the facet
@@ -311,6 +321,21 @@ theorem mem_extremePoints_facetPolyhedron_iff_span_eq_top [Finite ι] [FiniteDim
     rw [h, top_le_iff, LinearMap.ker_eq_top] at hle
     exact ContinuousLinearMap.coe_injective hle
 
+/-- **A point at which valid inequalities with spanning normals are active is a vertex.** If `v ∈ Δ`
+satisfies `⟨v, i(n)⟩ ≤ ⟨y, i(n)⟩` for all `y ∈ Δ` and all `n` in a set `s` whose image spans `V`,
+then `v` is an extreme point of `Δ`. -/
+theorem mem_extremePoints_of_span_eq_top {s : Set N} {Δ : Set (StrongDual ℝ V)}
+    {v : StrongDual ℝ V} (hv : v ∈ Δ) (hsp : Submodule.span ℝ (i '' s) = ⊤)
+    (hle : ∀ y ∈ Δ, ∀ n ∈ s, v (i n) ≤ y (i n)) : v ∈ Δ.extremePoints ℝ := by
+  refine mem_extremePoints_iff_left.2 ⟨hv, fun y hy z hz ⟨a, b, ha, hb, hab, hv'⟩ ↦ ?_⟩
+  refine ContinuousLinearMap.coe_injective (LinearMap.ext_on hsp ?_)
+  rintro _ ⟨n, hn, rfl⟩
+  have h : a * y (i n) + b * z (i n) = v (i n) := congrArg (fun w : StrongDual ℝ V ↦ w (i n)) hv'
+  have hz' := mul_le_mul_of_nonneg_left (hle z hz n hn) hb.le
+  refine le_antisymm (le_of_mul_le_mul_left ?_ ha) (hle y hy n hn)
+  rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe]
+  linear_combination h + hz' - v (i n) * hab
+
 /-- At a vertex `x`, the active constraints do not all lie in a set `s` of constraints whose
 normals are killed by a nonzero `w ∈ V*`. -/
 theorem not_activeSet_subset_of_mem_extremePoints [Finite ι] {x : StrongDual ℝ V}
@@ -385,6 +410,30 @@ theorem isSmoothVertex_of_forall_apply_eq (b : Module.Basis ι ℤ N) (hb : ∀ 
 theorem isCompact_facetPolyhedron_of_isBounded [FiniteDimensional ℝ V]
     (hb : Bornology.IsBounded (facetPolyhedron i u c)) : IsCompact (facetPolyhedron i u c) :=
   Metric.isCompact_of_isClosed_isBounded isClosed_facetPolyhedron hb
+
+/-- **A bounded facet polyhedron contains no half-line.** A functional which is nonnegative on
+every facet normal vanishes, as soon as the polyhedron is bounded and nonempty. -/
+theorem eq_zero_of_isBounded_facetPolyhedron
+    (hb : Bornology.IsBounded (facetPolyhedron i u c)) {x : StrongDual ℝ V}
+    (hx : x ∈ facetPolyhedron i u c) {f : StrongDual ℝ V} (hf : ∀ j, 0 ≤ f (i (u j))) :
+    f = 0 := by
+  have h : f ∈ Set.recessionCone ℝ (facetPolyhedron i u c) :=
+    Set.mem_recessionCone.2 fun y hy t ht ↦ mem_facetPolyhedron.2 fun j ↦ by
+      simpa using le_add_of_le_of_nonneg (mem_facetPolyhedron.1 hy j) (mul_nonneg ht (hf j))
+  rw [(NormedSpace.isVonNBounded_of_isBounded ℝ hb).recessionCone_eq_bot ⟨x, hx⟩] at h
+  simpa using h
+
+/-- A nonempty bounded polyhedron cut out by finitely many facet normals lives in a
+finite-dimensional space. -/
+theorem finiteDimensional_of_isBounded_facetPolyhedron [Finite ι]
+    (hb : Bornology.IsBounded (facetPolyhedron i u c)) (hne : (facetPolyhedron i u c).Nonempty) :
+    FiniteDimensional ℝ V := by
+  obtain ⟨x, hx⟩ := hne
+  -- A functional annihilating every normal vanishes, so `V*` embeds into `ℝ^ι`.
+  have hinj : Function.Injective (LinearMap.pi (facetPairing i u)) :=
+    LinearMap.ker_eq_bot.1 <| (Submodule.eq_bot_iff _).2 fun f hf ↦
+      eq_zero_of_isBounded_facetPolyhedron hb hx fun j ↦ (congrFun hf j).ge
+  exact SeparatingDual.finiteDimensional_strongDual_iff.1 (FiniteDimensional.of_injective _ hinj)
 
 /-- A facet polyhedron is nonempty as soon as it is nonempty whenever there is a constraint,
 since with no constraints it is all of `V*`. -/
@@ -507,6 +556,23 @@ theorem ne_zero (j : ι) : u j ≠ 0 := fun h0 ↦ by
   obtain ⟨b, hb⟩ := hΔ.isSmoothVertex 0 hext
   have hj : j ∈ activeSet (facetPairing i u) c 0 := by simp [mem_activeSet, hcj]
   exact b.ne_zero ⟨j, hj⟩ ((hb ⟨j, hj⟩).trans h0)
+
+/-- **Distinct facets of a Delzant polytope have distinct normals.** If two facets had the same
+normal, each would be active wherever the other is, contradicting irredundancy. -/
+theorem injective : Function.Injective u := by
+  intro j k hjk
+  obtain ⟨x, hx, hxj⟩ := hΔ.irredundant j
+  obtain ⟨y, hy, hyk⟩ := hΔ.irredundant k
+  have hcj : x (i (u j)) = c j := mem_activeSet.1 (hxj ▸ mem_singleton j)
+  have hck : y (i (u k)) = c k := mem_activeSet.1 (hyk ▸ mem_singleton k)
+  have hle₁ := mem_facetPolyhedron.1 hx k
+  have hle₂ := mem_facetPolyhedron.1 hy j
+  rw [← hjk, hcj] at hle₁
+  rw [hjk, hck] at hle₂
+  have hk : k ∈ activeSet (facetPairing i u) c x :=
+    mem_activeSet.2 (by rw [facetPairing_apply, ← hjk, hcj]; exact le_antisymm hle₂ hle₁)
+  rw [hxj] at hk
+  exact (mem_singleton_iff.1 hk).symm
 
 /-- For an injective lattice map, the facet pairings of a Delzant polytope are nonzero. -/
 theorem facetPairing_ne_zero (hi : Function.Injective i) (j : ι) : facetPairing i u j ≠ 0 :=

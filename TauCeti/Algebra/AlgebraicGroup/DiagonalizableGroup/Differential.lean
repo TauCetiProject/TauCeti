@@ -27,6 +27,10 @@ over a domain, equality holds whenever the tangent vector separates characters
 (`weightSpace_eq_eigenspace_differential_of_injective`); it is enough that it separates a set of
 characters containing all the weights (`weightSpace_eq_eigenspace_differential_of_injOn`).
 
+The differential of characters is additive: `Derivation.algEquivSelf_apply_single_mul`,
+`Derivation.algEquivSelf_apply_single_inv` and `Derivation.algEquivSelf_apply_single_prod` give the
+values of a tangent vector at products and inverses.
+
 ## References
 
 * J. C. Jantzen, *Representations of Algebraic Groups*, I.2 and I.7.
@@ -84,14 +88,71 @@ theorem iSup_eigenspace_differential_eq_top (π : H →ₐc[R] MonoidAlgebra R X
   refine iSup_le fun x ↦ (weightSpace_le_eigenspace_differential V π d x).trans ?_
   exact le_iSup _ _
 
+/-- The eigenspaces of any tangent vector from a group isomorphic to a diagonalizable group span the
+representation. -/
+theorem iSup_eigenspace_differential_eq_top_of_equiv {B : Type*} [CommRing B] [Bialgebra R B]
+    (e : MonoidAlgebra R X ≃ₐc[R] B) (f : H →ₐc[R] B)
+    (d : Derivation R B (Bialgebra.CounitAlgebra R B R)) :
+    ⨆ μ : R, Module.End.eigenspace
+      (Comodule.differential (R := R) (H := H) (M := V) (derivationComp f d)) μ = ⊤ := by
+  have hd := derivationComp_derivationComp_eq_self_of_comp_eq_id
+    e.toBialgHom e.symm.toBialgHom e.comp_symm d
+  have h := iSup_eigenspace_differential_eq_top V
+    (e.symm.toBialgHom.comp f) (derivationComp e.toBialgHom d)
+  simpa only [derivationComp_comp, LinearMap.comp_apply, hd] using h
+
 /-- The differential of the trivial character is zero. -/
 @[simp↓]
 theorem _root_.Derivation.algEquivSelf_apply_single_one {R B X : Type*} [CommSemiring R]
-    [Ring B] [Algebra R B] [CommMonoid X]
+    [Semiring B] [Algebra R B] [CommMonoid X]
     (d : Derivation R (MonoidAlgebra R X) (Bialgebra.CounitAlgebra R (MonoidAlgebra R X) B)) :
     Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
       (d (MonoidAlgebra.single 1 1)) = 0 := by
   rw [← MonoidAlgebra.one_def, d.map_one_eq_zero, map_zero]
+
+/-- The differential of a product of characters is the sum of their differentials. -/
+theorem _root_.Derivation.algEquivSelf_apply_single_mul {R B X : Type*} [CommSemiring R]
+    [Semiring B] [Algebra R B] [CommMonoid X]
+    (d : Derivation R (MonoidAlgebra R X) (Bialgebra.CounitAlgebra R (MonoidAlgebra R X) B))
+    (x y : X) :
+    Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
+        (d (MonoidAlgebra.single (x * y) 1)) =
+      Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
+          (d (MonoidAlgebra.single x 1)) +
+        Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
+          (d (MonoidAlgebra.single y 1)) := by
+  have h : MonoidAlgebra.single (x * y) (1 : R) =
+      MonoidAlgebra.single x 1 * MonoidAlgebra.single y 1 := by
+    rw [MonoidAlgebra.single_mul_single, mul_one]
+  rw [h, Bialgebra.CounitAlgebra.algEquivSelf_apply_mul, add_comm]
+  simp only [MonoidAlgebra.counit_single, CommSemiring.counit_apply, map_one, one_mul]
+
+/-- The differential of an inverse character is the negative of its differential. -/
+theorem _root_.Derivation.algEquivSelf_apply_single_inv {R B X : Type*} [CommSemiring R]
+    [Ring B] [Algebra R B] [CommGroup X]
+    (d : Derivation R (MonoidAlgebra R X) (Bialgebra.CounitAlgebra R (MonoidAlgebra R X) B))
+    (x : X) :
+    Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
+        (d (MonoidAlgebra.single x⁻¹ 1)) =
+      -Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
+        (d (MonoidAlgebra.single x 1)) := by
+  rw [eq_neg_iff_add_eq_zero, ← d.algEquivSelf_apply_single_mul, inv_mul_cancel,
+    d.algEquivSelf_apply_single_one]
+
+/-- The differential of a finite product of characters is the sum of their differentials. -/
+theorem _root_.Derivation.algEquivSelf_apply_single_prod {R B X ι : Type*} [CommSemiring R]
+    [Semiring B] [Algebra R B] [CommMonoid X]
+    (d : Derivation R (MonoidAlgebra R X) (Bialgebra.CounitAlgebra R (MonoidAlgebra R X) B))
+    (s : Finset ι) (x : ι → X) :
+    Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
+        (d (MonoidAlgebra.single (∏ i ∈ s, x i) 1)) =
+      ∑ i ∈ s, Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
+        (d (MonoidAlgebra.single (x i) 1)) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => rw [Finset.prod_empty, Finset.sum_empty, d.algEquivSelf_apply_single_one]
+  | insert i s hi ih =>
+    rw [Finset.prod_insert hi, Finset.sum_insert hi, d.algEquivSelf_apply_single_mul, ih]
 
 /-- When a tangent vector of `D(X)` separates the characters of a set `s` in a domain `R`, `V` is
 torsion-free, and every character outside `s` has zero character space in `V`, the character space

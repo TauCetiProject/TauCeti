@@ -28,6 +28,11 @@ theorem (`friedberg_muchnik`) and its Turing-degree corollaries strictly between
    `monitoredInjuryEvents`.
 3. `zero_mem_eval_of_mem_set`, `zero_notMem_eval_of_notMem_set`, and `eval_ne_oracle`: requirement
    satisfaction in both stabilization regimes.
+4. `not_requiresAttention_of_forall_zero_notMem_eval` and
+   `requiresAttention_of_evalStage_none_eq_some`: a requirement whose functional never outputs `0`
+   never acts, while one whose functional outputs `0` at its current witness without queries,
+   within the bounds of stage `s`, requires attention at stage `s` if that witness is not yet
+   enumerated.
 
 ## References
 
@@ -242,12 +247,8 @@ theorem zero_mem_eval_of_mem_set {k s₀ : ℕ}
     (hno : ∀ s ≥ s₀, ∀ i < k, action s ≠ some i) (hx : witness k s₀ ∈ set (side k)) :
     0 ∈ Code.eval (set (monitoredSide k)).oracle (ofNat Code (k / 2)) (witness k s₀) := by
   set x := witness k s₀
-  obtain ⟨j, -, hj_enum⟩ := mem_set_iff_enumeratedBy.mp hx
-  obtain ⟨s₁, hact₁, hw₁⟩ := mem_enumeratedBy.mp hj_enum
-  have hjk : j = k := not_ne_iff.mp fun hjk =>
-    have hxj : x ∈ j.pairColumn := hw₁ ▸ witness_mem_pairColumn j s₁
-    Set.disjoint_left.mp (Nat.disjoint_pairColumn hjk) hxj (witness_mem_pairColumn k s₀)
-  subst j
+  obtain ⟨s₁, hact₁, hw₁ : witness k s₁ = x⟩ := mem_enumeratedBy.mp
+    ((mem_set_side_iff_mem_enumeratedBy (witness_mem_pairColumn k s₀)).mp hx)
   obtain ⟨d, hd₁⟩ := action_eq_some_iff.mp hact₁
   obtain ⟨hreq₁, -⟩ := attention_eq_some_iff.mp hd₁
   have hno_after : ∀ t ≥ s₁ + 1, ∀ i < k, action t ≠ some i := by
@@ -280,7 +281,8 @@ theorem zero_mem_eval_of_mem_set {k s₀ : ℕ}
       (ofNat Code (k / 2)) x = some d := by
     rw [set_eq_stageLimit]
     exact Code.evaln_setAnswers_stageLimit_eq_some_of_injuriesAt_eq_empty
-      (monotone_stage _) hrun_succ (fun t ht _ hz => ⟨d.use, hrest t ht, hz.le⟩) hinj_empty
+      (fun _ hr => monotone_stage _ hr.le) hrun_succ (fun t ht _ hz => ⟨d.use, hrest t ht, hz.le⟩)
+      hinj_empty
   rw [← hout₀]
   exact Code.evaln_sound hlim (by simp)
 
@@ -304,14 +306,9 @@ theorem zero_notMem_eval_of_notMem_set {k s₀ : ℕ}
     ⟨hws ▸ fun hm => hx (mem_set_iff_exists_stage.mpr ⟨s, hm⟩),
       by rw [hws, stageRun_eq_evalStage_setAnswers]
          exact Code.evalStage_eq_some_iff.mpr ⟨hcode, hs₁ s hs₁', by omega⟩, hd0⟩
-  obtain ⟨⟨m, d'⟩, hmd⟩ := Option.ne_none_iff_exists'.mp fun hn =>
-    attention_eq_none_iff.mp hn k d hreq
-  obtain ⟨-, hmin⟩ := attention_eq_some_iff.mp hmd
-  obtain rfl : m = k := by
-    rcases lt_trichotomy m k with hmk | rfl | hkm
-    · exact absurd (action_eq_some_iff.mpr ⟨d', hmd⟩) (hno s hs₀ m hmk)
-    · rfl
-    · exact absurd hreq (hmin k hkm d)
+  obtain ⟨m, hmk, hm⟩ := exists_le_action_eq_of_requiresAttention hreq
+  obtain rfl : m = k := hmk.eq_or_lt.resolve_right fun hlt => hno s hs₀ m hlt hm
+  obtain ⟨d', hmd⟩ := action_eq_some_iff.mp hm
   exact hx <| hws ▸ mem_set_iff_exists_stage.mpr
     ⟨s + 1, witness_mem_stage_side_succ_of_attention_eq_some hmd⟩
 
@@ -323,6 +320,43 @@ theorem eval_ne_oracle (k : ℕ) :
   by_cases hx : witness k s₀ ∈ set (side k)
   · have h0 := zero_mem_eval_of_mem_set hno hx; rw [heq] at h0; simp [hx] at h0
   · have hnot0 := zero_notMem_eval_of_notMem_set hno hx; rw [heq] at hnot0; simp [hx] at hnot0
+
+/-! ### Requirements whose functional never outputs `0`, or outputs it without queries -/
+
+/-- If the functional `Φ_{k / 2}` of requirement `k` never outputs `0`, relative to any set, then
+`k` never requires attention, in any state and at any stage. -/
+theorem not_requiresAttention_of_forall_zero_notMem_eval {k : ℕ}
+    (h : ∀ (Z : Set ℕ) x, 0 ∉ Code.eval Z.oracle (ofNat Code (k / 2)) x) (st : State) (s : ℕ)
+    (d : Code.Halt) : ¬RequiresAttention st s k d := fun hreq => by
+  have hrun := hreq.stageRun_eq_some
+  rw [stageRun_eq_evalStage_setAnswers] at hrun
+  exact h (st.set (monitoredSide k)) _ (hreq.output_eq_zero ▸ Code.evalStage_sound hrun (by simp))
+
+/-- If the functional `Φ_{k / 2}` of requirement `k` never outputs `0`, relative to any set, then
+`k` never acts. -/
+theorem action_ne_of_forall_zero_notMem_eval {k : ℕ}
+    (h : ∀ (Z : Set ℕ) x, 0 ∉ Code.eval Z.oracle (ofNat Code (k / 2)) x) (s : ℕ) :
+    action s ≠ some k := fun hs => by
+  obtain ⟨d, hd⟩ := action_eq_some_iff.mp hs
+  exact not_requiresAttention_of_forall_zero_notMem_eval h _ s d (attention_eq_some_iff.mp hd).1
+
+/-- If the functional `Φ_{k / 2}` of requirement `k` never outputs `0`, relative to any set, then
+no number of `k.pairColumn`, in particular no witness of `k`, enters `set (side k)`. -/
+theorem notMem_set_side_of_forall_zero_notMem_eval {k x : ℕ}
+    (h : ∀ (Z : Set ℕ) x, 0 ∉ Code.eval Z.oracle (ofNat Code (k / 2)) x)
+    (hx : x ∈ k.pairColumn) : x ∉ set (side k) := fun hmem => by
+  obtain ⟨s, hs, -⟩ := mem_enumeratedBy.mp ((mem_set_side_iff_mem_enumeratedBy hx).mp hmem)
+  exact action_ne_of_forall_zero_notMem_eval h s hs
+
+/-- **Attention for a query-free `0`.** If at stage `s` the normalized run of the functional
+`Φ_{k / 2}` of requirement `k` on the everywhere undefined oracle halts with output `0` (and so
+with use `0`) at the current witness of `k`, and this witness is not yet enumerated, then `k`
+requires attention at stage `s`, whatever the current stage of the monitored set. -/
+theorem requiresAttention_of_evalStage_none_eq_some {k s : ℕ}
+    (h : Code.evalStage (fun _ => none) s (ofNat Code (k / 2)) (witness k s) = some ⟨0, 0⟩)
+    (hx : witness k s ∉ stage (side k) s) : RequiresAttention (state s) s k ⟨0, 0⟩ :=
+  requiresAttention_state_iff.mpr
+    ⟨hx, stageRun_def _ _ _ _ ▸ Code.evalStage_eq_some_of_eqOn h (by simp) le_rfl, rfl⟩
 
 end FriedbergMuchnik
 

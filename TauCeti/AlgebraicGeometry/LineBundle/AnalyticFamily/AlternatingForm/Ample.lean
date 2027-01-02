@@ -1,0 +1,186 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.AlgebraicGeometry.Geometrically.Integral
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+public import TauCeti.AlgebraicGeometry.LineBundle.Ample
+public import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.AlternatingForm
+public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Basic
+public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Coordinates
+public import TauCeti.Analysis.Complex.AppellHumbert.AlternatingForm
+import Mathlib.AlgebraicGeometry.Group.Abelian
+import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.AlternatingForm.Pullback
+import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.AlternatingForm.Sections
+import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.AlternatingForm.Tensor
+import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.Sections
+import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
+import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Coefficient
+import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Ample
+import TauCeti.AlgebraicGeometry.LineBundle.Theta.Uniformization
+import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Geometry.Hodge.WeightOne.ComplexTorus.AppellHumbert
+
+/-!
+# The form of an ample line bundle is a Riemann form
+
+Let `A` be a proper geometrically integral group scheme over a field `k` with an algebra structure
+on `ℂ`, let `e : V → A(ℂ)` be a uniformisation of its complex points, with kernel the full lattice
+`L`, and let `N` be an ample line bundle on `A`. This file proves that the integral alternating form
+`E` of `N` on `L` (`TauCeti.SchemePointTopology.IsUniformization.lineBundleForm`) is a Riemann form
+for the complex torus `V / L`: its real extension satisfies `E (i v, i w) = E (v, w)` and
+`E (i v, v) > 0` for `v ≠ 0`.
+
+## The proof
+
+* If sections of a line bundle `M` without common zero have theta coordinates for an Appell–Humbert
+  datum `D`, the form of `M` is the integral form of `D`: the theta functions are multiplied by the
+  factor of automorphy of `D` under translations.
+* If the class of `N` satisfies the parallelogram law, a power `N ^ n` has sections that define an
+  immersion into a projective space. These have theta coordinates for a positive `D`, so `n E` is a
+  Riemann form, and hence so is `E`.
+* In general `N ⊗ [-1]^* N` is ample and symmetric, so its class satisfies the parallelogram law by
+  the theorem of the cube, and its form is `2 E`.
+
+## Main results
+
+The declarations below are in the namespace `TauCeti.SchemePointTopology.IsUniformization`.
+
+* `lineBundleForm_eq_alternatingForm_of_hasThetaCoordinates`: the form of a line bundle with theta
+  coordinates.
+* `isRiemannForm_lineBundleForm_of_parallelogramLaw`: the form of an ample line bundle whose class
+  satisfies the parallelogram law, on any group scheme locally of finite type over a ring.
+* `isRiemannForm_lineBundleForm_of_isAmple`: the form of an ample line bundle is a Riemann form.
+
+## References
+
+* C. Birkenhake, H. Lange, *Complex Abelian Varieties*, §§2.1, 4.1.
+* D. Mumford, *Abelian Varieties*, §§1–3, 6.
+-/
+
+public section
+
+open AlgebraicGeometry CategoryTheory IsLocalRing MonObj Multiplicative
+open TauCeti.AlgebraicGeometry TauCeti.AutomorphicBundles
+
+namespace TauCeti.SchemePointTopology.IsUniformization
+
+section Theta
+
+variable {k : Type} [CommRing k] [Algebra k ℂ] {A : Over (Spec (.of k))} [GrpObj A]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+  {e : V →+ Additive (Points (R := ℂ) A.hom)} {L : Submodule ℤ V}
+  (h : IsUniformization e) (hL : e.ker = L.toAddSubgroup)
+
+/-- **The form of a line bundle with theta coordinates.** If sections of `M` without common zero
+have theta coordinates of type `D` along the uniformisation, then the form of `M` is the alternating
+form of the factor of automorphy of `D`. -/
+theorem lineBundleForm_eq_alternatingForm_of_hasThetaCoordinates {M : A.left.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible A.left M] {κ : Type*}
+    {s : κ → Γ(M, ⊤)} (hs : ⨆ i, M.nonvanishingLocus (s i) = ⊤) {D : AppellHumbertData L}
+    {θ : V → κ → ℂ} (hθ : HasThetaCoordinates M s (fun z ↦ (e z).toMul.val) D θ) :
+    h.lineBundleForm hL M =
+      D.automorphyFactor.alternatingForm fun g ↦
+        (D.differentiable_automorphyFactor g).continuous := by
+  obtain ⟨T⟩ := nonempty_analyticTrivialization M h.isAnalyticFamilyAt_toMul
+  have hex (z : V) : ∃ i, (e z).toMul.val (closedPoint ℂ) ∈ M.nonvanishingLocus (s i) :=
+    TopologicalSpace.Opens.mem_iSup.1 (hs.ge trivial)
+  refine h.lineBundleForm_eq_alternatingForm_of_family hL T (U := fun _ ↦ ⊤) s
+    (w := fun i z ↦ θ z i)
+    (fun i z _ ↦ (hθ.differentiable i).differentiableOn.analyticAt_of_finiteDimensional
+      Filter.univ_mem)
+    hex (fun z ↦ ?_) D.differentiable_automorphyFactor fun l i z _ ↦ ?_
+  · obtain ⟨j, hj⟩ := hex z
+    have hθj : θ z j ≠ 0 := (hθ.preimage_nonvanishingLocus_eq_top_iff z j).1
+      (Scheme.preimage_eq_top_of_closedPoint_mem _ hj)
+    refine ⟨T.value (s j) z / θ z j, fun i hi ↦ ?_⟩
+    refine Scheme.Modules.eq_div_mul_of_forall_smul_map_eq (x := (e z).toMul.val) s hj
+      (P := fun i ↦ T.value (s i) z) (Q := θ z)
+      (fun a b _ hr ↦ T.value_eq_sectionValue_mul a b hr) (fun {i W} a b r hr hW ↦ ?_) hθj hi
+    have hW' := Scheme.preimage_eq_top_of_closedPoint_mem _ hW
+    have := congrArg (Scheme.ΓSpecIso (.of ℂ)).hom
+      ((hθ.isHomogeneousCoordinates z).apply_eq_appLE_mul hW'.ge hr.symm)
+    rw [Scheme.Hom.sectionValue_of_preimage_eq_top _ hW']
+    simpa only [CommRingCat.hom_comp, RingHom.coe_comp, Function.comp_apply, Iso.inv_hom_id_apply,
+      map_mul] using this
+  · rw [AppellHumbertData.coe_automorphyFactor_apply, toAdd_ofAdd]
+    exact hθ.apply_add l z i
+
+variable [DiscreteTopology L] [IsZLattice ℝ L]
+
+/-- If sections of a line bundle without common zero have theta coordinates for a positive
+Appell–Humbert datum, then the form of the line bundle is a Riemann form. -/
+theorem isRiemannForm_lineBundleForm_of_hasThetaCoordinates {M : A.left.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible A.left M] {κ : Type*}
+    {s : κ → Γ(M, ⊤)} (hs : ⨆ i, M.nonvanishingLocus (s i) = ⊤) {D : AppellHumbertData L}
+    (hD : D.IsPositive) {θ : V → κ → ℂ}
+    (hθ : HasThetaCoordinates M s (fun z ↦ (e z).toMul.val) D θ) :
+    (ComplexTorus.almostComplexStructure L).IsRiemannForm (h.lineBundleForm hL M) := by
+  obtain ⟨B, hB, hBD⟩ := ComplexTorus.exists_isRiemannForm_of_isPositive hD
+  have hE : h.lineBundleForm hL M = B := by
+    rw [h.lineBundleForm_eq_alternatingForm_of_hasThetaCoordinates hL hs hθ]
+    refine LinearMap.ext fun l ↦ LinearMap.ext fun m ↦ ?_
+    have hlm := D.riemannForm_coe_eq_alternatingForm l m
+    rw [← hBD, ComplexTorus.realForm_coe] at hlm
+    exact_mod_cast hlm.symm
+  rw [hE]
+  exact hB
+
+/-- **The form of an ample line bundle whose class satisfies the parallelogram law** is a Riemann
+form, for a uniformised group scheme locally of finite type over a ring. For an abelian variety the
+condition on the class is not needed: `isRiemannForm_lineBundleForm_of_isAmple`. -/
+theorem isRiemannForm_lineBundleForm_of_parallelogramLaw [LocallyOfFiniteType A.hom]
+    {N : InvertibleSheaf A.left} (hN : (LineBundleClass.mk N).IsAmple)
+    (hNp : (LineBundleClass.mk N).ParallelogramLaw) :
+    (ComplexTorus.almostComplexStructure L).IsRiemannForm (h.lineBundleForm hL N.obj) := by
+  -- Sections of a power of `N` define an immersion into a projective space over `k`.
+  obtain ⟨n, hn, M, hM, _, _, t, ht, himm⟩ :=
+    N.exists_isImmersion_projectiveMap_of_isAmple hN A.hom
+  obtain ⟨D, θ, hD, hθ⟩ :=
+    exists_isPositive_hasThetaCoordinates_of_isUniformization h hL (hM ▸ hNp.pow n) ht
+  have hE : h.lineBundleForm hL M.obj = n • h.lineBundleForm hL N.obj := by
+    rw [← lineBundleClassForm_ofMul_mk, hM, ofMul_pow, map_nsmul, lineBundleClassForm_ofMul_mk]
+  exact .of_nsmul hn (hE ▸ h.isRiemannForm_lineBundleForm_of_hasThetaCoordinates hL ht hD hθ)
+
+end Theta
+
+section Ample
+
+variable {k : Type} [Field k] [Algebra k ℂ] {A : Over (Spec (.of k))} [GrpObj A]
+  [IsProper A.hom] [GeometricallyIntegral A.hom]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+  {e : V →+ Additive (Points (R := ℂ) A.hom)} {L : Submodule ℤ V}
+  [DiscreteTopology L] [IsZLattice ℝ L]
+
+/-- **The form of an ample line bundle is a Riemann form.** For an abelian variety `A` over a field
+`k` with an algebra structure on `ℂ`, uniformised by `e : V → A(ℂ)` with kernel `L`, the integral
+form of an ample line bundle is a Riemann form for the complex torus `V / L`. -/
+theorem isRiemannForm_lineBundleForm_of_isAmple (h : IsUniformization e)
+    (hL : e.ker = L.toAddSubgroup) {N : InvertibleSheaf A.left}
+    (hN : (LineBundleClass.mk N).IsAmple) :
+    (ComplexTorus.almostComplexStructure L).IsRiemannForm (h.lineBundleForm hL N.obj) := by
+  have : IsCommMonObj A := isCommMonObj_of_isProper_of_geometricallyIntegral A
+  -- `P = N ⊗ [-1]^* N` is ample and symmetric.
+  let P : InvertibleSheaf A.left :=
+    InvertibleSheaf.tensorProduct N ((InvertibleSheaf.pullback ι[A].left).obj N)
+  have hP : LineBundleClass.mk P =
+      LineBundleClass.mk N * LineBundleClass.pullback ι[A].left (LineBundleClass.mk N) := by
+    rw [LineBundleClass.mk_tensorProduct, LineBundleClass.pullback_mk]
+  have hample : (LineBundleClass.mk P).IsAmple := hP ▸ hN.mul_pullback (f := ι[A].left) hN
+  have hsym : LineBundleClass.pullback ι[A].left (LineBundleClass.mk P) =
+      LineBundleClass.mk P := by
+    rw [hP, LineBundleClass.pullback_inv_left_mul_pullback_inv_left]
+  have hE : h.lineBundleForm hL P.obj = 2 • h.lineBundleForm hL N.obj := by
+    rw [h.lineBundleForm_eq_of_iso hL (InvertibleSheaf.tensorProductObjIso _ _),
+      h.lineBundleForm_tensorObj hL, two_nsmul]
+    simp only [InvertibleSheaf.pullback_obj_obj, lineBundleForm_pullback_inv]
+  exact .of_nsmul two_pos (hE ▸ h.isRiemannForm_lineBundleForm_of_parallelogramLaw hL hample
+    (LineBundleClass.parallelogramLaw_of_cubeClass_eq_one (LineBundleClass.cubeClass_eq_one _)
+      hsym))
+
+end Ample
+
+end TauCeti.SchemePointTopology.IsUniformization

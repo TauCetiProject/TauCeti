@@ -13,6 +13,7 @@ import Mathlib.Algebra.BigOperators.Group.Multiset.Basic
 import Mathlib.Data.Finsupp.Multiset
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Data.Finsupp.Factorial
+import TauCeti.Data.Multiset.Count.Factorial
 import TauCeti.RingTheory.Derivation.Ideal
 import TauCeti.RingTheory.Ideal.Operations
 
@@ -56,6 +57,8 @@ directions on that union, and the multisets of size at most `S₀` in `ℓ` indi
 * `Derivation.apply_mul_prod_map_sub_nsmul_mem_pow`:
   `D_i (P Q^m) ≡ m_i P Q^{m - i} mod J ^ |m|`.
 * `Derivation.list_prod_apply_mul_prod_map_sub_mem`: W00, Lemma 8.16.
+* `Derivation.exists_mem_nsmul_eq_mul_of_mul_prod_map_eq_zero`: if every `D_i` kills `c` and
+  `c Q^m = 0`, then `m! c ∈ c J`.
 * `Derivation.eq_zero_of_sum_mul_prod_map_mem`: the products `P Q^m`, `P ∈ E`, `|m| ≤ S₀`, are
   linearly independent modulo `I`.
 * `Derivation.card_mul_finrank_le_finrank_map`: the resulting dimension count.
@@ -159,14 +162,7 @@ theorem list_prod_apply_mul_prod_map_sub_mem (D : ι → Derivation R A A) {J : 
     rw [hsplit, hcoe]
     by_cases him : i ∈ m
     · have hm := Multiset.cons_erase him
-      -- `m_i (m - i)! = m!`, from the exponent-vector form `Finsupp.prod_factorial_add_single`
-      have hfac : m.count i * ∏ j ∈ (m.erase i).toFinset, ((m.erase i).count j).factorial =
-          ∏ j ∈ m.toFinset, (m.count j).factorial := by
-        have h := Finsupp.prod_factorial_add_single (R := ℕ) (Multiset.toFinsupp (m.erase i)) i
-        rw [← Multiset.toFinsupp_singleton, ← Multiset.toFinsupp_add, add_comm,
-          Multiset.singleton_add, hm] at h
-        simpa [Finsupp.prod, Multiset.count_erase_self, Multiset.one_le_count_iff_mem.mpr him]
-          using h.symm
+      have hfac := (m.prod_factorial_count_eq_count_mul_erase him).symm
       have hcard : l.length ≤ Multiset.card (m.erase i) := by
         have := Multiset.card_erase_add_one him
         omega
@@ -183,6 +179,27 @@ theorem list_prod_apply_mul_prod_map_sub_mem (D : ι → Derivation R A A) {J : 
     · simp only [Multiset.count_eq_zero.mpr him, zero_nsmul, sub_zero, add_zero] at hr' ⊢
       rwa [ite_eq_right fun h : i ::ₘ (l : Multiset ι) = m ↦ him (h ▸ Multiset.mem_cons_self i _),
         sub_zero]
+
+/-- **Relations with constant coefficients on a monomial in a dual family.** Let `Q_j ∈ J` and let
+`D_i` be derivations with `D_i Q_j ≡ δ_{ij} mod J`. If `c` is killed by every `D_i` and
+`c Q^m = 0`, then `m! c ∈ c J`, where `m! = ∏_j (m_j)!`. -/
+theorem exists_mem_nsmul_eq_mul_of_mul_prod_map_eq_zero (D : ι → Derivation R A A) {J : Ideal A}
+    {Q : ι → A} (hQ : ∀ j, Q j ∈ J) (hDQ : ∀ i j, D i (Q j) - (if i = j then 1 else 0) ∈ J)
+    {c : A} (hc : ∀ i, D i c = 0) {m : Multiset ι} (h : c * (m.map Q).prod = 0) :
+    ∃ a ∈ J, (∏ j ∈ m.toFinset, (m.count j).factorial) • c = c * a := by
+  obtain ⟨l, rfl⟩ : ∃ l : List ι, (l : Multiset ι) = m := ⟨m.toList, m.coe_toList⟩
+  -- the operators are `c`-linear because every `D i` kills `c`
+  have hlin (l : List ι) (x : A) : (l.map fun i ↦ (D i : Module.End R A)).prod (c * x) =
+      c * (l.map fun i ↦ (D i : Module.End R A)).prod x := by
+    induction l with
+    | nil => simp
+    | cons i l ih => simp [ih, hc]
+  have key := list_prod_apply_mul_prod_map_sub_mem D hQ hDQ 1 l (l : Multiset ι) (by simp)
+  rw [ite_eq_left rfl, one_mul] at key
+  refine ⟨_, neg_mem key, ?_⟩
+  have h0 := hlin l ((l : Multiset ι).map Q).prod
+  rw [h, map_zero] at h0
+  rw [mul_neg, mul_sub, ← h0, zero_sub, neg_neg, mul_smul_comm, mul_one]
 
 variable {K : Type*} [Field K] [CharZero K] [Algebra K A]
 

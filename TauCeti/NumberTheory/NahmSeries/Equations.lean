@@ -10,6 +10,7 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.NumberTheory.Real.GoldenRatio
 public import TauCeti.Analysis.SpecialFunctions.Pow.PositiveRootLift.Basic
+import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.NumberTheory.Real.GoldenRatio
 
 /-!
@@ -49,7 +50,10 @@ solution of the unsigned equations of a positive definite integral matrix is non
 ## Main results
 
 * `TauCeti.nahmEq_reindex_iff`, `TauCeti.signedNahmEq_reindex_iff`,
-  `TauCeti.nahmDiscriminant_reindex`: covariance under permutations of the coordinates.
+  `TauCeti.nahmDiscriminant_reindex`, `TauCeti.nahmHessian_reindex`: covariance under permutations
+  of the coordinates.
+* `TauCeti.nahmEq_fromBlocks_iff`: the unsigned equations of a block sum are those of the blocks.
+* `TauCeti.nahmHessian_fromBlocks`: the matrix `H` of a block matrix.
 * `TauCeti.nahmDiscriminant_fromBlocks_zero₂₁`: the discriminant of a block triangular matrix is the
   product of the discriminants of the diagonal blocks.
 * `TauCeti.nahmEq_iff_log_one_sub_eq`: the unsigned equations in logarithmic form, and
@@ -132,6 +136,11 @@ theorem nahmEq_reindex_iff (e : ι ≃ κ) {A : Matrix ι ι ℝ} {x : ι → �
   exact and_congr (e.symm.forall_congr_right (q := fun i ↦ 0 < x i ∧ x i < 1))
     (e.symm.forall_congr_right (q := fun i ↦ 1 - x i = ∏ j, x j ^ A i j))
 
+/-- The unsigned Nahm equations of a block sum are the unsigned Nahm equations of the blocks. -/
+theorem nahmEq_fromBlocks_iff {A : Matrix ι ι ℝ} {D : Matrix κ κ ℝ} {x : ι ⊕ κ → ℝ} :
+    NahmEq (fromBlocks A 0 0 D) x ↔ NahmEq A (x ∘ Sum.inl) ∧ NahmEq D (x ∘ Sum.inr) := by
+  simp [nahmEq_iff, Fintype.prod_sum_type, and_and_and_comm]
+
 /-- With no coordinates the unsigned Nahm equations hold vacuously. -/
 @[simp]
 theorem nahmEq_of_isEmpty [IsEmpty ι] (A : Matrix ι ι ℝ) (x : ι → ℝ) : NahmEq A x :=
@@ -148,6 +157,16 @@ theorem nahmEq_iff_log_one_sub_eq {A : Matrix ι ι ℝ} {x : ι → ℝ} :
   rw [← Real.log_injOn_pos.eq_iff (sub_pos.2 (hx i).2) (Finset.prod_pos fun j _ ↦ hpow j),
     Real.log_prod fun j _ ↦ (hpow j).ne']
   simp only [Real.log_rpow (hx _).1, mulVec, dotProduct]
+
+/-- **Monomials in the unsigned equations.** If `x` solves the unsigned Nahm equations of `A`, then
+`∏ i, (1 - x i) ^ s i = ∏ j, x j ^ (s A) j` for every real vector `s`. -/
+theorem NahmEq.prod_one_sub_rpow {A : Matrix ι ι ℝ} {x : ι → ℝ} (h : NahmEq A x) (s : ι → ℝ) :
+    ∏ i, (1 - x i) ^ s i = ∏ j, x j ^ (s ᵥ* A) j := by
+  have hpow (i j : ι) : 0 ≤ x j ^ A i j := Real.rpow_nonneg (h.pos j).le _
+  simp only [h.one_sub_eq, ← Real.finsetProd_rpow _ _ fun j _ ↦ hpow _ j,
+    ← Real.rpow_mul (h.pos _).le, vecMul, dotProduct, Real.rpow_sum_of_pos (h.pos _)]
+  rw [Finset.prod_comm]
+  simp only [mul_comm]
 
 /-- **The unsigned Nahm equations in the exponential coordinate.** The point `x = exp (-s)` solves
 the unsigned Nahm equations of `A` exactly when `s` lies in the open positive orthant and
@@ -381,6 +400,27 @@ omit [Fintype ι] in
 theorem nahmHessian_def (A : Matrix ι ι K) (x : ι → K) :
     nahmHessian A x = A + diagonal fun i ↦ x i / (1 - x i) :=
   (rfl)
+
+omit [Fintype ι] in
+/-- The matrix `A + diag (x / (1 - x))` is covariant under a simultaneous permutation of the
+coordinates. -/
+@[simp]
+theorem nahmHessian_reindex {κ : Type*} [DecidableEq κ] (e : ι ≃ κ) (A : Matrix ι ι K)
+    (x : ι → K) :
+    nahmHessian (A.submatrix e.symm e.symm) (x ∘ e.symm) =
+      (nahmHessian A x).submatrix e.symm e.symm := by
+  ext i j
+  simp [nahmHessian_def, diagonal_apply]
+
+omit [Fintype ι] in
+/-- For a block matrix the diagonal term of `A + diag (x / (1 - x))` only changes the diagonal
+blocks. -/
+@[simp]
+theorem nahmHessian_fromBlocks {κ : Type*} [DecidableEq κ] (A : Matrix ι ι K) (B : Matrix ι κ K)
+    (C : Matrix κ ι K) (D : Matrix κ κ K) (x : ι → K) (y : κ → K) :
+    nahmHessian (fromBlocks A B C D) (Sum.elim x y) =
+      fromBlocks (nahmHessian A x) B C (nahmHessian D y) := by
+  ext (i | i) (j | j) <;> simp [nahmHessian_def, diagonal_apply]
 
 /-- Away from `x i = 1`, `det (diag (1 - x) * A + diag x) = (∏ i, (1 - x i)) * det H`. -/
 theorem det_diagonal_one_sub_mul_add_diagonal (A : Matrix ι ι K) {x : ι → K}

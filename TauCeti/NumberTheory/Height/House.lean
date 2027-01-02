@@ -11,8 +11,8 @@ public import TauCeti.NumberTheory.Height.Naive
 
 import Mathlib.Analysis.Complex.IsIntegral
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.NumberTheory.Height.NumberField
 import TauCeti.NumberTheory.NumberField.Global.Places.Height
-import TauCeti.NumberTheory.Height.SInteger
 import TauCeti.NumberTheory.NumberField.AdjoinPair
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
 import TauCeti.RingTheory.Algebraic.Basic
@@ -93,7 +93,7 @@ of bounded degree and bounded house.
 * J.-H. Evertse, *Diophantine Approximation*, lecture notes (2019), ch. 3, §3.4 and
   Exercises 3.5, 3.6; ch. 3, Lemma 3.6, p. 42, for the Galois conjugate of modulus at least `1`;
   ch. 3, Exercise 3.7, p. 60, for the lower bound `‖z‖ ≥ den(z)⁻ᵈ ⌈z⌉¹⁻ᵈ`.
-* C. Smyth, *The Mahler measure of algebraic numbers: a survey* (2008), §3.
+* C. Smyth, *The Mahler measure of algebraic numbers: a survey* (2008), §§3, 5.1 and 8.1.
 -/
 
 public section
@@ -183,14 +183,12 @@ integrality hypothesis is needed, since `1 / 2` has house `1 / 2` but positive h
 theorem _root_.NumberField.logHeight₁_le_finrank_mul_posLog_house {K : Type*} [Field K]
     [NumberField K] {x : K} (hx : IsIntegral ℤ x) :
     logHeight₁ x ≤ Module.finrank ℚ K * log⁺ (NumberField.house x) := by
-  have hx' : x ∈ (∅ : Set (IsDedekindDomain.HeightOneSpectrum (𝓞 K))).integer K :=
-    (Set.mem_integer_empty_iff K).mpr ⟨⟨x, hx⟩, rfl⟩
-  rw [logHeight₁_eq_of_mem_integer _ hx', finsum_mem_empty, add_zero,
-    ← InfinitePlace.sum_mult_eq, Nat.cast_sum, Finset.sum_mul]
-  refine Finset.sum_le_sum fun w _ ↦ mul_le_mul_of_nonneg_left
-    (posLog_le_posLog (by linarith [apply_nonneg w x]) ?_) (Nat.cast_nonneg _)
-  rw [← InfinitePlace.norm_embedding_eq]
-  exact NumberField.norm_embedding_le_house _ _
+  have h := mulHeight₁_le_pow_finrank_of_isIntegral hx (le_max_left 1 (NumberField.house x))
+    fun w ↦ by
+      rw [← InfinitePlace.norm_embedding_eq]
+      exact (NumberField.norm_embedding_le_house _ _).trans (le_max_right _ _)
+  rw [logHeight₁_eq_log_mulHeight₁, posLog_eq_log_max_one (NumberField.house_nonneg x), ← log_pow]
+  exact log_le_log (mulHeight₁_pos x) h
 
 /-- The house depends only on `minpoly ℚ x`: conjugates, possibly lying in different fields, have
 equal house. -/
@@ -364,6 +362,18 @@ theorem house_le_mahlerMeasure (x : F) : house x ≤ mahlerMeasure x := by
   rw [mahlerMeasure_eq_leadingCoeff_mul_prod]
   exact ((le_max_right 1 ‖z‖).trans h).trans
     (le_mul_of_one_le_left (zero_le_one.trans ((le_max_left 1 ‖z‖).trans h)) ha₀)
+
+/-- A real algebraic integer at least one is its own house if every other conjugate
+has modulus at most one. -/
+theorem _root_.IsIntegral.house_eq_of_forall_ne_norm_le_one {x : ℝ}
+    (hx : IsIntegral ℤ x) (h1 : 1 ≤ x)
+    (h : ∀ z ∈ (minpoly ℤ x).aroots ℂ, z ≠ x → ‖z‖ ≤ 1) : house x = x := by
+  refine le_antisymm ((house_le_mahlerMeasure x).trans_eq
+    (hx.mahlerMeasure_eq_of_forall_ne_norm_le_one h1 h)) ?_
+  have hle := norm_le_house (x := (x : ℂ)) (hx.algebraMap.tower_top (A := ℚ)).isAlgebraic
+  rw [Complex.norm_of_nonneg (zero_le_one.trans h1), ← Complex.ofRealHom_eq_coe,
+    house_map] at hle
+  exact hle
 
 /-- The Mahler measure is at most `a₀ max(1, ⌈x⌉)ᵈ`, where `a₀` is the leading coefficient of the
 primitive minimal polynomial and `d` the degree of `x`. -/

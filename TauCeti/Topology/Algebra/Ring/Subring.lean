@@ -49,6 +49,8 @@ locally constant, being constant on the open cosets of its kernel.
   a power of every ambient topologically nilpotent element.
 * `Subring.isNoetherianRing_of_isOpen`: a ring with a topologically nilpotent unit and a
   noetherian open subring is noetherian.
+* `Submodule.eventually_smul_mem_of_mem_span`: scalars close to zero carry an element of the
+  ambient span into a submodule over the open subring.
 * `Subring.exists_pow_smul_mem`: a power carries an element of the ambient span into a
   submodule over the open subring.
 * `Subring.exists_pow_smul_le` and `Subring.exists_pow_smul_le_pow_smul`: the uniform and
@@ -95,6 +97,27 @@ theorem isOpen_integralClosure_toSubring {R : Subring B} (hR : IsOpen (R : Set B
   AddSubgroup.isOpen_mono (H₁ := R.toAddSubgroup)
     (H₂ := (integralClosure R B).toSubring.toAddSubgroup)
     (fun x hx ↦ (integralClosure R B).algebraMap_mem ⟨x, hx⟩) hR
+
+open Filter Topology in
+/-- **Scalars close to zero absorb the ambient span.** Let `S` be an open subring of a ring `A` with
+separately continuous multiplication, and let `L` be an `S`-submodule of an `A`-module `M`. For
+every `m` in the `A`-span of `L`, the scalars `a` close to `0` satisfy `a • m ∈ L`. No topology on
+`M` is involved. -/
+theorem Submodule.eventually_smul_mem_of_mem_span {A M : Type*} [Ring A] [TopologicalSpace A]
+    [SeparatelyContinuousMul A] [AddCommMonoid M] [Module A M] {S : Subring A} [Module S M]
+    [IsScalarTower S A M] (hS : IsOpen (S : Set A)) {L : Submodule S M} {m : M}
+    (hm : m ∈ Submodule.span A (L : Set M)) : ∀ᶠ a in 𝓝 (0 : A), a • m ∈ L := by
+  induction hm using Submodule.span_induction with
+  | mem x hx =>
+    filter_upwards [hS.mem_nhds S.zero_mem] with a ha
+    have h := L.smul_mem ⟨a, ha⟩ hx
+    rwa [← smul_one_smul A, Subring.smul_def, smul_eq_mul, mul_one] at h
+  | zero => simp
+  | add x y _ _ hx hy => filter_upwards [hx, hy] with a hx hy using smul_add a x y ▸ add_mem hx hy
+  | smul c x _ hx =>
+    have hc : Tendsto (· * c) (𝓝 (0 : A)) (𝓝 0) := by
+      simpa using (continuous_mul_const c).tendsto 0
+    filter_upwards [hc.eventually hx] with a ha using smul_smul a c x ▸ ha
 
 namespace Subring
 
@@ -153,41 +176,15 @@ theorem isNoetherianRing_of_isOpen (S : Subring A) [IsNoetherianRing S]
   exact IsLocalization.isNoetherianRing (Submonoid.powers s) A inferInstance
 
 /-- A power of a topologically nilpotent scalar `s` carries any element of the `A`-span
-of `M₀` into `M₀`. No spanning hypothesis on the whole module is needed, and `s` need not lie
-in `S`: only its large powers do. -/
-theorem exists_pow_smul_mem (S : Subring A) (hS : IsOpen (S : Set A)) {s : A}
-    (hs : IsTopologicallyNilpotent s)
+of `M₀` into `M₀`. No spanning hypothesis on the whole module is needed, `s` need not lie
+in `S`: only its large powers do, and `A` need not be commutative. -/
+theorem exists_pow_smul_mem {A M : Type*} [Ring A] [TopologicalSpace A]
+    [SeparatelyContinuousMul A] [AddCommMonoid M] [Module A M] (S : Subring A) [Module S M]
+    [IsScalarTower S A M] (hS : IsOpen (S : Set A)) {s : A} (hs : IsTopologicallyNilpotent s)
     (M₀ : Submodule S M) {m : M}
     (hm : m ∈ Submodule.span A (M₀ : Set M)) :
-    ∃ k : ℕ, s ^ k • m ∈ M₀ := by
-  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp (hs.eventually_mem (hS.mem_nhds S.zero_mem))
-  have key : ∀ j, N ≤ j → ∀ z ∈ M₀, s ^ j • z ∈ M₀ := fun j hj z hz ↦ by
-    simpa [Subring.smul_def] using M₀.smul_mem (⟨s ^ j, hN j hj⟩ : S) hz
-  induction hm using Submodule.span_induction with
-  | mem x hx => exact ⟨0, by simpa using hx⟩
-  | zero => exact ⟨0, by simp⟩
-  | add x y _ _ ihx ihy =>
-      obtain ⟨kx, hkx⟩ := ihx; obtain ⟨ky, hky⟩ := ihy
-      refine ⟨max kx ky + N, ?_⟩
-      have hx' : s ^ (max kx ky + N) • x ∈ M₀ := by
-        have he : max kx ky + N = (max kx ky + N - kx) + kx := by omega
-        rw [he, pow_add, mul_smul]; exact key _ (by omega) _ hkx
-      have hy' : s ^ (max kx ky + N) • y ∈ M₀ := by
-        have he : max kx ky + N = (max kx ky + N - ky) + ky := by omega
-        rw [he, pow_add, mul_smul]; exact key _ (by omega) _ hky
-      rw [smul_add]; exact M₀.add_mem hx' hy'
-  | smul c x _ ih =>
-      obtain ⟨k, hk⟩ := ih
-      obtain ⟨i, hi⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent hs
-        (hS.mem_nhds S.zero_mem) c
-      rw [mul_comm] at hi
-      refine ⟨i + k, ?_⟩
-      have he : s ^ (i + k) • (c • x) = (⟨s ^ i * c, hi⟩ : S) • (s ^ k • x) := by
-        rw [smul_smul, Subring.smul_def, ← smul_assoc, smul_eq_mul]
-        congr 1
-        push_cast
-        rw [pow_add]; ring
-      rw [he]; exact M₀.smul_mem _ hk
+    ∃ k : ℕ, s ^ k • m ∈ M₀ :=
+  (hs.eventually (Submodule.eventually_smul_mem_of_mem_span hS hm)).exists
 
 /-- A power of `s` carries a finitely generated `S`-submodule into `M₀` uniformly.
 

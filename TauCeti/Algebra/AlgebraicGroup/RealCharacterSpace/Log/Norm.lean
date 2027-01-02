@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.ProperSpace
-public import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace.Log.Basic
+public import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace.Log.ExpHom
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
-import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
+import TauCeti.Topology.Algebra.PointTopology.Bounded
 
 /-!
 # The logarithm of the norms of the characters
@@ -29,7 +28,8 @@ normed algebra over `ℝ`. Then the logarithm has a section `exp : a_G → G(K)`
 ```
 χ (exp a) = exp ⟨a, χ⟩,
 ```
-whose values are the positive real points of `G(K)`. When `K` is moreover proper, the kernel of
+whose values are the positive real points of `G(K)`; it is an instance of
+`TauCeti.RealCharacterSpace.expHom`. When `K` is moreover proper, the kernel of
 the logarithm is compact. For `G = 𝔾ₘ` and `K = ℂ`, the logarithm is `z ↦ log ‖z‖`, its section
 has the positive real numbers as values, and its kernel is the unit circle.
 
@@ -109,21 +109,12 @@ section ExpPoint
 variable {k H : Type*} [CommRing k] [NoZeroDivisors k] [Semiring H] [HopfAlgebra k H]
   [Module.IsTorsionFree k H] (K : Type*) [NormedField K] [NormedAlgebra ℝ K] [Algebra k K]
 
-/-- The characters `χ ↦ exp ⟨a, χ⟩` of the group of characters of `G`, for `a ∈ a_G`. -/
-private def expChar : Multiplicative (RealCharacterSpace k H) →* (GroupLike k H →* Kˣ) where
-  toFun a := MonoidHom.toHomUnits
-    { toFun χ := algebraMap ℝ K (Real.exp (a.toAdd χ))
-      map_one' := by simp
-      map_mul' χ ψ := by simp [Real.exp_add] }
-  map_one' := by ext; simp
-  map_mul' a b := by ext; simp [Real.exp_add]
-
 /-- The **exponential** `a_G → G(K)` of a diagonalizable group `G = Spec H`, defined by
-`χ (exp a) = exp ⟨a, χ⟩` for every character `χ`. Its values are the positive real points. -/
+`χ (exp a) = exp ⟨a, χ⟩` for every character `χ`. Its values are the positive real points. It is
+`expHom` for the inclusion of the positive real numbers in `Kˣ`. -/
 def expPoint (hH : Submodule.span k (range (GroupLike.val (R := k) (A := H))) = ⊤) :
     Multiplicative (RealCharacterSpace k H) →* WithConv (H →ₐ[k] K) :=
-  (BialgHom.mapDomain (BialgHom.ofClass (GroupLike.evaluationBialgEquiv k H hH).symm)).comp
-    (DiagonalizableGroup.pointsMulEquiv.symm.toMonoidHom.comp (expChar K))
+  expHom hH (Units.map ((algebraMap ℝ K).comp NNReal.toRealHom).toMonoidHom)
 
 variable {K} (hH : Submodule.span k (range (GroupLike.val (R := k) (A := H))) = ⊤)
 
@@ -131,7 +122,8 @@ variable {K} (hH : Submodule.span k (range (GroupLike.val (R := k) (A := H))) = 
 @[simp]
 theorem expPoint_apply (a : Multiplicative (RealCharacterSpace k H)) (χ : GroupLike k H) :
     (expPoint K hH a).ofConv χ = algebraMap ℝ K (Real.exp (a.toAdd χ)) := by
-  simp [expPoint, expChar]
+  rw [expPoint, ← GroupLike.val_characterValue, characterValue_expHom]
+  simp
 
 /-- The exponential is a section of the logarithm. -/
 @[simp]
@@ -153,18 +145,15 @@ theorem mapDomain_expPoint {H' : Type*} [Semiring H'] [HopfAlgebra k H']
     (hH' : Submodule.span k (range (GroupLike.val (R := k) (A := H'))) = ⊤) (φ : H' →ₐc[k] H)
     (a : Multiplicative (RealCharacterSpace k H)) :
     φ.mapDomain (expPoint K hH a) = expPoint K hH' (.ofAdd (map φ a.toAdd)) :=
-  WithConv.ofConv_injective <| AlgHom.ext_of_span_groupLike hH' fun χ' ↦ by
-    rw [BialgHom.mapDomain_apply_apply, ← BialgHom.val_mapGroupLike, expPoint_apply]
-    simp
+  by rw [expPoint, expPoint, mapDomain_expHom hH hH']
 
 variable (K) in
 /-- The exponential is continuous. -/
 @[fun_prop]
 theorem continuous_expPoint : Continuous (expPoint K hH) := by
-  refine (continuous_withConv_iff_groupLike hH).2 fun χ ↦ ?_
-  simp only [expPoint_apply]
-  exact (continuous_algebraMap ℝ K).comp
-    (Real.continuous_exp.comp ((continuous_apply χ).comp continuous_toAdd))
+  rw [expPoint]
+  refine continuous_expHom hH (Continuous.units_map _ ?_)
+  simpa using (continuous_algebraMap ℝ K).comp NNReal.continuous_coe
 
 end ExpPoint
 
@@ -183,12 +172,10 @@ theorem isCompact_setOf_logNorm_eq_one
     simp only [logNorm_eq_one_iff, ofPred_forall]
     exact isClosed_iInter fun χ ↦
       isClosed_eq (continuous_eval_ofConv (χ : H)).norm continuous_const
-  -- The characters embed `G(K)` as a closed subset of a power of `K`, and the kernel goes to the
-  -- product of the unit balls.
-  have hemb := (isClosedEmbedding_eval_generators (R := K)
-    (TauCeti.Algebra.adjoin_eq_top_of_span_eq_top hH)).comp isHomeomorph_ofConv.isClosedEmbedding
-  refine (hemb.isCompact_preimage (isCompact_univ_pi fun _ ↦
-    isCompact_closedBall (0 : K) 1)).of_isClosed_subset hclosed fun x hx χ _ ↦ ?_
+  -- The characters generate `H`, and their values on the kernel lie in the unit ball.
+  refine hclosed.isCompact_withConv_of_forall_apply_mem
+    (TauCeti.Algebra.adjoin_eq_top_of_span_eq_top hH) (fun _ ↦ isCompact_closedBall (0 : K) 1)
+    fun x hx χ ↦ ?_
   simpa using (logNorm_eq_one_iff.1 hx χ).le
 
 end Compact

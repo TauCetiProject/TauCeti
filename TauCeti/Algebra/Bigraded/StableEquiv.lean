@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Bigraded.InternalGrading
 public import TauCeti.Algebra.Bigraded.Stabilization
 public import TauCeti.Algebra.Module.GradedModule.StableFactor
-public import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basis
+public import TauCeti.Algebra.Module.GradedModule.FormalCharacter
 public import Mathlib.LinearAlgebra.PiTensorProduct.Finite
 
 /-!
@@ -24,7 +24,9 @@ reduces it to the Poincaré series `TauCeti.Bigraded.Series`, where
   isomorphism by its Poincaré series
   (`TauCeti.InternalGrading.poincareSeries_eq_iff_exists_linearEquiv`).
 * **Tensor products.** The Poincaré series of a tensor product with its total bigrading is the
-  product of the Poincaré series (`TauCeti.InternalGrading.poincareSeries_tensorProduct`). The
+  product of the Poincaré series (`TauCeti.InternalGrading.poincareSeries_tensorProduct`), as the
+  Poincaré series is the formal character with coefficients in `ℕ`
+  (`TauCeti.InternalGrading.mapRingHom_poincareSeries`). The
   factor `W` is `K × K` graded by `TauCeti.stableFactorBaseGrading`, with series
   `TauCeti.Bigraded.W` (`TauCeti.InternalGrading.poincareSeries_stableFactorBaseGrading`), so
   tensoring with `W^{⊗ k}` multiplies the series by `W ^ k`
@@ -85,6 +87,15 @@ theorem poincareSeries_eq_iff_exists_linearEquiv {G : InternalGrading K M (ℤ �
   refine ⟨fun h g ↦ ?_, poincareSeries_eq_of_finrank_piece_eq⟩
   rw [← coeff_poincareSeries, h, coeff_poincareSeries]
 
+/-- **The Poincaré series is the formal character** with coefficients in `ℕ`: casting its
+coefficients to `ℤ` gives `TauCeti.InternalGrading.formalCharacter`. -/
+theorem mapRingHom_poincareSeries (G : InternalGrading K M (ℤ × ℤ)) :
+    AddMonoidAlgebra.mapRingHom (ℤ × ℤ) (Nat.castRingHom ℤ) G.poincareSeries =
+      G.formalCharacter :=
+  AddMonoidAlgebra.ext (Finsupp.ext fun g ↦ by
+    rw [AddMonoidAlgebra.coeff_mapRingHom, coeff_poincareSeries, formalCharacter_coeff,
+      eq_natCast])
+
 end DivisionRing
 
 section Field
@@ -98,18 +109,10 @@ total bigrading of a tensor product of finite-dimensional bigraded vector spaces
 theorem poincareSeries_tensorProduct (G : InternalGrading K M (ℤ × ℤ))
     (H : InternalGrading K N (ℤ × ℤ)) :
     (G.tensorProduct H).poincareSeries = G.poincareSeries * H.poincareSeries := by
-  -- Homogeneous bases collected from bases of the pieces.
-  let b := G.isInternal.collectedBasis fun p ↦ Module.finBasis K (G.piece p)
-  let c := H.isInternal.collectedBasis fun p ↦ Module.finBasis K (H.piece p)
-  have hb := G.isInternal.collectedBasis_mem fun p ↦ Module.finBasis K (G.piece p)
-  have hc := H.isInternal.collectedBasis_mem fun p ↦ Module.finBasis K (H.piece p)
-  let := FiniteDimensional.fintypeBasisIndex b
-  let := FiniteDimensional.fintypeBasisIndex c
-  rw [(G.tensorProduct H).poincareSeries_eq_sum_basis (b.tensorProduct c)
-      (fun ab ↦ ab.1.1 + ab.2.1) (basis_tensorProduct_mem_tensorProduct G H hb hc),
-    G.poincareSeries_eq_sum_basis b Sigma.fst hb, H.poincareSeries_eq_sum_basis c Sigma.fst hc,
-    Finset.sum_mul_sum, ← Finset.univ_product_univ, Finset.sum_product]
-  simp_rw [AddMonoidAlgebra.single_mul_single, mul_one]
+  -- Casting the coefficients to `ℤ` is injective and turns Poincaré series into formal characters.
+  refine AddMonoidAlgebra.map_injective (Nat.castRingHom ℤ : ℕ →+ ℤ) Nat.cast_injective ?_
+  rw [← AddMonoidAlgebra.coe_mapRingHom, map_mul, mapRingHom_poincareSeries,
+    mapRingHom_poincareSeries, mapRingHom_poincareSeries, formalCharacter_tensorProduct]
 
 variable (K) in
 /-- The Poincaré series of the factor `W = K × K`, with generators in bidegrees `(0, 0)` and

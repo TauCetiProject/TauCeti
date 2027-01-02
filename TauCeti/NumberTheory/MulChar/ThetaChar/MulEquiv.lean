@@ -12,6 +12,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.Finite.Trace
 import Mathlib.NumberTheory.MulChar.Duality
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.NumberTheory.MulChar.Basic
 
@@ -45,6 +46,8 @@ field norm (`MulChar.thetaCharHom_algebraMap_eq_liftNorm`).
   unity has trivial kernel on `kˣ`.
 * `MulChar.thetaCharHom_apply`:
   `T.thetaCharHom a y = T.thetaChar (|k| - 1) (algebraMap k K a) (algebraMap k K y)`.
+* `MulChar.expect_conj_thetaCharHom_mul_thetaCharHom`: the characters `T.thetaCharHom a` of `kˣ` are
+  orthonormal if `T` is injective on the `(|k| - 1)`-th roots of unity.
 * `MulChar.thetaCharHom_injective`, `MulChar.thetaCharHom_bijective`: injectivity and bijectivity
   of `MulChar.thetaCharHom T` when `T` has trivial kernel on `kˣ`.
 * `MulChar.coe_thetaCharMulEquiv_symm`: `⇑(T.thetaCharMulEquiv hT).symm = ⇑T.thetaCharHom`.
@@ -52,6 +55,9 @@ field norm (`MulChar.thetaCharHom_algebraMap_eq_liftNorm`).
 * `MulChar.thetaChar_thetaCharMulEquiv`:
   `T.thetaChar (|k| - 1) (algebraMap k K (T.thetaCharMulEquiv hT χ)) (algebraMap k K y) = χ y`
   for every `y ∈ k`.
+* `MulChar.thetaCharHom_smul_apply`, `MulChar.thetaCharHom_prod_smul_apply`: for a finite
+  extension `L / k` and `σ ∈ Gal(L/k)`, `T.thetaCharHom (σ • u) z = T.thetaCharHom u (σ z)`, and
+  the same for products of conjugates.
 * `MulChar.thetaCharHom_algebraMap_eq_liftNorm`: along a finite-field extension `k ⊆ k'`,
   `T.thetaCharHom (Units.map (algebraMap k k').toMonoidHom a)` equals
   `(T.thetaCharHom a).liftNorm k'`.
@@ -112,12 +118,9 @@ noncomputable def thetaCharHom : kˣ →* MulChar k ℂ :=
     (fun a b ↦ MulChar.ext fun y ↦ by
       simpa [MulChar.mul_apply, map_mul] using
         T.thetaChar_mul (Nat.sub_ne_zero_of_lt Finite.one_lt_card)
-          (((algebraMap k K : k →* K).comp (Units.coeHom k)).apply_pow_eq_one_of_card_eq
-            (Nat.card_units k) a)
-          (((algebraMap k K : k →* K).comp (Units.coeHom k)).apply_pow_eq_one_of_card_eq
-            (Nat.card_units k) b)
-          (((algebraMap k K : k →* K).comp (Units.coeHom k)).apply_pow_eq_one_of_card_eq
-            (Nat.card_units k) y))
+          (Units.map_val_pow_natCard_sub_one_eq_one (algebraMap k K) a)
+          (Units.map_val_pow_natCard_sub_one_eq_one (algebraMap k K) b)
+          (Units.map_val_pow_natCard_sub_one_eq_one (algebraMap k K) y))
 
 /-- Evaluating `T.thetaCharHom a` at `y ∈ k` gives
 `T.thetaChar (|k| - 1) (algebraMap k K a) (algebraMap k K y)`. -/
@@ -135,10 +138,23 @@ theorem eq_one_of_injOn_rootsOfUnity (hT : Set.InjOn T {x | x ^ (Nat.card k - 1)
     (hx : T (algebraMap k K x) = 1) : x = 1 := by
   let f : kˣ →* K := (algebraMap k K : k →* K).comp (Units.coeHom k)
   have hf_sub : Set.range f ⊆ {x : K | x ^ (Nat.card k - 1) = 1} :=
-    Set.range_subset_iff.mpr (f.apply_pow_eq_one_of_card_eq (Nat.card_units k))
+    Set.range_subset_iff.mpr (Units.map_val_pow_natCard_sub_one_eq_one (algebraMap k K))
   exact (injective_iff_map_eq_one (T.toMonoidHom.comp f)).mp
     ((Set.InjOn.injective_iff _ hT hf_sub).mpr
       ((algebraMap k K).injective.comp Units.val_injective)) x hx
+
+open scoped BigOperators ComplexConjugate in
+/-- The characters `θ_a = T.thetaCharHom a` of `kˣ` are orthonormal, if `T` is injective on the
+`(|k| - 1)`-th roots of unity. -/
+theorem expect_conj_thetaCharHom_mul_thetaCharHom [Fintype kˣ]
+    (hT : Set.InjOn T {x | x ^ (Nat.card k - 1) = 1}) (a b : kˣ) [Decidable (a = b)] :
+    𝔼 y : kˣ, conj (T.thetaCharHom a (y : k)) * T.thetaCharHom b (y : k) =
+      if a = b then 1 else 0 := by
+  classical
+  have := T.expect_units_conj_thetaChar_mul_thetaChar (algebraMap k K : k →* K)
+    (algebraMap k K).injective hT (Units.map_val_pow_natCard_sub_one_eq_one (algebraMap k K) a)
+    (Units.map_val_pow_natCard_sub_one_eq_one (algebraMap k K) b)
+  simpa [Units.ext_iff] using this
 
 /-- When `T : MulChar K ℂ` has trivial kernel on `kˣ`, `T.thetaCharHom` is injective. -/
 theorem thetaCharHom_injective (hT : ∀ x : kˣ, T (algebraMap k K x) = 1 → x = 1) :
@@ -203,13 +219,9 @@ theorem thetaCharHom_algebraMap_eq_liftNorm {k' : Type*} [Field k'] [Finite k']
   have hcard : Nat.card k' = Nat.card k ^ Module.finrank k k' := by
     simpa only [Nat.card_eq_fintype_card] using Module.card_eq_pow_finrank (K := k) (V := k')
   have ha : (algebraMap k K (a : k)) ^ (Nat.card k - 1) = 1 :=
-    ((algebraMap k K : k →* K).comp (Units.coeHom k)).apply_pow_eq_one_of_card_eq
-      (Nat.card_units k) a
+    Units.map_val_pow_natCard_sub_one_eq_one _ a
   have hy_pow : (algebraMap k' K (y : k')) ^ (Nat.card k ^ Module.finrank k k' - 1) = 1 := by
-    rw [← hcard]
-    simpa using
-      ((algebraMap k' K : k' →* K).comp (Units.coeHom k')).apply_pow_eq_one_of_card_eq
-        (Nat.card_units k') y
+    rw [← hcard, Units.map_val_pow_natCard_sub_one_eq_one]
   have hstep := T.thetaChar_eq_apply_norm_pow hq hr 1 ha hy_pow
   rw [pow_one, pow_one] at hstep
   have hnorm_K :
@@ -227,5 +239,40 @@ theorem thetaCharHom_algebraMap_eq_liftNorm {k' : Type*} [Field k'] [Finite k']
   simpa [ha_K] using hstep'
 
 end Nontrivial
+
+section Galois
+
+variable {k L K : Type*} [Field k] [Field L] [Finite L] [Algebra k L] [CommRing K] [Nontrivial K]
+  [Algebra L K] (T : MulChar K ℂ)
+
+/-- The characters `θ_u = T.thetaCharHom u` of `Lˣ` satisfy `θ_{σ u}(z) = θ_u(σ z)` for `σ` in
+the Galois group of `L / k`, since `σ` is a power map. -/
+theorem thetaCharHom_smul_apply (σ : Gal(L/k)) (u : Lˣ) (z : L) :
+    T.thetaCharHom (σ • u) z = T.thetaCharHom u (σ z) := by
+  have := Finite.of_injective _ (algebraMap k L).injective
+  let _ := Fintype.ofFinite k
+  obtain ⟨i, rfl⟩ := (FiniteField.bijective_frobeniusAlgEquivOfAlgebraic_pow k L).surjective σ
+  have h (x : L) : (FiniteField.frobeniusAlgEquivOfAlgebraic k L ^ (i : ℕ)) x =
+      x ^ Fintype.card k ^ (i : ℕ) := by
+    rw [AlgEquiv.coe_pow, FiniteField.coe_frobeniusAlgEquivOfAlgebraic_iterate]
+  have hu : FiniteField.frobeniusAlgEquivOfAlgebraic k L ^ (i : ℕ) • u =
+      u ^ Fintype.card k ^ (i : ℕ) := by
+    rw [Units.ext_iff, AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass, h,
+      Units.val_pow_eq_pow_val]
+  rw [hu, h, map_pow, map_pow, MulChar.pow_apply' _ (pow_ne_zero _ Fintype.card_ne_zero)]
+
+/-- For a product `v = ∏ σ ∈ S, σ u` of Galois conjugates of `u` and a unit `z`,
+`θ_v(z) = θ_u(∏ σ ∈ S, σ z)`. (For `z = 0` and `S = ∅` the two sides are `0` and `1`.) -/
+theorem thetaCharHom_prod_smul_apply (S : Finset Gal(L/k)) (u z : Lˣ) :
+    T.thetaCharHom (∏ σ ∈ S, σ • u) (z : L) = T.thetaCharHom u (∏ σ ∈ S, σ (z : L)) := by
+  classical
+  rw [map_prod, map_prod]
+  induction S using Finset.induction_on with
+  | empty => simp
+  | insert σ S hσ ih =>
+    rw [Finset.prod_insert hσ, Finset.prod_insert hσ, MulChar.mul_apply, ih,
+      thetaCharHom_smul_apply]
+
+end Galois
 
 end MulChar

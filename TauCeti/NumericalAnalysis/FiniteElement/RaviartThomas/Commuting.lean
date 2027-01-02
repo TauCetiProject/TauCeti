@@ -8,9 +8,9 @@ module
 public import TauCeti.Analysis.BoundedVariation.Simplex
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Assembly
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.MixedPoisson
-import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Analysis.MvPolynomial.Divergence
+import TauCeti.Analysis.MvPolynomial.RaviartThomas.Commuting
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
@@ -60,6 +60,42 @@ namespace Affine.Simplex
 variable {ι : Type*} [Fintype ι] {d : ℕ} [NeZero d] (K : Simplex ℝ (EuclideanSpace ℝ ι) d)
   (hK : affineSpan ℝ (Set.range K.points) = ⊤) (k : ℕ)
 
+local notation "ev" => polynomialEvalₗ ι
+
+/-- A polynomial field matching the normal moments of `g` through degree `k` and the
+cell moments of `f` below degree `k` has divergence moments determined by these data.
+For `k = 0` the test gradient vanishes, so the facet data alone suffice. -/
+theorem setIntegral_polyDivergence_mul_of_moments
+    (hF : Module.finrank ℝ (EuclideanSpace ℝ ι) = d) {k : ℕ}
+    {v : ι → MvPolynomial ι ℝ} {g : Fin (d + 1) → EuclideanSpace ℝ ι → ℝ}
+    {f : ι → EuclideanSpace ℝ ι → ℝ}
+    (hfacet : ∀ i, ∀ q ∈ restrictTotalDegree ι ℝ k,
+      (∫ x in (K.faceOpposite i).closedInterior,
+        normalComp v (K.facetNormal i) x * ev q x ∂μHE[d - 1]) =
+      ∫ x in (K.faceOpposite i).closedInterior, g i x * ev q x ∂μHE[d - 1])
+    (hcell : ∀ w : ι → MvPolynomial ι ℝ, (∀ l, (w l).totalDegree < k) →
+      (∫ x in K.closedInterior, ∑ l, ev (v l) x * ev (w l) x) =
+      ∫ x in K.closedInterior, ∑ l, f l x * ev (w l) x)
+    {q : MvPolynomial ι ℝ} (hq : q.totalDegree ≤ k) :
+    (∫ x in K.closedInterior, ev (polyDivergence v) x * ev q x) =
+      (∑ i, ∫ x in (K.faceOpposite i).closedInterior, g i x * ev q x ∂μHE[d - 1]) -
+      ∫ x in K.closedInterior, ∑ l, f l x * ev (pderiv l q) x := by
+  have hv : ContDiff ℝ 1 (fun x ↦ WithLp.toLp 2 fun l ↦ ev (v l) x) :=
+    contDiff_toLp_polynomialEvalₗ v
+  have hφ : ContDiff ℝ 1 (ev q) := q.contDiff_polynomialEvalₗ
+  have hG := K.setIntegral_trace_fderiv_mul_eq_sum_sub hF (fun _ _ ↦ hv.contDiffAt)
+    (fun _ _ ↦ hφ.contDiffAt)
+  simp only [trace_fderiv_toLp_polynomialEvalₗ, ← normalComp_eq_inner,
+    fderiv_polynomialEvalₗ_apply] at hG
+  rw [hG]
+  congr 1
+  · exact Finset.sum_congr rfl fun i _ ↦ hfacet i q ((mem_restrictTotalDegree _ _ _).mpr hq)
+  · simp_rw [mul_comm (ev (pderiv _ q) _)]
+    rcases Nat.eq_zero_or_pos k with rfl | hk
+    · rw [totalDegree_eq_zero_iff_eq_C.mp (Nat.le_zero.mp hq)]
+      simp
+    · exact hcell (fun l ↦ pderiv l q) fun l ↦ (totalDegree_pderiv_le l q).trans_lt (by omega)
+
 /-- **The commuting property of the Raviart–Thomas interpolant** (Ern and Guermond, Lemma 16.2).
 For a field `u` that is `C¹` on the closed simplex, the divergence of its canonical interpolant
 of degree `k` has the same moments as `div u` against every polynomial of degree at most `k`. -/
@@ -68,39 +104,17 @@ theorem setIntegral_polyDivergence_raviartThomasInterpolant_mul
     (hu : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 u x) {q : MvPolynomial ι ℝ}
     (hq : q.totalDegree ≤ k) :
     ∫ x in K.closedInterior,
-        polynomialEvalₗ ι (polyDivergence (K.raviartThomasInterpolant volume hK k u).val) x *
+        polynomialEvalₗ ι
+          (polyDivergence (K.raviartThomasInterpolant MeasureTheory.volume hK k u).val) x *
           polynomialEvalₗ ι q x =
       ∫ x in K.closedInterior,
         LinearMap.trace ℝ (EuclideanSpace ℝ ι)
           (fderiv ℝ u x : EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι) *
           polynomialEvalₗ ι q x := by
-  have hF : Module.finrank ℝ (EuclideanSpace ℝ ι) = d := by
-    have h := (K.affineBasis hK).card_eq_finrank_add_one
-    rw [Fintype.card_fin] at h
-    omega
-  set v := K.raviartThomasInterpolant volume hK k u
-  have hφ : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 (polynomialEvalₗ ι q) x :=
-    fun x _ ↦ q.contDiff_polynomialEvalₗ.contDiffAt
-  have hv : ∀ x ∈ K.closedInterior,
-      ContDiffAt ℝ 1 (fun y ↦ WithLp.toLp 2 fun l ↦ polynomialEvalₗ ι (v.val l) y) x :=
-    fun x _ ↦ (contDiff_piLp' 2 fun l ↦ (v.val l).contDiff_polynomialEvalₗ).contDiffAt
-  -- Green's formula for `Π u` and for `u`, against the same test polynomial `q`.
-  have hgv := K.setIntegral_trace_fderiv_mul_eq_sum_sub hF hv hφ
-  have hgu := K.setIntegral_trace_fderiv_mul_eq_sum_sub hF hu hφ
-  simp only [trace_fderiv_toLp_polynomialEvalₗ, ← normalComp_eq_inner] at hgv
-  rw [hgv, hgu]
-  congr 1
-  -- The facet terms are normal moments of degree at most `k`.
-  · exact Finset.sum_congr rfl fun i _ ↦ K.integral_normalComp_raviartThomasInterpolant volume hK
-      k u i q ((mem_restrictTotalDegree _ _ _).mpr hq)
-  -- The cell terms are moments against the gradient of `q`, of degree below `k`.
-  · simp only [fderiv_polynomialEvalₗ_apply]
-    simp_rw [mul_comm (polynomialEvalₗ ι (pderiv _ q) _)]
-    rcases Nat.eq_zero_or_pos k with rfl | hk
-    · rw [totalDegree_eq_zero_iff_eq_C.mp (Nat.le_zero.mp hq)]
-      simp
-    · exact K.integral_raviartThomasInterpolant_mul volume hK k u (fun l ↦ pderiv l q)
-        fun l ↦ (totalDegree_pderiv_le l q).trans_lt (by omega)
+  exact K.setIntegral_polyDivergence_mul_eq_of_raviartThomas_moments hu
+    (K.integral_normalComp_raviartThomasInterpolant MeasureTheory.volume hK k u)
+    (K.integral_raviartThomasInterpolant_mul MeasureTheory.volume hK k u)
+    ((mem_restrictTotalDegree _ _ _).mpr hq)
 
 end Affine.Simplex
 

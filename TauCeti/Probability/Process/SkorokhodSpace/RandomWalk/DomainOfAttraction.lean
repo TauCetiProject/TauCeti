@@ -8,7 +8,9 @@ module
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Basic
 public import TauCeti.Probability.LevyProcesses.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.SequenceStepPath
+import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.InfinitelyDivisible.IidArray
@@ -44,6 +46,16 @@ laws are tight (`MeasureTheory.TendstoInDistribution.isTightMeasureSet_map_stepP
   limiting Lévy process exists.
 * `ProbabilityTheory.iIndepFun.tendstoInDistribution_sup_nnnorm_sub_div_levy`: the largest
   normalized step up to time `T` converges in distribution to the largest jump of `Y` on `[0, T]`.
+* `ProbabilityTheory.iIndepFun.tendstoInDistribution_firstPassage_pi_levy`: the first-passage times
+  of the normalized walk above countably many levels, divided by `n`, converge jointly in
+  distribution to those of `Y`, if the first-passage time above each of these levels is almost
+  surely J1-continuous at `Y`.
+* `ProbabilityTheory.iIndepFun.countable_setOf_not_tendstoInDistribution_firstPassage_levy`: the
+  first-passage time above a level, divided by `n`, converges in distribution to that of `Y`, for
+  all but countably many levels.
+* `ProbabilityTheory.iIndepFun.tendsto_limsup_measure_exists_lt_sum_range_sub_div`: the normalized
+  centred walk passes a level `u > 0` within `x n` steps with small probability for small `x` and
+  large `n`.
 * `TauCeti.IsInDomainOfAttraction.exists_tendstoInDistribution_stepPath`: the convergence of the
   paths, for a law in the domain of attraction of `ν` and some norming and centering constants.
 
@@ -59,7 +71,7 @@ laws are tight (`MeasureTheory.TendstoInDistribution.isTightMeasureSet_map_stepP
 public section
 
 open Filter Finset MeasureTheory TauCeti TauCeti.Cadlag
-open scoped NNReal
+open scoped ENNReal NNReal Topology
 
 namespace ProbabilityTheory.iIndepFun
 
@@ -147,6 +159,93 @@ theorem tendstoInDistribution_sup_nnnorm_sub_div_levy (hξ : iIndepFun ξ P)
     exact (Y ω).isCadlag.inseparable_leftLim_iff.1 (.of_eq hω)
   simpa only [stepPath_sum_range_sub_mul_div, maxJump_stepPath_sum_range] using
     (hξ.tendstoInDistribution_stepPath_levy hident h hY hY1).cadlag_maxJump_apply hcont
+
+/-- **First-passage times converge to those of the Lévy process.** Let `ξ 0, ξ 1, …` be independent
+identically distributed real random variables with partial sums `S j`, such that `(S n - b n) / a n`
+converges in distribution to `ν`, and let the random càdlàg path `Y` be a Lévy process with `Y 1` of
+law `ν`. For a level `u`, let `T n u` be the first `j` with `(S j - j b n / n) / a n > u`, or `∞` if
+there is none. Then for countably many levels `u k`, the times `T n (u k) / n` converge jointly in
+distribution in `[0, ∞]` to the first-passage times of `Y` above the `u k`, provided that the
+first-passage time above each `u k` is almost surely J1-continuous at `Y`. All but countably many
+levels qualify, by `AEMeasurable.countable_setOf_not_ae_continuousAt_firstPassage`. -/
+theorem tendstoInDistribution_firstPassage_pi_levy (hξ : iIndepFun ξ P)
+    (hident : ∀ i, IdentDistrib (ξ i) (ξ 0) P P)
+    (h : TendstoInDistribution (fun n ω ↦ (∑ i ∈ range n, ξ i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν)
+    (hY : IsLevyProcessInLaw (fun t ω ↦ Y ω t) P') (hY1 : P'.map (fun ω ↦ Y ω 1) = ν)
+    {κ : Type*} [Countable κ] {u : κ → ℝ}
+    (hu : ∀ k, ∀ᵐ ω ∂P', ContinuousAt (firstPassage (u k)) (Y ω)) :
+    TendstoInDistribution (fun (n : ℕ) ω k ↦
+        ⨅ (j : ℕ) (_ : u k < (∑ i ∈ range j, ξ i ω - j * b n / n) / a n), (j / n : ℝ≥0∞)) atTop
+      (fun ω k ↦ (Y ω).firstPassage (u k)) (fun _ ↦ P) P' := by
+  simpa only [firstPassage_stepPath, ENNReal.coe_natCast] using
+    (hξ.tendstoInDistribution_stepPath_levy hident h hY hY1).firstPassage_pi hu
+
+/-- Let `ξ 0, ξ 1, …` be independent identically distributed real random variables with partial sums
+`S j`, such that `(S n - b n) / a n` converges in distribution to `ν`, and let the random càdlàg
+path `Y` be a Lévy process with `Y 1` of law `ν`. For all but countably many levels `u`, the first
+`j` with `(S j - j b n / n) / a n > u`, divided by `n`, converges in distribution in `[0, ∞]` to the
+first-passage time of `Y` above `u`. The time is `∞` if there is no such `j`. -/
+theorem countable_setOf_not_tendstoInDistribution_firstPassage_levy (hξ : iIndepFun ξ P)
+    (hident : ∀ i, IdentDistrib (ξ i) (ξ 0) P P)
+    (h : TendstoInDistribution (fun n ω ↦ (∑ i ∈ range n, ξ i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν)
+    (hY : IsLevyProcessInLaw (fun t ω ↦ Y ω t) P') (hY1 : P'.map (fun ω ↦ Y ω 1) = ν) :
+    {u : ℝ | ¬TendstoInDistribution (fun (n : ℕ) ω ↦
+        ⨅ (j : ℕ) (_ : u < (∑ i ∈ range j, ξ i ω - j * b n / n) / a n), (j / n : ℝ≥0∞)) atTop
+      (fun ω ↦ (Y ω).firstPassage u) (fun _ ↦ P) P'}.Countable := by
+  simpa only [firstPassage_stepPath, ENNReal.coe_natCast] using
+    (hξ.tendstoInDistribution_stepPath_levy hident h hY
+      hY1).countable_setOf_not_tendstoInDistribution_firstPassage
+
+/-- **A normalized random walk does not rise at once.** Let `ξ 0, ξ 1, …` be independent identically
+distributed real random variables with partial sums `S j`, such that `(S n - b n) / a n` converges
+in distribution. For every level `u > 0`, the probability that `(S j - j b n / n) / a n > u` for
+some `j ≤ x n` has upper limit, as `n → ∞`, tending to `0` as `x ↓ 0`. -/
+theorem tendsto_limsup_measure_exists_lt_sum_range_sub_div (hξ : iIndepFun ξ P)
+    (hident : ∀ i, IdentDistrib (ξ i) (ξ 0) P P)
+    (h : TendstoInDistribution (fun n ω ↦ (∑ i ∈ range n, ξ i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν) {u : ℝ} (hu : 0 < u) :
+    Tendsto (fun x : ℝ ↦ limsup (fun n : ℕ ↦ P {ω | ∃ j : ℕ, j ≤ x * n ∧
+      u < (∑ i ∈ range j, ξ i ω - j * b n / n) / a n}) atTop) (𝓝[>] 0) (𝓝 0) := by
+  obtain ⟨Q, _, hQ, hQ1, -⟩ := hξ.exists_isLevyProcess_tendstoInDistribution_stepPath hident h
+  -- The first-passage times above some level `v ∈ (0, u)` converge in distribution.
+  obtain ⟨v, hv, hv0, hvu⟩ := (Set.Countable.dense_compl ℝ
+    (hξ.countable_setOf_not_tendstoInDistribution_firstPassage_levy hident h (Y := id)
+      hQ.toIsLevyProcessInLaw hQ1)).exists_between hu
+  replace hv := not_not.1 hv
+  -- The limit is positive almost surely, as the paths start at `0` and are right-continuous.
+  have hlim : Tendsto (fun x : ℝ ↦ Q.map (firstPassage v) (Set.Iic (ENNReal.ofReal x)))
+      (𝓝[>] 0) (𝓝 0) := by
+    have hzero : Q.map (firstPassage v) (Set.Iic 0) = 0 := by
+      rw [Measure.map_apply (measurable_firstPassage v) measurableSet_Iic]
+      refine measure_mono_null (fun y hy ↦ ?_) (ae_iff.1 hQ.ae_eval_zero)
+      exact fun hy0 ↦
+        firstPassage_ne_zero_of_apply_zero_lt (hy0.trans_lt hv0) (nonpos_iff_eq_zero.1 hy)
+    have h1 := tendsto_measure_Iic_nhdsGT (μ := Q.map (firstPassage v)) (a := 0)
+      ⟨1, one_pos, measure_ne_top _ _⟩
+    rw [hzero] at h1
+    refine h1.comp (tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩)
+    · simpa using (ENNReal.tendsto_ofReal tendsto_id).mono_left
+        (nhdsWithin_le_nhds (a := (0 : ℝ)) (s := Set.Ioi 0))
+    · filter_upwards [self_mem_nhdsWithin] with x hx using ENNReal.ofReal_pos.2 hx
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
+    (Eventually.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [self_mem_nhdsWithin] with x hx
+  refine le_trans ?_ (ProbabilityMeasure.limsup_measure_closed_le_of_tendsto hv.tendsto
+    (isClosed_Iic (a := ENNReal.ofReal x)))
+  refine limsup_le_limsup ?_
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  rw [Measure.coe_toProbabilityMeasure,
+    Measure.map_apply_of_aemeasurable (hv.forall_aemeasurable n) measurableSet_Iic]
+  refine measure_mono ?_
+  rintro ω ⟨j, hj, hlt⟩
+  refine (iInf₂_le (f := fun (j : ℕ) (_ : v < (∑ i ∈ range j, ξ i ω - j * b n / n) / a n) ↦
+    (j / n : ℝ≥0∞)) j (hvu.trans hlt)).trans ?_
+  rw [ENNReal.div_le_iff (by simpa using hn.ne') (ENNReal.natCast_ne_top n),
+    ← ENNReal.ofReal_natCast n, ← ENNReal.ofReal_mul (Set.mem_Ioi.1 hx).le,
+    ← ENNReal.ofReal_natCast j]
+  exact ENNReal.ofReal_le_ofReal hj
 
 end ProbabilityTheory.iIndepFun
 
