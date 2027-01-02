@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Combinatorics.AssociationScheme.ClassGraph
 public import TauCeti.Combinatorics.AssociationScheme.Eigenmatrices
-public import TauCeti.Combinatorics.AssociationScheme.InnerDistribution
+public import TauCeti.Combinatorics.AssociationScheme.Inequalities
 public import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.Basic
-import TauCeti.Combinatorics.AssociationScheme.Inequalities
 import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 import Mathlib.Algebra.Order.Star.Real
 
@@ -30,17 +29,12 @@ function with the maximum of Delsarte's program with the sign restrictions on th
 class sums removed. The transformed coordinates must still be nonnegative.
 With the sign restrictions, `TauCeti.isGreatest_thetaPrime_classGraph` identifies Schrijver's
 variant `ϑ′` with the maximum of Delsarte's linear program itself, whose feasible points are
-described by `TauCeti.IsDelsarteFeasible`. Independent sets of the class graph are the codes
-avoiding the chosen classes, so this is Delsarte's linear-programming bound on their size.
-
-## Main definitions
-
-* `TauCeti.IsDelsarteFeasible rel E R a`: `a` is feasible for Delsarte's linear program.
+described by `TauCeti.IsDelsarteFeasible` in
+`TauCeti/Combinatorics/AssociationScheme/Inequalities.lean`. Independent sets of the class graph
+are the codes avoiding the chosen classes, so this is Delsarte's linear-programming bound on their
+size.
 
 ## Main results
-
-* `TauCeti.isDelsarteFeasible_innerDistribution`: the inner distribution of a nonempty code
-  avoiding the classes of `R` is feasible.
 
 * `TauCeti.exists_posSemidef_classGraph_iff`, `TauCeti.exists_posSemidef_nonneg_classGraph_iff`:
   the class sums of positive semidefinite (and entrywise nonnegative) matrices vanishing on the
@@ -75,41 +69,7 @@ namespace TauCeti
 variable {X : Type*} [Fintype X] {d : ℕ} {rel : X → X → Fin (d + 1)}
   {E : Fin (d + 1) → Matrix X X ℝ}
 
-/-- **Delsarte's linear program.** The vector `a` of class coordinates is feasible for Delsarte's
-linear program on the classes `R` when `a 0 = 1`, every `a i` is nonnegative, `a i = 0` for the
-nonzero classes `i ∈ R`, and its transform `aQ` by the second eigenmatrix is nonnegative. The
-objective is `∑ i, a i`. The inner distribution of a nonempty code avoiding the classes of `R` is
-feasible, and its objective value is the size of the code. -/
-structure IsDelsarteFeasible [DecidableEq X] (rel : X → X → Fin (d + 1))
-    (E : Fin (d + 1) → Matrix X X ℝ) (R : Set (Fin (d + 1))) (a : Fin (d + 1) → ℝ) : Prop where
-  /-- The coordinate of the diagonal class is `1`. -/
-  apply_zero : a 0 = 1
-  /-- Every coordinate is nonnegative. -/
-  nonneg (i : Fin (d + 1)) : 0 ≤ a i
-  /-- The coordinates of the nonzero classes of `R` vanish. -/
-  eq_zero_of_mem (i : Fin (d + 1)) : i ∈ R → i ≠ 0 → a i = 0
-  /-- The transform `aQ` by the second eigenmatrix is nonnegative. -/
-  sum_mul_dualEigenmatrix_nonneg (j : Fin (d + 1)) : 0 ≤ ∑ i, a i * dualEigenmatrix rel E i j
-
 variable [DecidableEq X]
-
-/-- The inner distribution of a nonempty code `Y` avoiding the classes of `R`, that is, an
-independent set of the class graph `G_R`, is feasible for Delsarte's linear program. -/
-theorem isDelsarteFeasible_innerDistribution (h : IsAssocScheme rel)
-    (hE : IsPrimitiveIdempotents rel E) {R : Set (Fin (d + 1))} {Y : Finset X} (hY : Y.Nonempty)
-    (hind : (classGraph rel R).IsIndepSet (Y : Set X)) :
-    IsDelsarteFeasible rel E R (innerDistribution rel Y) where
-  apply_zero := h.innerDistribution_zero hY
-  nonneg := innerDistribution_nonneg rel Y
-  eq_zero_of_mem i hi hi0 := by
-    rw [classGraph_isIndepSet_iff] at hind
-    rw [innerDistribution_def, Finset.card_eq_zero.2, Nat.cast_zero, zero_div]
-    refine filter_eq_empty_iff.2 fun p hp hpi ↦ ?_
-    rw [mem_product] at hp
-    obtain hxy | hxy := eq_or_ne p.1 p.2
-    · exact hi0 (hpi ▸ hxy ▸ h.rel_self p.1)
-    · exact hind hp.1 hp.2 hxy (hpi ▸ hi)
-  sum_mul_dualEigenmatrix_nonneg j := (sum_innerDistribution_mul_dualEigenmatrix_nonneg h hE Y j).1
 
 /-- Every vector whose transform by the second eigenmatrix is nonnegative is the class sums of a
 positive semidefinite matrix in the Bose–Mesner algebra, whose entry at `(x, y)` is the class sum

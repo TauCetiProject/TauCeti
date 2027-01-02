@@ -29,6 +29,8 @@ chromatic number: the bound holds for every `k` for which `Gᶜ` is `k`-colourab
 
 ## Main results
 
+* `SimpleGraph.IsIndepSet.card_le_thetaPrime`, `SimpleGraph.indepNum_le_thetaPrime`: an
+  independent set has at most `ϑ′(G)` vertices, so `α(G) ≤ ϑ′(G)`.
 * `SimpleGraph.IsIndepSet.card_le_lovaszTheta`: an independent set has at most `ϑ(G)` vertices.
 * `SimpleGraph.indepNum_le_lovaszTheta`: `α(G) ≤ ϑ(G)`.
 * `SimpleGraph.sum_sum_le_card_mul_trace_of_coloring_compl`: a colouring of `Gᶜ` with colours
@@ -42,12 +44,13 @@ chromatic number: the bound holds for every `k` for which `Gᶜ` is `k`-colourab
 
 ## Implementation notes
 
-All bounds are proved from the semidefinite form of `ϑ(G)`, in its homogeneous version
-`SimpleGraph.sum_sum_le_lovaszTheta_mul_trace`, by exhibiting or bounding positive semidefinite
-matrices `B` that vanish on the edges of `G`.
+All bounds are proved from the semidefinite forms of `ϑ(G)` and `ϑ′(G)`, by exhibiting or
+bounding positive semidefinite matrices `B` that vanish on the edges of `G`; the other bounds use
+the homogeneous version `SimpleGraph.sum_sum_le_lovaszTheta_mul_trace`.
 
-* For an independent set `s`, the outer product `𝟙ₛ 𝟙ₛᵀ` of its indicator vector is such a
-  matrix, with entry sum `#s ^ 2` and trace `#s`.
+* For a nonempty independent set `s`, the outer product `𝟙ₛ 𝟙ₛᵀ / #s` of its indicator vector is
+  such a matrix, entrywise nonnegative, with entry sum `#s` and trace `1`. This gives
+  `#s ≤ ϑ′(G)`, and `#s ≤ ϑ(G)` follows from `ϑ′(G) ≤ ϑ(G)`.
 * For a colouring of `Gᶜ` with colour classes `Q₁, …, Qₖ` (cliques of `G`), write `xₐ` for the
   indicator vector of `Qₐ`. Then `∑ i, ∑ j, B i j = B(∑ₐ xₐ, ∑ₐ xₐ) ≤ k ∑ₐ B(xₐ, xₐ)`, and
   `B(xₐ, xₐ)` is the sum of the diagonal entries of `B` over `Qₐ`, since distinct vertices of a
@@ -76,30 +79,49 @@ namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] {G : SimpleGraph V}
 
-/-- **An independent set has at most `ϑ(G)` vertices.** If `s` is an independent set of `G`, then
-`#s ≤ ϑ(G)`. -/
-theorem IsIndepSet.card_le_lovaszTheta {s : Finset V} (hs : G.IsIndepSet s) :
-    (#s : ℝ) ≤ G.lovaszTheta := by
+/-- **An independent set has at most `ϑ′(G)` vertices.** If `s` is an independent set of `G`, then
+`#s ≤ ϑ′(G)`: the outer product of the indicator vector of `s`, divided by `#s`, is admissible for
+Schrijver's theta function. -/
+theorem IsIndepSet.card_le_thetaPrime {s : Finset V} (hs : G.IsIndepSet s) :
+    (#s : ℝ) ≤ G.thetaPrime := by
   classical
+  rcases s.eq_empty_or_nonempty with rfl | hne
+  · simpa using G.thetaPrime_nonneg
   set x : V → ℝ := fun i ↦ if i ∈ s then 1 else 0
   have hxs : ∑ i, x i = #s := by simp [x]
-  -- The outer product `x xᵀ` vanishes on the edges of `G`, which do not lie inside `s`.
-  have hxG : ∀ i j, G.Adj i j → vecMulVec x x i j = 0 := by
+  have hx0 (i : V) : 0 ≤ x i := by by_cases hi : i ∈ s <;> simp [x, hi]
+  have hc : 0 < (#s : ℝ) := Nat.cast_pos.2 hne.card_pos
+  -- The outer product `x xᵀ / #s` vanishes on the edges of `G`, which do not lie inside `s`.
+  have hxG : ∀ i j, G.Adj i j → ((#s : ℝ)⁻¹ • vecMulVec x x) i j = 0 := by
     intro i j hij
     by_cases hi : i ∈ s
     · by_cases hj : j ∈ s
       · exact absurd hij (hs hi hj hij.ne)
       · simp [vecMulVec_apply, x, hj]
     · simp [vecMulVec_apply, x, hi]
-  have h := sum_sum_le_lovaszTheta_mul_trace (posSemidef_vecMulVec_self x) hxG
   have htr : (vecMulVec x x).trace = #s := by
     simp only [trace, diag_apply, vecMulVec_apply, ← hxs]
     exact Finset.sum_congr rfl fun i _ ↦ by by_cases hi : i ∈ s <;> simp [x, hi]
-  simp only [vecMulVec_apply, ← Finset.mul_sum, ← Finset.sum_mul, hxs, htr] at h
-  rcases (Nat.cast_nonneg #s : (0 : ℝ) ≤ #s).eq_or_lt with h0 | h0
-  · rw [← h0]
-    exact G.lovaszTheta_nonneg
-  · exact le_of_mul_le_mul_right h h0
+  have h := sum_le_thetaPrime ((posSemidef_vecMulVec_self x).smul (inv_nonneg.2 hc.le))
+    (fun i j ↦ by
+      simpa [vecMulVec_apply] using mul_nonneg (inv_nonneg.2 hc.le) (mul_nonneg (hx0 i) (hx0 j)))
+    (by rw [trace_smul, htr, smul_eq_mul, inv_mul_cancel₀ hc.ne']) hxG
+  simp only [Matrix.smul_apply, vecMulVec_apply, smul_eq_mul, ← Finset.mul_sum, ← Finset.sum_mul,
+    hxs] at h
+  rwa [inv_mul_cancel_left₀ hc.ne'] at h
+
+/-- **An independent set has at most `ϑ(G)` vertices.** If `s` is an independent set of `G`, then
+`#s ≤ ϑ(G)`. -/
+theorem IsIndepSet.card_le_lovaszTheta {s : Finset V} (hs : G.IsIndepSet s) :
+    (#s : ℝ) ≤ G.lovaszTheta :=
+  hs.card_le_thetaPrime.trans G.thetaPrime_le_lovaszTheta
+
+/-- The independence number of a finite simple graph `G` is at most Schrijver's theta function:
+`α(G) ≤ ϑ′(G)`. -/
+theorem indepNum_le_thetaPrime (G : SimpleGraph V) : (G.indepNum : ℝ) ≤ G.thetaPrime := by
+  obtain ⟨s, hs⟩ := G.exists_isNIndepSet_indepNum
+  rw [← hs.card_eq]
+  exact hs.isIndepSet.card_le_thetaPrime
 
 /-- **The lower half of the sandwich theorem.** The independence number of a finite simple graph
 `G` is at most its Lovász theta function: `α(G) ≤ ϑ(G)`. -/

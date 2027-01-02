@@ -60,6 +60,9 @@ can only decrease `ϑ`.
 * `SimpleGraph.isGreatest_thetaPrime`, `SimpleGraph.sum_le_thetaPrime`: `ϑ′(G)` is attained on a
   nonempty vertex type and bounds every admissible entry sum.
 * `SimpleGraph.thetaPrime_le_lovaszTheta`: `ϑ′(G) ≤ ϑ(G)`.
+* `SimpleGraph.thetaPrime_antitone`, `SimpleGraph.Iso.thetaPrime_eq`,
+  `SimpleGraph.thetaPrime_bot`, `SimpleGraph.thetaPrime_top`, `SimpleGraph.one_le_thetaPrime`:
+  the same monotonicity, invariance, extreme values and lower bound for `ϑ′`.
 
 ## References
 
@@ -314,5 +317,64 @@ theorem thetaPrime_le_lovaszTheta (G : SimpleGraph V) : G.thetaPrime ≤ G.lovas
   · simp
   obtain ⟨B, hB, -, htr, hG, hsum⟩ := (isGreatest_thetaPrime G).1
   exact hsum ▸ sum_le_lovaszTheta hB htr hG
+
+/-- If `e : V ≃ W` sends edges of `G'` back to edges of `G`, then `ϑ′(G) ≤ ϑ′(G')`: relabelling an
+admissible matrix for `G` along `e` keeps it entrywise nonnegative and preserves its entry sum. -/
+private theorem thetaPrime_le_of_equiv (e : V ≃ W) {G : SimpleGraph V} {G' : SimpleGraph W}
+    (h : ∀ i j, G'.Adj (e i) (e j) → G.Adj i j) : G.thetaPrime ≤ G'.thetaPrime := by
+  rcases isEmpty_or_nonempty V with hV | hV
+  · have : IsEmpty W := e.symm.isEmpty
+    simp
+  obtain ⟨B, hB, hnn, htr, hG, hsum⟩ := (isGreatest_thetaPrime G).1
+  have hle := sum_le_thetaPrime (G := G') (hB.submatrix e.symm) (fun i j ↦ hnn _ _)
+    (by rw [← htr]; exact trace_reindex_self e B)
+    fun i j hij ↦ hG _ _ (h _ _ (by simpa using hij))
+  have hsum' : ∑ i, ∑ j, B.submatrix e.symm e.symm i j = ∑ i, ∑ j, B i j := by
+    simp only [submatrix_apply]
+    exact Fintype.sum_equiv e.symm _ _ fun i ↦ Fintype.sum_equiv e.symm _ _ fun j ↦ rfl
+  rwa [hsum', hsum] at hle
+
+/-- **Monotonicity.** Adding edges can only decrease Schrijver's theta function: if every edge of
+`G` is an edge of `G'`, then `ϑ′(G') ≤ ϑ′(G)`. -/
+theorem thetaPrime_antitone : Antitone (thetaPrime : SimpleGraph V → ℝ) := fun _ _ h ↦
+  thetaPrime_le_of_equiv (Equiv.refl V) fun _ _ hij ↦ h hij
+
+/-- Schrijver's theta function is invariant under graph isomorphism. -/
+theorem Iso.thetaPrime_eq {G : SimpleGraph V} {G' : SimpleGraph W} (e : G ≃g G') :
+    G.thetaPrime = G'.thetaPrime :=
+  le_antisymm (thetaPrime_le_of_equiv e.toEquiv fun _ _ ↦ e.map_adj_iff.1)
+    (thetaPrime_le_of_equiv e.symm.toEquiv fun _ _ ↦ e.symm.map_adj_iff.1)
+
+/-- The edgeless graph on `n` vertices has `ϑ′ = n`, attained by the constant matrix `J / n`,
+which is entrywise nonnegative. -/
+@[simp]
+theorem thetaPrime_bot : (⊥ : SimpleGraph V).thetaPrime = Fintype.card V := by
+  rcases isEmpty_or_nonempty V with hV | hV
+  · simp
+  refine ((thetaPrime_le_lovaszTheta _).trans_eq lovaszTheta_bot).antisymm ?_
+  have hn : (Fintype.card V : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  have h := sum_le_thetaPrime (G := ⊥) (B := of fun _ _ ↦ (Fintype.card V : ℝ)⁻¹)
+    (TauCeti.posSemidef_const_of_nonneg (α := V) (inv_nonneg.2 (Nat.cast_nonneg _)))
+    (fun _ _ ↦ inv_nonneg.2 (Nat.cast_nonneg _)) (by simp [trace, hn]) (by simp)
+  simpa [hn] using h
+
+/-- The complete graph on a nonempty vertex type has `ϑ′ = 1`: an admissible matrix is diagonal,
+so its entry sum is its trace. -/
+@[simp]
+theorem thetaPrime_top [Nonempty V] : (⊤ : SimpleGraph V).thetaPrime = 1 := by
+  obtain ⟨B, -, -, htr, hG, hsum⟩ := (isGreatest_thetaPrime (⊤ : SimpleGraph V)).1
+  rw [← hsum, ← htr, trace]
+  exact Finset.sum_congr rfl fun i _ ↦
+    Fintype.sum_eq_single i fun j hj ↦ hG i j ((top_adj _ _).2 (Ne.symm hj))
+
+/-- On a nonempty vertex type, `1 ≤ thetaPrime G`. -/
+theorem one_le_thetaPrime [Nonempty V] (G : SimpleGraph V) : 1 ≤ G.thetaPrime :=
+  thetaPrime_top.ge.trans (thetaPrime_antitone le_top)
+
+/-- Schrijver's theta function is nonnegative. -/
+theorem thetaPrime_nonneg (G : SimpleGraph V) : 0 ≤ G.thetaPrime := by
+  rcases isEmpty_or_nonempty V with hV | hV
+  · simp
+  · exact zero_le_one.trans (one_le_thetaPrime G)
 
 end SimpleGraph
