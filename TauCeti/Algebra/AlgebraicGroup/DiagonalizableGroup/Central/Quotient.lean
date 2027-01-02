@@ -29,13 +29,13 @@ index containing the roots, `G → G ⧸ Z` is the central isogeny onto the grou
 when `Z` is normal in `G`, for instance central. In that case we show, over an arbitrary base ring,
 that:
 
+* the sequence `1 → D(X ⧸ p(Y)) → G → G ⧸ Z → 1` is exact;
 * if `p` is injective, then `G ⧸ Z` contains `D(Y)` as a closed subgroup, and `D(X) → G → G ⧸ Z` is
   the composite of `D(X) → D(Y)` with this inclusion, so that `G → G ⧸ Z` induces `p` on characters;
   if `D(X)` normalizes `x : 𝔾ₐ → G` through a character `p β`, then `D(Y)` normalizes the composite
   `𝔾ₐ → G ⧸ Z` through `β`;
-* if `p` has finite cokernel, so that `Z` is finite, then `1 → D(X ⧸ p(Y)) → G → G ⧸ Z → 1` is
-  exact, and a closed immersion `x : 𝔾ₐ → G` stays a closed immersion into `G ⧸ Z`, with the same
-  parameter.
+* if `p` has finite cokernel, so that `Z` is finite, then a closed immersion `x : 𝔾ₐ → G` stays a
+  closed immersion into `G ⧸ Z`, with the same parameter.
 
 We also determine when `Z` is central. Let `D(X)` normalize homomorphisms `x i : 𝔾ₐ → G` through
 characters `α i`.
@@ -197,12 +197,12 @@ variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{max u v} R} [Modu
   (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π) (p : Y →* X)
 
 /-- **The sequence `1 → D(X ⧸ p(Y)) → G → G ⧸ D(X ⧸ p(Y)) → 1` is exact** when `D(X ⧸ p(Y))` is
-finite and normal in `G`. -/
+normal in `G`. In particular `G → G ⧸ D(X ⧸ p(Y))` is faithfully flat. -/
 theorem isShortExact_coinvariantsι_diagonalizableKernelMap {Y : Type*} [CommGroup Y] (p : Y →* X)
-    [Finite (X ⧸ p.range)] (hI : (π.diagonalizableKernel hπ p).IsNormal) :
+    (hI : (π.diagonalizableKernel hπ p).IsNormal) :
     CommHopfAlgCat.IsShortExact (CommHopfAlgCat.coinvariantsι hI)
       (_root_.CommHopfAlgCat.ofHom (π.diagonalizableKernelMap p)) :=
-  CommHopfAlgCat.isShortExact_coinvariantsι_of_finite hI _
+  CommHopfAlgCat.isShortExact_coinvariantsι_monoidAlgebra hI _
     (π.diagonalizableKernelMap_surjective hπ p) (π.diagonalizableKernel_def hπ p).symm
 
 variable (hp : Function.Injective p)

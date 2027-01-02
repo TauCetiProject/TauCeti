@@ -24,6 +24,10 @@ When `M` and `A` are commutative this is an action of the diagonalizable monoid 
 ## Main results
 
 * `TauCeti.ComoduleAlgebra.mul_mem_weightSpace`: weights multiply in a comodule algebra.
+* `TauCeti.ComoduleAlgebra.mem_coinvariants_iff_mem_weightSpace_one`: the coinvariants are the
+  functions of weight `1`.
+* `TauCeti.ComoduleAlgebra.weightProj_mul_of_mem`: multiplication by a function of weight `m` shifts
+  the weight projections by `m`.
 * `TauCeti.ComoduleAlgebra.weightProj_mem_mul`: the weight projections preserve a product of ideals
   that they preserve.
 * `TauCeti.ComoduleAlgebra.weightProj_mem_pow`: the weight projections preserve the powers of an
@@ -52,6 +56,31 @@ theorem mul_mem_weightSpace {m n : M} {a b : A} (ha : a ∈ weightSpace R M A m)
   rw [mem_weightSpace, ← coactAlgHom_apply] at ha hb ⊢
   rw [map_mul, ha, hb, Algebra.TensorProduct.tmul_mul_tmul, MonoidAlgebra.single_mul_single,
     one_mul]
+
+/-- The coinvariants of a comodule algebra over `R[M]` are the functions of weight `1`. -/
+theorem mem_coinvariants_iff_mem_weightSpace_one {a : A} :
+    a ∈ coinvariants R (MonoidAlgebra R M) A ↔ a ∈ weightSpace R M A 1 := by
+  rw [mem_coinvariants, mem_weightSpace, MonoidAlgebra.one_def]
+
+/-- Multiplication by a function of weight `m` shifts the weight projections by `m`. -/
+theorem weightProj_mul_of_mem {M : Type*} [Group M]
+    [ComoduleAlgebra R (MonoidAlgebra R M) A] {m : M} {a : A}
+    (ha : a ∈ weightSpace R M A m) (n : M) (b : A) :
+    weightProj R M A n (a * b) = a * weightProj R M A (m⁻¹ * n) b := by
+  classical
+  conv_lhs => rw [← weightDecomposition_sum (R := R) (G := M) b, Finsupp.sum, Finset.mul_sum,
+    map_sum]
+  have h (k : M) : weightProj R M A n (a * weightProj R M A k b) =
+      if k = m⁻¹ * n then a * weightProj R M A (m⁻¹ * n) b else 0 := by
+    have hk := mul_mem_weightSpace ha (weightProj_mem_weightSpace (R := R) k b)
+    split_ifs with hkn
+    · subst hkn
+      exact weightProj_of_mem (by simpa using hk)
+    · exact weightProj_of_mem_of_ne (fun hn ↦ hkn (by simp [hn])) hk
+  simp only [weightDecomposition_apply, h, Finset.sum_ite_eq']
+  split_ifs with hmem
+  · rfl
+  · rw [← weightDecomposition_apply, Finsupp.notMem_support_iff.mp hmem, mul_zero]
 
 /-- The weight projections preserve a product of ideals that they preserve. -/
 theorem weightProj_mem_mul {I J : Ideal A} (hI : ∀ m, ∀ a ∈ I, weightProj R M A m a ∈ I)
