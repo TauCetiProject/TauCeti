@@ -34,9 +34,10 @@ coordinates `(n, m) ↦ n * m` (`Subgroup.IsComplement'.isMulRightInvariant_map_
 normalisation of `MeasureTheory.Measure.modularCharacter`: the image of a left Haar measure `μ`
 under right translation by `g` is `Δ(g) • μ`.
 
-The same holds when `P = N ⋊ M` is a closed subgroup of an ambient group `G`, with `N` and `M` given
-as subgroups of `G` (`Subgroup.IsLocalComplement`). The factor `χ` is then computed in `G`, and is
-the quotient of the modular characters of `P` and `M` on `M`.
+The left Haar measure `χ(m)⁻¹ dn dm` in the coordinates `(n, m) ↦ n * m` and the formula for the
+modular character are also proved when `P = N ⋊ M` is a closed subgroup of an ambient group `G`, with
+`N` and `M` given as subgroups of `G` (`Subgroup.IsLocalComplement`). The factor `χ` is then computed
+in `G`, and is the quotient of the modular characters of `P` and `M` on `M`.
 
 The left Haar measure in the coordinates `(n, m) ↦ m * n` is obtained from the one on the semidirect
 graph `{(m * n, m)} ⊆ G × M` (`TauCeti.isMulLeftInvariant_map_semidirectGraphHomeomorph`).
@@ -55,8 +56,8 @@ graph `{(m * n, m)} ⊆ G × M` (`TauCeti.isMulLeftInvariant_map_semidirectGraph
 * `Subgroup.IsLocalComplement.isHaarMeasure_map_mul_prod_withDensity`,
   `Subgroup.IsLocalComplement.modularCharacter_mul`,
   `Subgroup.IsLocalComplement.conjHaarChar_inclusion_eq_div`,
-  `Subgroup.IsLocalComplement.continuous_conjHaarChar_inclusion`: the same for a semidirect product
-  `P = N ⋊ M` inside an ambient group.
+  `Subgroup.IsLocalComplement.continuous_conjHaarChar_inclusion`: the corresponding results for a
+  semidirect product `P = N ⋊ M` inside an ambient group.
 * `Subgroup.IsLocalComplement.conjHaarChar_inclusion_eq_modularCharacter`: if `M` is unimodular,
   then conjugation by `p ∈ P` scales the Haar measures of `N` by the modular character of `P` at
   `p`.

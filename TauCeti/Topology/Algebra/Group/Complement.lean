@@ -11,6 +11,7 @@ import Mathlib.GroupTheory.GroupAction.Transitive
 import Mathlib.Topology.Algebra.Group.OpenMapping
 import Mathlib.Topology.Algebra.Group.Subgroup
 import Mathlib.Topology.Baire.LocallyCompactRegular
+import TauCeti.Topology.Algebra.Group.Pointwise
 
 /-!
 # The topological splitting along closed complementary subgroups
@@ -27,9 +28,53 @@ This is an instance of the open mapping theorem for groups: `H × K` acts transi
 complementary closed subgroups of `ℝ_d × ℝ` and both are discrete, but `ℝ_d × ℝ` is not.
 
 For a complement of an open subgroup see `Subgroup.IsComplement'.homeomorphOfIsOpen`.
+
+If `G = P K` with `P` closed and `K` compact, but `P ∩ K` is not assumed to be trivial, then `G` is
+still a topological quotient of `P × K`. So a continuous function on `K` extends to a continuous
+function on `G` which transforms under `P` by a given character, if it transforms under `P ∩ K` by
+that character (`Subgroup.exists_continuous_mul_eq_smul`).
 -/
 
 public section
+
+open Pointwise Topology
+
+/-- **Extension of equivariant functions from `K` to `G = P K`.** Let `P` be a closed and `K` a
+compact subgroup of a topological group `G` with `G = P K`, and let `χ` be a continuous homomorphism
+from `P` to a monoid acting continuously on `E`. Every continuous `F : K → E` with
+`F (q * k) = χ q • F k` for `q ∈ P ∩ K` extends to a continuous `φ : G → E` with
+`φ (p * x) = χ p • φ x` for `p ∈ P`. -/
+theorem Subgroup.exists_continuous_mul_eq_smul {G R E : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [Monoid R] [TopologicalSpace R] [TopologicalSpace E] [MulAction R E]
+    [ContinuousSMul R E] {P K : Subgroup G} (hP : IsClosed (P : Set G)) (hK : IsCompact (K : Set G))
+    (hPK : (P : Set G) * (K : Set G) = Set.univ) {χ : P →* R} (hχ : Continuous χ) {F : K → E}
+    (hF : Continuous F) (hFP : ∀ (q : K) (hq : (q : G) ∈ P) (k : K), F (q * k) = χ ⟨q, hq⟩ • F k) :
+    ∃ φ : G → E, Continuous φ ∧ (∀ (p : P) (x : G), φ (p * x) = χ p • φ x) ∧
+      ∀ k : K, φ k = F k := by
+  let π : C(P × K, G) := ⟨fun x ↦ x.1 * x.2, by fun_prop⟩
+  have hπ_apply (x : P × K) : π x = x.1 * x.2 := rfl
+  have hsurj : Function.Surjective π := fun g ↦ by
+    obtain ⟨p, hp, k, hk, rfl⟩ := Set.mem_mul.mp (hPK ▸ Set.mem_univ g)
+    exact ⟨(⟨p, hp⟩, ⟨k, hk⟩), hπ_apply _⟩
+  have hquot : IsQuotientMap π :=
+    (hP.isProperMap_mul_of_isCompact hK).isClosedMap.isQuotientMap π.continuous hsurj
+  let Ψ : C(P × K, E) := ⟨fun x ↦ χ x.1 • F x.2, by fun_prop⟩
+  have hΨ_apply (x : P × K) : Ψ x = χ x.1 • F x.2 := rfl
+  -- `p * k = p' * k'` implies `k' = q * k` and `p = p' * q` with `q = p'⁻¹ * p ∈ P ∩ K`.
+  have hfac : Function.FactorsThrough Ψ π := fun ⟨p, k⟩ ⟨p', k'⟩ hxy ↦ by
+    rw [hπ_apply, hπ_apply] at hxy
+    have hq : ((k' * k⁻¹ : K) : G) = (p'⁻¹ * p : P) := by
+      push_cast
+      rw [eq_inv_mul_iff_mul_eq, ← mul_assoc, ← hxy, mul_inv_cancel_right]
+    have hk := hFP (k' * k⁻¹) (hq ▸ (p'⁻¹ * p).property) k
+    simp only [hq, Subtype.coe_eta, inv_mul_cancel_right] at hk
+    rw [hΨ_apply, hΨ_apply, hk, smul_smul, ← map_mul, mul_inv_cancel_left]
+  let φ : C(G, E) := hquot.lift Ψ hfac
+  have hφ (x : P × K) : φ (x.1 * x.2) = χ x.1 • F x.2 :=
+    DFunLike.congr_fun (hquot.lift_comp Ψ hfac) x
+  refine ⟨φ, φ.continuous, fun p x ↦ ?_, fun k ↦ by simpa using hφ (1, k)⟩
+  obtain ⟨⟨q, k⟩, rfl⟩ := hsurj x
+  rw [hπ_apply, ← mul_assoc, ← coe_mul, hφ (p * q, k), hφ (q, k), map_mul, mul_smul]
 
 namespace Subgroup.IsComplement'
 
