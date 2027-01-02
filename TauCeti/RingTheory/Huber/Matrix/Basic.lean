@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Module
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.RingTheory.Huber.PowerBounded
 public import TauCeti.Topology.Algebra.Nonarchimedean.GeometricSeries
 
@@ -23,13 +22,6 @@ in `TauCeti.LinearAlgebra.Matrix.Module`, where it needs no ring theory at all: 
 carries **no topology**, and `A` need not be commutative, which is what lets it be applied where
 `P` is an abstract subquotient. This file supplies only the topological input.
 
-The file also shows, by the Leibniz expansion, that over a ring with a topological additive
-group the determinants of the matrices with entries in a bounded set form a bounded set. Applied
-to the powers of a matrix, this makes the determinant of a matrix with bounded powers
-power-bounded. Two further estimates concern matrices with entries in a bounded set `S`: products
-`M * N` with `M` over `S` are uniformly small for `N` near zero, and `ϖ ^ k • s k` tends to zero for
-matrices `s k` over `S` when `ϖ` is topologically nilpotent.
-
 ## Main results
 
 * `TauCeti.Huber.isTopologicallyNilpotent_one_sub_det_one_sub`: `1 - det (1 - B)` is topologically
@@ -38,15 +30,6 @@ matrices `s k` over `S` when `ϖ` is topologically nilpotent.
 * `TauCeti.Huber.eq_zero_of_isTopologicallyNilpotent_entries_of_forall_eq_sum_smul`: the
   topological criterion combined with the algebraic core, which is imported from
   `TauCeti.LinearAlgebra.Matrix.Module`.
-* `TauCeti.Huber.isBounded_image_det`: over a ring with a topological additive group, the
-  determinants of the matrices with entries in a bounded set form a bounded set.
-* `TauCeti.Huber.IsBounded.exists_mem_nhds_forall_matrix_mul_mem`: if an additive submonoid `H` is a
-  neighbourhood of zero, then `M * N` has entries in `H` for every `M` with entries in a bounded set
-  and every `N` with entries in a neighbourhood of zero that does not depend on the matrix sizes.
-* `TauCeti.Huber.IsBounded.eventually_forall_matrix_mul_mem`: the same for all `N` near zero, for
-  matrices `N` of a fixed finite size.
-* `TauCeti.Huber.IsBounded.tendsto_matrix_pow_smul`: if `ϖ` is topologically nilpotent and the
-  matrices `s k` have entries in a bounded set, then `ϖ ^ k • s k` tends to zero.
 
 ## References
 
@@ -118,81 +101,6 @@ theorem isTopologicallyNilpotent_one_sub_det_one_sub {B : Matrix n n A}
   simpa [hcoe] using (mem_topologicallyNilpotentIdeal.mp hmem)
 
 end Topological
-
-/-! ### Bounded determinants -/
-
-section Bounded
-
-variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalAddGroup A]
-  {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- **Determinants of matrices with entries in a bounded set form a bounded set.** Each term of
-the Leibniz expansion is, up to sign, a product of entries, and finite sums and negatives of
-bounded sets are bounded. -/
-theorem isBounded_image_det {T : Set A} (hT : IsBounded T) :
-    IsBounded (Matrix.det '' {M : Matrix n n A | ∀ i j, M i j ∈ T}) := by
-  have hP := isBounded_finsetProd Finset.univ fun (_ : n) _ ↦ hT
-  refine (isBounded_finsetSum (Finset.univ : Finset (Equiv.Perm n))
-    fun _ _ ↦ hP.union hP.neg).subset ?_
-  rintro _ ⟨M, hM, rfl⟩
-  rw [Matrix.det_apply]
-  refine Set.finsetSum_mem_finsetSum _ _ _ fun σ _ ↦ ?_
-  have hσ := Set.finsetProd_mem_finsetProd Finset.univ _ _ fun i _ ↦ hM (σ i) i
-  rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h
-  · exact .inl (by simpa [h] using hσ)
-  · exact .inr (by simpa [h] using hσ)
-
-end Bounded
-
-/-! ### Matrices with entries in a bounded set -/
-
-section BoundedEntries
-
-open Filter Topology
-
-variable {A : Type*} [TopologicalSpace A] {S : Set A}
-
-section CommSemiring
-
-variable [CommSemiring A] {C : Type*} [SetLike C A] [AddSubmonoidClass C A] {H : C}
-
-/-- If `S` is bounded and the additive submonoid `H` is a neighbourhood of zero, then there is a
-neighbourhood `V` of zero such that `M * N` has entries in `H` for all matrices `M` with entries in
-`S` and `N` with entries in `V`. The same `V` serves all sizes of the matrices. -/
-theorem IsBounded.exists_mem_nhds_forall_matrix_mul_mem (hS : IsBounded S)
-    (hH : (H : Set A) ∈ 𝓝 0) :
-    ∃ V ∈ 𝓝 (0 : A), ∀ {l m n : Type*} [Fintype m] (M : Matrix l m A) (N : Matrix m n A),
-      (∀ i j, M i j ∈ S) → (∀ i j, N i j ∈ V) → ∀ i j, (M * N) i j ∈ H := by
-  obtain ⟨V, hV, hVS⟩ := isBounded_iff.mp hS H hH
-  refine ⟨V, hV, fun M N hM hN i j ↦ ?_⟩
-  rw [Matrix.mul_apply]
-  exact sum_mem fun k _ ↦ mul_comm (M i k) _ ▸ hVS (Set.mul_mem_mul (hN k j) (hM i k))
-
-/-- If `S` is bounded and the additive submonoid `H` is a neighbourhood of zero, then for all `N`
-near zero the product `M * N` has entries in `H` for every matrix `M` with entries in `S`. -/
-theorem IsBounded.eventually_forall_matrix_mul_mem {l m n : Type*} [Fintype m] [Finite n]
-    (hS : IsBounded S) (hH : (H : Set A) ∈ 𝓝 0) :
-    ∀ᶠ N : Matrix m n A in 𝓝 0, ∀ M : Matrix l m A, (∀ i j, M i j ∈ S) →
-      ∀ i j, (M * N) i j ∈ H := by
-  obtain ⟨V, hV, h⟩ := hS.exists_mem_nhds_forall_matrix_mul_mem hH
-  have hN : ∀ᶠ N : Matrix m n A in 𝓝 0, ∀ i j, N i j ∈ V :=
-    eventually_all.mpr fun i ↦ eventually_all.mpr fun j ↦
-      ((continuous_id.matrix_elem i j).tendsto' 0 0 rfl) hV
-  filter_upwards [hN] with N hN M hM using h M N hM hN
-
-end CommSemiring
-
-/-- If the image of `ϖ` in `A` is topologically nilpotent and the matrices `s k` have entries in a
-bounded set, then `ϖ ^ k • s k` tends to zero. -/
-theorem IsBounded.tendsto_matrix_pow_smul [Semiring A] {m n R : Type*} [CommSemiring R]
-    [Algebra R A] (hS : IsBounded S) {ϖ : R} (hϖ : IsTopologicallyNilpotent (algebraMap R A ϖ))
-    {s : ℕ → Matrix m n A} (hs : ∀ k i j, s k i j ∈ S) :
-    Tendsto (fun k ↦ ϖ ^ k • s k) atTop (𝓝 0) := by
-  -- The topology of matrices is by definition the product topology on the entries.
-  refine tendsto_pi_nhds.mpr fun i ↦ tendsto_pi_nhds.mpr fun j ↦ ?_
-  simpa [Algebra.smul_def (A := A)] using hS.tendsto_mul hϖ (.of_forall fun k ↦ hs k i j)
-
-end BoundedEntries
 
 /-! ### Invertibility, and Nakayama -/
 

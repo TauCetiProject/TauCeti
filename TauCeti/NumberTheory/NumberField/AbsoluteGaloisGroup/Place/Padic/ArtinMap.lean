@@ -82,6 +82,8 @@ The statements use the `ℚ_p`-algebra structure on `K_v` given by
 * `TauCeti.PadicAlgCl.restrictMaximalUnramifiedHom_eq_frobenius_pow_of_residue_smul_eq_pow`: an
   element of `G_{K_v}` acting at `A` as `y ↦ y ^ (q_v ^ n)` is an `n`-th Frobenius power on the
   maximal unramified extension.
+* `TauCeti.PadicAlgCl.isArithFrobeniusLift_iff_residue_smul_eq_pow`: the arithmetic Frobenius lifts
+  in `G_{K_v}` are the elements acting at `A` as `y ↦ y ^ q_v`.
 * `TauCeti.PadicAlgCl.exists_normalizedValuation_eq_and_geometricArtinMapAt_eq`,
   `TauCeti.PadicAlgCl.exists_valuation_eq_one_and_geometricArtinMapAt_eq`,
   `TauCeti.PadicAlgCl.exists_isUniformizer_and_geometricArtinMapAt_eq`: if `g⁻¹` acts at `A` as
@@ -215,6 +217,17 @@ theorem restrictMaximalUnramifiedHom_eq_frobenius_pow_of_residue_smul_eq_pow
     (apply_eq_pow_of_isFrob_restrictScalarsAutCongr K e ?_)
   rw [← coe_decompositionSubgroupEquiv_absoluteGaloisGroupEquivDecompositionSubgroup]
   exact (isFrob_decompositionSubgroupEquiv_iff K e _ _).mpr hτ
+
+/-- **Frobenius lifts are the Frobenius elements at `A`.** An element `τ ∈ G_{K_v}` is an arithmetic
+Frobenius lift exactly when its image in `D_A` acts on the residue field of `A` as `y ↦ y ^ q_v`. -/
+theorem isArithFrobeniusLift_iff_residue_smul_eq_pow {τ : Field.absoluteGaloisGroup Kᵥ} :
+    IsArithFrobeniusLift Kᵥ τ ↔ ∀ y : (integerValuationSubring p).comap e,
+      IsLocalRing.residue _ (absoluteGaloisGroupEquivDecompositionSubgroup K e τ • y) =
+        IsLocalRing.residue _ y ^ Nat.card 𝓀[Kᵥ] :=
+  ⟨residue_absoluteGaloisGroupEquivDecompositionSubgroup_smul_eq_pow K e, fun h ↦
+    isArithFrobeniusLift_def.2 <| by
+      simpa using restrictMaximalUnramifiedHom_eq_frobenius_pow_of_residue_smul_eq_pow K e (n := 1)
+        (by simpa using h)⟩
 
 end FrobeniusInertia
 
