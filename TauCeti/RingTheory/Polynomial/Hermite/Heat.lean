@@ -26,7 +26,11 @@ The addition formula `eval_hermiteHeat_add_add`,
 binomial type in the pair (point, variance). It is the algebraic content of the fact that for
 independent centred Gaussians `X` and `Y` the Hermite functionals of `X + Y` split into those of
 `X` and `Y`. Its unit-variance, zero-variance case is the Appell identity
-`TauCeti.aeval_hermite_add` of Mathlib's Hermite polynomials.
+`TauCeti.aeval_hermite_add` of Mathlib's Hermite polynomials. Its case `y = 0` changes the variance
+at a fixed point: `eval_hermiteHeat_eq_sum_add` expands `Hₙ(x; s)` in the `H_{n-2r}(x; s + t)`, with
+the values at the origin `eval_zero_hermiteHeat_two_mul` as coefficients. Together the two formulas
+express binomial sums of products of Hermite polynomials in two variables through Hermite
+polynomials of a linear combination of the variables (`sum_choose_mul_eval_hermiteHeat_mul`).
 
 Over the reals these polynomials solve the backward heat equation; the analytic statements
 are in `TauCeti.Analysis.SpecialFunctions.Hermite.Heat`. They give the space-time
@@ -299,5 +303,74 @@ theorem aeval_hermite_add (n : ℕ) (a b : R) :
     ← algebraMap_int_eq, eval_map_algebraMap] using h
 
 end Addition
+
+/-! ### Change of variance -/
+
+section ChangeOfVariance
+
+open Finset
+open scoped Nat
+
+/-- The variance-parameter Hermite polynomials of odd order vanish at the origin. -/
+@[simp]
+theorem eval_zero_hermiteHeat_two_mul_add_one (n : ℕ) (t : R) :
+    (hermiteHeat (2 * n + 1) t).eval 0 = 0 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [show 2 * (n + 1) + 1 = (2 * n + 1) + 2 by ring, hermiteHeat_add_two]
+    simp [ih]
+
+/-- At the origin the variance-parameter Hermite polynomial of order `2 n` has the value
+`(-t)ⁿ (2 n - 1)‼`. -/
+@[simp]
+theorem eval_zero_hermiteHeat_two_mul (n : ℕ) (t : R) :
+    (hermiteHeat (2 * n) t).eval 0 = (-t) ^ n * ((2 * n - 1)‼ : ℕ) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [mul_add_one, hermiteHeat_add_two, show 2 * n + 2 - 1 = 2 * n + 1 by omega,
+      Nat.doubleFactorial_add_one]
+    simp [ih, pow_succ]
+    ring
+
+/-- **Change of variance.**
+`Hₙ(x; s) = ∑_{2 r ≤ n} (n choose 2 r) (2 r - 1)‼ tʳ H_{n - 2 r}(x; s + t)`. At `s = 0`, `t = 1` it
+expands the monomial `xⁿ` in Hermite polynomials. -/
+theorem eval_hermiteHeat_eq_sum_add (n : ℕ) (s t x : R) :
+    (hermiteHeat n s).eval x = ∑ r ∈ range (n / 2 + 1),
+      ((n.choose (2 * r) * (2 * r - 1)‼ : ℕ) : R) * t ^ r *
+        (hermiteHeat (n - 2 * r) (s + t)).eval x := by
+  -- The addition formula at `x + 0` with variances `s + t` and `-t`; only even orders survive.
+  have h := eval_hermiteHeat_add_add n (s + t) (-t) x 0
+  rw [add_neg_cancel_right, add_zero] at h
+  rw [h]
+  symm
+  refine sum_of_injOn (2 * ·) (fun _ _ _ _ h ↦ by simpa using h)
+    (fun r hr ↦ by simp at hr ⊢; omega) (fun m hm hm' ↦ ?_) (fun r _ ↦ ?_)
+  · obtain ⟨k, rfl | rfl⟩ := m.even_or_odd'
+    · exact (hm' ⟨k, by simp at hm ⊢; omega, rfl⟩).elim
+    · rw [eval_zero_hermiteHeat_two_mul_add_one, mul_zero]
+  · rw [eval_zero_hermiteHeat_two_mul, neg_neg]
+    push_cast
+    ring
+
+/-- **Binomial sums of products of Hermite polynomials.** For every `c`, the sum
+`∑_{j ≤ n} (n choose j) sʲ Hⱼ(x; u) H_{n-j}(y; v)` equals
+`∑_{2 r ≤ n} (n choose 2 r) (2 r - 1)‼ (2 s c)ʳ H_{n - 2 r}(s x + y; s² u + 2 s c + v)`. If `x` and
+`y` are values of jointly Gaussian variables with variances `u`, `v` and covariance `c`, then
+`s² u + 2 s c + v` is the variance of the linear combination `s x + y`. -/
+theorem sum_choose_mul_eval_hermiteHeat_mul (n : ℕ) (s u v c x y : R) :
+    ∑ j ∈ range (n + 1), n.choose j * s ^ j *
+        ((hermiteHeat j u).eval x * (hermiteHeat (n - j) v).eval y) =
+      ∑ r ∈ range (n / 2 + 1), ((n.choose (2 * r) * (2 * r - 1)‼ : ℕ) : R) * (2 * s * c) ^ r *
+        (hermiteHeat (n - 2 * r) (s ^ 2 * u + 2 * s * c + v)).eval (s * x + y) := by
+  rw [show s ^ 2 * u + 2 * s * c + v = v + s ^ 2 * u + 2 * s * c by ring, add_comm (s * x),
+    ← eval_hermiteHeat_eq_sum_add, eval_hermiteHeat_add_add]
+  refine sum_congr rfl fun j _ ↦ ?_
+  rw [eval_hermiteHeat_sq_mul_mul]
+  ring
+
+end ChangeOfVariance
 
 end TauCeti

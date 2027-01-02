@@ -49,7 +49,11 @@ most `1`.
 
 ## Main results
 
-* `TauCeti.coeFn_contraction`: for `r ≤ min p q`, `f ⊗ᵣ g` is represented by the integral above.
+* `TauCeti.coeFn_contraction`: for `r ≤ min p q`, `f ⊗ᵣ g` is represented by the integral above;
+  `TauCeti.coeFn_contraction_of_ae_eq`: any representatives of `f` and `g` may be used in it.
+* `TauCeti.quasiMeasurePreserving_contractionArgLeft`,
+  `TauCeti.quasiMeasurePreserving_contractionArgRight`: the arguments of `f` and `g` depend on
+  `(x, u)` through quasi-measure-preserving maps.
 * `TauCeti.norm_contraction_le`: `‖f ⊗ᵣ g‖ ≤ ‖f‖ ‖g‖`, from the bound
   `TauCeti.eLpNorm_integral_contraction_le` for arbitrary measurable functions.
 * `TauCeti.compMeasurePreserving_contraction`: after splitting the tuples by concatenation,
@@ -193,6 +197,60 @@ theorem coeFn_contraction [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q)
         ∂kernelMeasure μ r := by
   rw [contraction, dite_eq_left (memLp_integral_contraction hr f g)]
   exact MemLp.coeFn_toLp _
+
+/-- The arguments `(s, u)` of `f` in the contraction are a quasi-measure-preserving function of the
+pair `(x, u)`, where `x = (s, t)`. -/
+theorem quasiMeasurePreserving_contractionArgLeft [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q) :
+    QuasiMeasurePreserving
+      (fun z : (Fin (p + q - 2 * r) → T) × (Fin r → T) ↦ contractionArgLeft p q r z.1 z.2)
+      ((kernelMeasure μ (p + q - 2 * r)).prod (kernelMeasure μ r)) (kernelMeasure μ p) := by
+  have eN := (measurePreserving_append_kernelMeasure μ
+    (by omega : p + q - 2 * r = (p - r) + (q - r))).prod (.id (kernelMeasure μ r))
+  have eP := measurePreserving_append_kernelMeasure μ (by omega : p = (p - r) + r)
+  refine ⟨(measurable_contractionArgLeft p q r).aemeasurable, ?_⟩
+  -- Along the splitting `x = (s, t)` the map is `((s, t), u) ↦ (s, u)`, followed by concatenation.
+  rw [← eN.map_eq, Measure.map_map (measurable_contractionArgLeft p q r) eN.measurable]
+  convert (eP.quasiMeasurePreserving.comp
+    ((Measure.quasiMeasurePreserving_fst (μ := kernelMeasure μ (p - r))
+      (ν := kernelMeasure μ (q - r))).prodMap (.id (kernelMeasure μ r)))).absolutelyContinuous
+      using 2
+  exact funext fun z ↦ contractionArgLeft_append hr z.1.1 z.1.2 z.2
+
+/-- The arguments `(t, u)` of `g` in the contraction are a quasi-measure-preserving function of the
+pair `(x, u)`, where `x = (s, t)`. -/
+theorem quasiMeasurePreserving_contractionArgRight [SigmaFinite μ] {p q r : ℕ}
+    (hr : r ≤ min p q) :
+    QuasiMeasurePreserving
+      (fun z : (Fin (p + q - 2 * r) → T) × (Fin r → T) ↦ contractionArgRight p q r z.1 z.2)
+      ((kernelMeasure μ (p + q - 2 * r)).prod (kernelMeasure μ r)) (kernelMeasure μ q) := by
+  have eN := (measurePreserving_append_kernelMeasure μ
+    (by omega : p + q - 2 * r = (p - r) + (q - r))).prod (.id (kernelMeasure μ r))
+  have eQ := measurePreserving_append_kernelMeasure μ (by omega : q = (q - r) + r)
+  refine ⟨(measurable_contractionArgRight p q r).aemeasurable, ?_⟩
+  rw [← eN.map_eq, Measure.map_map (measurable_contractionArgRight p q r) eN.measurable]
+  convert (eQ.quasiMeasurePreserving.comp
+    ((Measure.quasiMeasurePreserving_snd (μ := kernelMeasure μ (p - r))
+      (ν := kernelMeasure μ (q - r))).prodMap (.id (kernelMeasure μ r)))).absolutelyContinuous
+      using 2
+  exact funext fun z ↦ contractionArgRight_append hr z.1.1 z.1.2 z.2
+
+/-- For `r ≤ min p q`, the integral `x ↦ ∫ F(s, u) G(t, u) dμ^r(u)` represents `f ⊗ᵣ g` for all
+representatives `F` of `f` and `G` of `g`. -/
+theorem coeFn_contraction_of_ae_eq [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q)
+    {f : Lp ℝ 2 (kernelMeasure μ p)} {g : Lp ℝ 2 (kernelMeasure μ q)}
+    {F : (Fin p → T) → ℝ} {G : (Fin q → T) → ℝ}
+    (hF : f =ᵐ[kernelMeasure μ p] F) (hG : g =ᵐ[kernelMeasure μ q] G) :
+    contraction μ r f g =ᵐ[kernelMeasure μ (p + q - 2 * r)] fun x ↦
+      ∫ u, F (contractionArgLeft p q r x u) * G (contractionArgRight p q r x u)
+        ∂kernelMeasure μ r := by
+  filter_upwards [coeFn_contraction hr f g,
+    Measure.ae_ae_of_ae_prod ((quasiMeasurePreserving_contractionArgLeft hr).ae_eq_comp hF),
+    Measure.ae_ae_of_ae_prod ((quasiMeasurePreserving_contractionArgRight hr).ae_eq_comp hG)]
+    with x hx hx₁ hx₂
+  rw [hx]
+  refine integral_congr_ae ?_
+  filter_upwards [hx₁, hx₂] with u hu₁ hu₂
+  exact congrArg₂ (· * ·) hu₁ hu₂
 
 /-- The contraction is bounded by the product of the norms: `‖f ⊗ᵣ g‖ ≤ ‖f‖ ‖g‖`. -/
 theorem norm_contraction_le [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q)
