@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame.Trivial
+import TauCeti.LinearAlgebra.Eigenspace.Transport
 
 /-!
 # Pseudodifferential operators on functions as operators on the trivial line bundle
@@ -25,7 +26,9 @@ The identification of a single order extends to all linear operators: conjugatio
 sections of `M × ℂ`. It preserves and reflects every order, including the order `-∞`, and it
 preserves principal symbols: the principal symbol of the operator on sections is multiplication by
 the principal symbol of the operator on functions
-(`TauCeti.sectionClassicalPrincipalSymbol_trivialLineBundleAlgEquiv`).
+(`TauCeti.sectionClassicalPrincipalSymbol_trivialLineBundleAlgEquiv`). So it preserves and reflects
+ellipticity (`TauCeti.isSectionClassicalElliptic_trivialLineBundleAlgEquiv_iff`), and it does not
+change the eigenvalues (`TauCeti.hasEigenvalue_trivialLineBundleAlgEquiv_iff`).
 
 In one direction, `P` becomes `s ↦ P (s) · 1`, a scalar operator tensored with the global frame `1`
 of the bundle; in the other direction, an operator between sections is replaced by its matrix entry
@@ -140,6 +143,21 @@ theorem trivialLineBundleAlgEquiv_symm_apply_apply
     (trivialLineBundleAlgEquiv n M).symm Q f x = Q (trivialEquiv.symm f) x :=
   trivialEquiv_apply (Q (trivialEquiv.symm f)) x
 
+/-- **The trivial line bundle has the same eigensections.** A section of `M × ℂ` is an eigenvector
+of the operator corresponding to `P` exactly when it is one of `P`, read as a function. -/
+@[simp]
+theorem hasEigenvector_trivialLineBundleAlgEquiv_iff {z : ℂ}
+    {s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); ℂ, Bundle.Trivial M ℂ⟯} :
+    (trivialLineBundleAlgEquiv n M P).HasEigenvector z s ↔
+      P.HasEigenvector z (trivialEquiv s) :=
+  Module.End.hasEigenvector_conjAlgEquiv_iff _
+
+/-- **The trivial line bundle has the same eigenvalues.** -/
+@[simp]
+theorem hasEigenvalue_trivialLineBundleAlgEquiv_iff {z : ℂ} :
+    (trivialLineBundleAlgEquiv n M P).HasEigenvalue z ↔ P.HasEigenvalue z :=
+  Module.End.hasEigenvalue_conjAlgEquiv_iff _
+
 variable [T2Space M]
 
 /-- On the classical pseudodifferential operators of order `m`, the isomorphism of algebras
@@ -207,5 +225,19 @@ theorem sectionClassicalPrincipalSymbol_trivialLineBundleAlgEquiv (x : M)
   · rw [classicalPrincipalSymbol_of_notMem hP, sectionClassicalPrincipalSymbol_of_notMem
       (mt trivialLineBundleAlgEquiv_mem_sectionClassicalPseudodifferentialOperators_iff.1 hP),
       zero_smul]
+
+/-- **The trivial line bundle has the same elliptic operators of order `m`.** -/
+@[simp]
+theorem isSectionClassicalElliptic_trivialLineBundleAlgEquiv_iff :
+    IsSectionClassicalElliptic m (trivialLineBundleAlgEquiv n M P) ↔ IsClassicalElliptic m P := by
+  simp only [isSectionClassicalElliptic_iff, isSectionClassicalEllipticAt_iff,
+    isClassicalElliptic_iff, isClassicalEllipticAt_iff,
+    sectionClassicalPrincipalSymbol_trivialLineBundleAlgEquiv]
+  refine forall₃_congr fun x ξ _ ↦ ⟨fun h h0 ↦ ?_, fun h ↦ ?_⟩
+  · -- The zero map of the fibre `Bundle.Trivial M ℂ x = ℂ` is not injective.
+    rw [h0, zero_smul] at h
+    exact h.1.ne (one_ne_zero (α := Bundle.Trivial M ℂ x))
+      (by simp only [LinearMap.zero_apply])
+  · exact (LinearEquiv.smulOfNeZero ℂ ℂ _ h).bijective
 
 end TauCeti
