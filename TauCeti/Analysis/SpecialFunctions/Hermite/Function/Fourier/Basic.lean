@@ -89,6 +89,12 @@ theorem twoPiHermiteFunction_zero (x : ℝ) :
   rw [hexp]
   ring
 
+/-- The rescaled Hermite function `Φₙ` has the parity of `n`: `Φₙ(-x) = (-1)ⁿ Φₙ(x)`. -/
+@[simp]
+theorem twoPiHermiteFunction_neg (n : ℕ) (x : ℝ) :
+    twoPiHermiteFunction n (-x) = (-1) ^ n * twoPiHermiteFunction n x :=
+  dilatedHermiteFunction_neg _ n x
+
 /-- The rescaled Hermite functions are continuous. -/
 @[fun_prop]
 theorem continuous_twoPiHermiteFunction (n : ℕ) :
