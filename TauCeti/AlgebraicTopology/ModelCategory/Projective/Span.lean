@@ -89,8 +89,8 @@ actual relative-latching maps are cofibrations. -/
 @[simp]
 lemma cofibration_span_iff {S T : WalkingSpan ⥤ C} (φ : S ⟶ T) :
     Cofibration φ ↔ Cofibration (φ.app WalkingSpan.zero) ∧
-      Cofibration (arrowLatchingMap (spanLeftArrow φ)) ∧
-      Cofibration (arrowLatchingMap (spanRightArrow φ)) := by
+      Cofibration (arrowRelativeLatchingMap (spanLeftArrow φ)) ∧
+      Cofibration (arrowRelativeLatchingMap (spanRightArrow φ)) := by
   simp only [cofibration_iff, cofibrations_span_eq_spanLatching, spanLatching_iff]
 
 /-- Every component of a projective cofibration of spans is a cofibration. -/

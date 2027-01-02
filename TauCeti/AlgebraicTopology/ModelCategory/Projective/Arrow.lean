@@ -154,8 +154,8 @@ lemma trivialCofibrations_arrow_eq_arrowLatching :
   · rintro ⟨⟨hcl, hcc⟩, hwl, hwr⟩
     have hinl : trivialCofibrations C (pushout.inl f.hom φ.left) :=
       MorphismProperty.of_isPushout (.of_hasPushout f.hom φ.left) ⟨hcl, hwl⟩
-    have hcomp : weakEquivalences C (pushout.inl f.hom φ.left ≫ arrowLatchingMap φ) := by
-      rw [inl_arrowLatchingMap]
+    have hcomp : weakEquivalences C (pushout.inl f.hom φ.left ≫ arrowRelativeLatchingMap φ) := by
+      rw [inl_arrowRelativeLatchingMap]
       exact hwr
     exact ⟨⟨hcl, hwl⟩, hcc, (weakEquivalences C).of_precomp _ _ hinl.2 hcomp⟩
   · rintro ⟨hl, hc⟩
@@ -174,7 +174,7 @@ scoped instance modelCategoryArrow : ModelCategory (Arrow C) := ModelCategory.mk
 relative-latching map are cofibrations. -/
 @[simp]
 lemma cofibration_arrow_iff {f g : Arrow C} (φ : f ⟶ g) :
-    Cofibration φ ↔ Cofibration φ.left ∧ Cofibration (arrowLatchingMap φ) := by
+    Cofibration φ ↔ Cofibration φ.left ∧ Cofibration (arrowRelativeLatchingMap φ) := by
   simp only [cofibration_iff, cofibrations_arrow_eq_arrowLatching, arrowLatching_iff]
 
 /-- The target component of a projective cofibration of arrows is a cofibration. -/

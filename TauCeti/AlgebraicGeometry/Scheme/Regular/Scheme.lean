@@ -20,10 +20,9 @@ stalkwise characterization in Stacks, Lemma 28.9.2 (02IT). Regularity is preserv
 immersions and smooth morphisms and can be checked on affine neighbourhoods of each point.
 It is also equivalent to regularity of every affine-open section ring. The spectrum of a
 ring is regular exactly when the ring is regular, and regular schemes are normal. Normality
-follows from the affine criterion and the ring-level theorem
-`TauCeti.IsRegularRing.isIntegrallyClosed`. Conversely, in dimension at most one a locally
-Noetherian normal scheme is regular, since its local rings are fields or discrete valuation
-rings.
+only needs the local rings to be regular: regular local rings are integrally closed domains.
+Conversely, in dimension at most one a locally Noetherian normal scheme is regular, since its
+local rings are fields or discrete valuation rings.
 
 ## Main declarations
 
@@ -42,6 +41,8 @@ rings.
 * `TauCeti.AlgebraicGeometry.isRegular_iff_forall_affineOpens`: the affine-open criterion.
 * `TauCeti.AlgebraicGeometry.IsRegular.component_regular`: regular affine-open section rings.
 * `TauCeti.AlgebraicGeometry.isRegular_Spec_iff`: regularity of an affine scheme.
+* `TauCeti.AlgebraicGeometry.IsNormalScheme.of_isRegularLocalRing_stalk`: a scheme whose local rings
+  are regular is normal, without a Noetherian hypothesis.
 * `TauCeti.AlgebraicGeometry.IsRegular.isNormal`: regular schemes are normal.
 * `TauCeti.AlgebraicGeometry.isPrincipalIdealRing_stalk_of_topologicalKrullDim_le_one`: the local
   rings of a locally Noetherian normal scheme of dimension at most one are principal ideal rings.
@@ -206,13 +207,16 @@ theorem isRegular_Spec_iff (R : CommRingCat.{u}) :
   exact (@isRegularRing_iff_isRegularLocalRing_stalk_Spec R hNoeth).mpr
     h.isRegularLocalRing_stalk
 
+/-- **A scheme with regular local rings is normal**: regular local rings are integrally closed
+domains. No Noetherian hypothesis on the scheme is needed. -/
+theorem IsNormalScheme.of_isRegularLocalRing_stalk
+    [∀ x : X, IsRegularLocalRing (X.presheaf.stalk x)] : IsNormalScheme X :=
+  isNormalScheme_iff_forall_stalk.mpr fun _ ↦ ⟨inferInstance, inferInstance⟩
+
 /-- A regular scheme is normal. Stacks, Lemma 28.9.4 (0569). -/
 @[stacks 0569]
-instance IsRegular.isNormal [IsRegular X] : IsNormalScheme X := by
-  refine isNormalScheme_iff_forall_affineOpens.mpr fun U ↦ ?_
-  have : IsRegularRing Γ(X, U) := IsRegular.component_regular U
-  exact (isNormalScheme_Spec_iff_forall_localization Γ(X, U)).mpr fun _ _ ↦
-    ⟨inferInstance, inferInstance⟩
+instance IsRegular.isNormal [IsRegular X] : IsNormalScheme X :=
+  .of_isRegularLocalRing_stalk
 
 /-- The local rings of a locally Noetherian normal scheme of dimension at most one are principal
 ideal rings: each is a Noetherian integrally closed local domain of dimension at most one, hence a

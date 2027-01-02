@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Ring.Ultra
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Discriminant
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.WeierstrassModel
 public import TauCeti.RingTheory.PowerSeries.Cubic.Addition

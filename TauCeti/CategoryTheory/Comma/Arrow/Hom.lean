@@ -17,7 +17,8 @@ identity, are determined by their codomain component, maps out of an epimorphism
 component, and maps into the left side of a pullback square by their codomain component together
 with their composite with the square, and dually for maps out of the right side of a pushout square.
 It also defines the canonical maps `Arrow.toMkId : f ⟶ 𝟙 B` and `Arrow.ofMkId : 𝟙 A ⟶ f` of an
-arrow `f : A ⟶ B`, which are natural in `f`.
+arrow `f : A ⟶ B`, which are natural in `f`, and the map of arrows `NatTrans.mapArrow φ f` which a
+natural transformation `φ` induces at a morphism `f` of its index category.
 -/
 
 public section
@@ -79,5 +80,12 @@ lemma Arrow.hom_ext_of_isPushout {e f g : Arrow C} {φ : g ⟶ f}
     (hφ : IsPushout φ.left g.hom f.hom φ.right) {α β : f ⟶ e} (h : φ ≫ α = φ ≫ β)
     (hl : α.left = β.left) : α = β :=
   Arrow.hom_ext _ _ hl (hφ.hom_ext (by rw [← Arrow.w, ← Arrow.w, hl]) congr(($h).right))
+
+/-- The map of arrows `S.map f ⟶ T.map f` which a natural transformation `φ : S ⟶ T` induces at a
+morphism `f` of the index category: the component at `f` of the image of `φ` under Mathlib's
+`Functor.mapArrowFunctor`. -/
+abbrev NatTrans.mapArrow {K : Type*} [Category* K] {S T : K ⥤ C} (φ : S ⟶ T) {i j : K}
+    (f : i ⟶ j) : Arrow.mk (S.map f) ⟶ Arrow.mk (T.map f) :=
+  ((Functor.mapArrowFunctor K C).map φ).app (Arrow.mk f)
 
 end CategoryTheory

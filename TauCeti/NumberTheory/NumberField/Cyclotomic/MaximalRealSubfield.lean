@@ -362,6 +362,30 @@ theorem finrank_adjoin_add_inv_eq_two (hn : 2 < n) (hζ : IsPrimitiveRoot ζ n) 
     (toSubfield_adjoin_add_inv_le_maximalRealSubfield (NeZero.ne n) hζ.pow_eq_one
       ((mem_toSubfield _ _).2 h))
 
+/-- Over a totally real number field, the traces `ξ + ξ⁻¹` in the base field are exactly
+those coming from roots of unity of degree at most two. This includes `ξ = ±1`. -/
+theorem add_inv_mem_range_iff_finrank_adjoin_le_two [NumberField k] [NeZero n]
+    {L : Type*} [Field L] [Algebra k L] {ξ : L} (hξ : IsPrimitiveRoot ξ n) :
+    ξ + ξ⁻¹ ∈ Set.range (algebraMap k L) ↔ Module.finrank k k⟮ξ⟯ ≤ 2 := by
+  refine ⟨TauCeti.IntermediateField.finrank_adjoin_le_two_of_add_inv_mem_range, fun h ↦ ?_⟩
+  by_cases hn : 2 < n
+  · let E := k⟮ξ⟯
+    let z := AdjoinSimple.gen k ξ
+    have hz : IsPrimitiveRoot z n := IsPrimitiveRoot.coe_submonoidClass_iff.mp hξ
+    have : IsCyclotomicExtension {n} k E := hξ.intermediateField_adjoin_isCyclotomicExtension k
+    have : NumberField E := IsCyclotomicExtension.numberField {n} k E
+    rw [← Module.finrank_mul_finrank k k⟮z + z⁻¹⟯ E, hz.finrank_adjoin_add_inv_eq_two hn] at h
+    have hpos := Module.finrank_pos (R := k) (M := k⟮z + z⁻¹⟯)
+    have hmem := (map_mem_map ⊥ E.val).mpr (finrank_adjoin_simple_eq_one_iff.mp
+      (show Module.finrank k k⟮z + z⁻¹⟯ = 1 by omega))
+    rwa [IntermediateField.map_bot, map_add, map_inv₀, coe_val, AdjoinSimple.coe_gen,
+      mem_bot] at hmem
+  have := NeZero.ne n
+  rcases (by omega : n = 1 ∨ n = 2) with rfl | rfl
+  · have he : ξ = 1 := by simpa using hξ.pow_eq_one
+    exact ⟨1 + 1, by simp [he]⟩
+  · exact ⟨-1 + -1, by simp [hξ.eq_neg_one_of_two_right]⟩
+
 /-- **The maximal real subfield of `k(ζₙ)` is `k(ζ + ζ⁻¹)`** over a totally real base `k`, for
 every primitive `n`-th root of unity `ζ`. This is the case `P = X ^ n - 1`, `a = 1` of
 `NumberField.maximalRealSubfield_eq_toSubfield_adjoin_add_div`. -/

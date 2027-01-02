@@ -143,8 +143,8 @@ relative latching map of its left edge is a cofibration in `C`, and its relative
 @[simp]
 lemma cofibration_square_iff {S T : Square C} (φ : S ⟶ T) :
     Cofibration φ ↔ Cofibration φ.τ₁ ∧
-      Cofibration (arrowLatchingMap (Square.arrowArrowEquivalence.functor.map φ).left) ∧
-      Cofibration (arrowLatchingMap (Square.arrowArrowEquivalence.functor.map φ)) := by
+      Cofibration (arrowRelativeLatchingMap (Square.arrowArrowEquivalence.functor.map φ).left) ∧
+      Cofibration (arrowRelativeLatchingMap (Square.arrowArrowEquivalence.functor.map φ)) := by
   calc
     Cofibration φ ↔ Cofibration (Square.arrowArrowEquivalence.functor.map φ) := by
       rw [cofibration_iff, cofibrations_square_def, inverseImage_iff, cofibration_iff]
@@ -178,9 +178,9 @@ lemma isCofibrant_square_iff (S : Square C) :
     initialIsInitial.isInitialObj E.functor (⊥_ (Square C))
   -- By definition of `E.functor`, the edges of `E.functor.obj S` are those of `S`, so both sides of
   -- `hd` are maps out of the pushout of `S.f₁₃` and `S.f₁₂`.
-  have hd : arrowLatchingMap (E.functor.obj S).hom =
+  have hd : arrowRelativeLatchingMap (E.functor.obj S).hom =
       (pushout.desc S.f₃₄ S.f₂₄ S.fac.symm : pushout S.f₁₃ S.f₁₂ ⟶ S.X₄) :=
-    arrowLatchingMap_def _
+    arrowRelativeLatchingMap_def _
   calc
     IsCofibrant S ↔ Cofibration (E.functor.map (initial.to S)) := by
       rw [isCofibrant_iff, cofibration_iff, cofibrations_square_def, inverseImage_iff,

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.PullbackObjObj
+public import TauCeti.CategoryTheory.Comma.Arrow.Hom
 public import TauCeti.CategoryTheory.MorphismProperty.Retract
 public import TauCeti.CategoryTheory.MorphismProperty.WeakFactorizationSystem
 import Mathlib.CategoryTheory.Limits.Comma
@@ -60,7 +61,7 @@ private noncomputable def ArrowLatchingData.ofHasPushout {f g : Arrow C} (φ : f
 
 /-- The relative latching map of a morphism `φ : f ⟶ g` of arrows. Its source is the pushout of
 `f.hom` and `φ.left`, and its two restrictions are `φ.right` and `g.hom`, in that order. -/
-noncomputable def arrowLatchingMap {f g : Arrow C} (φ : f ⟶ g)
+noncomputable def arrowRelativeLatchingMap {f g : Arrow C} (φ : f ⟶ g)
     [HasPushout f.hom φ.left] : pushout f.hom φ.left ⟶ g.right :=
   -- The source and target of `ι` are `pushout f.hom φ.left` and `g.right` by definition of
   -- `ArrowLatchingData.ofHasPushout` and of the evaluation bifunctor.
@@ -68,41 +69,34 @@ noncomputable def arrowLatchingMap {f g : Arrow C} (φ : f ⟶ g)
 
 /-- The relative latching map of `φ` is the map out of the pushout induced by `φ.right` and
 `g.hom`. -/
-lemma arrowLatchingMap_def {f g : Arrow C} (φ : f ⟶ g) [HasPushout f.hom φ.left] :
-    arrowLatchingMap φ = pushout.desc φ.right g.hom φ.w.symm := (rfl)
+lemma arrowRelativeLatchingMap_def {f g : Arrow C} (φ : f ⟶ g) [HasPushout f.hom φ.left] :
+    arrowRelativeLatchingMap φ = pushout.desc φ.right g.hom φ.w.symm := (rfl)
 
 @[simp, reassoc]
-lemma inl_arrowLatchingMap {f g : Arrow C} (φ : f ⟶ g) [HasPushout f.hom φ.left] :
-    pushout.inl f.hom φ.left ≫ arrowLatchingMap φ = φ.right := by
-  rw [arrowLatchingMap_def, pushout.inl_desc]
+lemma inl_arrowRelativeLatchingMap {f g : Arrow C} (φ : f ⟶ g) [HasPushout f.hom φ.left] :
+    pushout.inl f.hom φ.left ≫ arrowRelativeLatchingMap φ = φ.right := by
+  rw [arrowRelativeLatchingMap_def, pushout.inl_desc]
 
 @[simp, reassoc]
-lemma inr_arrowLatchingMap {f g : Arrow C} (φ : f ⟶ g) [HasPushout f.hom φ.left] :
-    pushout.inr f.hom φ.left ≫ arrowLatchingMap φ = g.hom := by
-  rw [arrowLatchingMap_def, pushout.inr_desc]
+lemma inr_arrowRelativeLatchingMap {f g : Arrow C} (φ : f ⟶ g) [HasPushout f.hom φ.left] :
+    pushout.inr f.hom φ.left ≫ arrowRelativeLatchingMap φ = g.hom := by
+  rw [arrowRelativeLatchingMap_def, pushout.inr_desc]
 
 instance {W X Y Z : C} {a : W ⟶ X} {b : Y ⟶ Z} (l : W ⟶ Y) (r : X ⟶ Z) (w : l ≫ b = a ≫ r)
     [HasPushout a l] : HasPushout (Arrow.mk a).hom (Arrow.homMk l r w : .mk a ⟶ .mk b).left :=
   inferInstanceAs (HasPushout a l)
 
 @[simp, reassoc]
-lemma inl_arrowLatchingMap_homMk {W X Y Z : C} {a : W ⟶ X} {b : Y ⟶ Z} (l : W ⟶ Y) (r : X ⟶ Z)
-    (w : l ≫ b = a ≫ r) [HasPushout a l] :
-    pushout.inl a l ≫ arrowLatchingMap (Arrow.homMk l r w : .mk a ⟶ .mk b) = r :=
-  inl_arrowLatchingMap (Arrow.homMk l r w : .mk a ⟶ .mk b)
+lemma inl_arrowRelativeLatchingMap_homMk {W X Y Z : C} {a : W ⟶ X} {b : Y ⟶ Z} (l : W ⟶ Y)
+    (r : X ⟶ Z) (w : l ≫ b = a ≫ r) [HasPushout a l] :
+    pushout.inl a l ≫ arrowRelativeLatchingMap (Arrow.homMk l r w : .mk a ⟶ .mk b) = r :=
+  inl_arrowRelativeLatchingMap (Arrow.homMk l r w : .mk a ⟶ .mk b)
 
 @[simp, reassoc]
-lemma inr_arrowLatchingMap_homMk {W X Y Z : C} {a : W ⟶ X} {b : Y ⟶ Z} (l : W ⟶ Y) (r : X ⟶ Z)
-    (w : l ≫ b = a ≫ r) [HasPushout a l] :
-    pushout.inr a l ≫ arrowLatchingMap (Arrow.homMk l r w : .mk a ⟶ .mk b) = b :=
-  inr_arrowLatchingMap (Arrow.homMk l r w : .mk a ⟶ .mk b)
-
-/-- The map of arrows `S.map f ⟶ T.map f` which a natural transformation `φ : S ⟶ T` induces at a
-morphism `f` of the index category: the component at `f` of the image of `φ` under Mathlib's
-`Functor.mapArrowFunctor`. -/
-abbrev NatTrans.mapArrow {K : Type*} [Category* K] {S T : K ⥤ C} (φ : S ⟶ T) {i j : K}
-    (f : i ⟶ j) : Arrow.mk (S.map f) ⟶ Arrow.mk (T.map f) :=
-  ((Functor.mapArrowFunctor K C).map φ).app (Arrow.mk f)
+lemma inr_arrowRelativeLatchingMap_homMk {W X Y Z : C} {a : W ⟶ X} {b : Y ⟶ Z} (l : W ⟶ Y)
+    (r : X ⟶ Z) (w : l ≫ b = a ≫ r) [HasPushout a l] :
+    pushout.inr a l ≫ arrowRelativeLatchingMap (Arrow.homMk l r w : .mk a ⟶ .mk b) = b :=
+  inr_arrowRelativeLatchingMap (Arrow.homMk l r w : .mk a ⟶ .mk b)
 
 instance {K : Type*} [Category* K] {i j : K} (f : i ⟶ j)
     {S T : K ⥤ C} (φ : S ⟶ T) [HasPushout (S.map f) (φ.app i)] :
@@ -140,7 +134,7 @@ variable {C : Type u} [Category.{v} C]
 
 /-- A morphism of arrows satisfies the `I`-latching condition if its source component belongs to
 `I` and some relative latching square has its induced map in `I`. When `I` respects isomorphisms,
-this holds for every such square, see `arrowLatching_iff_data`. -/
+this holds for every such square, see `arrowLatching_iff_of_arrowLatchingData`. -/
 def arrowLatching (I : MorphismProperty C) : MorphismProperty (CategoryTheory.Arrow C) :=
   fun _ _ φ ↦ I φ.left ∧ ∃ d : ArrowLatchingData φ, I d.ι
 
@@ -149,7 +143,7 @@ lemma mem_arrowLatching_iff (I : MorphismProperty C) {f g : CategoryTheory.Arrow
     I.arrowLatching φ ↔ I φ.left ∧ ∃ d : ArrowLatchingData φ, I d.ι := Iff.rfl
 
 /-- The latching condition can be tested on any relative latching square. -/
-lemma arrowLatching_iff_data (I : MorphismProperty C) [I.RespectsIso]
+lemma arrowLatching_iff_of_arrowLatchingData (I : MorphismProperty C) [I.RespectsIso]
     {f g : CategoryTheory.Arrow C} {φ : f ⟶ g} (d : ArrowLatchingData φ) :
     I.arrowLatching φ ↔ I φ.left ∧ I d.ι := by
   constructor
@@ -168,14 +162,14 @@ lemma arrowLatching_iff_of_isPushout (I : MorphismProperty C) [I.RespectsIso]
     (h : IsPushout f.hom φ.left inl inr) (ι : pt ⟶ g.right) (h₁ : inl ≫ ι = φ.right)
     (h₂ : inr ≫ ι = g.hom) : I.arrowLatching φ ↔ I φ.left ∧ I ι :=
   -- `ι` is the induced map of `ArrowLatchingData.ofIsPushout` by definition.
-  arrowLatching_iff_data I (.ofIsPushout h ι h₁ h₂)
+  arrowLatching_iff_of_arrowLatchingData I (.ofIsPushout h ι h₁ h₂)
 
 /-- The latching condition can be tested on the chosen pushout. -/
 lemma arrowLatching_iff (I : MorphismProperty C) [I.RespectsIso]
     {f g : CategoryTheory.Arrow C} (φ : f ⟶ g) [HasPushout f.hom φ.left] :
-    I.arrowLatching φ ↔ I φ.left ∧ I (arrowLatchingMap φ) :=
-  -- `arrowLatchingMap φ` is the map `ι` of the chosen latching square by definition.
-  arrowLatching_iff_data I (ArrowLatchingData.ofHasPushout φ)
+    I.arrowLatching φ ↔ I φ.left ∧ I (arrowRelativeLatchingMap φ) :=
+  -- `arrowRelativeLatchingMap φ` is the map `ι` of the chosen latching square by definition.
+  arrowLatching_iff_of_arrowLatchingData I (ArrowLatchingData.ofHasPushout φ)
 
 /-- For a map of arrows whose source consists of initial objects, the latching condition concerns
 only its source component and the target arrow. -/
@@ -195,7 +189,7 @@ lemma arrowLatching_iff_of_isInitial (I : MorphismProperty C) [I.RespectsIso]
       ((𝟭 (CategoryTheory.Arrow C ⥤ C)).obj CategoryTheory.Arrow.rightFunc) :=
     CategoryTheory.Arrow.preservesColimitsOfShape_rightFunc
   -- The map `ι` of this latching square is `g.hom` by definition.
-  exact arrowLatching_iff_data I
+  exact arrowLatching_iff_of_arrowLatchingData I
     (.ofIsInitialRight (𝟭 _) CategoryTheory.Arrow.leftToRight φ hf)
 
 /-- If `I` is stable under cobase change and composition, then both components of an `I`-latching

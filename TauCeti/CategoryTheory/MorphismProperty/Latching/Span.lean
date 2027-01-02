@@ -66,7 +66,8 @@ lemma spanLatching_iff (I : MorphismProperty C) [I.RespectsIso] {S T : WalkingSp
     [HasPushout (S.map WalkingSpan.Hom.fst) (φ.app WalkingSpan.zero)]
     [HasPushout (S.map WalkingSpan.Hom.snd) (φ.app WalkingSpan.zero)] :
     I.spanLatching φ ↔ I (φ.app WalkingSpan.zero) ∧
-      I (arrowLatchingMap (spanLeftArrow φ)) ∧ I (arrowLatchingMap (spanRightArrow φ)) := by
+      I (arrowRelativeLatchingMap (spanLeftArrow φ)) ∧
+      I (arrowRelativeLatchingMap (spanRightArrow φ)) := by
   constructor
   · rintro ⟨h0, hL, hR⟩
     rw [arrowLatching_iff] at hL hR

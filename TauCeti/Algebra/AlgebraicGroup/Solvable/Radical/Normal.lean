@@ -125,7 +125,7 @@ theorem solvableRadicalDefiningIdeal_quotient_eq_augmentation_of_moduleFinite
   let _ : ConnectedSpace (PrimeSpectrum (quotient H P)) :=
     geometricallyConnectedCommHopfAlgProperty.connectedSpace hP.geometricallyConnected
   -- A finite connected reduced group is trivial, so `P` is the augmentation ideal.
-  have hbot := HopfIdeal.augmentation_eq_bot_of_moduleFinite (k := k) (H := quotient H P)
+  have hbot := HopfIdeal.augmentation_eq_bot_of_isIntegral (k := k) (H := quotient H P)
   have hPaug : P = HopfIdeal.augmentation k H := by
     apply le_antisymm (HopfIdeal.le_augmentation k H P)
     intro x hx
