@@ -29,12 +29,16 @@ Noetherian (`Scheme.Modules.isFinitePresentation_kernel`), and the long exact co
 submodule of a finitely generated module over a Noetherian ring
 (`Scheme.Modules.finite_cohomology_X₃`). On projective space over `R`, the
 sources `E` are the finite sums `𝒪(-n)^{⊕I} = 𝒪^{⊕I} ⊗ 𝒪(-n)` provided by Serre's theorem; their
-cohomology is computed here from that of the summand.
+cohomology is computed here from that of the summand. For the same reason `Hᵠ(X, 𝒪^{⊕I} ⊗ M)`
+vanishes when `Hᵠ(X, M)` does, for every sheaf of modules `M`; this is what vanishing theorems
+proved by dimension shifting use.
 
 ## Main results
 
 * `Scheme.Modules.finite_cohomology_free_tensor`: `Hᵠ(X, 𝒪^{⊕I} ⊗ L)` is finitely generated when
   `I` is finite and `Hᵠ(X, L)` is finitely generated.
+* `Scheme.Modules.subsingleton_cohomology_free_tensor`: `Hᵠ(X, 𝒪^{⊕I} ⊗ M)` vanishes when `I` is
+  finite and `Hᵠ(X, M)` vanishes.
 * `Scheme.Modules.finite_cohomology_of_forall_exists_epi`: the dimension-shifting criterion above.
 
 ## References
@@ -55,6 +59,12 @@ universe u
 
 variable (R : Type u) [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
 
+/-- For a finite type `I`, the module `𝒪^{⊕I} ⊗ M` is the direct sum of `I` copies of `M`. -/
+private def freeTensorIsoBiproduct (I : Type u) [Finite I] (M : X.Modules)
+    [HasBiproduct (C := X.Modules) fun _ : I ↦ M] :
+    Iso (C := X.Modules) ((SheafOfModules.free I : X.Modules) ⊗ M) (⨁ fun _ : I ↦ M) :=
+  β_ _ _ ≪≫ (M.biproductConstIsoTensorFree (R := X.sheaf) I).symm
+
 /-- The cohomology of `𝒪^{⊕I} ⊗ L`, for a finite type `I`, is finitely generated over the base
 ring in every degree in which the cohomology of `L` is: `𝒪^{⊕I} ⊗ L` is the direct sum of `I`
 copies of `L`. -/
@@ -62,13 +72,21 @@ instance finite_cohomology_free_tensor (I : Type u) [Finite I] (L : X.Modules) (
     [Module.Finite R (Cohomology L q)] :
     Module.Finite R (Cohomology ((SheafOfModules.free I : X.Modules) ⊗ L) q) := by
   have : Fintype I := .ofFinite I
-  -- Tensoring is additive in each variable, so it commutes with the finite direct sum
-  -- `𝒪^{⊕I} ≅ ⨁_I 𝒪`.
   have : HasBiproduct (C := X.Modules) fun _ : I ↦ L := HasBiproduct.of_hasCoproduct _
-  let e : Iso (C := X.Modules) ((SheafOfModules.free I : X.Modules) ⊗ L) (⨁ fun _ : I ↦ L) :=
-    β_ _ _ ≪≫ (L.biproductConstIsoTensorFree (R := X.sheaf) I).symm
   exact .equiv ((cohomologyBiproductLinearEquiv R (fun _ : I ↦ L) q).symm ≪≫ₗ
-    (cohomologyBaseLinearEquivOfIso R e q).symm)
+    (cohomologyBaseLinearEquivOfIso R (freeTensorIsoBiproduct I L) q).symm)
+
+/-- If `M` has no cohomology in degree `q`, then neither has `𝒪^{⊕I} ⊗ M` for a finite type `I`:
+it is the direct sum of `I` copies of `M`. -/
+theorem subsingleton_cohomology_free_tensor (I : Type u) [Finite I] (M : X.Modules) (q : ℕ)
+    (h : Subsingleton (Cohomology M q)) :
+    Subsingleton (Cohomology ((SheafOfModules.free I : X.Modules) ⊗ M) q) := by
+  have : Fintype I := .ofFinite I
+  have : HasBiproduct (C := X.Modules) fun _ : I ↦ M := HasBiproduct.of_hasCoproduct _
+  -- Any base ring will do for `cohomologyBiproductLinearEquiv`; take the global sections of `X`.
+  let : X.Over (Spec (.of Γ(X, ⊤))) := ⟨X.toSpecΓ⟩
+  exact (subsingleton_cohomology_congr (freeTensorIsoBiproduct I M) q).mpr
+    (cohomologyBiproductLinearEquiv Γ(X, ⊤) (fun _ : I ↦ M) q).injective.subsingleton
 
 /-- **Finiteness of cohomology by dimension shifting.** Let `X` be a locally Noetherian scheme over
 a Noetherian ring `R`. Suppose that quasi-coherent sheaves of finite type on `X` have no cohomology
