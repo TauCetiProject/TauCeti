@@ -334,9 +334,8 @@ theorem integral_orbitalMeasure_eulerPoincareFunction_pos_of_irreducible
     (Subgroup.centralizer {γ})
   have := isFiniteMeasure_cutoffMeasure_centralizer hγ hϖ ν
   rw [integral_orbitalMeasure_eulerPoincareFunction_of_irreducible μ hγ hϖ ν hvw]
-  exact div_pos (ENNReal.toReal_pos
-    (cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_pos μ hϖ).ne'
-    (cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_lt_top μ hϖ).ne) measureReal_univ_pos
+  exact div_pos (measureReal_cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_pos μ hϖ)
+    measureReal_univ_pos
 
 end Elliptic
 
