@@ -133,13 +133,12 @@ theorem tvDist_threeStates_eq (hν : ν.real {true} = 1 / 10) (ha : (a : ℝ) = 
     split_ifs <;> norm_num
   obtain ⟨hlo, hhi⟩ := abs_lt.1 abs_exp_neg_sub_lt
   -- the count has the larger mass exactly at `0`, `2` and `3`
-  have hset : ({0, 2, 3} : Set ℕ) = (({0, 2, 3} : Finset ℕ) : Set ℕ) := by simp
-  rw [tvDist_eq_two_mul_measureReal_sub_of_forall_singleton_le (by simp) (s := {0, 2, 3}) ?_ ?_,
-    hset, ← sum_measureReal_singleton, ← sum_measureReal_singleton]
+  rw [tvDist_eq_two_mul_sum_measureReal_sub_of_forall_singleton_le (by simp) (s := {0, 2, 3}) ?_ ?_]
   · simp only [hM, hP]
     norm_num [Nat.factorial]
     ring
-  · rintro x (rfl | rfl | rfl) <;> rw [hM, hP] <;>
+  · intro x hx
+    fin_cases hx <;> rw [hM, hP] <;>
     norm_num [Nat.factorial] at hlo hhi ⊢ <;> linarith
   · intro x hx
     match x, hx with

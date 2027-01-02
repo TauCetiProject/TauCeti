@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
+public import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
 public import TauCeti.Topology.Algebra.Group.DoubleCoset
+import TauCeti.GroupTheory.Index.Pi
 
 /-!
 # Level quotients
@@ -42,13 +45,22 @@ class set is a point, while `X_U` is `SL₂(ℤ)\SL₂(ℝ)`.
 
 ## Main declarations
 
-* `TauCeti.AdelicPoints.levelSubgroup U K_∞`: the subgroup `K_∞ × U` of `G(𝔸_K)`.
+* `TauCeti.AdelicPoints.levelSubgroup U K_∞`: the subgroup `K_∞ × U` of `G(𝔸_K)`. It is closed or
+  compact when `K_∞` and `U` are (`TauCeti.AdelicPoints.isClosed_levelSubgroup`,
+  `TauCeti.AdelicPoints.isCompact_levelSubgroup`), and `[K_∞ × U : K_∞ × U'] = [U : U']`
+  (`TauCeti.AdelicPoints.relIndex_levelSubgroup`).
 * `TauCeti.AdelicPoints.LevelQuotient U K_∞`: the double quotient `G(K)\G(𝔸_K)/K_∞U`.
 * `TauCeti.AdelicPoints.LevelQuotient.mk`: the projection `G(𝔸_K) → X_U`, an open quotient map,
   with `TauCeti.AdelicPoints.LevelQuotient.mk_diagonal_mul`: `[γ x] = [x]` for `γ ∈ G(K)`, and
   `TauCeti.AdelicPoints.LevelQuotient.mk_eq_mk_iff_projection`, the description of the fibres in
   components.
-* `TauCeti.AdelicPoints.LevelQuotient.levelMap`: the level map `X_{U'} → X_U`.
+* `TauCeti.AdelicPoints.instMulActionRational`: the action of `G(K)` on `G(𝔸_K)` by left
+  multiplication through the diagonal. It descends to every coset space of `G(𝔸_K)`.
+* `TauCeti.AdelicPoints.LevelQuotient.orbitRelQuotientHomeomorph`: `X_U` is the orbit space of
+  `G(K)` on `G(𝔸_K)/K_∞U`.
+* `TauCeti.AdelicPoints.LevelQuotient.levelMap`: the level map `X_{U'} → X_U`. On orbit spaces it is
+  induced by the projection `G(𝔸_K)/K_∞'U' → G(𝔸_K)/K_∞U`
+  (`TauCeti.AdelicPoints.LevelQuotient.levelMap_eq_comp_orbitRelQuotientMap`).
 * `TauCeti.AdelicPoints.LevelQuotient.translate`: the Hecke translation `X_{g U g⁻¹} ≃ₜ X_U`.
 * `TauCeti.AdelicPoints.LevelQuotient.toClassSet`,
   `TauCeti.AdelicPoints.LevelQuotient.classSetHomeomorph`: the map to the class set
@@ -63,7 +75,7 @@ class set is a point, while `X_U` is `SL₂(ℤ)\SL₂(ℝ)`.
 
 public section
 
-open IsDedekindDomain
+open IsDedekindDomain MulAction
 
 namespace TauCeti.AdelicPoints
 
@@ -96,6 +108,81 @@ theorem levelSubgroup_mono (hU : U' ≤ U) (hK : Kinf' ≤ Kinf) :
     levelSubgroup U' Kinf' ≤ levelSubgroup U Kinf :=
   fun _ hx ↦ mem_levelSubgroup_iff.2
     ⟨hK (mem_levelSubgroup_iff.1 hx).1, hU (mem_levelSubgroup_iff.1 hx).2⟩
+
+/-- The splitting `G(𝔸_K) ≃ G(K_∞) × G(𝔸_{K,f})` identifies `K_∞ × U` with the product of `K_∞` and
+`U`. -/
+theorem coe_levelSubgroup (U : Subgroup (FiniteAdelicPoints R K H))
+    (Kinf : Subgroup (InfinitePoints K H)) :
+    (levelSubgroup U Kinf : Set (AdelicPoints R K H)) =
+      prodContinuousMulEquiv R K H ⁻¹' ((Kinf : Set _) ×ˢ (U : Set _)) := by
+  ext x
+  simp
+
+/-- `K_∞ × U` is closed when `K_∞` and `U` are. -/
+theorem isClosed_levelSubgroup (hU : IsClosed (U : Set (FiniteAdelicPoints R K H)))
+    (hK : IsClosed (Kinf : Set (InfinitePoints K H))) :
+    IsClosed (levelSubgroup U Kinf : Set (AdelicPoints R K H)) :=
+  coe_levelSubgroup U Kinf ▸ (hK.prod hU).preimage (prodContinuousMulEquiv R K H).continuous
+
+/-- `K_∞ × U` is compact when `K_∞` and `U` are. -/
+theorem isCompact_levelSubgroup (hU : IsCompact (U : Set (FiniteAdelicPoints R K H)))
+    (hK : IsCompact (Kinf : Set (InfinitePoints K H))) :
+    IsCompact (levelSubgroup U Kinf : Set (AdelicPoints R K H)) :=
+  coe_levelSubgroup U Kinf ▸
+    (prodContinuousMulEquiv R K H).toHomeomorph.isCompact_preimage.2 (hK.prod hU)
+
+/-- For a fixed archimedean level, the index of `K_∞ × U'` in `K_∞ × U` is that of `U'` in `U`. -/
+theorem relIndex_levelSubgroup (U U' : Subgroup (FiniteAdelicPoints R K H))
+    (Kinf : Subgroup (InfinitePoints K H)) :
+    (levelSubgroup U' Kinf).relIndex (levelSubgroup U Kinf) = U'.relIndex U := by
+  have h (V : Subgroup (FiniteAdelicPoints R K H)) : levelSubgroup V Kinf =
+      (Kinf.prod V).comap (prodContinuousMulEquiv R K H : AdelicPoints R K H →* _) := by
+    ext
+    simp [Subgroup.mem_prod]
+  rw [h, h, Subgroup.relIndex_comap,
+    Subgroup.map_comap_eq_self_of_surjective (prodContinuousMulEquiv R K H).surjective,
+    Subgroup.relIndex_prod, Subgroup.relIndex_self, one_mul]
+
+/-! ### The rational action on the adelic points -/
+
+/-- The rational points `G(K)` act on the adelic points `G(𝔸_K)` by left multiplication through the
+rational diagonal. -/
+noncomputable instance instMulActionRational :
+    MulAction (WithConv (H →ₐ[K] K)) (AdelicPoints R K H) :=
+  MulAction.compHom _ (diagonal R K H)
+
+/-- A rational point acts on the adelic points by multiplication with its diagonal image. -/
+@[simp]
+theorem rational_smul_eq_diagonal_mul (γ : WithConv (H →ₐ[K] K)) (x : AdelicPoints R K H) :
+    γ • x = diagonal R K H γ * x :=
+  (rfl)
+
+/-- The action of the rational points descends to the coset spaces of `G(𝔸_K)`. -/
+instance (L : Subgroup (AdelicPoints R K H)) : QuotientAction (WithConv (H →ₐ[K] K)) L :=
+  ⟨fun γ a a' h ↦ by simpa [mul_assoc] using h⟩
+
+/-- On a coset space of `G(𝔸_K)` a rational point `γ` sends the coset `x L` to `γ x L`. -/
+theorem rational_smul_quotientGroup_mk (L : Subgroup (AdelicPoints R K H))
+    (γ : WithConv (H →ₐ[K] K)) (x : AdelicPoints R K H) :
+    γ • (x : AdelicPoints R K H ⧸ L) =
+      ((diagonal R K H γ * x : AdelicPoints R K H) : AdelicPoints R K H ⧸ L) := by
+  rw [Quotient.smul_coe, rational_smul_eq_diagonal_mul]
+
+instance : ContinuousConstSMul (WithConv (H →ₐ[K] K)) (AdelicPoints R K H) :=
+  ⟨fun γ ↦ by simpa using continuous_const_mul (diagonal R K H γ)⟩
+
+instance (L : Subgroup (AdelicPoints R K H)) :
+    ContinuousConstSMul (WithConv (H →ₐ[K] K)) (AdelicPoints R K H ⧸ L) :=
+  ⟨fun γ ↦ (continuous_const_smul (diagonal R K H γ)).congr <|
+    QuotientGroup.mk_surjective.forall.2 fun x ↦ by
+      rw [rational_smul_quotientGroup_mk, Quotient.smul_coe, smul_eq_mul]⟩
+
+/-- A rational point `γ` fixes the coset `x L` exactly when `x⁻¹ γ x ∈ L`. -/
+theorem mem_stabilizer_quotientGroup_mk_iff {L : Subgroup (AdelicPoints R K H)}
+    {x : AdelicPoints R K H} {γ : WithConv (H →ₐ[K] K)} :
+    γ ∈ stabilizer (WithConv (H →ₐ[K] K)) (x : AdelicPoints R K H ⧸ L) ↔
+      x⁻¹ * diagonal R K H γ * x ∈ L := by
+  rw [mem_stabilizer_iff, rational_smul_quotientGroup_mk, eq_comm, QuotientGroup.eq, mul_assoc]
 
 /-! ### The level quotient -/
 
@@ -183,6 +270,37 @@ theorem mk_mul_finiteEmbed_of_mem {x : AdelicPoints R K H} {u : FiniteAdelicPoin
     (hu : u ∈ U) : mk U Kinf (x * finiteEmbed R K H u) = mk U Kinf x :=
   mk_mul_of_mem (by simp [hu, Kinf.one_mem])
 
+/-- Right multiplication by an element `k ∈ K_∞`, with trivial finite component, does not change
+the class. -/
+theorem mk_mul_infiniteEmbed_of_mem {x : AdelicPoints R K H} {k : InfinitePoints K H}
+    (hk : k ∈ Kinf) : mk U Kinf (x * infiniteEmbed R K H k) = mk U Kinf x :=
+  mk_mul_of_mem (by simp [hk, U.one_mem])
+
+/-! ### The level quotient as an orbit space -/
+
+variable (U Kinf) in
+/-- **The level quotient as an orbit space**: `X_U = G(K)\G(𝔸_K)/K_∞U` is homeomorphic to the
+orbit space of `G(K)` on `G(𝔸_K)/K_∞U`. -/
+noncomputable def orbitRelQuotientHomeomorph :
+    LevelQuotient U Kinf ≃ₜ
+      orbitRel.Quotient (WithConv (H →ₐ[K] K)) (AdelicPoints R K H ⧸ levelSubgroup U Kinf) :=
+  doubleCosetRangeHomeomorphOrbitRelQuotient (diagonal R K H) (rational_smul_quotientGroup_mk _)
+
+/-- The class of `x` in the level quotient corresponds to the orbit of the coset `x K_∞U`. -/
+@[simp]
+theorem orbitRelQuotientHomeomorph_mk (x : AdelicPoints R K H) :
+    orbitRelQuotientHomeomorph U Kinf (mk U Kinf x) =
+      Quotient.mk _ (x : AdelicPoints R K H ⧸ levelSubgroup U Kinf) :=
+  mk_def U Kinf x ▸
+    doubleCosetRangeHomeomorphOrbitRelQuotient_mk _ (rational_smul_quotientGroup_mk _) x
+
+/-- The orbit of the coset `x K_∞U` corresponds to the class of `x` in the level quotient. -/
+@[simp]
+theorem orbitRelQuotientHomeomorph_symm_mk (x : AdelicPoints R K H) :
+    (orbitRelQuotientHomeomorph U Kinf).symm
+        (Quotient.mk _ (x : AdelicPoints R K H ⧸ levelSubgroup U Kinf)) = mk U Kinf x := by
+  rw [Homeomorph.symm_apply_eq, orbitRelQuotientHomeomorph_mk]
+
 /-! ### Level maps -/
 
 /-- **The level map** `X_{U'} → X_U`, `[x] ↦ [x]`, for levels `U' ≤ U` and archimedean levels
@@ -191,11 +309,27 @@ noncomputable def levelMap (hU : U' ≤ U) (hK : Kinf' ≤ Kinf) :
     LevelQuotient U' Kinf' → LevelQuotient U Kinf :=
   DoubleCoset.quotientMapOfLERight _ (levelSubgroup_mono hU hK)
 
+/-- The level map is the map of double cosets induced by `K_∞' × U' ≤ K_∞ × U`. -/
+theorem levelMap_def (hU : U' ≤ U) (hK : Kinf' ≤ Kinf) :
+    levelMap hU hK (R := R) =
+      DoubleCoset.quotientMapOfLERight (diagonal R K H).range (levelSubgroup_mono hU hK) :=
+  (rfl)
+
 /-- The level map sends the class of `x` to the class of `x`. -/
 @[simp]
 theorem levelMap_mk (hU : U' ≤ U) (hK : Kinf' ≤ Kinf) (x : AdelicPoints R K H) :
     levelMap hU hK (mk U' Kinf' x) = mk U Kinf x :=
   DoubleCoset.quotientMapOfLERight_apply_mk _ _ x
+
+/-- In terms of the orbit spaces of the rational points, the level map is induced by the projection
+`G(𝔸_K)/K_∞'U' → G(𝔸_K)/K_∞U` of coset spaces. -/
+theorem levelMap_eq_comp_orbitRelQuotientMap (hU : U' ≤ U) (hK : Kinf' ≤ Kinf) :
+    levelMap hU hK (R := R) = (orbitRelQuotientHomeomorph U Kinf).symm ∘
+      (Subgroup.quotientMapOfLEMulActionHom (WithConv (H →ₐ[K] K))
+        (levelSubgroup_mono hU hK)).orbitRelQuotientMap ∘ orbitRelQuotientHomeomorph U' Kinf' := by
+  ext q
+  obtain ⟨x, rfl⟩ := mk_surjective U' Kinf' q
+  simp
 
 /-- The level map of the identity inclusions is the identity. -/
 @[simp]

@@ -21,7 +21,11 @@ domain, in particular an affine group of finite type over a field, admits such a
 regular comodule construction in `Comodule.exists_bialgHom_coordinateHopfAlgebra_surjective`.
 
 The point maps are injective and natural in the coefficient algebra. Over a topological ring
-they are embeddings for the point topology, with closed image if the ring is T1.
+they are embeddings for the point topology, with closed image if the ring is T1. The matrices of the
+points are those at which the regular functions vanishing on the closed subgroup vanish
+(`ClosedImmersion.mem_range_onPoints_iff`).
+
+The general linear group itself has the identity as closed immersion (`ClosedImmersion.id`).
 
 A closed immersion can be restricted along a further closed immersion
 (`ClosedImmersion.compSurjective`) and extended to a larger base ring
@@ -58,6 +62,15 @@ instance instNonemptyOfFiniteType {k H : Type*} [CommRing k] [IsDedekindDomain k
   obtain ⟨n, f, hf⟩ :=
     Comodule.exists_bialgHom_coordinateHopfAlgebra_surjective (k := k) (H := H)
   exact ⟨⟨n, f, hf⟩⟩
+
+/-- The identity of `GLₙ`, as a closed immersion into a general linear group. The definition is
+exposed because the type of its matrices depends on its dimension. -/
+@[expose, simps]
+def id (k : Type*) [CommRing k] (n : ℕ) :
+    ClosedImmersion k (coordinateHopfAlgebra k n) where
+  dim := n
+  coord := .id k _
+  surjective := Function.surjective_id
 
 section Constructions
 
@@ -130,6 +143,15 @@ theorem onPoints_eq (x : WithConv (H →ₐ[k] R)) :
     e.onPoints R x = pointsMulEquiv e.dim (BialgHom.mapDomain e.coord x) :=
   (rfl)
 
+/-- The identity closed immersion of `GLₙ` takes a point to its matrix. -/
+@[simp]
+theorem onPoints_id (n : ℕ) (x : WithConv (coordinateHopfAlgebra k n →ₐ[k] R)) :
+    (ClosedImmersion.id k n).onPoints R x = pointsMulEquiv n x :=
+  -- The dimension of `ClosedImmersion.id k n` is `n` by definition. As it occurs in the type of the
+  -- coordinates, this is not a rewrite.
+  (onPoints_eq _ R x).trans
+    (congrArg (pointsMulEquiv n) (DFunLike.congr_fun BialgHom.mapDomain_id x))
+
 /-- Evaluating an arbitrary regular function on the matrix recovers the original
 point evaluated on its pullback. -/
 @[simp]
@@ -143,6 +165,25 @@ theorem generalLinearToPoint_onPoints (x : WithConv (H →ₐ[k] R)) :
 theorem onPoints_injective : Function.Injective (e.onPoints R) :=
   (pointsMulEquiv e.dim).injective.comp
     (BialgHom.mapDomain_injective_of_surjective e.coord e.surjective)
+
+variable {R} in
+/-- **The equations of a closed subgroup.** An invertible matrix is the matrix of a point of
+`Spec H` exactly when the regular functions on `GLₙ` that vanish on `Spec H` vanish at it. -/
+theorem mem_range_onPoints_iff {g : GL (Fin e.dim) R} :
+    g ∈ Set.range (e.onPoints R) ↔
+      ∀ a, e.coord a = 0 → (generalLinearToPoint (R := k) e.dim g).ofConv a = 0 := by
+  refine ⟨?_, fun hg ↦ ?_⟩
+  · rintro ⟨x, rfl⟩ a ha
+    rw [generalLinearToPoint_onPoints, ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom, ha,
+      map_zero]
+  · let : Ring H := Algebra.semiringToRing k
+    obtain ⟨y, hy⟩ := (Set.ext_iff.1 (AlgHom.range_comp_right_of_surjective (R := R)
+      (e.coord : coordinateHopfAlgebra k e.dim →ₐ[k] H) e.surjective) _).2 fun a ha ↦
+        hg a (by simpa only [RingHom.mem_ker, AlgHom.coe_toRingHom, BialgHom.coe_toAlgHom] using ha)
+    refine ⟨toConv y, (pointsMulEquiv (R := k) e.dim).symm.injective ?_⟩
+    rw [pointsMulEquiv_symm_apply, pointsMulEquiv_symm_apply, generalLinearToPoint_onPoints,
+      ofConv_toConv]
+    exact congrArg toConv hy
 
 /-- Each matrix entry is the evaluation of the corresponding pulled-back coordinate. -/
 @[simp]

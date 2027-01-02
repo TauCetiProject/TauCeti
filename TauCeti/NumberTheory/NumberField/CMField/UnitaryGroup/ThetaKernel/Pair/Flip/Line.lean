@@ -8,8 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Flip.Modulus
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ProductsAndTransport.Flip.Line
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SignedSpace
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Scalar
-public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.UnitaryGenerator
 
 /-!
 # Kernels modulo an ideal under the flip of a line
@@ -18,14 +16,14 @@ Let `E` be a CM field containing a primitive fourth and a primitive seventh root
 data `(j, α, υ)`, `ν` a unit of `Ô` with `conj ν · ν = -1`, and `L_r` the line of sign `r`
 attached to `ν` (`TauCeti.FramedHermitianSpace.signed`). The flip of the pair `(L_r, S)` for the
 unit `c = conj ν` (if `r = 1`) or `c = -ν` (if `r = -1`) (`TauCeti.WeilData.lineFlipUnit`) has the
-line `L_{-r}`, moved by the scalar `conj α / α` (`TauCeti.WeilData.lineFlipMove`), as flipped space
-(`TauCeti.WeilData.op_lineFlipMove_smul_signed`, in
+line `L_{-r}`, moved by the scalar `conj α / α` (`TauCeti.WeilData.flipMove`), as flipped space
+(`TauCeti.WeilData.op_flipMove_smul_signed`, in
 `TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ProductsAndTransport.Flip.Line`).
 The scalar does not depend on `r`.
 
 For a conjugation-free modulus `𝔪`, a generator `t` of `𝔪` (`Modulus.generator`) gives the unitary
 generator `z = t / conj t` (`Modulus.unitaryGenerator`), equal to `t` above the support of `𝔪`.
-With the flip scalar `f = (conj α / α) z⁻¹` of rank one (`TauCeti.WeilData.lineFlipScalar`), the
+With the flip scalar `f = (conj α / α) z⁻¹` of rank one (`TauCeti.WeilData.flipScalar`), the
 kernels modulo `𝔪` of `(L_r, S)` at `(k, h)` and of `(S, L_{-r})` at `(h, k f)` are related by a
 sum over residues against some additive character `ψ` of `R_𝔪`, for any characters `b` and `a′`
 (`TauCeti.WeilData.exists_modKernel_line_eq_mul_modKernel_line`).
@@ -57,45 +55,6 @@ namespace TauCeti.WeilData
 
 open ReproducingModel
 
-section FlipScalar
-
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
-
-/-- The **flip scalar of a line** modulo `𝔪`: `conj α / α` times the inverse of the unitary
-generator `t / conj t` of `𝔪`, a scalar of `G_f` of rank one. -/
-def lineFlipScalar (𝔪 : Modulus E) : finiteAdelicUnitaryGroup E Unit :=
-  W.lineFlipMove * (finiteAdelicUnitaryGroup.scalar E Unit 𝔪.unitaryGenerator)⁻¹
-
-/-- The flip scalar of a line modulo `𝔪` is the move `conj α / α` times the inverse of the scalar
-of the unitary generator of `𝔪`. -/
-theorem lineFlipScalar_def (𝔪 : Modulus E) :
-    W.lineFlipScalar 𝔪 =
-      W.lineFlipMove * (finiteAdelicUnitaryGroup.scalar E Unit 𝔪.unitaryGenerator)⁻¹ :=
-  (rfl)
-
-/-- The flip scalar of a line modulo `𝔪` is the scalar `(conj α / α) z⁻¹`, for the unitary
-generator `z` of `𝔪`. -/
-@[simp]
-theorem coe_lineFlipScalar (𝔪 : Modulus E) :
-    (W.lineFlipScalar 𝔪 : GL Unit 𝔸ᶠ[E]) = GeneralLinearGroup.scalar Unit
-      (star W.α * W.α⁻¹ * (Unitary.toUnits 𝔪.unitaryGenerator)⁻¹) := by
-  rw [lineFlipScalar_def, Subgroup.coe_mul, InvMemClass.coe_inv, coe_lineFlipMove,
-    finiteAdelicUnitaryGroup.coe_scalar, ← map_inv, ← map_mul]
-
-/-- On the line of sign `-r`, the move `conj α / α` times `k z⁻¹` moved from the line of sign `r`
-is `k` times the flip scalar of the line, where `z = t / conj t` is the unitary generator of
-`𝔪`. -/
-theorem ofFinite_lineFlipMove_mul_negEquiv (r : Unit → ℤˣ) (𝔪 : Modulus E)
-    (k : finiteAdelicUnitaryGroup E Unit) :
-    adelicUnitaryGroup.ofFinite E (-r) W.lineFlipMove * adelicUnitaryGroup.negEquiv E r
-        (adelicUnitaryGroup.ofFinite E r k * (adelicUnitaryGroup.ofFinite E r
-          (finiteAdelicUnitaryGroup.scalar E Unit 𝔪.unitaryGenerator))⁻¹) =
-      adelicUnitaryGroup.ofFinite E (-r) (k * W.lineFlipScalar 𝔪) := by
-  rw [← map_inv, ← map_mul, adelicUnitaryGroup.negEquiv_ofFinite, ← map_mul, lineFlipScalar_def,
-    ← mul_assoc, ← mul_assoc, mul_comm' W.lineFlipMove k]
-
-end FlipScalar
-
 section Line
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
@@ -110,7 +69,7 @@ functionals `θ` of `Hom(L_r, S)` and `θ′` of `Hom(S, L_{-r})`, characters `b
 `k ∈ G_f(1)`, there are an additive character `ψ` of `R_𝔪 = Ô / 𝔪 Ô` and `C` with
 `|C|² · #(R_𝔪^n) = 1` such that `θ^𝔪_{1,b}[Ψ, P](k, h) = C θ′^𝔪_{a′,υ₁}[Ψ̂, P′](h, k f)` for all
 `Ψ`, `P` and `h`, where `Ψ̂(y) = Σ_x Ψ(x) ψ(y · xᵀ)`, `P′` is the signed transpose of `P` and `f` is
-the flip scalar `lineFlipScalar` of `𝔪`. -/
+the flip scalar `W.flipScalar Unit 𝔪` of `𝔪`. -/
 theorem exists_modKernel_line_eq_mul_modKernel_line (r : Unit → ℤˣ)
     (S : FramedHermitianSpace E s)
     {μ : Measure (((n × Unit → InfiniteAdeleRing E) × (n × Unit → 𝔸ᶠ[E])) ⧸
@@ -139,18 +98,18 @@ theorem exists_modKernel_line_eq_mul_modKernel_line (r : Unit → ℤˣ)
           C * W.modKernel a' (normOneAutomorphicRestriction W.υ) h₄ h₇ θ' h𝔪
             (fun y ↦ ∑ x, Ψ x * ψ (y ⬝ᵥ fun q : Unit × n ↦ x q.swap))
             (Fock.pairFlipPoly s r (InfinitePlace E) ℂ P)
-            (h, adelicUnitaryGroup.ofFinite E (-r) (k * W.lineFlipScalar 𝔪)) := by
+            (h, adelicUnitaryGroup.ofFinite E (-r) (k * W.flipScalar Unit 𝔪)) := by
   have hc := star_lineFlipUnit_mul_self hν r
   obtain ⟨C, hC, hpair⟩ := W.exists_modKernel_eq_mul_modKernel_pairFlip hc h𝔪
     𝔪.toFractionalIdeal_generator b h₄ h₇ _ S
-    (W.op_lineFlipMove_smul_signed hν r) hθ hθ'
+    (W.op_flipMove_smul_signed hν r) hθ hθ'
     (finiteAdelicUnitaryGroup.coe_scalar 𝔪.unitaryGenerator)
     (fun v hv ↦ 𝔪.unitsProj_toUnits_unitaryGenerator_of_notMem hv)
     (by rw [Unitary.val_toUnits_apply]; exact h𝔪.indicatorOne_mul_unitaryGenerator)
   -- passing from `b⁻¹ υ₁^{|n|}` to `a′` costs the character `μ = a′ / (b⁻¹ υ₁^{|n|})` at `k f`
   set μ := a' / (b⁻¹ * normOneAutomorphicRestriction W.υ ^ Fintype.card n) with hμ
   set ω : ℂ := ((μ.val (adelicUnitaryGroup.det E (-r)
-    (adelicUnitaryGroup.ofFinite E (-r) (k * W.lineFlipScalar 𝔪))) : ℂˣ) : ℂ) with hω
+    (adelicUnitaryGroup.ofFinite E (-r) (k * W.flipScalar Unit 𝔪))) : ℂˣ) : ℂ) with hω
   have hω1 : ‖ω‖ = 1 := norm_val_apply_normOneAutomorphicCharacters _ _
   -- the character `ψ = ψ_𝔪(conj c ·)` of the transform
   set ψ : AddChar (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) ℂ :=
@@ -160,7 +119,8 @@ theorem exists_modKernel_line_eq_mul_modKernel_line (r : Unit → ℤˣ)
         (Ideal.Quotient.mk _ (star ((lineFlipUnit ν r : (integralAdeles (𝓞 E) E)ˣ) :
           integralAdeles (𝓞 E) E)))) with hψ
   refine ⟨ψ, C * ω⁻¹, by rwa [norm_mul, norm_inv, hω1, inv_one, mul_one], fun Ψ P h ↦ ?_⟩
-  rw [hpair 1 Ψ P (adelicUnitaryGroup.ofFinite E r k) h, ofFinite_lineFlipMove_mul_negEquiv,
+  rw [hpair 1 Ψ P (adelicUnitaryGroup.ofFinite E r k) h, ofFinite_flipMove_mul_negEquiv,
+    adelicUnitaryGroup.negEquiv_ofFinite, ← map_mul,
     inv_one, one_mul, Fintype.card_unit, pow_one]
   -- the transform: `ψ_𝔪(y · (conj c x^♭)) = ψ(y · x^♭)` for `ψ = ψ_𝔪(conj c ·)`
   have hF : (fun y ↦ ∑ x, Ψ x * (completedIdealAddChar W.selfDualAddChar
@@ -179,9 +139,9 @@ theorem exists_modKernel_line_eq_mul_modKernel_line (r : Unit → ℤˣ)
     (normOneAutomorphicRestriction W.υ) h₄ h₇ θ' h𝔪
     (fun y ↦ ∑ x, Ψ x * ψ (y ⬝ᵥ fun q : Unit × n ↦ x q.swap))
     (Fock.pairFlipPoly s r (InfinitePlace E) ℂ P)
-    μ 1 (h, adelicUnitaryGroup.ofFinite E (-r) (k * W.lineFlipScalar 𝔪))
+    μ 1 (h, adelicUnitaryGroup.ofFinite E (-r) (k * W.flipScalar Unit 𝔪))
   have hpc : (pairCharacter s (-r) μ 1
-      (h, adelicUnitaryGroup.ofFinite E (-r) (k * W.lineFlipScalar 𝔪)) : ℂ) = ω := by
+      (h, adelicUnitaryGroup.ofFinite E (-r) (k * W.flipScalar Unit 𝔪)) : ℂ) = ω := by
     rw [pairCharacter_apply, hω]
     simp
   rw [hμ, mul_div_cancel, mul_one, ← hμ, hpc] at htw

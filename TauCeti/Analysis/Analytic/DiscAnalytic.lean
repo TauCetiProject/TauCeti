@@ -425,8 +425,7 @@ theorem _root_.HasFPowerSeriesOnBall.is_const_of_deriv_eq_zero {f : K → K}
   have hd : d⁄dX g = 0 :=
     eq_of_forall_evalAt_sub_eq (pos_of_gt hx) (hg.trans_eq (radius_derivative g).symm)
       (by simp) fun z ↦ by rw [← hderiv, hf' z.property, evalAt_zero, Pi.zero_apply]
-  obtain ⟨k, hk⟩ : ∃ k, mk P.coeff = C k :=
-    ⟨constantCoeff g, by simpa using eq_C_add_primitive_iff.mpr ⟨hd, rfl⟩⟩
+  have hk : mk P.coeff = C (constantCoeff g) := derivative_eq_zero_iff_eq_C.mp hd
   rw [← hf.evalAt_mk_coeff_sub hx, ← hf.evalAt_mk_coeff_sub hy, hk, evalAt_C, evalAt_C]
 
 /-- **Uniqueness of primitives on a disc of convergence.** Over a complete nontrivially normed

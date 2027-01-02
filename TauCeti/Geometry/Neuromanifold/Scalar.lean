@@ -16,10 +16,13 @@ import Mathlib.Order.Interval.Set.Infinite
 /-!
 # Scalar models and a non-closed polynomial image
 
-A scalar model `w ↦ (x ↦ φ w * x)` on the line has a single coefficient `φ w`. Its finite
-function presentation is the one-coordinate space `K^Unit` together with the evaluation
-`scalarEvaluation K : (Unit → K) →ₗ[K] (K → K)`, `a ↦ (x ↦ a () * x)`. This evaluation is
-injective, so coefficients and functions have the same image and the same parameter fibres.
+A scalar model `w ↦ (x ↦ φ w * x)` on the line has a single coefficient `φ w`. Evaluating at `1`
+recovers it, so two parameters are equivalent exactly when their coefficients agree, and the fibre
+over `x ↦ a * x` is the fibre of the coefficient map over `a` (`parameterSetoid_mul_iff`,
+`fiber_mul_mul`). Its finite function presentation is the one-coordinate space `K^Unit` together
+with the evaluation `scalarEvaluation K : (Unit → K) →ₗ[K] (K → K)`, `a ↦ (x ↦ a () * x)`. This
+evaluation is injective, so coefficients and functions have the same image and the same parameter
+fibres.
 
 Two instances show how the coefficient image compares with its neurovariety.
 
@@ -43,6 +46,26 @@ public section
 namespace TauCeti.Neuromanifold
 
 variable {W : Type*}
+
+section Fibres
+
+variable {M : Type*} [MulOneClass M]
+
+/-- Two parameters of a scalar model are equivalent exactly when they have the same coefficient:
+the realized function `x ↦ φ w * x` takes the value `φ w` at `1`. -/
+theorem parameterSetoid_mul_iff (φ : W → M) (w v : W) :
+    parameterSetoid (fun w (x : M) => φ w * x) w v ↔ φ w = φ v := by
+  rw [(parameterSetoid_eq_ker_iff (E := fun a (x : M) => a * x) (c := φ) fun _ => rfl).2
+    (smul_left_injective' (M := M) (α := M)).injOn, Setoid.ker_def]
+
+/-- The fibre of a scalar model over the function `x ↦ a * x` is the set of parameters with
+coefficient `a`. -/
+@[simp] theorem fiber_mul_mul (φ : W → M) (a : M) :
+    fiber (fun w (x : M) => φ w * x) (fun x => a * x) = φ ⁻¹' {a} :=
+  fiber_apply_eq_preimage (E := fun a (x : M) => a * x) (c := φ)
+    (smul_left_injective' (M := M) (α := M)) (fun _ => rfl) a
+
+end Fibres
 
 section Evaluation
 

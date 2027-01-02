@@ -12,7 +12,7 @@ import TauCeti.Analysis.Normed.Algebra.Logarithm.Naturality
 import TauCeti.Geometry.Lie.Subgroup.Conjugation
 
 /-!
-# The Lie algebra of the dynamic unipotent subgroup
+# The Lie algebras of the dynamic unipotent and Levi subgroups
 
 Let `G` be a subgroup of `GL m ℝ` with Lie algebra `𝔤`, and `X` a real matrix. The dynamic unipotent
 subgroup `N = G.dynamicUnipotent X` consists of the `u ∈ G` with `exp (-t X) * u * exp (t X) → 1`
@@ -33,6 +33,8 @@ The logarithm series commutes with conjugation. So for `u ∈ N` the logarithm o
   eigenvalue exponentiate into `N`.
 * `Subgroup.mem_dynamicUnipotent_iff_exists_expUnit`: `N` is the image under `exp` of its Lie
   algebra, for closed `G` normalized by every `exp (t X)`.
+* `Subgroup.mem_linearLieAlgebra_dynamicLevi_iff`: the Lie algebra of the dynamic Levi subgroup of
+  `X`, the group of the elements of `G` commuting with `X`, is the centralizer of `X` in `𝔤`.
 
 ## References
 
@@ -136,6 +138,16 @@ theorem expUnit_smul_mem_dynamicUnipotent (hZ : Z ∈ G.linearLieAlgebra) {c : �
   · simp only [smul_zero, TauCeti.expUnit_zero, one_mem]
   · exact mem_linearLieAlgebra_iff.1
       ((mem_linearLieAlgebra_dynamicUnipotent_iff_of_commutator_eq_smul hZ hZ0 h).2 hc) t
+
+/-- **The Lie algebra of the dynamic Levi subgroup** of `X` in `G`, the group of the elements of `G`
+commuting with `X`, is the centralizer of `X` in the Lie algebra of `G`. -/
+@[simp]
+theorem mem_linearLieAlgebra_dynamicLevi_iff :
+    Z ∈ (G.dynamicLevi X).linearLieAlgebra ↔ Z ∈ G.linearLieAlgebra ∧ Commute Z X := by
+  simp only [mem_linearLieAlgebra_iff, mem_dynamicLevi, forall_and, TauCeti.expUnit_coe]
+  exact and_congr_right fun _ ↦
+    ⟨fun h ↦ (TauCeti.forall_commute_exp_smul_iff.1 fun t ↦ (h t).symm).symm,
+      fun h t ↦ (h.smul_left t).exp_left⟩
 
 /-- **The dynamic unipotent subgroup is the exponential of its Lie algebra.** Let `G` be a closed
 subgroup of `GL m ℝ` normalized by `exp (t X)` for every real `t`, for instance one containing
