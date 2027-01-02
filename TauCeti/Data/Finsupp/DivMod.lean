@@ -9,8 +9,10 @@ public import Mathlib.Algebra.Group.Finsupp
 public import Mathlib.Algebra.Order.Group.Nat
 public import Mathlib.Algebra.Ring.Nat
 public import Mathlib.Data.Fin.Basic
+public import Mathlib.Data.Finsupp.Basic
 public import Mathlib.Data.Finsupp.Pointwise
 public import Mathlib.Order.Preorder.Finsupp
+import Mathlib.Data.Finsupp.Order
 import Mathlib.Data.Finsupp.SMulWithZero
 import Mathlib.Data.Nat.Cast.Basic
 import TauCeti.Data.Nat.ModEq
@@ -45,6 +47,8 @@ writes `α` as `s • μ + ν` with `ν i < s i`.
   quotients.
 * `Finsupp.nsmul_add_eq_nsmul_add_iff`: `p • μ + ν` determines `μ` and `ν` when the entries of `ν`
   are below `p`.
+* `Finsupp.bijective_add_sumElim_nsmul`: for every `n`, each exponent on `σ ⊕ σ` is uniquely
+  `k + (n • u, u)` with `k (inl i) < n` or `k (inr i) = 0` for each `i`.
 * `Finsupp.nsmul_add_injective`: for `p ≠ 0`, `μ ↦ p • μ + ν` is injective.
 -/
 
@@ -138,6 +142,61 @@ theorem exists_pointwise_smul_add_eq (hs : ∀ i, s i ≠ 0) (α : σ →₀ ℕ
     by rw [← pointwiseSMulAddEquiv_apply hs, Equiv.apply_symm_apply]⟩
 
 end PointwiseSMul
+
+section SumElim
+
+/-- Every exponent `v` on `σ ⊕ σ` is uniquely of the form `k + (n • u, u)`, where at each `i` either
+the first coordinate of `k` is below `n` or the second one is zero. -/
+theorem bijective_add_sumElim_nsmul (n : ℕ) :
+    Function.Bijective fun x : (σ →₀ ℕ) ×
+        {k : σ ⊕ σ →₀ ℕ // ∀ i, k (.inl i) < n ∨ k (.inr i) = 0} ↦
+      (x.2 : σ ⊕ σ →₀ ℕ) + sumElim (n • x.1) x.1 := by
+  refine ⟨fun ⟨u, k, hk⟩ ⟨u', k', hk'⟩ h ↦ ?_, fun v ↦ ?_⟩
+  · have hu : u = u' := by
+      ext i
+      have h₁ := DFunLike.congr_fun h (.inl i)
+      have h₂ := DFunLike.congr_fun h (.inr i)
+      simp only [add_apply, sumElim_inl, sumElim_inr, smul_apply,
+        smul_eq_mul] at h₁ h₂
+      have hi := hk i
+      have hi' := hk' i
+      rcases lt_trichotomy (u i) (u' i) with hlt | heq | hlt
+      · have := Nat.mul_le_mul_left n (Nat.succ_le_of_lt hlt)
+        rw [Nat.mul_succ] at this
+        omega
+      · exact heq
+      · have := Nat.mul_le_mul_left n (Nat.succ_le_of_lt hlt)
+        rw [Nat.mul_succ] at this
+        omega
+    subst hu
+    simpa using h
+  · rcases eq_or_ne n 0 with rfl | hn
+    · exact ⟨⟨v.comapDomain .inr Sum.inr_injective.injOn,
+        v - sumElim 0 (v.comapDomain .inr Sum.inr_injective.injOn), fun i ↦ .inr (by simp)⟩,
+        by ext (i | i) <;> simp⟩
+    let u : σ →₀ ℕ := zipWith (fun a b ↦ min (a / n) b) (by simp)
+      (v.comapDomain .inl Sum.inl_injective.injOn) (v.comapDomain .inr Sum.inr_injective.injOn)
+    have hu (i : σ) : u i = min (v (.inl i) / n) (v (.inr i)) := by simp [u]
+    have hdiv (i : σ) := Nat.div_add_mod (v (.inl i)) n
+    have hmod (i : σ) := Nat.mod_lt (v (.inl i)) (Nat.pos_of_ne_zero hn)
+    have hle (i : σ) : n * u i ≤ v (.inl i) := by
+      rw [hu]
+      exact (Nat.mul_le_mul_left n (min_le_left _ _)).trans (Nat.mul_div_le _ _)
+    refine ⟨⟨u, v - sumElim (n • u) u, fun i ↦ ?_⟩, ext ?_⟩
+    · simp only [tsub_apply, sumElim_inl, sumElim_inr, smul_apply,
+        smul_eq_mul]
+      rcases le_total (v (.inl i) / n) (v (.inr i)) with h | h
+      · rw [hu, min_eq_left h]
+        have := hdiv i
+        have := hmod i
+        omega
+      · rw [hu, min_eq_right h]
+        omega
+    · rintro (i | i)
+      · simpa using Nat.sub_add_cancel (hle i)
+      · simpa using Nat.sub_add_cancel (by rw [hu]; exact min_le_right _ _)
+
+end SumElim
 
 section ModDivEquiv
 
