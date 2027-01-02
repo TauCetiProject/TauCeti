@@ -137,11 +137,7 @@ private theorem indicator_dotProduct_adjMat_mulVec_indicator_eq_zero [DecidableE
     (hY : ∀ a ∈ Y, ∀ b ∈ Y, rel a b ≠ i) :
     (fun x ↦ if x ∈ Y then (1 : ℝ) else 0) ⬝ᵥ
         (adjMat rel i *ᵥ fun x ↦ if x ∈ Y then 1 else 0) = 0 := by
-  rw [dotProduct_adjMat_mulVec_indicator, card_mul_innerDistribution, Nat.cast_eq_zero,
-    card_eq_zero, filter_eq_empty_iff]
-  rintro ⟨a, b⟩ hab
-  rw [mem_product] at hab
-  exact hY a hab.1 b hab.2
+  rw [dotProduct_adjMat_mulVec_indicator, innerDistribution_eq_zero_iff.2 hY, mul_zero]
 
 /-- Evaluated in adjacency coordinates: if `C` is an `R`-clique and `D` an `R`-coclique, the
 quadratic form at the characteristic vector of `D` of the projection of `y yᵀ` onto the Bose–Mesner

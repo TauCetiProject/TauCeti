@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.AssociationScheme.Idempotents
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Tactic.FieldSimp
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.CollatzWielandt
+import TauCeti.RingTheory.Idempotents.Combination
 
 /-!
 # The eigenmatrices of an association scheme
@@ -38,6 +39,9 @@ The intersection matrix `L_i`, with entries `p^k_(i,j)`, is defined in
   relations `∑_i m_i P_ij P_ik = |X| v_j δ_jk`, with the multiplicities `m_i = tr E_i`.
 * `TauCeti.charpoly_intersectionMatrix`: the characteristic polynomial of `L_j` is
   `∏_i (X - P_ij)`.
+* `TauCeti.IsPrimitiveIdempotents.dualEigenmatrix_rel_mem_range`: the functions
+  `x ↦ Q_(rel x y, j)` lie in the column space of every partial sum of the `E_l` that contains
+  `E_j`.
 * `TauCeti.inner_adjMat_eq_vecMul_eigenmatrix` and
   `TauCeti.exists_posSemidef_inner_adjMat_eq_vecMul`: spectral coordinates for class sums
   and positive semidefinite realizations of nonnegative spectral weights.
@@ -411,6 +415,20 @@ theorem IsPrimitiveIdempotents.apply_eq_dualEigenmatrix {rel : X → X → Fin (
   · intro i _ hne
     simp [hne.symm]
   · simp
+
+/-- For `j ∈ s`, the function `x ↦ Q_(rel x y, j)` is a multiple of a column of `E_j`, so it lies in
+the column space of the sum of the `E_l` with `l ∈ s`. -/
+theorem IsPrimitiveIdempotents.dualEigenmatrix_rel_mem_range {rel : X → X → Fin (d + 1)}
+    {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
+    {s : Finset (Fin (d + 1))} {j : Fin (d + 1)} (hj : j ∈ s) (y : X) :
+    (fun x ↦ dualEigenmatrix rel E (rel x y) j) ∈
+      LinearMap.range (∑ l ∈ s, E l).mulVecLin := by
+  refine ⟨(Fintype.card X : ℝ) • (E j).col y, ?_⟩
+  rw [mulVecLin_apply, mulVec_smul, ← col_mul_eq_mulVec_col,
+    hE.complete.toOrthogonalIdempotents.sum_mul_of_mem hj]
+  funext x
+  rw [Pi.smul_apply, col_apply, hE.apply_eq_dualEigenmatrix, smul_eq_mul,
+    mul_inv_cancel_left₀ hE.natCast_card_ne_zero]
 
 /-- Class sums in the adjacency basis are the spectral weights times the first
 eigenmatrix. The weight of an eigenspace is the trace against its projector. -/

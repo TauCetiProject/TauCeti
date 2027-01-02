@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Operations
 public import TauCeti.Combinatorics.AssociationScheme.Krein
 import TauCeti.Data.Fin.Basic
-import TauCeti.LinearAlgebra.Matrix.Hessenberg.Basic
+import TauCeti.LinearAlgebra.Matrix.Hessenberg.LeftEigenvector
 import TauCeti.RingTheory.Idempotents.Combination
 
 /-!
@@ -29,6 +29,8 @@ numbers that characterizes metric schemes. It depends on the order of the idempo
 * `TauCeti.isCometric_of_range_mul_range_eq`: if `V_j` denotes the column space of
   `E_0 + ⋯ + E_j` and the pointwise products of `V_1` and `V_j` span `V_(j+1)` for every `j < d`,
   then the scheme is cometric.
+* `TauCeti.IsCometric.injective_dualEigenmatrix_apply_one`: in a cometric scheme, the dual
+  eigenvalues `Q_l1` of the classes `l` are distinct.
 * `TauCeti.IsCometric.kreinParam_eq_zero_of_add_lt`: in a cometric scheme, `q^k_ij = 0` whenever
   `k > i + j`.
 * `TauCeti.IsCometric.range_mul_range_le`: in a cometric scheme, write `V_t` for the column space
@@ -116,6 +118,30 @@ theorem isCometric_of_range_mul_range_eq {X : Type*} [Fintype X] [DecidableEq X]
   refine ext_of_mulVec_single fun x ↦ ?_
   rw [zero_mulVec, ← (hE.complete.idem k).eq, ← mulVec_mulVec]
   exact hle (hmem le_rfl _)
+
+open Matrix in
+/-- **The dual eigenvalues of a cometric scheme are distinct.** If the scheme is cometric for the
+order of the family `E`, then the entries `Q_l1` of column `1` of the second eigenmatrix are
+distinct for distinct classes `l`. -/
+theorem IsCometric.injective_dualEigenmatrix_apply_one {X : Type*} [Fintype X] [DecidableEq X]
+    {d : ℕ} {rel : X → X → Fin (d + 1)} {E : Fin (d + 1) → Matrix X X ℝ} (hc : IsCometric rel E)
+    (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E) :
+    Function.Injective fun l ↦ dualEigenmatrix rel E l 1 := by
+  have hH : (kreinMatrix rel E 1).IsUnreducedHessenberg := by
+    rw [isUnreducedHessenberg_fin_iff]
+    simp only [kreinMatrix_apply]
+    exact ⟨fun a b ↦ hc.1 b a, fun a b ↦ hc.2 b a⟩
+  have hQ : IsUnit (dualEigenmatrix rel E) :=
+    .of_mul_eq_one ((Fintype.card X : ℝ)⁻¹ • eigenmatrix rel E) <| by
+      rw [mul_smul_comm, dualEigenmatrix_mul_eigenmatrix_eq_card_smul_one h hE, smul_smul,
+        inv_mul_cancel₀ h.natCast_card_ne_zero, one_smul]
+  -- the rows of `Q` are distinct, as `Q` is invertible; row `l` is a left eigenvector of `B_1` for
+  -- the eigenvalue `Q_l1`, and its first entry is `1`
+  refine hH.injective_of_vecMul_eq_smul (linearIndependent_rows_of_isUnit hQ).injective
+    (fun i ↦ ?_) fun i j ↦ by simp only [row_apply, dualEigenmatrix_apply_zero_right h hE]
+  rw [← row_mul_eq_vecMul_row, dualEigenmatrix_mul_kreinMatrix h hE]
+  funext j
+  simp only [row_apply, diagonal_mul, Pi.smul_apply, smul_eq_mul]
 
 open Matrix in
 /-- **The Krein parameters of a cometric scheme.** If the scheme is cometric for the order of the

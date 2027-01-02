@@ -56,6 +56,17 @@ theorem card_mul_innerDistribution (rel : X → X → Fin (d + 1)) (Y : Finset X
   · simp
   · rw [innerDistribution_def, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hY.card_ne_zero)]
 
+/-- An entry of the inner distribution vanishes exactly when no pair of points of the subset lies
+in its class, including for the empty subset. -/
+theorem innerDistribution_eq_zero_iff {rel : X → X → Fin (d + 1)} {Y : Finset X}
+    {i : Fin (d + 1)} : innerDistribution rel Y i = 0 ↔ ∀ x ∈ Y, ∀ y ∈ Y, rel x y ≠ i := by
+  obtain rfl | hY := Y.eq_empty_or_nonempty
+  · simp
+  · rw [innerDistribution_def, div_eq_zero_iff, or_iff_left (Nat.cast_ne_zero.2 hY.card_ne_zero),
+      Nat.cast_eq_zero, card_eq_zero, filter_eq_empty_iff]
+    exact ⟨fun h x hx y hy ↦ h (mk_mem_product hx hy),
+      fun h p hp ↦ h p.1 (mem_product.1 hp).1 p.2 (mem_product.1 hp).2⟩
+
 /-- The entries of the inner distribution sum to the subset size because every ordered pair
 belongs to exactly one class. -/
 @[simp]
