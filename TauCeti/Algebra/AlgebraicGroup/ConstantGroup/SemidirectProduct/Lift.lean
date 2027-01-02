@@ -42,7 +42,7 @@ def onLift (ρ : ContinuousLift (CommHopfAlgCat.pointsAction a R) η) :
   toMonoidHom := (s.realize R).comp ρ.val.toMonoidHom
   continuous_toFun := (s.continuous_realize R).comp ρ.val.continuous
 
-theorem onLift_apply (ρ : ContinuousLift (CommHopfAlgCat.pointsAction a R) η) (g : Γ) :
+@[simp] theorem onLift_apply (ρ : ContinuousLift (CommHopfAlgCat.pointsAction a R) η) (g : Γ) :
     s.onLift ρ g = s.realize R (ρ.val g) := (rfl)
 
 /-- Restricting the source of the lift restricts the matrix action by the same map. -/
