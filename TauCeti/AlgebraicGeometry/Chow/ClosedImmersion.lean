@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Chow.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Reduced
 import TauCeti.Topology.LocallyFinite.Basic
 import TauCeti.Topology.LocallyFinsupp.Comap
 
@@ -33,6 +34,8 @@ preserve the grading by `Order.height`, and that sequence is not constructed her
   `Chow.RatEquivFamily.pushforward_W`, `Chow.RatEquivFamily.pushforward_i`,
   `Chow.RatEquivFamily.pushforward_r`). Its cycle is the pushforward of the cycle of `F`
   (`Chow.RatEquivFamily.cycle_pushforward`).
+* `Chow.mem_map_ratEquiv_iff`: a cycle is the pushforward of a relation on `Z` exactly when
+  it is represented by a family on `X` whose integral subschemes all lie in the image of `i`.
 * `Chow.ChowGroup.pushforward i`: the induced map `CH_k(Z) →+ CH_k(X)`, functorial in `i`
   (`Chow.ChowGroup.pushforward_id`, `Chow.ChowGroup.pushforward_comp`).
 * `Chow.ChowGroup.equivOfIso e`: an isomorphism of schemes `Z ≅ X` induces an isomorphism
@@ -184,6 +187,31 @@ lemma cycle_pushforward :
     exact finsum_eq_zero_of_forall_eq_zero fun j ↦
       component_pushforward_apply_of_notMem_range i F j hx
 
+omit [IsLocallyNoetherian Z] [IsLocallyNoetherian X] in
+/-- A family whose integral subschemes lie in the image of a closed immersion is the
+pushforward of a family on the closed subscheme. The lift retains the indices, integral
+schemes and rational functions. -/
+theorem exists_pushforward_of_range_subset (G : RatEquivFamily X k)
+    (hG : ∀ j, Set.range (G.i j) ⊆ Set.range i) :
+    ∃ H : RatEquivFamily Z k, H.pushforward i = G := by
+  let H : RatEquivFamily Z k :=
+    { ι := G.ι
+      W := G.W
+      i j := IsClosedImmersion.lift i (G.i j) (i.ker_le_ker_of_range_subset _ (hG j))
+      genericPoint_mem := G.genericPoint_mem
+      r := G.r
+      locallyFinite := by
+        refine (G.locallyFinite.preimage_continuous i.continuous).subset fun j ↦ ?_
+        rintro _ ⟨w, rfl⟩
+        exact ⟨w, by rw [← Scheme.Hom.comp_apply, IsClosedImmersion.lift_fac]⟩ }
+  refine ⟨H, ?_⟩
+  have he : (H.pushforward i).i = G.i := by
+    funext j
+    exact (pushforward_i i H j).trans (IsClosedImmersion.lift_fac _ _ _)
+  cases G
+  dsimp only [H, pushforward] at he ⊢
+  congr
+
 end RatEquivFamily
 
 variable [IsLocallyNoetherian Z] [IsLocallyNoetherian X]
@@ -195,6 +223,41 @@ lemma cyclesPushforward_mem_ratEquiv {k : ℤ} {α : cyclesOfDimension Z k}
   obtain ⟨F, hF⟩ := mem_ratEquiv_iff.mp hα
   exact mem_ratEquiv_iff.mpr
     ⟨F.pushforward i, by rw [RatEquivFamily.cycle_pushforward, hF, coe_cyclesPushforward]⟩
+
+/-- A cycle is a pushforward of a rational equivalence on `Z` exactly when it has a
+presentation by a locally finite family of principal divisors on integral closed subschemes
+of `X` lying in the image of `i`. This condition concerns the supports of the relations,
+before taking their sum.
+
+Adapted from the GromovWitten contributors' [SupportedCycles.lean](https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/AlgebraicGeometry/IntersectionTheory/SupportedCycles.lean#L87-L126)
+under Apache 2.0, using locally finite families in place of a finite span. -/
+theorem mem_map_ratEquiv_iff {k : ℤ} {α : cyclesOfDimension X k} :
+    α ∈ (RatEquiv Z k).map (cyclesPushforward i) ↔
+      ∃ F : RatEquivFamily X k, F.cycle = α ∧ ∀ j, Set.range (F.i j) ⊆ Set.range i := by
+  constructor
+  · rintro ⟨β, hβ, rfl⟩
+    obtain ⟨F, hF⟩ := mem_ratEquiv_iff.mp hβ
+    refine ⟨F.pushforward i, by rw [RatEquivFamily.cycle_pushforward, hF, coe_cyclesPushforward],
+      fun j ↦ ?_⟩
+    rintro _ ⟨w, rfl⟩
+    refine ⟨F.i j w, ?_⟩
+    exact (Scheme.Hom.comp_apply (F.i j) i w).symm.trans
+      congr($(RatEquivFamily.pushforward_i i F j) w).symm
+  · rintro ⟨F, hF, hs⟩
+    obtain ⟨G, hpush⟩ := RatEquivFamily.exists_pushforward_of_range_subset i F hs
+    have hG := congrArg RatEquivFamily.cycle hpush
+    rw [RatEquivFamily.cycle_pushforward, hF] at hG
+    have hdim : G.cycle ∈ cyclesOfDimension Z k := by
+      rw [mem_cyclesOfDimension_iff]
+      intro z hz
+      have h : i z ∈ (α : AlgebraicCycle X ℤ).support := by
+        rw [← hG, Function.mem_support, AlgebraicCycle.map_height_apply_of_isClosedImmersion]
+        exact hz
+      simpa only [mem_pointsOfDimension, Scheme.Hom.height_apply_eq_height] using
+        mem_cyclesOfDimension_iff.mp α.property h
+    refine ⟨⟨G.cycle, hdim⟩, mem_ratEquiv_iff.mpr ⟨G, rfl⟩, Subtype.ext ?_⟩
+    rw [coe_cyclesPushforward]
+    exact hG
 
 end RatEquiv
 
