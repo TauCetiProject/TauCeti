@@ -54,8 +54,9 @@ The homotopy `mergeHomotopy` is constant on the faces of the simplex which do no
 * `AlgebraicGeometry.AffineSpace.map_simplexMap_mergeHomotopy_of_ne`,
   `AlgebraicGeometry.AffineSpace.map_simplexMap_mergeHomotopy_of_eq`: the restrictions of
   `mergeHomotopy` to the faces of the simplex;
-* `AlgebraicGeometry.AffineSpace.height_le_height_cubeHomotopy_faceHomotopy_or`: the effect of
-  `faceHomotopy` on the dimensions of closures of points.
+* `AlgebraicGeometry.AffineSpace.height_eq_height_cubeHomotopy_mergeHomotopy_add_one`,
+  `AlgebraicGeometry.AffineSpace.height_le_height_cubeHomotopy_faceHomotopy_or`: the effect of
+  `mergeHomotopy` and `faceHomotopy` on the dimensions of closures of points.
 
 ## References
 
@@ -128,7 +129,7 @@ lemma cubeHomotopy_over_comp (f : S ⟶ T) :
 
 /-- The restriction to a face in the first coordinate is induced by the restriction of the homotopy
 to the corresponding section of the affine line. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma cubeFace_zero_cubeHomotopy (a : Γ(S, ⊤)) (g : 𝔸(ULift.{u} (Fin 1); S) ⟶ T) :
     cubeFace S 0 a ≫ cubeHomotopy n g =
       map (ULift.{u} (Fin n)) (homOfVector (𝟙 S) (fun _ ↦ a) ≫ g) := by
@@ -449,6 +450,34 @@ instance : TauCeti.AlgebraicGeometry.SyntomicOfRelativeDimension 1 (mergeHomotop
   rw [← he]
   exact (MorphismProperty.cancel_left_of_respectsIso
     (@TauCeti.AlgebraicGeometry.SyntomicOfRelativeDimension 1) e.hom _).mpr inferInstance
+
+/-- Over a locally Noetherian base, the generic point `y` of an irreducible component of a fibre of
+the morphism of cubes `h` given by `AlgebraicGeometry.AffineSpace.mergeHomotopy` satisfies
+`dim {y}⁻ = dim {h y}⁻ + 1`. -/
+theorem height_eq_height_cubeHomotopy_mergeHomotopy_add_one [IsLocallyNoetherian S]
+    {y : 𝔸(ULift.{u} (Fin (m + 1)); 𝔸(ULift.{u} (Fin (n + 1)); S))}
+    (hy : (cubeHomotopy m (mergeHomotopy S n)).IsFiberGenericPoint y) :
+    Order.height y = Order.height (cubeHomotopy m (mergeHomotopy S n) y) + 1 := by
+  have : IsLocallyNoetherian 𝔸(ULift.{u} (Fin m); S) :=
+    LocallyOfFiniteType.isLocallyNoetherian (𝔸(ULift.{u} (Fin m); S) ↘ S)
+  obtain ⟨e, he⟩ := exists_iso_comp_cubeConn_eq_mergeHomotopy S n
+  -- Both the morphism and a connection map over `𝔸(ULift (Fin m); S)` are base changes of a
+  -- connection map over `S`, so they agree up to the exchange of the two affine factors.
+  let c := commIso (ULift.{u} (Fin m)) (ULift.{u} (Fin (n + 1))) S
+  have H₁ : IsPullback (reindex (fun _ ↦ ULift.up 0) _ ≫ e.hom) (cubeHomotopy m (mergeHomotopy S n))
+      (cubeConn S 0) (c.hom ≫ map _ (𝔸(ULift.{u} (Fin m); S) ↘ S)) := by
+    have h : IsPullback e.hom (mergeHomotopy S n) (cubeConn S 0) (𝟙 _) :=
+      .of_horiz_isIso ⟨by rw [he, Category.comp_id]⟩
+    simpa only [c, commIso_hom_map_over, Category.comp_id] using
+      (isPullback_cubeHomotopy m (mergeHomotopy S n)).flip.paste_horiz h
+  have H₂ := isPullback_map_cubeConn (0 : Fin (n + 1)) (𝔸(ULift.{u} (Fin m); S) ↘ S)
+  obtain ⟨l, H⟩ : ∃ l, IsPullback l (cubeHomotopy m (mergeHomotopy S n)) (cubeConn _ 0) c.hom :=
+    ⟨_, .of_right' H₁ H₂⟩
+  have := H.isIso_fst_of_isIso
+  rw [← l.height_apply_eq_height, ← c.hom.height_apply_eq_height,
+    ← Scheme.Hom.comp_apply, ← H.w, Scheme.Hom.comp_apply]
+  exact height_eq_height_cubeConn_add_one 0
+    ((Scheme.Hom.isFiberGenericPoint_iff_of_isPullback H y).mp hy)
 
 /-! ### The homotopy between two faces of a simplex -/
 

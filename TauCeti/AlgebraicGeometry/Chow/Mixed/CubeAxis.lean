@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Chow.Mixed.Complex
 public import TauCeti.AlgebraicGeometry.AffineSpace.Homotopy
 public import TauCeti.AlgebraicTopology.CubicalModule.Homotopy
-import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.PureRelativeDimension
 import TauCeti.AlgebraicGeometry.Scheme.Basic
@@ -169,8 +168,7 @@ section Homotopy
 
 /-! ### The homotopy on mixed cycles -/
 
-variable [IsLocallyNoetherian X] (k : Type u) [Field k] [X.Over (Spec (.of k))]
-  [LocallyOfFiniteType (X ↘ Spec (.of k))]
+variable [IsLocallyNoetherian X]
 
 /-- The pullback of mixed cycles along the homotopy `AlgebraicGeometry.AffineSpace.mergeHomotopy`,
 which moves the vertex `0` of the simplex to the vertex `1`. The homotopy parameter is the first
@@ -183,32 +181,34 @@ def mixedMergeHomotopy (j : ℤ) (n : ℕ) :
     fun α y hy ↦ by
       rw [Nat.cast_add n, ← add_assoc]
       exact mem_pointsOfDimension_and_closure_of_mem_support_pullback
-        (cubeHomotopy n (mergeHomotopy X m))
-        (fun _ ↦ height_eq_height_add_of_isFiberGenericPoint k _ 1)
+        (cubeHomotopy n (mergeHomotopy X m)) (n := 1)
+        (fun _ hx ↦ by rw [height_eq_height_cubeHomotopy_mergeHomotopy_add_one hx, Nat.cast_one])
         (fun _ _ hZ h ↦ hZ.preimage_cubeHomotopy_mergeHomotopy.mono h)
         (fun _ ↦ mem_pointsOfDimension_and_closure_of_mem_support_mixedCycles α) hy
 
 /-- Forgetting admissibility, the homotopy on mixed cycles is the flat pullback of cycles. -/
 lemma coe_mixedMergeHomotopy (α : mixedCycles X j n (m + 1)) :
-    ((mixedMergeHomotopy k j n α).val : AlgebraicCycle _ ℤ) =
+    ((mixedMergeHomotopy j n α).val : AlgebraicCycle _ ℤ) =
       AlgebraicCycle.pullback (cubeHomotopy n (mergeHomotopy X m)) α.val.val :=
   coe_mixedCyclesCodRestrict_apply _ _ α
 
+variable (k : Type u) [Field k] [X.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))]
+
 /-- At `0`, the homotopy on mixed cycles is the identity. -/
 lemma cubicalFace_zero_false_mixedMergeHomotopy (α : mixedCycles X j n (m + 1)) :
-    cubicalFace k (j + (m + 1 : ℕ)) 0 false (mixedMergeHomotopy k j n α).val = α.val := by
+    cubicalFace k (j + (m + 1 : ℕ)) 0 false (mixedMergeHomotopy j n α).val = α.val := by
   apply Subtype.ext
   rw [coe_cubicalFace, coe_mixedMergeHomotopy]
   have hs : cubeFace _ 0 (if false then 1 else 0) ≫ cubeHomotopy n (mergeHomotopy X m) = 𝟙 _ := by
-    simp [cubeFace_zero_cubeHomotopy]
+    simp
   refine principalRestriction_pullback_of_section hs (ker_cubeFace _ _) (fun z hz ↦ ?_) _
-  have h := height_eq_height_add_of_isFiberGenericPoint k _ 1 hz
+  have h := height_eq_height_cubeHomotopy_mergeHomotopy_add_one hz
   rw [section_apply hs, Scheme.Hom.height_apply_eq_height] at h
   exact ((ENat.lt_add_one_iff (height_ne_top k z)).mpr le_rfl).ne h
 
 /-- At `1`, the homotopy on mixed cycles is the face `d₀` followed by the degeneracy `σ₀`. -/
 lemma cubicalFace_zero_true_mixedMergeHomotopy (α : mixedCycles X j n (m + 1)) :
-    cubicalFace k (j + (m + 1 : ℕ)) 0 true (mixedMergeHomotopy k j n α).val =
+    cubicalFace k (j + (m + 1 : ℕ)) 0 true (mixedMergeHomotopy j n α).val =
       (mixedSimplexDegen j n 0 (mixedSimplexFace k j n 0 α)).val := by
   have hU {n : ℕ} (β : mixedCycles X j n (m + 1)) (v) (hv : v ∈ β.val.val.support) :
       v ∈ 𝔸(ULift.{u} (Fin n); 𝔸(ULift.{u} (Fin (m + 1)); X)).basicOpen
@@ -217,7 +217,7 @@ lemma cubicalFace_zero_true_mixedMergeHomotopy (α : mixedCycles X j n (m + 1)) 
       (notMem_range_map_simplexMap_succAbove_of_mem_support_mixedCycles β hv 0))
   have hl : principalRestriction (cubeFace _ 0 1) (cubeFaceEquation _ 0 1)
       (AlgebraicCycle.pullback (cubeHomotopy n (mergeHomotopy X m)) α.val.val) =
-        (cubicalFace k (j + (m + 1 : ℕ)) 0 true (mixedMergeHomotopy k j n α).val).val := by
+        (cubicalFace k (j + (m + 1 : ℕ)) 0 true (mixedMergeHomotopy j n α).val).val := by
     rw [coe_cubicalFace, coe_mixedMergeHomotopy, ite_eq_left rfl]
   have hr : AlgebraicCycle.pullback (AffineSpace.map _ (cubeForget X 0))
       (principalRestriction (AffineSpace.map _ (simplexMap X (Fin.succAbove 0)))
@@ -235,18 +235,18 @@ lemma cubicalFace_zero_true_mixedMergeHomotopy (α : mixedCycles X j n (m + 1)) 
   · rw [← Scheme.Hom.mem_preimage, Scheme.preimage_basicOpen_top, cubeFace_appTop_mixedSimplexCoord]
     rw [hl, hr] at hy
     exact hy.elim (hU ⟨_, cubicalFace_mem_mixedCycles k 0 true
-      (mixedMergeHomotopy k j n α).property⟩ y) (hU _ y)
+      (mixedMergeHomotopy j n α).property⟩ y) (hU _ y)
 
 /-- The homotopy on mixed cycles commutes with the faces in the original directions of the cube. -/
 lemma cubicalFace_succ_mixedMergeHomotopy (i : Fin (n + 1)) (ε : Bool)
     (α : mixedCycles X j (n + 1) (m + 1)) :
-    cubicalFace k (j + (m + 1 : ℕ)) i.succ ε (mixedMergeHomotopy k j (n + 1) α).val =
-      (mixedMergeHomotopy k j n ⟨cubicalFace k (j + (m + 1 : ℕ)) i ε α.val,
+    cubicalFace k (j + (m + 1 : ℕ)) i.succ ε (mixedMergeHomotopy j (n + 1) α).val =
+      (mixedMergeHomotopy j n ⟨cubicalFace k (j + (m + 1 : ℕ)) i ε α.val,
         cubicalFace_mem_mixedCycles k i ε α.property⟩).val := by
   apply Subtype.ext
-  rw [coe_mixedMergeHomotopy k ⟨_, _⟩]
+  rw [coe_mixedMergeHomotopy ⟨_, _⟩]
   exact coe_cubicalFace_eq_pullback k 1 (cubeFace_succ_cubeHomotopy i (by cases ε <;> simp))
-    (cubeHomotopy_appTop_cubeFaceEquation i (by cases ε <;> simp)) (coe_mixedMergeHomotopy k α)
+    (cubeHomotopy_appTop_cubeFaceEquation i (by cases ε <;> simp)) (coe_mixedMergeHomotopy α)
 
 end Homotopy
 
@@ -264,7 +264,7 @@ def mixedCycleModuleHomotopy (X : Scheme.{u}) [X.Over (Spec (.of k))]
       ((mixedCycleModule k X j).δ (0 : Fin (m + 2)) ≫ (mixedCycleModule k X j).σ 0) :=
   haveI := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
   -- The terms of the cubical module are the groups of mixed cycles by definition.
-  { h n := (mixedMergeHomotopy k j n).toIntLinearMap
+  { h n := (mixedMergeHomotopy j n).toIntLinearMap
     face_zero_false_comp_h n := LinearMap.ext fun α ↦
       Subtype.ext (cubicalFace_zero_false_mixedMergeHomotopy k α)
     face_zero_true_comp_h n := LinearMap.ext fun α ↦ by
@@ -278,7 +278,7 @@ def mixedCycleModuleHomotopy (X : Scheme.{u}) [X.Over (Spec (.of k))]
 @[simp]
 lemma mixedCycleModuleHomotopy_h_apply [IsLocallyNoetherian X]
     (α : mixedCycles X j n (m + 1)) :
-    (mixedCycleModuleHomotopy k X j m).h n α = mixedMergeHomotopy k j n α :=
+    (mixedCycleModuleHomotopy k X j m).h n α = mixedMergeHomotopy j n α :=
   (rfl)
 
 /-- The degeneracy `σ₀` of mixed cycles is a homotopy equivalence of normalized cubical complexes,
