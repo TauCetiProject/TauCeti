@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Covectors
 public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Transgression
 public import TauCeti.Geometry.Manifold.DifferentialForm.Opens.ModelSpace
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
-import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.TwoForm
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 
 /-!
 # The transgression three-form in coordinates
@@ -65,28 +65,11 @@ theorem gaugeTransgression_smoothOneFormOfContDiffOn_apply (hf : f ∈ symmetric
           (3 : ℝ)⁻¹ • (β (A x u) (A x w) - β (A x w) (A x u))) +
         B (A x w) (fderiv ℝ A x u v - fderiv ℝ A x v u +
           (3 : ℝ)⁻¹ • (β (A x u) (A x v) - β (A x v) (A x u))) := by
-  have hsymm (X Y : 𝔨) : B X Y = B Y X := by
-    have h := ContinuousMultilinearMap.mem_symmetric.1 hf ![Y, X] (Equiv.swap 0 1)
-    simpa [hB] using h
-  set a := smoothOneFormOfContDiffOn hA
-  have ha (v : E) : a.val x ![v] = A x v := smoothOneFormOfContDiffOn_apply hA x v
-  -- The two-form `dA + ⅓ [A ∧ A]`, which is paired with `A`.
-  let Φ : SmoothForm 𝓘(ℝ, E) U 𝔨 2 :=
-    mextDerivₗ 𝓘(ℝ, E) 1 a + (3 : ℝ)⁻¹ • SmoothForm.wedgeWith β a a
-  have hΦ (v w : E) : Φ.val x ![v, w] = fderiv ℝ A x v w - fderiv ℝ A x w v +
-      (3 : ℝ)⁻¹ • (β (A x v) (A x w) - β (A x w) (A x v)) := by
-    refine congrArg₂ (fun X Y ↦ X + (3 : ℝ)⁻¹ • Y)
-      ((DFunLike.congr_fun (congrFun (mextDerivₗ_apply 𝓘(ℝ, E) 1 a) x) _).trans
-        (mextDeriv_smoothOneFormOfContDiffOn_apply hA x v w))
-      ((SmoothForm.wedgeWith_apply_one_one β a a x v w).trans ?_)
-    rw [ha, ha]
-  have hT : gaugeTransgression (k := 1) β f a = SmoothForm.wedgeWith B Φ a := by
-    rw [gaugeTransgression_eq_of_bilinear β hf hB, map_add, map_smul, LinearMap.add_apply,
-      LinearMap.smul_apply]
-  rw [hT]
-  refine (SmoothForm.wedgeWith_apply_two_one B Φ a x u v w).trans ?_
-  rw [hΦ, hΦ, hΦ, ha, ha, ha, hsymm _ (A x u), hsymm _ (A x v), hsymm _ (A x w)]
-  abel
+  -- The vectors are in `E`, which is `TangentSpace 𝓘(ℝ, E) x` by definition, so `rw` does not
+  -- match the formula on a manifold and the equalities are composed.
+  refine (gaugeTransgression_val_of_bilinear β hf hB (smoothOneFormOfContDiffOn hA)
+    x u v w).trans ?_
+  simp only [smoothOneFormOfContDiffOn_apply, mextDeriv_smoothOneFormOfContDiffOn_apply]
 
 /-- **The transgression form of a bilinear map in coordinates.** For a basis `b` of `E` with
 coordinates `xʲ`, and `A_j = A(b_j)`, the three-form `T_f(A)` is
@@ -104,23 +87,26 @@ theorem gaugeTransgression_smoothOneFormOfContDiffOn_eq_sum [FiniteDimensional �
   have hdA (k l : ι) : fderiv ℝ (fun y ↦ A y (b l)) x (b k) = fderiv ℝ A x (b k) (b l) :=
     fderiv_clm_apply_const_apply ((hA.contDiffAt (U.isOpen.mem_nhds x.property)).differentiableAt
       (by simp)) _ _
-  -- The coefficient is `B(A(u), C(v, w))` at `(u, v, w) = (b j, b k, b l)`.
+  -- The coefficient is `T(b_j, b_k, b_l)` for `T(u, v, w) = B(A(u), C(v, w))`.
   let C : E →L[ℝ] E →L[ℝ] 𝔨 := fderiv ℝ A x + (3 : ℝ)⁻¹ • β.bilinearComp (A x) (A x)
   have hC (v w : E) : C v w = fderiv ℝ A x v w + (3 : ℝ)⁻¹ • β (A x v) (A x w) := by simp [C]
+  let T : E [×3]→L[ℝ] W :=
+    ((ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin 2 ↦ E) 𝔨 W).flip
+      ((continuousMultilinearCurryFin2 ℝ E 𝔨).symm C) ∘L (B ∘L A x)).uncurryLeft
+  have hT (u v w : E) : T ![u, v, w] = B (A x u) (C v w) := by simp [T]
   have hcoeff (j k l : ι) : B (A x (b j)) (fderiv ℝ (fun y ↦ A y (b l)) x (b k)) +
-      (3 : ℝ)⁻¹ • B (A x (b j)) (β (A x (b k)) (A x (b l))) =
-        B (A x (b j)) (C (b k) (b l)) := by
-    rw [hdA, hC, map_add, map_smul]
-  have hskew (v w : E) : fderiv ℝ A x v w - fderiv ℝ A x w v +
-      (3 : ℝ)⁻¹ • (β (A x v) (A x w) - β (A x w) (A x v)) = C v w - C w v := by
-    rw [hC, hC]
-    module
+      (3 : ℝ)⁻¹ • B (A x (b j)) (β (A x (b k)) (A x (b l))) = T ![b j, b k, b l] := by
+    rw [hdA, hT, hC, map_add, map_smul]
   simp only [hcoeff]
   refine ContinuousAlternatingMap.ext fun m ↦ ?_
   obtain ⟨u, v, w, rfl⟩ : ∃ u v w : E, m = ![u, v, w] :=
     ⟨m 0, m 1, m 2, (FinVec.etaExpand_eq m).symm⟩
-  refine (gaugeTransgression_smoothOneFormOfContDiffOn_apply β hf hB hA x u v w).trans ?_
-  rw [hskew, hskew, hskew]
-  exact (ContinuousAlternatingMap.sum_wedgeCovectors_smulRight_apply b (B ∘L A x) C u v w).symm
+  -- The left side is a form on `TangentSpace 𝓘(ℝ, E) x`, which is `E` by definition, so `rw` does
+  -- not match and the equalities are composed.
+  refine (gaugeTransgression_smoothOneFormOfContDiffOn_apply β hf hB hA x u v w).trans
+    (Eq.trans ?_ (ContinuousAlternatingMap.sum_wedgeCovectors_smulRight_apply_fin_three
+      b T u v w).symm)
+  simp only [hT, hC, map_add, map_sub, map_smul]
+  module
 
 end TauCeti

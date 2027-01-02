@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.YangMills.StructureGroup.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Transgression
 public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Transgression.Coordinates
 public import TauCeti.Topology.Algebra.Lie.Bracket
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Geometry.Lie.Subgroup.Unitary.GroupLieAlgebra
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.ChernWeil.Trivial
 
@@ -182,6 +183,8 @@ theorem mextDeriv_gaugeTransgression_negInner_apply (a : SmoothForm I M S.Normed
   intro F
   rw [← mextDerivₗ_apply, mextDerivₗ_gaugeTransgression S.negInner_mem_symmetric S.negInner_Ad,
     SmoothForm.multilinearWedgePow_apply]
+  -- The curvature at `x` is a form on `TangentSpace I x`, which is `E` by definition. The pointwise
+  -- formula uses the norm of `E`, so `rw` does not match and the two equalities are composed.
   refine (S.negInner.multilinearWedgePow_two_apply (E := E) F v₀ v₁ v₂ v₃).trans ?_
   simp only [negInner_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
   linarith [real_inner_comm (F ![v₀, v₁]) (F ![v₂, v₃]),
@@ -203,13 +206,12 @@ theorem gaugeTransgression_negInner_eq_neg_sum [FiniteDimensional ℝ E] {U : Op
           LinearMap.toContinuousLinearMap (b.coord k),
           LinearMap.toContinuousLinearMap (b.coord l)] := by
   -- The form `-⟨·,·⟩` as a bilinear map.
-  obtain ⟨B, hB⟩ : ∃ B : S.NormedLieAlgebra →L[ℝ] S.NormedLieAlgebra →L[ℝ] ℝ,
-      ∀ X Y, B X Y = -inner ℝ X Y :=
-    ⟨-innerSL ℝ, fun X Y ↦ by
-      simp only [_root_.neg_apply]
-      exact congrArg Neg.neg (innerSL_apply_apply ℝ X Y)⟩
-  refine (gaugeTransgression_smoothOneFormOfContDiffOn_eq_sum _ b S.negInner_mem_symmetric
-    (fun v ↦ (S.negInner_apply v).trans (hB _ _).symm) ha x).trans ?_
+  let B := continuousMultilinearCurryFin2 ℝ S.NormedLieAlgebra ℝ S.negInner
+  have hB (X Y : S.NormedLieAlgebra) : B X Y = -inner ℝ X Y := by
+    simp only [B, continuousMultilinearCurryFin2_apply, negInner_apply, Matrix.cons_val_zero,
+      Matrix.cons_val_one]
+  rw [gaugeTransgression_smoothOneFormOfContDiffOn_eq_sum _ b S.negInner_mem_symmetric
+    (fun v ↦ by rw [S.negInner_apply, hB]) ha x]
   simp only [← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦
     Finset.sum_congr rfl fun l _ ↦ ContinuousAlternatingMap.ext fun v ↦ ?_

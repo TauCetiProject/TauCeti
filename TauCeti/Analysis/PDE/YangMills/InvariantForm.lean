@@ -116,11 +116,9 @@ theorem negInner_apply (X : Fin 2 → S.NormedLieAlgebra) :
 
 /-- The form `-⟨·,·⟩` is symmetric. -/
 theorem negInner_mem_symmetric :
-    S.negInner ∈ ContinuousMultilinearMap.symmetric ℝ S.NormedLieAlgebra ℝ (Fin 2) := by
-  refine ContinuousMultilinearMap.mem_symmetric.2 fun X σ ↦ ?_
-  obtain rfl | rfl : σ = 1 ∨ σ = Equiv.swap 0 1 := by decide +revert
-  · rw [Equiv.Perm.coe_one, Function.comp_id]
-  · simp [real_inner_comm]
+    S.negInner ∈ ContinuousMultilinearMap.symmetric ℝ S.NormedLieAlgebra ℝ (Fin 2) :=
+  ContinuousMultilinearMap.mem_symmetric_fin_two.2 fun X Y ↦ by
+    simp only [negInner_apply, Matrix.cons_val_zero, Matrix.cons_val_one, real_inner_comm]
 
 /-- The form `-⟨·,·⟩` is `Ad(G)`-invariant. -/
 theorem negInner_Ad (g : S.group) (X : Fin 2 → S.NormedLieAlgebra) :
