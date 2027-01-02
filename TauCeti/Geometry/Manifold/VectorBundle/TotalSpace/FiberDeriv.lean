@@ -8,6 +8,8 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.ZeroSection
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv.Family
+import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Topology.VectorBundle.Hom
@@ -23,7 +25,11 @@ composed with the differential of the inclusion of the fibre
 
 Read in trivializations of `E` and of the tangent bundle of `X`, the fibre derivative of a `C^n` map
 is `C^m` when `m + 1 ≤ n` (`TauCeti.contMDiffAt_inCoordinates_fiberDeriv`), so its invertibility is
-an open condition on the total space (`ContMDiffAt.eventually_isInvertible_fiberDeriv`).
+an open condition on the total space (`ContMDiffAt.eventually_isInvertible_fiberDeriv`). Similarly,
+the derivatives of the restrictions `a ↦ e(b, a • v)` of a `C¹` map to the lines in the fibres are
+jointly continuous in `v` and `a` (`ContMDiffOn.continuousOn_mk_mfderiv_smul`). The lines may be
+lines over a normed algebra over the base field, for instance the complex lines in the fibres of a
+complex vector bundle on a real manifold.
 
 Along the zero section, the fibre derivative is the vertical part of the differential
 (`MDifferentiableAt.mfderiv_zeroSectionTangentEquiv_symm`). Hence the differential
@@ -47,6 +53,8 @@ of a map at a zero vector is injective if its horizontal and fibre derivatives a
   coordinates.
 * `ContMDiffAt.eventually_isInvertible_fiberDeriv`: invertibility of the fibre derivative of a `C¹`
   map is an open condition on the total space.
+* `ContMDiffOn.continuousOn_mk_mfderiv_smul`: the derivatives along the lines in the fibres of a
+  `C¹` map on the total space are jointly continuous.
 * `MDifferentiableAt.mfderiv_zeroSectionTangentEquiv_symm`: the differential at a zero vector is the
   sum of the derivative along the zero section and the fibre derivative.
 * `MDifferentiableAt.injective_mfderiv_zeroSection_of_fiberDeriv`: a criterion for the injectivity
@@ -240,6 +248,41 @@ theorem ContMDiffAt.eventually_isInvertible_fiberDeriv [IsManifold IX 1 X] [Comp
       he.continuousAt hinv
 
 end Regularity
+
+section FiberLine
+
+variable {𝕜' : Type*} [NontriviallyNormedField 𝕜'] [NormedAlgebra 𝕜 𝕜'] [NormedSpace 𝕜' F]
+  [IsScalarTower 𝕜 𝕜' F] {V : B → Type*} [∀ b, AddCommMonoid (V b)] [∀ b, Module 𝕜 (V b)]
+  [∀ b, Module 𝕜' (V b)] [∀ b, TopologicalSpace (V b)] [TopologicalSpace (TotalSpace F V)]
+  [FiberBundle F V] [VectorBundle 𝕜 F V] [VectorBundle 𝕜' F V]
+  [IsManifold IX 1 X] [IsManifold I 1 B] [ContMDiffVectorBundle 1 F V I]
+
+/-- **The derivatives along lines in the fibres are jointly continuous.** Let `Ψ` be a map from the
+total space of a vector bundle to a manifold, `C¹` on an open set `D`. The tangent vector
+`d/da Ψ(b, a • v)` in a fixed direction `ξ`, as a point of the tangent bundle, depends continuously
+on `v ∈ V_b` and `a` as long as `a • v ∈ D`. -/
+theorem ContMDiffOn.continuousOn_mk_mfderiv_smul {Ψ : TotalSpace F V → X}
+    {D : Set (TotalSpace F V)} (hΨ : ContMDiffOn (I.prod 𝓘(𝕜, F)) IX 1 Ψ D) (hD : IsOpen D)
+    (ξ : 𝕜') :
+    ContinuousOn (fun p : TotalSpace F V × 𝕜' ↦
+      (⟨Ψ ⟨p.1.proj, p.2 • p.1.snd⟩,
+        mfderiv 𝓘(𝕜, 𝕜') IX (fun a : 𝕜' ↦ Ψ ⟨p.1.proj, a • p.1.snd⟩) p.2 ξ⟩ :
+          TangentBundle IX X)) {p | (⟨p.1.proj, p.2 • p.1.snd⟩ : TotalSpace F V) ∈ D} := by
+  intro p hp
+  have hm : ContMDiff ((I.prod 𝓘(𝕜, F)).prod 𝓘(𝕜, 𝕜')) (I.prod 𝓘(𝕜, F)) 1
+      (fun p : TotalSpace F V × 𝕜' ↦ (⟨p.1.proj, p.2 • p.1.snd⟩ : TotalSpace F V)) :=
+    contMDiff_snd.smul_totalSpace contMDiff_fst
+  -- The constant direction `ξ` is a continuous tangent field along `p ↦ p.2`.
+  have hξ : ContMDiff ((I.prod 𝓘(𝕜, F)).prod 𝓘(𝕜, 𝕜')) 𝓘(𝕜, 𝕜').tangent 0
+      (fun q : TotalSpace F V × 𝕜' ↦ (⟨q.2, ξ⟩ : TangentBundle 𝓘(𝕜, 𝕜') 𝕜')) :=
+    contMDiff_zero_iff.2 ((tangentBundleModelSpaceHomeomorph 𝓘(𝕜, 𝕜')).symm.continuous.comp
+      (continuous_snd.prodMk continuous_const))
+  exact (ContMDiffAt.mfderiv_right_apply_sectionAlong
+    (f := fun v a ↦ Ψ ⟨v.proj, a • v.snd⟩) (t := fun _ ↦ ξ) (m := 1)
+    ((hΨ.contMDiffAt (hD.mem_nhds hp)).comp p hm.contMDiffAt) contMDiffAt_fst hξ.contMDiffAt
+    (by simp)).continuousAt.continuousWithinAt
+
+end FiberLine
 
 /-- **The differential of a map at a zero vector.** At the zero vector over `b`, whose tangent space
 splits as `T_b B × E_b`, the differential of a map `g` from the total space of a vector bundle sends
