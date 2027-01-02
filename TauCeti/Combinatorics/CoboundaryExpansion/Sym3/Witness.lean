@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Combinatorics.CoboundaryExpansion.Sym3.Complete
 import TauCeti.Combinatorics.CoboundaryExpansion.Cochain.MovedNorm
-import TauCeti.GroupTheory.Perm.FinThree.Basic
-import Mathlib.Data.List.GetD
 import TauCeti.Algebra.BigOperators.Finset.Filter
+import TauCeti.Combinatorics.Optimization.CostSearch
+import TauCeti.Data.FinEnum.Perm
 
 /-!
 # Explicit `Sym(3)` witnesses on five to eight vertices
@@ -217,362 +217,50 @@ namespace Sym3
 
 /-! ## Gauge distance of the four witnesses
 
-`gaugeDist_witness*` equates the gauge distance with the identity-gauge cost. The matching lower
-bound searches gauges pinned at `0`, one element of `sym3Elems` at a time. At `k = 8` one
-declaration can afford only one six-leaf `decide` within the default heartbeat budget, so that
-tree is checked node by node. -/
-
-private def g0 : Perm (Fin 3) := 1
-private def g1 : Perm (Fin 3) := swap 0 1
-private def g2 : Perm (Fin 3) := swap 1 2
-private def g3 : Perm (Fin 3) := swap 0 2
-private def g4 : Perm (Fin 3) := finRotate 3
-private def g5 : Perm (Fin 3) := (finRotate 3)⁻¹
-
-private def movedFast (σ : Perm (Fin 3)) : ℕ :=
-  (if σ 0 ≠ 0 then 1 else 0) + (if σ 1 ≠ 1 then 1 else 0) + (if σ 2 ≠ 2 then 1 else 0)
-
-private theorem movedFast_eq (σ : Perm (Fin 3)) : movedFast σ = σ.supportFinset.card := by
-  revert σ
-  decide +kernel
-
-private def sym3Elems : List (Perm (Fin 3)) :=
-  [g0, g1, g2, g3, g4, g5]
-
-private theorem mem_sym3Elems (a : Perm (Fin 3)) : a ∈ sym3Elems := by
-  rcases fin_three_cases a with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-
-private def edgeList (k : ℕ) : List (Fin k × Fin k) :=
-  (List.finRange k).flatMap fun u =>
-    ((List.finRange k).filter fun v => decide (u < v)).map fun v => (u, v)
-
-private def term {k : ℕ} (α : Fin k → Fin k → Perm (Fin 3)) (l : List (Perm (Fin 3)))
-    (e : Fin k × Fin k) : ℕ :=
-  movedFast ((l.getD e.1.val 1)⁻¹ * α e.1 e.2 * l.getD e.2.val 1)
-
-private def pcost {k : ℕ} (α : Fin k → Fin k → Perm (Fin 3)) (l : List (Perm (Fin 3))) : ℕ :=
-  ((edgeList k).map fun e => if e.2.val < l.length then term α l e else 0).sum
-
-private def search {k : ℕ} (α : Fin k → Fin k → Perm (Fin 3)) (D : ℕ) :
-    ℕ → List (Perm (Fin 3)) → Bool
-  | 0, l => decide (D ≤ pcost α l)
-  | f + 1, l => decide (D ≤ pcost α l) || sym3Elems.all fun a => search α D f (l ++ [a])
-
-
-private theorem lt_of_mem_edgeList {k : ℕ} {e : Fin k × Fin k} (h : e ∈ edgeList k) :
-    e.1.val < e.2.val := by
-  simp only [edgeList, List.mem_flatMap, List.mem_map, List.mem_filter, decide_eq_true_eq] at h
-  obtain ⟨u, _, v, hv, rfl⟩ := h
-  exact hv.2
-
-private theorem pcost_mono {k : ℕ} (α : Fin k → Fin k → Perm (Fin 3))
-    (l rest : List (Perm (Fin 3))) :
-    pcost α l ≤ pcost α (l ++ rest) := by
-  apply List.sum_le_sum
-  intro e he
-  have h12 : e.1.val < e.2.val := lt_of_mem_edgeList he
-  by_cases h1 : e.2.val < l.length
-  · have h1' : e.1.val < l.length := Nat.lt_trans h12 h1
-    have h2 : e.2.val < (l ++ rest).length := by
-      rw [List.length_append]
-      exact Nat.lt_of_lt_of_le h1 (Nat.le_add_right _ _)
-    rw [ite_eq_left h1, ite_eq_left h2]
-    simp only [term, List.getD_append l rest 1 e.1.val h1', List.getD_append l rest 1 e.2.val h1]
-    exact le_rfl
-  · by_cases h2 : e.2.val < (l ++ rest).length
-    · rw [ite_eq_right h1, ite_eq_left h2]
-      exact Nat.zero_le _
-    · rw [ite_eq_right h1, ite_eq_right h2]
-
-private theorem search_sound {k : ℕ} (α : Fin k → Fin k → Perm (Fin 3)) (D : ℕ) :
-    ∀ (fuel : ℕ) (l : List (Perm (Fin 3))), search α D fuel l = true →
-      ∀ rest : List (Perm (Fin 3)), rest.length = fuel → D ≤ pcost α (l ++ rest)
-  | 0, l, h, rest, hl => by
-    rw [List.length_eq_zero_iff.mp hl, List.append_nil]
-    simpa [search] using h
-  | f + 1, l, h, rest, hl => by
-    simp only [search, Bool.or_eq_true, decide_eq_true_eq, List.all_eq_true] at h
-    rcases h with h | h
-    · exact h.trans (pcost_mono α l rest)
-    · obtain ⟨a, tail, rfl⟩ : ∃ a tail, rest = a :: tail := by
-        cases rest with
-        | nil => simp at hl
-        | cons a t => exact ⟨a, t, rfl⟩
-      have := search_sound α D f (l ++ [a]) (h a (mem_sym3Elems a)) tail (by simpa using hl)
-      simpa using this
-
-private theorem search_step {k : ℕ} (α : Fin k → Fin k → Perm (Fin 3)) (D f : ℕ)
-    (l : List (Perm (Fin 3)))
-    (h : ∀ a ∈ sym3Elems, search α D f (l ++ [a]) = true) : search α D (f + 1) l = true := by
-  simp only [search, Bool.or_eq_true, List.all_eq_true]
-  exact Or.inr h
-
-
-private theorem sum_edgeList {k : ℕ} (f : Fin k × Fin k → ℕ) :
-    ((edgeList k).map f).sum = ∑ p ∈ univ.filter fun p : Fin k × Fin k => p.1 < p.2, f p := by
-  rw [← univ_product_univ, sum_filter_product univ univ (· < ·) fun u v => f (u, v)]
-  have row (u : Fin k) :
-      (((List.finRange k).filter fun v => decide (u < v)).map fun v => f (u, v)).sum =
-        ∑ v ∈ univ.filter (u < ·), f (u, v) := by
-    simpa [List.toFinset_filter] using
-      (List.sum_toFinset (fun v => f (u, v)) ((List.nodup_finRange k).filter
-        (fun v => decide (u < v)))).symm
-  calc
-    ((edgeList k).map f).sum =
-        ((List.finRange k).map fun u => ∑ v ∈ univ.filter (u < ·), f (u, v)).sum := by
-      simp [edgeList, List.flatMap_def, List.sum_flatten, List.map_map, Function.comp_def, row]
-    _ = _ := by
-      simpa using
-        (List.sum_toFinset (fun u : Fin k => ∑ v ∈ univ.filter (u < ·), f (u, v))
-          (List.nodup_finRange k)).symm
-
-private theorem pcost_ofFn {k : ℕ} (α : Fin k → Fin k → Perm (Fin 3)) (β : Fin k → Perm (Fin 3)) :
-    pcost α (List.ofFn β) =
-      ∑ p ∈ univ.filter fun p : Fin k × Fin k => p.1 < p.2,
-        movedFast ((β p.1)⁻¹ * α p.1 p.2 * β p.2) := by
-  have hlen : ∀ i : Fin k, i.val < (List.ofFn β).length := by simp
-  unfold pcost
-  have hmap : (edgeList k).map (fun e =>
-        if e.2.val < (List.ofFn β).length then term α (List.ofFn β) e else 0) =
-      (edgeList k).map fun e => movedFast ((β e.1)⁻¹ * α e.1 e.2 * β e.2) := by
-    apply List.map_congr_left
-    intro e _
-    rw [ite_eq_left (hlen e.2)]
-    simp only [term, List.getD_eq_getElem (List.ofFn β) 1 (hlen e.1),
-      List.getD_eq_getElem (List.ofFn β) 1 (hlen e.2), List.getElem_ofFn]
-  rw [hmap, sum_edgeList]
-
-
-/-- The gauge prefixes of length `n` over `sym3Elems`. -/
-private def prefixes : ℕ → List (List (Perm (Fin 3)))
-  | 0 => [[]]
-  | n + 1 => sym3Elems.flatMap fun a => (prefixes n).map (a :: ·)
-
-/-- A search with fuel `f + n` succeeds once its extensions by every length-`n` prefix succeed with
-fuel `f`. -/
-private theorem search_of_prefixes {k : ℕ} (α : Fin k → Fin k → Perm (Fin 3)) (D f : ℕ) :
-    ∀ (n : ℕ) (l : List (Perm (Fin 3))),
-      ((prefixes n).all fun p => search α D f (l ++ p)) = true → search α D (f + n) l = true
-  | 0, l, h => by simpa [prefixes] using h
-  | n + 1, l, h => by
-    apply search_step α D (f + n) l
-    intro a ha
-    apply search_of_prefixes α D f n (l ++ [a])
-    simp only [prefixes, List.all_eq_true, List.mem_flatMap, List.mem_map] at h ⊢
-    intro p hp
-    simpa using h (a :: p) ⟨a, ha, p, hp, rfl⟩
-
-private theorem le_cost_of_search {m : ℕ}
-    (α : Fin (m + 1) → Fin (m + 1) → Perm (Fin 3)) (D : ℕ)
-    (h : search α D m [g0] = true) (β : Fin (m + 1) → Perm (Fin 3)) (hβ : β 0 = 1) :
-    (D : ℝ) ≤ (Cochain.ofLt (complete (Fin (m + 1))) α).cost (movedNorm (Fin 3)) β := by
-  have hs := search_sound α D m [g0] h (List.ofFn fun i : Fin m => β i.succ) (by simp)
-  have he : List.ofFn β = [g0] ++ List.ofFn fun i : Fin m => β i.succ := by
-    rw [List.ofFn_succ, hβ, g0, ← List.singleton_append]
-  rw [← he] at hs
-  rw [Cochain.cost_ofLt_complete_movedNorm]
-  have hsum := pcost_ofFn α β
-  simp only [movedFast_eq] at hsum
-  rw [hsum] at hs
-  exact_mod_cast hs
-
-
-private theorem search5_root : search edge5 6 4 [g0] = true := by
-  decide +kernel
-
-private theorem search6_root : search edge6 18 5 [g0] = true :=
-  search_of_prefixes edge6 18 4 1 [g0] (by decide +kernel)
-
-/-- One step of the gauge search: the six extensions by `sym3Elems` give fuel `f + 1`. -/
-private theorem search_step_of_six {k : ℕ} (α : Fin k → Fin k → Perm (Fin 3)) (D f : ℕ)
-    (l : List (Perm (Fin 3)))
-    (h0 : search α D f (l ++ [g0]) = true) (h1 : search α D f (l ++ [g1]) = true)
-    (h2 : search α D f (l ++ [g2]) = true) (h3 : search α D f (l ++ [g3]) = true)
-    (h4 : search α D f (l ++ [g4]) = true) (h5 : search α D f (l ++ [g5]) = true) :
-    search α D (f + 1) l = true := by
-  refine search_step α D f l fun a ha => ?_
-  simp only [sym3Elems, List.mem_cons, List.not_mem_nil, or_false] at ha
-  rcases ha with rfl | rfl | rfl | rfl | rfl | rfl
-  exacts [h0, h1, h2, h3, h4, h5]
-
-private theorem search7_root : search edge7 12 6 [g0] = true :=
-  search_step_of_six edge7 12 5 [g0]
-    (search_of_prefixes edge7 12 4 1 [g0, g0] (by decide +kernel))
-    (search_of_prefixes edge7 12 4 1 [g0, g1] (by decide +kernel))
-    (search_of_prefixes edge7 12 4 1 [g0, g2] (by decide +kernel))
-    (search_of_prefixes edge7 12 4 1 [g0, g3] (by decide +kernel))
-    (search_of_prefixes edge7 12 4 1 [g0, g4] (by decide +kernel))
-    (search_of_prefixes edge7 12 4 1 [g0, g5] (by decide +kernel))
-
-/-! At `k = 8` each node below is one `decide`. `search_step_of_six` assembles them. -/
-
-private theorem search8_node_0_0 : search edge8 27 5 [g0, g0, g0] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_0_1 : search edge8 27 5 [g0, g0, g1] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_0_2 : search edge8 27 5 [g0, g0, g2] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_0_3 : search edge8 27 5 [g0, g0, g3] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_0_4 : search edge8 27 5 [g0, g0, g4] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_0_5 : search edge8 27 5 [g0, g0, g5] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_1_0 : search edge8 27 5 [g0, g1, g0] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_1_1 : search edge8 27 5 [g0, g1, g1] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_1_2 : search edge8 27 5 [g0, g1, g2] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_1_3 : search edge8 27 5 [g0, g1, g3] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_1_4 : search edge8 27 5 [g0, g1, g4] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_1_5 : search edge8 27 5 [g0, g1, g5] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_2_0 : search edge8 27 5 [g0, g2, g0] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_2_1 : search edge8 27 5 [g0, g2, g1] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_2_2 : search edge8 27 5 [g0, g2, g2] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_2_3 : search edge8 27 5 [g0, g2, g3] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_2_4 : search edge8 27 5 [g0, g2, g4] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_2_5 : search edge8 27 5 [g0, g2, g5] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_3_0 : search edge8 27 5 [g0, g3, g0] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_3_1 : search edge8 27 5 [g0, g3, g1] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_3_2 : search edge8 27 5 [g0, g3, g2] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_3_3 : search edge8 27 5 [g0, g3, g3] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_3_4 : search edge8 27 5 [g0, g3, g4] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_3_5 : search edge8 27 5 [g0, g3, g5] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_4_0 : search edge8 27 5 [g0, g4, g0] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_4_1 : search edge8 27 5 [g0, g4, g1] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_4_2 : search edge8 27 5 [g0, g4, g2] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_4_3 : search edge8 27 5 [g0, g4, g3] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_4_4 : search edge8 27 5 [g0, g4, g4] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_4_5 : search edge8 27 5 [g0, g4, g5] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_5_0 : search edge8 27 5 [g0, g5, g0] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_5_1 : search edge8 27 5 [g0, g5, g1] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_5_2 : search edge8 27 5 [g0, g5, g2] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_5_3 : search edge8 27 5 [g0, g5, g3] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_5_4 : search edge8 27 5 [g0, g5, g4] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_node_5_5 : search edge8 27 5 [g0, g5, g5] = true :=
-  search_of_prefixes edge8 27 4 1 _ (by decide +kernel)
-
-private theorem search8_mid_0 : search edge8 27 6 [g0, g0] = true :=
-  search_step_of_six edge8 27 5 [g0, g0]
-    search8_node_0_0 search8_node_0_1 search8_node_0_2
-    search8_node_0_3 search8_node_0_4 search8_node_0_5
-
-private theorem search8_mid_1 : search edge8 27 6 [g0, g1] = true :=
-  search_step_of_six edge8 27 5 [g0, g1]
-    search8_node_1_0 search8_node_1_1 search8_node_1_2
-    search8_node_1_3 search8_node_1_4 search8_node_1_5
-
-private theorem search8_mid_2 : search edge8 27 6 [g0, g2] = true :=
-  search_step_of_six edge8 27 5 [g0, g2]
-    search8_node_2_0 search8_node_2_1 search8_node_2_2
-    search8_node_2_3 search8_node_2_4 search8_node_2_5
-
-private theorem search8_mid_3 : search edge8 27 6 [g0, g3] = true :=
-  search_step_of_six edge8 27 5 [g0, g3]
-    search8_node_3_0 search8_node_3_1 search8_node_3_2
-    search8_node_3_3 search8_node_3_4 search8_node_3_5
-
-private theorem search8_mid_4 : search edge8 27 6 [g0, g4] = true :=
-  search_step_of_six edge8 27 5 [g0, g4]
-    search8_node_4_0 search8_node_4_1 search8_node_4_2
-    search8_node_4_3 search8_node_4_4 search8_node_4_5
-
-private theorem search8_mid_5 : search edge8 27 6 [g0, g5] = true :=
-  search_step_of_six edge8 27 5 [g0, g5]
-    search8_node_5_0 search8_node_5_1 search8_node_5_2
-    search8_node_5_3 search8_node_5_4 search8_node_5_5
-
-private theorem search8_root : search edge8 27 7 [g0] = true :=
-  search_step_of_six edge8 27 6 [g0]
-    search8_mid_0 search8_mid_1 search8_mid_2
-    search8_mid_3 search8_mid_4 search8_mid_5
-
-private theorem gaugeDist_ofLt_eq_of_search {m : ℕ}
+`gaugeDist_witness*` equates the gauge distance with the identity-gauge cost. For the matching lower
+bound it is enough to consider gauges with value `1` at the vertex `0`, since the norm is
+conjugation invariant; `costSearch` chooses the other values one vertex at a time. Each vertex still
+without a value keeps, for every value it could take, the cost of its edges to the vertices already
+done. The least of these costs, summed over the vertices, is a lower bound for what is still to be
+paid, and a branch ends when it reaches what is left of the bound to be proved. -/
+
+/-- The number of moved points of the edge `(u, v)` when the gauge is `a` at `u` and `b` at `v`. -/
+private def edgeMoved {k : ℕ} (α : Fin k → Fin k → Perm (Fin 3)) (u v : Fin k)
+    (a b : Perm (Fin 3)) : ℕ :=
+  (a⁻¹ * α u v * b).supportFinset.card
+
+/-- If the identity gauge costs `D` and the search over the gauges with value `1` at the vertex `0`
+finds none that costs less, the gauge distance is `D`. -/
+private theorem gaugeDist_ofLt_eq_of_costSearch {m : ℕ}
     (α : Fin (m + 1) → Fin (m + 1) → Perm (Fin 3)) (D : ℕ)
     (hc : (Cochain.ofLt (complete _) α).cost (movedNorm (Fin 3)) (fun _ => 1) = D)
-    (hs : search α D m [g0] = true) :
+    (hs : costSearch (FinEnum.toList (Perm (Fin 3))) m D (fun j => edgeMoved α 0 j.succ 1)
+      (fun i j => edgeMoved α i.succ j.succ) = true) :
     (Cochain.ofLt (complete _) α).gaugeDist (movedNorm (Fin 3)) = D := by
   refine le_antisymm (((Cochain.ofLt (complete _) α).gaugeDist_le_cost _ _).trans_eq hc) ?_
-  exact (Cochain.le_gaugeDist_iff_apply_eq_one isConjInvariant_movedNorm _ 0).mpr
-    (le_cost_of_search α D hs)
+  refine (Cochain.le_gaugeDist_iff_apply_eq_one isConjInvariant_movedNorm _ 0).mpr fun β hβ => ?_
+  have h := costSearch_eq_true_iff.mp hs (fun i => β i.succ) fun _ => FinEnum.mem_toList _
+  rw [Cochain.cost_ofLt_complete_movedNorm, Nat.cast_le, ← univ_product_univ,
+    sum_filter_product univ univ (· < ·)
+      fun u v => ((β u)⁻¹ * α u v * β v).supportFinset.card]
+  simpa [edgeMoved, filter_lt_eq_Ioi, Fin.sum_univ_succ, Fin.sum_Ioi_zero, Fin.sum_Ioi_succ, hβ]
+    using h
 
 /-- `witness5` has gauge distance `6`, attained by the identity gauge. -/
 theorem gaugeDist_witness5 : witness5.gaugeDist (movedNorm (Fin 3)) = 6 :=
-  gaugeDist_ofLt_eq_of_search edge5 6 cost_one_witness5 search5_root
+  gaugeDist_ofLt_eq_of_costSearch edge5 6 cost_one_witness5 (by decide +kernel)
 
 /-- `witness6` has gauge distance `18`, attained by the identity gauge. -/
 theorem gaugeDist_witness6 : witness6.gaugeDist (movedNorm (Fin 3)) = 18 :=
-  gaugeDist_ofLt_eq_of_search edge6 18 cost_one_witness6 search6_root
+  gaugeDist_ofLt_eq_of_costSearch edge6 18 cost_one_witness6 (by decide +kernel)
 
 /-- `witness7` has gauge distance `12`, attained by the identity gauge. -/
 theorem gaugeDist_witness7 : witness7.gaugeDist (movedNorm (Fin 3)) = 12 :=
-  gaugeDist_ofLt_eq_of_search edge7 12 cost_one_witness7 search7_root
+  gaugeDist_ofLt_eq_of_costSearch edge7 12 cost_one_witness7 (by decide +kernel)
 
 /-- `witness8` has gauge distance `27`, attained by the identity gauge. -/
 theorem gaugeDist_witness8 : witness8.gaugeDist (movedNorm (Fin 3)) = 27 :=
-  gaugeDist_ofLt_eq_of_search edge8 27 cost_one_witness8 search8_root
+  gaugeDist_ofLt_eq_of_costSearch edge8 27 cost_one_witness8 (by decide +kernel)
 
 /-- `defect / gaugeDist` for `witness5` equals `h1 (complete (Fin 5)) (movedNorm (Fin 3))`. -/
 theorem defect_div_gaugeDist_witness5_eq_h1 :
