@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.FinitePresentation
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
-public import Mathlib.Algebra.Exact.Basic
-import Mathlib.LinearAlgebra.Finsupp.VectorSpace
-import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.LinearAlgebra.Finsupp.MapRange
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basis
 
@@ -17,9 +15,9 @@ import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basis
 
 Let `A` be an algebra over a commutative ring `k`, not necessarily commutative, and let `M` be a
 right `A`-module. Then `M ⊗_A -` is right exact. If `M` is projective, `M ⊗_A -` preserves exact
-sequences and injections of left `A`-modules. Consequently, if a ring homomorphism `f : R →+* S`
-makes `S` a projective right `R`-module, then extension of scalars `P ↦ S ⊗_R P` along `f` preserves
-exact sequences and injections.
+sequences and injections of left `A`-modules. Consequently, extension of scalars `P ↦ S ⊗_R P`
+along any ring homomorphism `f : R →+* S` is right exact and preserves finite presentation; if `S`
+is a projective right `R`-module, it preserves exact sequences and injections.
 
 ## Implementation notes
 
@@ -35,9 +33,12 @@ module `M` the functor `M ⊗_A -` is exact by `TauCeti.BalancedTensorProduct.lT
 * `TauCeti.BalancedTensorProduct.lTensor_exact_of_projective` and
   `TauCeti.BalancedTensorProduct.lTensor_injective_of_projective`: tensoring with a projective
   right module preserves exact sequences and injections.
+* `TauCeti.BalancedExtension.map_exact`: extension of scalars along any ring homomorphism is right
+  exact, and preserves `Module.FinitePresentation` (instance).
 * `TauCeti.BalancedExtension.map_exact_of_projective` and
-  `TauCeti.BalancedExtension.map_injective_of_projective`: so does extension of scalars along a
-  ring homomorphism `R →+* S` for which `S` is a projective right `R`-module.
+  `TauCeti.BalancedExtension.map_injective_of_projective`: extension of scalars along a
+  ring homomorphism `R →+* S` for which `S` is a projective right `R`-module preserves exact
+  sequences and injections.
 
 ## References
 
@@ -138,7 +139,30 @@ end BalancedTensorProduct
 namespace BalancedExtension
 
 variable {R S : Type*} [Ring R] [Ring S] {f : R →+* S}
-  {P P' P'' : Type*} [AddCommGroup P] [Module R P] [AddCommGroup P'] [Module R P']
+
+/-- **Extension of scalars is right exact**: if `P → P' → P'' → 0` is an exact sequence of left
+`R`-modules, then `S ⊗_R P → S ⊗_R P' → S ⊗_R P''` is exact. -/
+theorem map_exact {P P' P'' : Type*} [AddCommGroup P] [Module R P] [AddCommGroup P'] [Module R P']
+    [AddCommGroup P''] [Module R P''] {g : P →ₗ[R] P'} {g' : P' →ₗ[R] P''}
+    (h : Function.Exact g g') (hg' : Function.Surjective g') :
+    Function.Exact (map f g) (map f g') := by
+  rw [map_eq_lTensor, map_eq_lTensor]
+  exact BalancedTensorProduct.lTensor_exact h hg'
+
+/-- The extension of scalars of a finitely presented module is finitely presented: a presentation
+`Rᵐ → Rⁿ → P → 0` extends by right exactness to a presentation `Sᵐ → Sⁿ → S ⊗_R P → 0`. -/
+instance {P : Type*} [AddCommGroup P] [Module R P] [Module.FinitePresentation R P] :
+    Module.FinitePresentation S (BalancedExtension f P) := by
+  obtain ⟨n, m, g, h, hg, hhg⟩ := Module.FinitePresentation.exists_fin' R P
+  have : Module.FinitePresentation S (BalancedExtension f (Fin n → R)) :=
+    .of_equiv (piScalarRight f (Fin n)).symm
+  refine Module.finitePresentation_of_surjective (map f g) (map_surjective hg) ?_
+  rw [(map_exact hhg hg).linearMap_ker_eq]
+  exact Submodule.fg_range (map f h)
+
+section Projective
+
+variable {P P' P'' : Type*} [AddCommGroup P] [Module R P] [AddCommGroup P'] [Module R P']
   [AddCommGroup P''] [Module R P''] [Module.Projective Rᵐᵒᵖ (Scalars f)]
 
 /-- **Extension of scalars along `f : R →+* S` is exact** if `S` is a projective right
@@ -154,6 +178,8 @@ theorem map_injective_of_projective {g : P →ₗ[R] P'} (hg : Function.Injectiv
     Function.Injective (map f g) := by
   rw [map_eq_lTensor]
   exact BalancedTensorProduct.lTensor_injective_of_projective hg
+
+end Projective
 
 end BalancedExtension
 
