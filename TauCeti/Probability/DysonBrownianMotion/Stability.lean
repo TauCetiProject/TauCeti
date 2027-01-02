@@ -8,8 +8,10 @@ module
 public import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
 public import TauCeti.Probability.DysonBrownianMotion.Burgers
 import Mathlib.Analysis.Complex.HalfPlane
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Measure.ResolventTransform.ContinuityTheorem
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Expansion
+import TauCeti.MeasureTheory.Measure.ResolventTransform.IntervalIntegral
 import TauCeti.Topology.ContinuousOn.JointLimit
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
@@ -23,13 +25,14 @@ solve `m_t(z) = m_0(z) + ∫₀ᵗ m_s(z) ∂_z m_s(z) ds` in the upper half-pla
 of Dyson Brownian motion solve this equation up to an error that vanishes as the number of
 particles tends to infinity. This file proves the deterministic step from there to the limit.
 
-Suppose that families `(μⁱ_t)_{t ≥ 0}` of probability measures solve the equation up to an error
-`eⁱ_t(z)` which, for each `z` in a set whose closure contains the upper half-plane, tends to `0`
-locally uniformly in time, and that `μⁱ_0` converges weakly to the initial measure of a Burgers
-flow `(μ_t)`. Then `μⁱ_t → μ_t` in the Lévy–Prokhorov metric, uniformly for `t` in each bounded time
-interval. No moment bound and no tightness is assumed. The index `i` runs along an arbitrary filter.
-The set of points `z` can be taken countable, so for random measures it suffices to control the
-error almost surely at each fixed `z`.
+Let `D` be a set whose closure contains the upper half-plane. At each upper-half-plane point
+`z ∈ D`, suppose the error of the families `(μⁱ_t)_{t ≥ 0}` tends to zero locally uniformly in time
+and the integrand is eventually interval integrable on each `[0, T]`. Suppose also that `μⁱ_0`
+converges weakly to the initial measure of a Burgers flow `(μ_t)`. Then `μⁱ_t → μ_t` in the
+Lévy–Prokhorov metric, uniformly on each bounded time interval. No moment bound or tightness
+is assumed. The index `i` runs along an arbitrary filter. Taking `D` countable lets one verify
+both the error and integrability conditions almost surely at each fixed test point, using
+integer endpoints for integrability.
 
 In particular a Burgers flow of probability measures depends continuously on its initial measure.
 The existence of a Burgers flow with a given initial measure is a hypothesis here, not a
@@ -37,6 +40,8 @@ conclusion.
 
 ## Main results
 
+* `TauCeti.Probability.isBurgersFlow_of_tendsto` identifies pointwise weak limits of approximate
+  flows along nontrivial filters as Burgers flows.
 * `TauCeti.Probability.IsBurgersFlow.continuous`: a Burgers flow of probability measures is weakly
   continuous in time.
 * `TauCeti.Probability.IsBurgersFlow.tendstoLocallyUniformly_of_approx`: approximate Burgers flows
@@ -80,28 +85,10 @@ private lemma norm_resolventTransform_sub_le_add {ρ : ℝ≥0 → Measure ℝ}
           deriv (resolventTransform (ρ u.toNNReal)) z) + (e t - e s)‖ := by
         congr 1
         linear_combination he t - he s + h
-    _ ≤ _ := (norm_add_le _ _).trans
-        (add_le_add (norm_integral_resolventTransform_mul_deriv_le hz _ _) (norm_sub_le _ _))
-
-/-- If the integrand `s ↦ m_s(w) ∂_w m_s(w)` of a family of probability measures is measurable for
-every `w` in the upper half-plane, then `∫₀ᵇ m_s(w) ∂_w m_s(w) ds` is continuous in `w`. -/
-private lemma continuousAt_integral_resolventTransform_mul_deriv {ρ : ℝ≥0 → Measure ℝ}
-    [∀ t, IsProbabilityMeasure (ρ t)] {z : ℂ} (hz : 0 < z.im) {b : ℝ}
-    (hm : ∀ w : ℂ, 0 < w.im → AEStronglyMeasurable (fun s : ℝ ↦
-      resolventTransform (ρ s.toNNReal) w * deriv (resolventTransform (ρ s.toNNReal)) w)
-        (volume.restrict (uIoc 0 b))) :
-    ContinuousAt (fun w ↦ ∫ s in (0 : ℝ)..b, resolventTransform (ρ s.toNNReal) w *
-      deriv (resolventTransform (ρ s.toNNReal)) w) z := by
-  refine intervalIntegral.continuousAt_of_dominated_interval
-    (bound := fun _ ↦ (|z.im / 2|⁻¹) ^ 3) ?_ ?_ intervalIntegrable_const
-    (.of_forall fun s _ ↦ (continuousAt_resolventTransform_of_im_ne_zero hz.ne').mul
-      (analyticOnNhd_resolventTransform_setOf_im_pos z hz).deriv.continuousAt)
-  · filter_upwards [(isOpen_im_gt 0).mem_nhds hz] with w hw using hm w hw
-  · filter_upwards [(continuous_im.tendsto z).eventually_const_lt (half_lt_self hz)] with w hw
-    have hw' : 0 < w.im := (half_pos hz).trans hw
-    refine .of_forall fun s _ ↦ (norm_resolventTransform_mul_deriv_le hw'.ne').trans ?_
-    rw [probReal_univ, one_pow, mul_one, abs_of_pos hw', abs_of_pos (half_pos hz)]
-    gcongr
+    _ ≤ _ := by
+      refine (norm_add_le _ _).trans (add_le_add ?_ (norm_sub_le _ _))
+      simpa only [abs_of_pos hz] using
+        norm_integral_resolventTransform_mul_deriv_le (μ := ρ) hz.ne' s t
 
 section Approximate
 
@@ -172,8 +159,8 @@ private lemma norm_sub_le_of_tendsto_resolventTransform [l.NeBot] {t : ℝ≥0} 
   rw [norm_zero, add_zero] at he
   refine le_of_tendsto_of_tendsto' ((hg w hw').sub (hg₀ w hw')).norm he fun i ↦ ?_
   have h := norm_integral_resolventTransform_mul_deriv_le
-    (μ := fun s ↦ (μs i s : Measure ℝ)) hw' 0 t
-  rw [sub_zero, abs_of_nonneg t.coe_nonneg] at h
+    (μ := fun s ↦ (μs i s : Measure ℝ)) hw'.ne' 0 t
+  rw [abs_of_pos hw', sub_zero, abs_of_nonneg t.coe_nonneg] at h
   exact (norm_le_norm_add_norm_sub' _ _).trans (by gcongr)
 
 include hD herr in
@@ -236,7 +223,7 @@ private lemma continuous_resolventTransform_mul_deriv [l.NeBot] {ν : ℝ≥0 �
 
 include hD hint herr in
 /-- A weak limit, at every time, of approximate Burgers flows is a Burgers flow. -/
-private lemma isBurgersFlow_of_tendsto [l.NeBot] {ν : ℝ≥0 → ProbabilityMeasure ℝ}
+theorem isBurgersFlow_of_tendsto [l.NeBot] {ν : ℝ≥0 → ProbabilityMeasure ℝ}
     (h : ∀ t, Tendsto (fun i ↦ μs i t) l (𝓝 (ν t))) :
     IsBurgersFlow fun t ↦ (ν t : Measure ℝ) := by
   have hqc {z : ℂ} (hz : 0 < z.im) : Continuous fun s : ℝ ↦
@@ -259,21 +246,16 @@ private lemma isBurgersFlow_of_tendsto [l.NeBot] {ν : ℝ≥0 → ProbabilityMe
   -- The integrands converge uniformly on `[0, t]`, so the integrals converge.
   have hunif := (isCompact_uIcc (a := 0) (b := (t : ℝ))).tendstoUniformlyOn_comp_of_forall_tendsto
     (F := fun i (s : ℝ) ↦ resolventTransform (μs i s.toNNReal : Measure ℝ) w *
-      deriv (resolventTransform (μs i s.toNNReal : Measure ℝ)) w -
-      resolventTransform (ν s.toNNReal : Measure ℝ) w *
-        deriv (resolventTransform (ν s.toNNReal : Measure ℝ)) w) (f := 0) (l := l)
-    (fun s _ ↦ by
-      simpa [Function.comp_def] using
-        ((tendsto_prod_resolventTransform_mul_deriv hD hint herr (h s.toNNReal) hw).comp
-          (tendsto_id.prodMap (continuous_real_toNNReal.tendsto s))).sub
-          (((hqc hw).tendsto s).comp (tendsto_snd (f := l))))
-    (fun _ hu ↦ .of_forall fun _ _ _ ↦ refl_mem_uniformity hu) (mapsTo_id _)
-  have hI := tendsto_sub_nhds_zero_iff.1
-    ((hunif.tendsto_intervalIntegral_nhds_zero (μ := volume)).congr' <| (hint w hwD hw t).mono
-      fun i hi ↦ intervalIntegral.integral_sub hi ((hqc hw).intervalIntegrable _ _))
+      deriv (resolventTransform (μs i s.toNNReal : Measure ℝ)) w)
+    (f := fun s ↦ resolventTransform (ν s.toNNReal : Measure ℝ) w *
+      deriv (resolventTransform (ν s.toNNReal : Measure ℝ)) w)
+    (fun s _ ↦ (tendsto_prod_resolventTransform_mul_deriv hD hint herr (h s.toNNReal) hw).comp
+      (tendsto_id.prodMap (continuous_real_toNNReal.tendsto s)))
+    (TauCeti.tendstoUniformlyOn_const id l _) (mapsTo_id _)
+  have hI := hunif.tendsto_intervalIntegral (hint w hwD hw t)
   have h₀ := tendsto_nhds_unique ((herr w hwD hw).tendsto_at t) (((hT t).sub (hT 0)).sub hI)
   rw [Pi.add_apply]
-  linear_combination -h₀
+  exact sub_eq_iff_eq_add'.mp (sub_eq_zero.mp h₀.symm)
 
 end Approximate
 

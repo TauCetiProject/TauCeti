@@ -12,6 +12,7 @@ import Mathlib.Analysis.Complex.HalfPlane
 import Mathlib.Analysis.ODE.Gronwall
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.EMetricSpace.Lipschitz
+import TauCeti.MeasureTheory.Measure.ResolventTransform.IntervalIntegral
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
 import TauCeti.Probability.Distributions.Semicircle.ResolventTransform
 
@@ -49,8 +50,6 @@ and in `z` gives the equation. So they are the unique flow started at the point 
   `TauCeti.Probability.IsBurgersFlow.integral_inv_sub_eq`: the equation for the Stieltjes
   transforms, `G_t(z) = G_0(z) - ∫₀ᵗ G_s(z) ∂_z G_s(z) ds`, in the upper half-plane and, along a
   flow, at every `z` off the real axis.
-* `TauCeti.Probability.norm_integral_resolventTransform_mul_deriv_le`: for probability measures the
-  integral `∫ₐᵇ m_s(z) ∂_z m_s(z) ds` has norm at most `(Im z)⁻³ |b - a|`.
 * `TauCeti.Probability.IsBurgersFlow.hasDerivWithinAt_resolventTransform`: the equation in
   differentiated form.
 * `TauCeti.Probability.IsBurgersFlow.resolventTransform_sub_mul_resolventTransform`: the
@@ -178,17 +177,6 @@ theorem IsBurgersFlow.integral_inv_sub_eq (hμ : IsBurgersFlow μ) {z : ℂ} (hz
     linear_combination -h
   · exact (isBurgersFlow_iff_integral_inv_sub.1 hμ z hz t).2
 
-/-- For every family of probability measures and `z` in the upper half-plane, the integral
-`∫ₐᵇ m_s(z) ∂_z m_s(z) ds` has norm at most `(Im z)⁻³ |b - a|`. If the integrand is not integrable
-the integral is `0` by convention. -/
-theorem norm_integral_resolventTransform_mul_deriv_le [∀ t, IsProbabilityMeasure (μ t)] {z : ℂ}
-    (hz : 0 < z.im) (a b : ℝ) :
-    ‖∫ s in a..b, resolventTransform (μ s.toNNReal) z *
-      deriv (resolventTransform (μ s.toNNReal)) z‖ ≤ (z.im ^ 3)⁻¹ * |b - a| := by
-  refine intervalIntegral.norm_integral_le_of_norm_le_const fun u _ ↦ ?_
-  have h := norm_resolventTransform_mul_deriv_le (μ := μ u.toNNReal) hz.ne'
-  rwa [probReal_univ, one_pow, mul_one, abs_of_pos hz, inv_pow] at h
-
 /-- For a probability measure in the upper half-plane, the difference quotient of the transform
 `m` at `z` is within `‖w - z‖ / ((Im z)² Im w)` of `m'(z)`. -/
 private lemma norm_slope_sub_deriv_le (ρ : Measure ℝ) [IsProbabilityMeasure ρ] {z w : ℂ}
@@ -216,7 +204,8 @@ theorem norm_resolventTransform_sub_le (hμ : IsBurgersFlow μ) {z : ℂ} (hz : 
   rw [hμ.resolventTransform_eq hz t, hμ.resolventTransform_eq hz s, add_sub_add_left_eq_sub,
     intervalIntegral.integral_interval_sub_left (hμ.intervalIntegrable hz t)
       (hμ.intervalIntegrable hz s)]
-  exact norm_integral_resolventTransform_mul_deriv_le hz s t
+  simpa only [abs_of_pos hz] using
+    norm_integral_resolventTransform_mul_deriv_le (μ := μ) hz.ne' s t
 
 /-- Along a Burgers flow of probability measures, `(t, z) ↦ m_t(z)` is jointly continuous on
 time times the upper half-plane. -/
