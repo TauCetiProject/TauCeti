@@ -90,7 +90,7 @@ theorem eventually_lt_spotExitTime (hS : Continuous (S · ω)) (hpos : ∀ t, 0 
     ∀ᶠ n in atTop, (T : WithTop ℝ≥0) < spotExitTime S n ω := by
   simp_rw [spotExitTime_def]
   apply hS.eventually_lt_hittingAfter_compl (fun _ ↦ isOpen_Ioo) monotone_spotDomain
-  intro t
+  intro t _
   obtain ⟨n, hn⟩ := exists_nat_gt (max (S t ω) (S t ω)⁻¹)
   refine ⟨n, ?_, ?_⟩
   · apply (inv_lt_comm₀ (by positivity) (hpos t)).mpr

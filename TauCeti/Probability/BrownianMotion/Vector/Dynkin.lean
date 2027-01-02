@@ -46,6 +46,8 @@ in a Banach space.
   martingale above, if `W` is progressively measurable.
 * `TauCeti.Probability.IsFilteredPreBrownian.integral_comp_add_stoppedProcess`: Dynkin's formula for
   the process stopped at a stopping time, if almost every path of `W` is right continuous.
+* `TauCeti.Probability.IsFilteredPreBrownian.integral_comp_add_stoppedProcess_of_hasCompactSupport`:
+  the same formula for a `C²` function with compact support.
 
 ## References
 
@@ -180,6 +182,16 @@ theorem IsFilteredPreBrownian.martingale_comp_add_sub_setIntegral_laplacian [Com
   · rw [setIntegral_Ioc_nnvolume _ hst, setIntegral_comp_sub hW hf h₀ h₂ x hst hA]
     simp only [integral_smul]
 
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- A `C²` function with compact support is bounded together with its second derivative. -/
+private theorem exists_bounds_of_hasCompactSupport (hf : ContDiff ℝ 2 f)
+    (hc : HasCompactSupport f) :
+    ∃ M₀ M₂ : ℝ, (∀ y, ‖f y‖ ≤ M₀) ∧ ∀ y, ‖fderiv ℝ (fderiv ℝ f) y‖ ≤ M₂ := by
+  obtain ⟨M₀, h₀⟩ := hf.continuous.bounded_above_of_compact_support hc
+  obtain ⟨M₂, h₂⟩ := ((hf.fderiv_right (m := 1) (by norm_num)).continuous_fderiv
+    one_ne_zero).bounded_above_of_compact_support ((hc.fderiv ℝ).fderiv ℝ)
+  exact ⟨M₀, M₂, h₀, h₂⟩
+
 /-- **Dynkin's martingale for a test function.** Let `W` be a pre-Brownian motion relative to `ℱ`
 that is progressively measurable. If `f` is a `C²` function with compact support and values in a
 Banach space, then `f (x + W t) - 2⁻¹ • ∫ s in Iic t, Δ f (x + W s) ∂nnvolume` is an
@@ -189,9 +201,7 @@ theorem IsFilteredPreBrownian.martingale_comp_add_sub_setIntegral_laplacian_of_h
     (hf : ContDiff ℝ 2 f) (hc : HasCompactSupport f) (x : E) :
     Martingale (fun t ω ↦ f (x + W t ω) -
       (2⁻¹ : ℝ) • ∫ s in Iic t, Δ f (x + W s ω) ∂nnvolume) ℱ P := by
-  obtain ⟨M₀, h₀⟩ := hf.continuous.bounded_above_of_compact_support hc
-  obtain ⟨M₂, h₂⟩ := ((hf.fderiv_right (m := 1) (by norm_num)).continuous_fderiv
-    one_ne_zero).bounded_above_of_compact_support ((hc.fderiv ℝ).fderiv ℝ)
+  obtain ⟨M₀, M₂, h₀, h₂⟩ := exists_bounds_of_hasCompactSupport hf hc
   exact hW.martingale_comp_add_sub_setIntegral_laplacian hWp hf h₀ h₂ x
 
 /-- Dynkin's formula if every path is right continuous. -/
@@ -261,5 +271,19 @@ theorem IsFilteredPreBrownian.integral_comp_add_stoppedProcess [CompleteSpace F]
   · exact integral_congr_ae ((hWV.stoppedProcess τ).mono fun ω h ↦ by simp only [h])
   · congr 2
     exact integral_congr_ae (hWV.mono fun ω h ↦ by simp only [h])
+
+/-- **Dynkin's formula for a test function.** Let `W` be a pre-Brownian motion relative to `ℱ` with
+almost surely right-continuous paths, and let `τ` be a stopping time. If `f` is a `C²` function with
+compact support and values in a Banach space, then the expectation of `f` at the position of `x + W`
+at time `min t τ` is `f x` plus half the expected integral of `Δ f (x + W s)` over the times `s` up
+to `min t τ`. -/
+theorem IsFilteredPreBrownian.integral_comp_add_stoppedProcess_of_hasCompactSupport
+    [CompleteSpace F] (hW : IsFilteredPreBrownian ℱ W P)
+    (hrc : ∀ᵐ ω ∂P, IsRightContinuous (W · ω)) {τ : Ω → WithTop ℝ≥0} (hτ : IsStoppingTime ℱ τ)
+    (hf : ContDiff ℝ 2 f) (hc : HasCompactSupport f) (x : E) (t : ℝ≥0) :
+    ∫ ω, f (x + stoppedProcess W τ t ω) ∂P = f x + (2⁻¹ : ℝ) •
+      ∫ ω, ∫ s in {s | s ≤ t ∧ (s : WithTop ℝ≥0) ≤ τ ω}, Δ f (x + W s ω) ∂nnvolume ∂P := by
+  obtain ⟨M₀, M₂, h₀, h₂⟩ := exists_bounds_of_hasCompactSupport hf hc
+  exact hW.integral_comp_add_stoppedProcess hrc hτ hf h₀ h₂ x t
 
 end TauCeti.Probability

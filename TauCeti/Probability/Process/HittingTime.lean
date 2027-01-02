@@ -14,6 +14,7 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Topology.Metrizable.Uniformity
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Order.WithBot
 import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.Version
 import TauCeti.Topology.Order.LeftRight
@@ -62,7 +63,8 @@ that point.
 
 On a densely ordered time axis, a continuous path that starts in the closure of an arbitrary set `D`
 is on the frontier of `D` at its first exit time from `D`, if that time is finite
-(`Continuous.stoppedValue_hittingAfter_compl_mem_frontier`).
+(`Continuous.stoppedValue_hittingAfter_compl_mem_frontier`), and up to that time it stays in the
+closure of `D` (`Continuous.mem_closure_of_le_hittingAfter_compl`).
 
 Without topology or path-continuity hypotheses, post-composition and negation (including negated
 shifted processes over a `SubtractionCommMonoid`) pull target sets back through preimages,
@@ -354,6 +356,35 @@ theorem Continuous.stoppedValue_hittingAfter_compl_mem_frontier [DenselyOrdered 
   have hqr : (q : WithTop ι) < r := WithTop.coe_lt_coe.2 hq.2
   exact notMem_compl_iff.1
     (Function.notMem_of_lt_hittingAfter (f := (X · ω)) hq.1.le (hqr.trans_eq hr.symm))
+
+/-- On a densely ordered index, let the path of `X` be continuous with `X a ω` in the closure of
+the set `D`. Then the path stays in the closure of `D` from the time `a` up to and including its
+first exit time from `D` after `a`. -/
+theorem Continuous.mem_closure_of_le_hittingAfter_compl [DenselyOrdered ι] [TopologicalSpace E]
+    {X : ι → Ω → E} {ω : Ω} (hX : Continuous (X · ω)) {D : Set E} {a t : ι}
+    (ha : X a ω ∈ closure D) (hat : a ≤ t)
+    (ht : (t : WithTop ι) ≤ Function.hittingAfter (X · ω) Dᶜ a) : X t ω ∈ closure D := by
+  have : Nonempty ι := ⟨a⟩
+  rcases ht.lt_or_eq with h | h
+  · exact subset_closure (notMem_compl_iff.1
+      (Function.notMem_of_lt_hittingAfter (f := (X · ω)) hat h))
+  · have hmem := hX.stoppedValue_hittingAfter_compl_mem_frontier ha
+      (h ▸ WithTop.coe_ne_top : Function.hittingAfter (X · ω) Dᶜ a ≠ ⊤)
+    rw [stoppedValue_of_eq (τ := fun ω ↦ Function.hittingAfter (X · ω) Dᶜ a) h.symm] at hmem
+    exact frontier_subset_closure hmem
+
+/-- On a densely ordered index, let the path of `X` be continuous with `X a ω` in the closure of
+the set `D`. Stopped at its first exit time from `D` after `a`, the path stays in the closure of
+`D` from the time `a` on. -/
+theorem Continuous.stoppedProcess_hittingAfter_compl_mem_closure [DenselyOrdered ι] [Nonempty ι]
+    [TopologicalSpace E] {X : ι → Ω → E} {ω : Ω} (hX : Continuous (X · ω)) {D : Set E} {a t : ι}
+    (ha : X a ω ∈ closure D) (hat : a ≤ t) :
+    stoppedProcess X (fun ω ↦ Function.hittingAfter (X · ω) Dᶜ a) t ω ∈ closure D := by
+  have h := WithTop.coe_untopA_min t (Function.hittingAfter (X · ω) Dᶜ a)
+  refine hX.mem_closure_of_le_hittingAfter_compl ha (WithTop.coe_le_coe.1 ?_)
+    (h.trans_le (min_le_right _ _))
+  rw [h]
+  exact le_min (WithTop.coe_le_coe.2 hat) (Function.start_le_hittingAfter _ _ _)
 
 section OrderedPath
 
