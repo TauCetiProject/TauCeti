@@ -13,6 +13,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 public import TauCeti.RepresentationTheory.Invariants
 import TauCeti.Algebra.Module.NatInt
 import TauCeti.GroupTheory.Coset.Card
+import TauCeti.RepresentationTheory.Coinvariants.Restriction
 
 /-!
 # The averaging projector onto the invariants of a compact group
@@ -51,6 +52,8 @@ Bernstein's notes onto `V^U`.
   `e_K (σ k v) = e_K v` and `σ k (e_K v) = e_K v`, also as identities of linear maps
   (`Representation.smoothAverage_comp`, `Representation.comp_smoothAverage`).
 * `Representation.ker_smoothAverage`: the kernel of `e_K` is the span of the vectors `σ k x - x`.
+* `Representation.coinvariantsMk_smoothAverage`: averaging over a compact subgroup `U ≤ N` does
+  not change the class of a vector in the coinvariants of `N`.
 * `Representation.relNorm_apply_eq_zero_of_mem_coinvariantsKer`: so a vector of that span fixed by
   an open subgroup `H` has zero relative norm over `H`.
 * `Representation.IntertwiningMap.map_smoothAverage`: `e_K` commutes with intertwining maps, in
@@ -65,9 +68,14 @@ Bernstein's notes onto `V^U`.
 * `Representation.map_smoothAverage_eq_smul_of_support`: the value of a linear map `φ` at the
   average of `v`, if the function `k ↦ φ (σ k v)` is equal to `φ v` on a subgroup `M` and vanishes
   outside `M H`, for an open subgroup `H` fixing `v`.
+* `Representation.linearMap_ext_of_invariants`: linear maps constant on orbits are determined by
+  their values on `V^K`.
 * `Representation.map_apply_smoothAverage_of_factor`: for a `C`-invariant linear map `φ`, `e_C`
   drops out of `φ (ρ t (e_C v))` whenever every `c ∈ C` factors as `a * b` with `t a t⁻¹ ∈ C` and
   `ρ b v = v`.
+* `Representation.map_smoothAverage_apply_of_exists_eq_mul`: for a compact subgroup
+  `C ⊆ N φ(φ⁻¹(C)) L`, a linear map that kills the vectors `ρ n y - y`, `n ∈ N`, takes the same
+  value at `v` and at `e_C v` if `L` fixes `v` and `φ⁻¹(C)` does not change its value at `v`.
 * `Representation.exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors`: a smooth vector is
   fixed by a compact open subgroup of invertible pro-order, as soon as one such subgroup exists.
 * `Representation.isSelfAdjoint_smoothAverage`: `e_K` is self-adjoint
@@ -91,6 +99,9 @@ Bernstein's notes onto `V^U`.
   normalizes `C` (in particular when `C` is normal).
 * `Convex.smoothAverage_mem`: over a linearly ordered field, the average of a vector lies in every
   convex set containing its orbit.
+* `Representation.apply_eq_zero_of_apply_smoothAverage_eq_zero`: over a linearly ordered field, a
+  linear form which is nonnegative on the orbit of `v` and vanishes on the average of `v` vanishes
+  on `v`.
 
 ## References
 
@@ -453,6 +464,17 @@ theorem map_smoothAverage_of_forall_apply_eq {W' : Type*} [AddCommMonoid W'] [Mo
       ⟨k, Subgroup.mem_top k, by rw [inv_mul_cancel]; exact one_mem _⟩,
     Subgroup.relIndex_top_right, Ring.inverse_mul_cancel _ (hK.isUnit_index hH), one_smul]
 
+include hK in
+/-- Two linear maps that are constant on the orbits of a compact group of invertible pro-order are
+equal if they agree on the invariant vectors. -/
+theorem linearMap_ext_of_invariants {W' : Type*} [AddCommMonoid W'] [Module A W']
+    {f f' : V →ₗ[A] W'} (hf : ∀ k v, f (σ k v) = f v) (hf' : ∀ k v, f' (σ k v) = f' v)
+    (h : ∀ v ∈ invariants σ, f v = f' v) : f = f' :=
+  LinearMap.ext fun v ↦ by
+    rw [← σ.map_smoothAverage_of_forall_apply_eq hK f fun k ↦ hf k v,
+      ← σ.map_smoothAverage_of_forall_apply_eq hK f' fun k ↦ hf' k v,
+      h _ (σ.smoothAverage_apply_mem_invariants hK v)]
+
 /-- **The average is self-adjoint** for every `σ`-invariant sesquilinear form `B`:
 `B (e_K x) y = B x (e_K y)` for all `x y`, stated with `LinearMap.IsSelfAdjoint` for `B.flip`,
 which is linear in its first argument. No positivity of `B` is needed. -/
@@ -542,6 +564,35 @@ theorem map_apply_smoothAverage_of_factor {G W' : Type*} [Group G] [TopologicalS
     _ = φ (ρ (t * a * t⁻¹) (ρ t v)) := by simp [hmul, map_mul, hb]
     _ = (φ ∘ₗ ρ t) v := hφ _ ha (ρ t v)
 
+/-- Averaging over a compact subgroup `U` of `N` does not change the class of a vector in the
+coinvariants of `N`. -/
+theorem coinvariantsMk_smoothAverage {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] (ρ : Representation A G V) [IsSmooth ρ] {U N : Subgroup G}
+    [CompactSpace U] (hU : TauCeti.HasUnitProOrder A U) (hUN : U ≤ N) (v : V) :
+    Coinvariants.mk (ρ.comp N.subtype) (smoothAverage (ρ.comp U.subtype) hU v) =
+      Coinvariants.mk (ρ.comp N.subtype) v :=
+  (Coinvariants.mk_eq_iff _).2 <| coinvariantsKer_comp_le (ρ.comp N.subtype)
+    (Subgroup.inclusion hUN) (smoothAverage_apply_sub_mem_ker (ρ.comp U.subtype) hU v)
+
+/-- Let `ρ` be smooth on the compact subgroup `C`, let `C ⊆ N φ(φ⁻¹(C)) L`, and let `f` be a
+linear map that kills the vectors `ρ n y - y` with `n ∈ N`. If `f (ρ (φ m) v) = f v` for
+`m ∈ φ⁻¹(C)` and `L` fixes `v`, then averaging `v` over `C` does not change the value of `f`. -/
+theorem map_smoothAverage_apply_of_exists_eq_mul {G M W' : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [Group M] [AddCommMonoid W'] [Module A W']
+    (ρ : Representation A G V) {C N : Subgroup G} [CompactSpace C] [IsSmooth (ρ.comp C.subtype)]
+    {φ : M →* G} {L : Set G} (hC : TauCeti.HasUnitProOrder A C)
+    (hdec : ∀ c ∈ C, ∃ n ∈ N, ∃ m ∈ C.comap φ, ∃ l ∈ L, c = n * φ m * l) (f : V →ₗ[A] W')
+    (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker f) {v : V}
+    (hM : ∀ m ∈ C.comap φ, f (ρ (φ m) v) = f v) (hL : ∀ l ∈ L, ρ l v = v) :
+    f (smoothAverage (ρ.comp C.subtype) hC v) = f v := by
+  refine map_smoothAverage_of_forall_apply_eq (ρ.comp C.subtype) hC f fun c ↦ ?_
+  obtain ⟨n, hn, m, hm, l, hl, hc⟩ := hdec c c.property
+  have hker : f (ρ n (ρ (φ m) v)) = f (ρ (φ m) v) :=
+    ρ.map_apply_eq_of_coinvariantsKer_comp_le hN ⟨n, hn⟩ _
+  calc f ((ρ.comp C.subtype) c v) = f (ρ n (ρ (φ m) (ρ l v))) := by
+        simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, hc, map_mul, mul_apply_eq_comp]
+    _ = f v := by rw [hL l hl, hker, hM m hm]
+
 /-- If `g` normalizes `C`, then the averaging projector `e_C` commutes with `ρ g`. -/
 theorem smoothAverage_apply_comm_of_mem_normalizer {G : Type*} [Group G] [TopologicalSpace G]
     [SeparatelyContinuousMul G] (ρ : Representation A G V) [IsSmooth ρ] (C : Subgroup G)
@@ -607,3 +658,21 @@ theorem Convex.smoothAverage_mem {𝕜 K V : Type*} [Field 𝕜] [LinearOrder �
   rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Nat.card_eq_fintype_card,
     ← Subgroup.index_eq_card]
   exact mul_inv_cancel₀ (hK.isUnit_index hH).ne_zero
+
+/-- **A linear form detects vectors through their average.** For a smooth representation of a
+compact group over a linearly ordered field, a linear form which is nonnegative on the orbit of `v`
+and vanishes on the average of `v` vanishes on `v`. -/
+theorem Representation.apply_eq_zero_of_apply_smoothAverage_eq_zero {𝕜 K V : Type*} [Field 𝕜]
+    [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [Group K] [TopologicalSpace K]
+    [SeparatelyContinuousMul K] [CompactSpace K] [AddCommGroup V] [Module 𝕜 V]
+    {σ : Representation 𝕜 K V} [IsSmooth σ] (hK : TauCeti.HasUnitProOrder 𝕜 K) {f : V →ₗ[𝕜] 𝕜}
+    {v : V} (hf : ∀ k, 0 ≤ f (σ k v)) (h : f (σ.smoothAverage hK v) = 0) : f v = 0 := by
+  have hH := IsSmooth.isOpen_stabilizer (ρ := σ) v
+  have := (σ.stabilizer v).quotient_finite_of_isOpen hH
+  have := Fintype.ofFinite (K ⧸ σ.stabilizer v)
+  rw [σ.smoothAverage_apply_of_le hK hH le_rfl, finsum_eq_sum_of_fintype, Ring.inverse_eq_inv',
+    map_smul, map_sum, smul_eq_zero_iff_right (inv_ne_zero (hK.isUnit_index hH).ne_zero),
+    Finset.sum_eq_zero_iff_of_nonneg fun q _ ↦ hf q.out] at h
+  -- The representative of the trivial coset fixes `v`.
+  have hout : ((1 : K) : K ⧸ σ.stabilizer v).out ∈ σ.stabilizer v := by simp
+  simpa [mem_stabilizer.mp hout] using h (1 : K) (Finset.mem_univ _)

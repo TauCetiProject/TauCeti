@@ -96,7 +96,8 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
   the derivative of `k • ·` is `k • ·`.
 * `TauCeti.mvfderiv_add_const`: adding a constant does not change `mvfderiv`, without a
   differentiability hypothesis, and neither does adding one on the left
-  (`TauCeti.mvfderiv_const_add`) or subtracting one (`TauCeti.mvfderiv_sub_const`).
+  (`TauCeti.mvfderiv_const_add`) or subtracting one (`TauCeti.mvfderiv_sub_const`); subtracting
+  from a constant changes its sign (`TauCeti.mvfderiv_const_sub`).
 * `TauCeti.mvfderiv_fun_sum`: `mvfderiv` of a finite sum of differentiable functions is the sum of
   their `mvfderiv`s.
 * `Filter.EventuallyEq.mvfderiv_eq`: `mvfderiv` depends only on the germ of the function.
@@ -740,6 +741,15 @@ theorem mvfderiv_sub_const (g : M → F) (c : F) (x : M) :
     mvfderiv I (fun y ↦ g y - c) x = mvfderiv I g x := by
   simp_rw [sub_eq_add_neg]
   exact mvfderiv_add_const g (-c) x
+
+/-- Subtracting a vector-valued function from a constant changes the sign of its derivative, read
+in the target space, without a differentiability hypothesis. This is the manifold version of
+`fderiv_const_sub`. -/
+@[simp]
+theorem mvfderiv_const_sub (c : F) (g : M → F) (x : M) :
+    mvfderiv I (fun y ↦ c - g y) x = -mvfderiv I g x := by
+  simp_rw [sub_eq_add_neg]
+  rw [mvfderiv_const_add, mvfderiv_fun_neg]
 
 /-- The derivative of a finite sum of vector-valued functions, read in the target space, is the
 sum of their derivatives at a point where each summand is differentiable. This is the manifold
