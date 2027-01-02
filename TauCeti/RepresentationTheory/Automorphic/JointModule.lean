@@ -67,6 +67,9 @@ In the namespace `TauCeti.adelicSmoothFunctions`:
 * `isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_iff_existsUnique`: for commutative
   groups there are no other automorphic representations, if the projection of `Γ` to `D` has finite
   index modulo every open subgroup of `D`.
+* `multiplicity_automorphicFormsAction_eq_one_of_isIrreducibleAdmissibleSubquotientOf`: under the
+  same hypotheses every automorphic representation embeds in the space of automorphic forms with
+  multiplicity one.
 
 ## References
 
@@ -625,6 +628,21 @@ theorem isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_iff_existsUn
     isCenterFinite_automorphicFormsGKSubmodule fun f ↦ isGFinite_of_mem_leftInvariant hr hρ hD hj hΓ
       (isCenterFinite_automorphicFormsGKSubmodule f) (isAutomorphicForm_realization f).left,
     mem_range_realization_automorphicFormsGKSubmodule, isAutomorphicForm_characterUnit_iff]
+
+/-- **Multiplicity one for commutative groups.** Let `G` and `D` be commutative, and let the
+projection of `Γ` to `D` have finite index modulo every open subgroup of `D`. Then every automorphic
+representation embeds in the space of automorphic forms with multiplicity one, that is, the joint
+intertwiners from it to the automorphic forms form a one-dimensional space. This counts embeddings,
+not occurrences as a subquotient. -/
+theorem multiplicity_automorphicFormsAction_eq_one_of_isIrreducibleAdmissibleSubquotientOf
+    [IsMulCommutative G] [IsMulCommutative D]
+    (hΓ : ∀ J : OpenSubgroup D, (Γ.map (MonoidHom.snd G D) ⊔ J).FiniteIndex)
+    (hB : B.IsIrreducibleAdmissibleSubquotientOf (automorphicFormsAction hK H Γ)) :
+    (automorphicFormsAction hK H Γ).multiplicity B = 1 := by
+  obtain ⟨χ, ⟨⟨hχΓ, hχ⟩, h⟩, -⟩ :=
+    (isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_iff_existsUnique hΓ).1 hB
+  rw [← h.multiplicity_eq_right]
+  exact multiplicity_automorphicFormsAction_ofCharacter_eq_one hχΓ hχ
 
 end Characters
 

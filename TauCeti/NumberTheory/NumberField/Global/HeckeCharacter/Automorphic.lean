@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Restriction
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.MixedSpace
 public import TauCeti.RepresentationTheory.Automorphic.OneDimensional
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units.UnitFiltration
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 public import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 
 /-!
@@ -120,9 +119,8 @@ open scoped Classical in
 /-- A Hecke character is determined by the smooth character it defines. -/
 theorem toSmoothCharacter_injective : Function.Injective (toSmoothCharacter (K := K)) := by
   intro χ φ h
-  refine ContinuousMonoidHom.ext fun c ↦ ?_
-  obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective c
-  simpa using DFunLike.congr_fun (congrArg Subtype.val h) (ideleEquivMixedUnitsProd K x)
+  exact ext_mk fun x ↦ by
+    simpa using DFunLike.congr_fun (congrArg Subtype.val h) (ideleEquivMixedUnitsProd K x)
 
 open scoped Classical in
 /-- **The Hecke characters are the smooth characters of the ideles that are trivial on `Kˣ`.** -/
@@ -130,22 +128,17 @@ theorem mem_range_toSmoothCharacter_iff
     {χ : smoothCharacters 𝓘(ℝ, mixedEmbedding.mixedSpace K) (mixedEmbedding.mixedSpace K)ˣ
       (FiniteAdeleRing (𝓞 K) K)ˣ} :
     χ ∈ (toSmoothCharacter (K := K)).range ↔ principalMixedSubgroup K ≤ χ.val.ker := by
-  constructor
-  · rintro ⟨χ, rfl⟩ p hp
-    rw [MonoidHom.mem_ker, toSmoothCharacter_apply,
-      (QuotientGroup.eq_one_iff _).2 (mem_principalMixedSubgroup_iff.1 hp), map_one]
-  · intro h
-    let ψ : IdeleGroup (𝓞 K) K →ₜ* ℂˣ :=
-      ⟨χ.val.comp (ideleEquivMixedUnitsProd K : _ →* _),
-        (mem_smoothCharacters_iff_continuous.1 χ.property).comp
-          (ideleEquivMixedUnitsProd K).continuous⟩
-    have hψ (x) : ψ x = χ.val (ideleEquivMixedUnitsProd K x) := rfl
-    have hker : IdeleGroup.principalSubgroup (𝓞 K) K ≤ ψ.ker := fun x hx ↦
-      MonoidHom.mem_ker.2 <| (hψ x).trans <| MonoidHom.mem_ker.1 <|
-        h (mem_principalMixedSubgroup_iff.2 (by rwa [ContinuousMulEquiv.symm_apply_apply]))
-    refine ⟨ContinuousMonoidHom.quotientLift ψ _ hker, Subtype.ext (MonoidHom.ext fun p ↦ ?_)⟩
-    rw [toSmoothCharacter_apply, ContinuousMonoidHom.quotientLift_mk, hψ,
-      ContinuousMulEquiv.apply_symm_apply]
+  have hχ : Continuous (χ.val.comp (ideleEquivMixedUnitsProd K : IdeleGroup (𝓞 K) K →* _)) :=
+    (mem_smoothCharacters_iff_continuous.1 χ.property).comp (ideleEquivMixedUnitsProd K).continuous
+  have hker : principalMixedSubgroup K ≤ χ.val.ker ↔ IdeleGroup.principalSubgroup (𝓞 K) K ≤
+      (χ.val.comp (ideleEquivMixedUnitsProd K : _ →* _)).ker := by
+    rw [le_iff_mem_imp_mem, le_iff_mem_imp_mem, (ideleEquivMixedUnitsProd K).surjective.forall]
+    simp only [mem_principalMixedSubgroup_iff, ContinuousMulEquiv.symm_apply_apply,
+      MonoidHom.mem_ker, MonoidHom.comp_apply, MonoidHom.coe_ofClass]
+  rw [hker, ← exists_forall_apply_mk_eq_iff hχ, MonoidHom.mem_range]
+  refine exists_congr fun η ↦ ?_
+  rw [Subtype.ext_iff, DFunLike.ext_iff, (ideleEquivMixedUnitsProd K).surjective.forall]
+  simp
 
 section Automorphic
 

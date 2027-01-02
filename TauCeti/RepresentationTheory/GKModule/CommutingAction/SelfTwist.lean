@@ -103,16 +103,13 @@ theorem selfTwists_eq_bot_of_finrank_eq_one {K G : Type*} [Group K] [Group G]
     {Ad : Representation k K 𝔤} [IsLieAction Ad] {M : GKModule Ad V} {A : CommutingAction M G}
     (hV : Module.finrank k V = 1) : A.selfTwists = ⊥ := by
   refine (Subgroup.eq_bot_iff_forall _).2 fun p hp ↦ ?_
-  have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ hV
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
   obtain ⟨χ, ω, htop⟩ := A.exists_jointEigenspace_eq_top hV
   -- The line is the module of `(χ, ω)`, so its twist by `p` is the module of the product.
-  have he := (((isEquivalent_ofCharacter_iff hV).2 htop).twist p.1 p.2).symm.trans
-    (isEquivalent_twist_ofCharacter p.1 p.2)
-  have htop' := (isEquivalent_ofCharacter_iff hV).1 (he.symm.trans (mem_selfTwists.1 hp))
-  obtain ⟨h₁, h₂⟩ := eq_and_eq_of_mem_jointEigenspace hv (htop ▸ Submodule.mem_top)
-    (htop' ▸ Submodule.mem_top)
-  exact Prod.ext (right_eq_mul.1 h₁) (right_eq_mul.1 h₂)
+  have h := (isEquivalent_ofCharacter_iff hV).2 htop
+  have he := (h.twist p.1 p.2).symm.trans (isEquivalent_twist_ofCharacter p.1 p.2)
+  obtain ⟨h₁, h₂⟩ := isEquivalent_ofCharacter_ofCharacter_iff.1
+    ((he.symm.trans (mem_selfTwists.1 hp)).trans h.symm)
+  exact Prod.ext (mul_eq_right.1 h₁) (mul_eq_right.1 h₂)
 
 variable [Group G] {A : CommutingAction M G} {p : PairCharacter Ad × (G →* kˣ)}
 
