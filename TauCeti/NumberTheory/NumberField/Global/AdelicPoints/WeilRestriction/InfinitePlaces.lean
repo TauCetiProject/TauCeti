@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePlacesFinite
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePoints.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.WeilRestriction
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Tower
 import TauCeti.Topology.Algebra.Group.Subgroup.MaximalCompact
 
 /-!
@@ -38,6 +39,8 @@ subgroups, and every family of maximal compact subgroups for `Res_{E/F} G` arise
   the rational points correspond.
 * `TauCeti.Algebra.WeilRestriction.maximal_isCompact_infiniteLocalLevel_iff`: the subgroup
   `∏_{w ∣ v} U_w` is a maximal compact subgroup exactly when every `U_w` is one.
+* `TauCeti.Algebra.WeilRestriction.infiniteLocalLevel_injective`: the subgroups `∏_{w ∣ v} U_w`, for
+  all `v`, determine the `U_w`.
 * `TauCeti.Algebra.WeilRestriction.exists_eq_infiniteLocalLevel`: every family of maximal compact
   subgroups for `Res_{E/F} G` comes from one for `G`.
 
@@ -74,7 +77,7 @@ variable {F E H}
 
 /-- At `w ∣ v` the component of `infinitePlacesContinuousMulEquiv` is that of the local
 decomposition `(Res_{E/F} G)(F_v) ≃ₜ* ∏_{w ∣ v} G(E_w)`. -/
-theorem infinitePlacesContinuousMulEquiv_apply
+theorem infinitePlacesContinuousMulEquiv_apply_of_liesOver
     (x : ∀ v, InfiniteLocalPoints F (WeilRestriction F E H) v) (v : InfinitePlace F)
     (w : {w : InfinitePlace E // w.LiesOver v}) :
     infinitePlacesContinuousMulEquiv F E H x w.val =
@@ -84,15 +87,26 @@ theorem infinitePlacesContinuousMulEquiv_apply
     ← infiniteLocalPointsContinuousMulEquiv_infiniteLocalProjection,
     infiniteLocalProjection_infinitePointsContinuousMulEquiv_symm]
 
+/-- The component of `infinitePlacesContinuousMulEquiv` at a place `w` of `E` is that of the local
+decomposition at the place of `F` below `w`. -/
+@[simp]
+theorem infinitePlacesContinuousMulEquiv_apply
+    (x : ∀ v, InfiniteLocalPoints F (WeilRestriction F E H) v) (w : InfinitePlace E) :
+    infinitePlacesContinuousMulEquiv F E H x w =
+      infiniteLocalPointsContinuousMulEquiv F E H (w.comap (algebraMap F E)) (x _)
+        ⟨w, inferInstance⟩ :=
+  infinitePlacesContinuousMulEquiv_apply_of_liesOver x _ ⟨w, inferInstance⟩
+
 /-- The component at `v` of the inverse of `infinitePlacesContinuousMulEquiv` assembles the
 components at the places `w ∣ v`. -/
+@[simp]
 theorem infinitePlacesContinuousMulEquiv_symm_apply
     (y : ∀ w, InfiniteLocalPoints E H w) (v : InfinitePlace F) :
     (infinitePlacesContinuousMulEquiv F E H).symm y v =
       (infiniteLocalPointsContinuousMulEquiv F E H v).symm fun w ↦ y w.val := by
   rw [ContinuousMulEquiv.eq_symm_apply]
   funext w
-  rw [← infinitePlacesContinuousMulEquiv_apply, ContinuousMulEquiv.apply_symm_apply]
+  rw [← infinitePlacesContinuousMulEquiv_apply_of_liesOver, ContinuousMulEquiv.apply_symm_apply]
 
 /-- **Naturality in morphisms of coordinate bialgebras** `φ : H₁ →ₐc[E] H₂`. -/
 theorem infinitePlacesContinuousMulEquiv_mapDomain_mapBialgHom {H₁ H₂ : Type*} [CommRing H₁]
@@ -101,8 +115,7 @@ theorem infinitePlacesContinuousMulEquiv_mapDomain_mapBialgHom {H₁ H₂ : Type
     infinitePlacesContinuousMulEquiv F E H₁
         (fun v ↦ BialgHom.mapDomain (mapBialgHom F E φ) (x v)) w =
       BialgHom.mapDomain φ (infinitePlacesContinuousMulEquiv F E H₂ x w) := by
-  let w' : {w' : InfinitePlace E // w'.LiesOver (w.comap (algebraMap F E))} := ⟨w, inferInstance⟩
-  rw [infinitePlacesContinuousMulEquiv_apply _ _ w', infinitePlacesContinuousMulEquiv_apply _ _ w',
+  rw [infinitePlacesContinuousMulEquiv_apply, infinitePlacesContinuousMulEquiv_apply,
     infiniteLocalPointsContinuousMulEquiv_mapDomain_mapBialgHom]
 
 /-- **The adelic isomorphism in product coordinates.** In the coordinates
@@ -116,9 +129,8 @@ theorem infinitePlacesFiniteContinuousMulEquiv_adelicPointsContinuousMulEquiv
         finiteAdelicPointsContinuousMulEquiv F E H
           (infinitePlacesFiniteContinuousMulEquiv (𝓞 F) F (WeilRestriction F E H) x).2) := by
   refine Prod.ext (funext fun w ↦ ?_) ?_
-  · refine Eq.trans ?_ (infinitePlacesContinuousMulEquiv_apply _ (w.comap (algebraMap F E))
-      ⟨w, inferInstance⟩).symm
-    rw [infinitePlacesFiniteContinuousMulEquiv_apply_fst,
+  · dsimp only
+    rw [infinitePlacesContinuousMulEquiv_apply, infinitePlacesFiniteContinuousMulEquiv_apply_fst,
       infinitePlacesFiniteContinuousMulEquiv_apply_fst,
       infiniteLocalPointsContinuousMulEquiv_infinitePlaceProjection]
   · rw [infinitePlacesFiniteContinuousMulEquiv_apply_snd,
@@ -148,7 +160,7 @@ theorem mem_rationalSubgroupOfInfinitePlacesFinite_weilRestriction_iff
 
 /-! ### Subgroups at the infinite places -/
 
-variable {U : ∀ w, Subgroup (InfiniteLocalPoints E H w)} {v : InfinitePlace F}
+variable {U V : ∀ w, Subgroup (InfiniteLocalPoints E H w)} {v : InfinitePlace F}
 
 variable (F U v) in
 /-- The subgroup `∏_{w ∣ v} U_w` of `(Res_{E/F} G)(F_v) = ∏_{w ∣ v} G(E_w)`, for a family of
@@ -165,13 +177,81 @@ theorem mem_infiniteLocalLevel {x : InfiniteLocalPoints F (WeilRestriction F E H
       ∀ w, infiniteLocalPointsContinuousMulEquiv F E H v x w ∈ U w.val := by
   simp [infiniteLocalLevel, Subgroup.mem_pi]
 
+/-- The image of `infiniteLocalLevel F U v` in `∏_{w ∣ v} G(E_w)` is `∏_{w ∣ v} U w`. -/
+theorem map_infiniteLocalLevel :
+    (infiniteLocalLevel F U v).map
+        (infiniteLocalPointsContinuousMulEquiv F E H v).toMulEquiv.toMonoidHom =
+      Subgroup.pi Set.univ fun w ↦ U w.val :=
+  Subgroup.map_comap_eq_self_of_surjective
+    (infiniteLocalPointsContinuousMulEquiv F E H v).surjective _
+
+/-- One has `∏_{w ∣ v} U_w ≤ ∏_{w ∣ v} V_w` exactly when `U_w ≤ V_w` for every `w ∣ v`. -/
+theorem infiniteLocalLevel_le_iff :
+    infiniteLocalLevel F U v ≤ infiniteLocalLevel F V v ↔
+      ∀ w : InfinitePlace E, w.LiesOver v → U w ≤ V w := by
+  rw [infiniteLocalLevel, infiniteLocalLevel,
+    Subgroup.comap_le_comap_of_surjective (infiniteLocalPointsContinuousMulEquiv F E H v).surjective,
+    ← SetLike.coe_subset_coe, Subgroup.coe_pi, Subgroup.coe_pi, Set.univ_pi_subset_univ_pi_iff,
+    or_iff_left fun ⟨w, hw⟩ ↦ (U w.val).coe_nonempty.ne_empty hw]
+  simp only [SetLike.coe_subset_coe, Subtype.forall]
+
+/-- `infiniteLocalLevel F U v` determines, and depends only on, the subgroups `U w` with
+`w ∣ v`. -/
+theorem infiniteLocalLevel_eq_iff :
+    infiniteLocalLevel F U v = infiniteLocalLevel F V v ↔
+      ∀ w : InfinitePlace E, w.LiesOver v → U w = V w := by
+  simp only [le_antisymm_iff, infiniteLocalLevel_le_iff, forall_and]
+
+/-- `infiniteLocalLevel F U v` is monotone in the family `U`. -/
+@[gcongr]
+theorem infiniteLocalLevel_mono (h : ∀ w, U w ≤ V w) :
+    infiniteLocalLevel F U v ≤ infiniteLocalLevel F V v :=
+  infiniteLocalLevel_le_iff.2 fun w _ ↦ h w
+
+variable (F E H) in
+/-- The subgroups `∏_{w ∣ v} U_w`, for all infinite places `v` of `F` together, determine the
+family `U`. In particular the family in `exists_eq_infiniteLocalLevel` is unique. -/
+theorem infiniteLocalLevel_injective :
+    Function.Injective (infiniteLocalLevel F : (∀ w, Subgroup (InfiniteLocalPoints E H w)) →
+      ∀ v, Subgroup (InfiniteLocalPoints F (WeilRestriction F E H) v)) :=
+  fun _ _ h ↦ funext fun w ↦
+    infiniteLocalLevel_eq_iff.1 (congrFun h (w.comap (algebraMap F E))) w inferInstance
+
+/-- **Naturality of `infiniteLocalLevel`.** Let `φ : H →ₐc[E] H'` correspond to `f : G' → G`. The
+family of the preimages of the `U_w` under `f` gives the preimage of `∏_{w ∣ v} U_w` under
+`Res_{E/F} f`. -/
+theorem infiniteLocalLevel_comap_mapDomain {H' : Type*} [CommRing H'] [HopfAlgebra E H']
+    (φ : H →ₐc[E] H') :
+    infiniteLocalLevel F (fun w ↦ (U w).comap
+        (BialgHom.mapDomain φ : InfiniteLocalPoints E H' w →* InfiniteLocalPoints E H w)) v =
+      (infiniteLocalLevel F U v).comap (BialgHom.mapDomain (mapBialgHom F E φ)) := by
+  ext x
+  simp only [mem_infiniteLocalLevel, Subgroup.mem_comap,
+    infiniteLocalPointsContinuousMulEquiv_mapDomain_mapBialgHom]
+
+/-- **Transitivity of `infiniteLocalLevel`** in a tower `F ⊆ E ⊆ L` of number fields: under
+`Res_{L/F} G = Res_{E/F} (Res_{L/E} G)`, the product of the `U_u` over the places `u ∣ v` of `L` is
+the product over the places `w ∣ v` of `E` of the products over `u ∣ w`. -/
+theorem comap_compBialgEquiv_infiniteLocalLevel {L A : Type*} [Field L] [NumberField L]
+    [Algebra E L] [Algebra F L] [IsScalarTower F E L] [CommRing A] [HopfAlgebra L A]
+    (U : ∀ u, Subgroup (InfiniteLocalPoints L A u)) :
+    (infiniteLocalLevel F (infiniteLocalLevel E U) v).comap
+        (BialgHom.mapDomain (compBialgEquiv F E L A).toBialgHom) = infiniteLocalLevel F U v := by
+  ext x
+  simp only [Subgroup.mem_comap, mem_infiniteLocalLevel,
+    infiniteLocalPointsContinuousMulEquiv_mapDomain_compBialgEquiv]
+  refine ⟨fun h u ↦ ?_, fun h w u ↦ h ⟨u.val, _⟩⟩
+  obtain ⟨⟨w, u⟩, rfl⟩ := (InfinitePlace.liesOverTowerEquiv (L := E) v).surjective u
+  rw [Subtype.ext (a2 := ⟨u.val, _⟩) (InfinitePlace.liesOverTowerEquiv_apply v ⟨w, u⟩)]
+  exact h w u
+
 /-- The isomorphism `∏_{v ∣ ∞} (Res_{E/F} G)(F_v) ≃ₜ* ∏_{w ∣ ∞} G(E_w)` identifies
 `∏_v ∏_{w ∣ v} U_w` with `∏_w U_w`. -/
 theorem forall_mem_infiniteLocalLevel_iff
     {x : ∀ v, InfiniteLocalPoints F (WeilRestriction F E H) v} :
     (∀ v, x v ∈ infiniteLocalLevel F U v) ↔
       ∀ w, infinitePlacesContinuousMulEquiv F E H x w ∈ U w := by
-  simp only [mem_infiniteLocalLevel, ← infinitePlacesContinuousMulEquiv_apply]
+  simp only [mem_infiniteLocalLevel, ← infinitePlacesContinuousMulEquiv_apply_of_liesOver]
   exact ⟨fun h w ↦ h (w.comap (algebraMap F E)) ⟨w, inferInstance⟩, fun h v w ↦ h w.val⟩
 
 /-- The subgroup `∏_{w ∣ v} U_w` is a maximal compact subgroup of `(Res_{E/F} G)(F_v)` if and only
