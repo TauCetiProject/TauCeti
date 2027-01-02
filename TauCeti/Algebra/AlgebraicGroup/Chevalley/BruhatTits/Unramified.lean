@@ -1,0 +1,408 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Cartan.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.GraphAutomorphism
+public import TauCeti.GroupTheory.FixedSubgroup
+public import TauCeti.GroupTheory.FixedSubgroup.Lang
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Decomposition
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.GraphField
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.Lang
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.IntegralBorel
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Points
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.GraphAutomorphism
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Quotient
+import TauCeti.Algebra.Algebra.Operations
+import TauCeti.GroupTheory.DoubleCoset.Identity
+import TauCeti.GroupTheory.DoubleCoset.Map
+import TauCeti.LinearAlgebra.RootSystem.Opposition.BasedAut
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.DiagramAutomorphism.Based
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.FixedWeylGroup
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
+
+/-!
+# Iwasawa and Cartan decompositions for the fixed points of a graph–Frobenius map
+
+Let `𝒢` be the split simply connected Chevalley group of Dynkin type `t`, let `O` be a valuation
+ring with fraction field `K`, and let `φ` be an endomorphism of `O` that extends to `K`. A diagram
+symmetry `σ` of `t` gives the endomorphisms `F = γ_σ ∘ 𝒢(φ)` of `𝒢(O)` and of `𝒢(K)`, where `γ_σ` is
+the graph automorphism. This file proves the Iwasawa and Cartan decompositions of the group
+`𝒢(K)^F` of fixed points with respect to `𝒢(O)^F`.
+
+The motivating case is that of the ring of integers `O` of the completed maximal unramified
+extension of a local field `E`, with its Frobenius `φ`. Then `𝒢(K)^F` is the group of `E`-points of
+the unramified group with Dynkin type `t` on whose diagram the Frobenius acts by `σ`, and `𝒢(O)^F`
+is a hyperspecial subgroup. See `TauCeti.NumberTheory.LocalField.Unramified.Cartan` for this case.
+
+The hypotheses on `φ` are that, for some `n` with `σ ^ n = 1`, every element of `O` has the form
+`x - φⁿ x` and every unit has the form `x / φⁿ x` for a unit `x`. They imply Lang's theorem for the
+Borel subgroup `B(O)`: every element of `B(O)` has the form `b / F b`.
+
+*Iwasawa decomposition.* Let `g = b k` be fixed by `F`, with `b ∈ B(K)` and `k ∈ 𝒢(O)`. Then
+`b⁻¹ F(b) = k F(k)⁻¹` lies in `B(O)`, so by Lang's theorem `b` and `k` can be changed by an element
+of `B(O)` to be fixed. For the opposite unipotent subgroup, conjugate by a representative over `O`
+of the longest element of the Weyl group which is fixed by `F`.
+
+*Cartan decomposition.* By the Iwasawa decompositions, a fixed point is a product `k T(s) k'` with
+`k`, `k'` in `𝒢(O)^F` and `T(s)` a fixed torus point. If `O` is a discrete valuation ring with a
+uniformizer `p` fixed by `φ`, then `T(s)` is `T(p^m)` up to `T(O)^F`, for a cocharacter `m`
+invariant under `σ`. An element of the Weyl group that commutes with `σ` makes `m` dominant, and it
+has a representative in `𝒢(O)^F`. The dominant cocharacter is unique because it is unique for
+`𝒢(K)`.
+
+## Main definitions
+
+* `TauCeti.DynkinType.fixedDominantCocharactersEquivDoubleCosetQuotient`: the bijection of the
+  `σ`-invariant dominant cocharacters with `𝒢(O)^F \ 𝒢(K)^F / 𝒢(O)^F`.
+
+## Main results
+
+* `TauCeti.DynkinType.exists_mem_borelSubgroup_mul_map_eq_of_chevalleyGraphAut_map_eq`: the Iwasawa
+  decomposition `𝒢(K)^F ⊆ B(K) 𝒢(O)^F`.
+* `TauCeti.DynkinType.exists_mem_negativePoints_mul_torusPoints_mul_map_eq_of_chevalleyGraphAut_map_eq`:
+  its form `𝒢(K)^F ⊆ U⁻(K) T(K) 𝒢(O)^F` for the opposite unipotent subgroup.
+* `TauCeti.DynkinType.chevalleyGraphAut_map_torusPoints_zpow_eq_iff_of_not_isUnit`: `F` fixes
+  `T(p^l)` exactly when `l` is invariant under `σ`.
+* `TauCeti.DynkinType.exists_eq_map_mul_torusPoints_zpow_mul_map_of_chevalleyGraphAut_map_eq`: the
+  Cartan decomposition `g = k T(p^l) k'` of a fixed point, with `k` and `k'` in `𝒢(O)^F` and `l`
+  dominant and invariant under `σ`.
+* `TauCeti.DynkinType.existsUnique_dominantCocharacters_mem_doubleCoset_of_chevalleyGraphAut_map_eq`:
+  every fixed point lies in the double coset of exactly one such `l`.
+
+## References
+
+* F. Bruhat, J. Tits, *Groupes réductifs sur un corps local. I*, Publ. Math. IHÉS 41 (1972),
+  Proposition 4.4.3, p. 80.
+* J. Tits, *Reductive groups over local fields*, in *Automorphic forms, representations and
+  L-functions*, Proc. Sympos. Pure Math. 33, Part 1 (1979), §3.3.
+* R. Steinberg, *Lectures on Chevalley Groups*, Chapters 8 and 10.
+-/
+
+public section
+
+namespace TauCeti.DynkinType
+
+universe v w
+
+variable {t : DynkinType} (ht : t.Valid) {σ : Equiv.Perm (Fin t.rank)}
+  (hσ : σ ∈ t.diagramSymmetry)
+
+/-- The graph–field map `F = γ_σ ∘ 𝒢(φ)` on the points over `A`. -/
+local notation "Φ[" A ", " φ "]" => MonoidHom.comp
+  (MulEquiv.toMonoidHom (chevalleyGraphAut ht hσ A))
+  (GeneralLinear.IntegralPointsPresentation.map (ChevalleyDatum.pointsPresentation
+    (scChevalleyDatum t ht) A) (ChevalleyDatum.pointsPresentation (scChevalleyDatum t ht) A) φ)
+
+variable {O : Type w} {K : Type v} [CommRing O] [Field K] [Algebra O K]
+
+/-- The map `𝒢(O) → 𝒢(K)`. -/
+local notation "ι" => GeneralLinear.IntegralPointsPresentation.map
+  (ChevalleyDatum.pointsPresentation (scChevalleyDatum t ht) O)
+  (ChevalleyDatum.pointsPresentation (scChevalleyDatum t ht) K) (algebraMap O K)
+
+variable {φ : O →+* O} {φK : K →+* K} (hφ : ∀ x, φK (algebraMap O K x) = algebraMap O K (φ x))
+include hφ
+
+/-! ### The Iwasawa decomposition -/
+
+section Iwasawa
+
+variable [IsDomain O] [ValuationRing O] [IsFractionRing O K] {n : ℕ} (hn : σ ^ n = 1)
+  (hadd : Function.Surjective fun x : O ↦ x - φ^[n] x)
+  (hmul : Function.Surjective (MonoidHom.commutatorMap (Units.map (φ : O →* O))^[n]))
+include hn hadd hmul
+
+/-- **The Iwasawa decomposition of the fixed points of a graph–Frobenius map.** Let `O` be a
+valuation ring with fraction field `K`, let `σ ^ n = 1`, and suppose that `x ↦ x - φⁿ x` is
+surjective on `O` and `x ↦ x / φⁿ x` on the units of `O`. Then every point of `𝒢(K)^F` is a product
+`b k` with `b ∈ B(K)` and `k ∈ 𝒢(O)^F`. Hence `b` is fixed by `F` too. -/
+theorem exists_mem_borelSubgroup_mul_map_eq_of_chevalleyGraphAut_map_eq
+    {g : (t.scChevalleyDatum ht).points K} (hg : Φ[K, φK] g = g) :
+    ∃ b ∈ (t.scChevalleyDatum ht).borelSubgroup K, ∃ k : (t.scChevalleyDatum ht).points O,
+      Φ[O, φ] k = k ∧ b * ι k = g := by
+  obtain ⟨b, hb, k, -, rfl⟩ := (t.scChevalleyDatum ht).exists_mem_borelSubgroup_mul_map_eq O g
+  have hinj := GeneralLinear.IntegralPointsPresentation.map_injective
+    ((t.scChevalleyDatum ht).pointsPresentation O) ((t.scChevalleyDatum ht).pointsPresentation K)
+    (IsFractionRing.injective O K)
+  have hB := t.surjOn_commutatorMap_borelSubgroup ht hσ hn hadd hmul
+  have hcomap : ((t.scChevalleyDatum ht).borelSubgroup K).comap ι =
+      (t.scChevalleyDatum ht).borelSubgroup O :=
+    Subgroup.map_injective hinj <| by
+      rw [Subgroup.map_comap_eq, inf_comm,
+        ChevalleyDatum.borelSubgroup_inf_range_map _ (IsFractionRing.injective O K)]
+  rw [← hcomap] at hB
+  exact MonoidHom.exists_fixed_mul_map_eq_of_surjOn_commutatorMap ι Φ[O, φ] Φ[K, φK]
+    (t.map_chevalleyGraphAut_comp_map ht hσ hφ)
+    (t.borelSubgroup_le_comap_chevalleyGraphAut_comp_map ht hσ φK) hB hb hg
+
+/-- **The Iwasawa decomposition of the fixed points for the opposite unipotent subgroup.** Under
+the hypotheses of `exists_mem_borelSubgroup_mul_map_eq_of_chevalleyGraphAut_map_eq`, every point of
+`𝒢(K)^F` is a product `v T(s) k` with `v ∈ U⁻(K)` and `k ∈ 𝒢(O)^F`. -/
+theorem exists_mem_negativePoints_mul_torusPoints_mul_map_eq_of_chevalleyGraphAut_map_eq
+    {g : (t.scChevalleyDatum ht).points K} (hg : Φ[K, φK] g = g) :
+    ∃ v ∈ (t.scChevalleyDatum ht).negativePoints K, ∃ s : Fin t.rank → Kˣ,
+      ∃ k : (t.scChevalleyDatum ht).points O, Φ[O, φ] k = k ∧
+        v * (t.scChevalleyDatum ht).torusPoints K s * ι k = g := by
+  have := t.isReduced_simplyConnectedRootDatum ht
+  -- Conjugate the decomposition of `n⁻¹ g` by a fixed lift `n` of the longest Weyl element.
+  obtain ⟨n, hnF, hnw⟩ :=
+    (t.exists_chevalleyGraphAut_map_eq_and_weylSubgroupQuotientMulEquiv_eq_iff ht hσ φ
+      (w := longestElement (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht))).mpr
+      (RootPairing.mem_fixedWeylGroup_iff_weylGroupEquiv_eq.mp <|
+        RootPairing.mem_fixedWeylGroup_iff.mpr <|
+          RootPairing.commute_longestElement_of_mem_basedAut (diagramAut_mem_basedAut ht hσ))
+  replace hnF : Φ[O, φ] n = n := by rwa [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+  let m := (t.scChevalleyDatum ht).weylSubgroupMap O (algebraMap O K) n
+  have hm : (m : (t.scChevalleyDatum ht).points K) = ι n :=
+    ChevalleyDatum.coe_weylSubgroupMap _ O _ n
+  have hmw : (t.scChevalleyDatum ht).weylProjection K m =
+      longestElement (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht) := by
+    rw [← ChevalleyDatum.weylSubgroupQuotientMulEquiv_mk,
+      ChevalleyDatum.weylSubgroupQuotientMulEquiv_mk_weylSubgroupMap, hnw]
+  have hmF : Φ[K, φK] (ι n) = ι n := by
+    rw [← t.map_chevalleyGraphAut_comp_map ht hσ hφ, hnF]
+  obtain ⟨b, hb, k, hk, h⟩ := t.exists_mem_borelSubgroup_mul_map_eq_of_chevalleyGraphAut_map_eq ht
+    hσ hφ hn hadd hmul (g := (ι n)⁻¹ * g) (by rw [map_mul, map_inv, hmF, hg])
+  obtain ⟨v, hv, s, hvs⟩ :=
+    (t.scChevalleyDatum ht).exists_mem_negativePoints_mul_torusPoints_mul_eq_mul K m
+      (by rw [hmw, inversions_longestElement]) hb
+  have hnk : Φ[O, φ] (n * k) = n * k := by
+    rw [map_mul, hk, hnF]
+  refine ⟨v, hv, s, n * k, hnk, ?_⟩
+  rw [map_mul, ← hm, ← mul_assoc, hvs, mul_assoc, h, hm, mul_inv_cancel_left]
+
+end Iwasawa
+
+/-! ### Fixed torus points -/
+
+section Torus
+
+variable [FaithfulSMul O K] {p : O} (hpu : ¬IsUnit p) (hφp : φ p = p)
+  {π : Kˣ} (hπ : (π : K) = algebraMap O K p)
+
+include hpu hφp hπ in
+/-- Let `O → K` be injective, and let `p` be a nonunit of `O` fixed by `φ` whose image `π` in `K` is
+nonzero. The map `F = γ_σ ∘ 𝒢(φ)` fixes `T(π^l)` exactly when the cocharacter `l` is invariant under
+`σ`. -/
+theorem chevalleyGraphAut_map_torusPoints_zpow_eq_iff_of_not_isUnit (l : Fin t.rank → ℤ) :
+    Φ[K, φK] ((t.scChevalleyDatum ht).torusPoints K fun i ↦ π ^ l i) =
+        (t.scChevalleyDatum ht).torusPoints K (fun i ↦ π ^ l i) ↔
+      ∀ i, l (σ i) = l i := by
+  have hp : p ≠ 0 := by
+    rintro rfl
+    exact π.ne_zero (hπ.trans (map_zero _))
+  refine t.chevalleyGraphAut_map_torusPoints_zpow_eq_iff ht hσ (by rw [hπ, hφ, hφp])
+    (injective_zpow_iff_not_isOfFinOrder.mp fun m n h ↦ ?_) l
+  refine ((algebraMap_zpow_mul_algebraMap_eq_iff (E := K) hp hpu (u := 1) (v := 1)).mp ?_).1
+  simpa [hπ] using congrArg Units.val h
+
+end Torus
+
+/-! ### Dominant cocharacters -/
+
+section Dominant
+
+omit hφ
+
+/-- A `σ`-invariant cocharacter becomes dominant under conjugation by a fixed representative over
+`O` of an element of the Weyl group. -/
+private theorem exists_conj_torusPoints_zpow_eq (c : Kˣ) {m : Fin t.rank → ℤ}
+    (hm : ∀ i, m (σ i) = m i) :
+    ∃ l ∈ (t.scChevalleyDatum ht).dominantCocharacters, ∃ k, Φ[O, φ] k = k ∧
+      (ι k)⁻¹ * (t.scChevalleyDatum ht).torusPoints K (fun i ↦ c ^ m i) * ι k =
+        (t.scChevalleyDatum ht).torusPoints K (fun i ↦ c ^ l i) := by
+  have := (algebraMap O K).domain_nontrivial
+  obtain ⟨w, hw, hdom⟩ := RootPairing.exists_forall_commute_and_map_smul_root_nonneg
+    (t.simplyConnectedBase ht) (dotProductEquiv ℤ (Fin t.rank) m).toAddMonoidHom
+  have hw' := hw _ (diagramAut_mem_basedAut ht hσ) fun x ↦ by
+    rw [← RootPairing.Equiv.weightHom_apply_eq_smul, RootPairing.Equiv.weightHom_apply]
+    simp only [LinearMap.toAddMonoidHom_coe, dotProductEquiv_apply_apply,
+      LinearEquiv.coe_toLinearMap, RootPairing.Equiv.weightEquiv_apply, diagramAut_weightMap,
+      dotProduct]
+    rw [← _root_.Equiv.sum_comp σ]
+    simp [hm]
+  obtain ⟨k, hk, rfl⟩ :=
+    (t.exists_chevalleyGraphAut_map_eq_and_weylSubgroupQuotientMulEquiv_eq_iff ht hσ φ (w := w)).mpr
+      (RootPairing.mem_fixedWeylGroup_iff_weylGroupEquiv_eq.mp <|
+        RootPairing.mem_fixedWeylGroup_iff.mpr hw')
+  obtain ⟨X, hX, hXw⟩ := (t.scChevalleyDatum ht).exists_isCharacterMap_conj_inv K
+    ((t.scChevalleyDatum ht).weylSubgroupMap O (algebraMap O K) k)
+  -- `T(c^m)` is conjugated to `T(c^l)` with `⟨l, χ⟩ = ⟨m, X χ⟩`.
+  refine ⟨Matrix.vecMul m (LinearMap.toMatrix' X),
+    ChevalleyDatum.mem_dominantCocharacters_iff _ |>.mpr fun i ↦ ?_, k,
+    by rwa [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom], ?_⟩
+  · have hE : (t.scChevalleyDatum ht).weightLatticeEmbedding = LinearMap.id :=
+      LinearMap.pi_ext' fun i ↦ LinearMap.ext_ring <| by simp
+    have h := hXw ((t.scChevalleyDatum ht).coordinateRoot (t.simpleIndex ht i))
+    rw [ChevalleyDatum.weightLatticeEmbedding_coordinateRoot, hE, LinearMap.id_apply,
+      ChevalleyDatum.weylSubgroupQuotientMulEquiv_mk_weylSubgroupMap] at h
+    rw [← Matrix.dotProduct_mulVec, LinearMap.toMatrix'_mulVec, h]
+    exact hdom _ ((t.mem_support_simplyConnectedBase ht).mpr (by simp))
+  · have h := hX.map_apply fun i ↦ c ^ m i
+    rw [MonoidHom.coe_ofClass, MulAut.conj_apply, inv_inv,
+      ChevalleyDatum.coe_weylSubgroupMap] at h
+    rw [h]
+    refine congrArg _ (funext fun i ↦ ?_)
+    rw [torusPointMap_apply, torusCharacter_zpow]
+    simp [Matrix.vecMul, dotProduct, LinearMap.toMatrix'_apply]
+
+end Dominant
+
+/-! ### The Cartan decomposition -/
+
+section Cartan
+
+variable [IsDomain O] [IsDiscreteValuationRing O] [IsFractionRing O K] {p : O}
+  (hp : Irreducible p) (hφp : φ p = p) {π : Kˣ} (hπ : (π : K) = algebraMap O K p)
+
+include hp hφp hπ in
+/-- A fixed torus point over `K` is a product `T(π^m) T(r)` with `m` invariant under `σ` and `T(r)`
+a fixed torus point over `O`. -/
+private theorem exists_eq_zpow_mul_of_chevalleyGraphAut_map_torusPoints_eq {s : Fin t.rank → Kˣ}
+    (hs : Φ[K, φK] ((t.scChevalleyDatum ht).torusPoints K s) =
+      (t.scChevalleyDatum ht).torusPoints K s) :
+    ∃ m : Fin t.rank → ℤ, (∀ i, m (σ i) = m i) ∧ ∃ k, Φ[O, φ] k = k ∧
+      (t.scChevalleyDatum ht).torusPoints K s =
+        (t.scChevalleyDatum ht).torusPoints K (fun i ↦ π ^ m i) * ι k := by
+  choose m r hr using fun i ↦
+    IsDiscreteValuationRing.exists_eq_zpow_mul_unitsMap_algebraMap hp hπ (s i)
+  have h (i : Fin t.rank) : m i = m (σ i) ∧ Units.map (φ : O →* O) (r i) = r (σ i) := by
+    have h := (chevalleyGraphAut_map_torusPoints_eq_iff ht hσ φK s).mp hs i
+    rw [hr i, hr (σ i), Units.ext_iff] at h
+    rw [← algebraMap_zpow_mul_algebraMap_eq_iff (E := K) hp.ne_zero hp.not_isUnit]
+    simpa [hπ, hφ, hφp] using h
+  refine ⟨m, fun i ↦ (h i).1.symm, (t.scChevalleyDatum ht).torusPoints O r,
+    (chevalleyGraphAut_map_torusPoints_eq_iff ht hσ φ r).mpr fun i ↦ (h i).2, ?_⟩
+  rw [ChevalleyDatum.map_torusPoints, ← map_mul]
+  exact congrArg _ (funext hr)
+
+variable {n : ℕ} (hn : σ ^ n = 1) (hadd : Function.Surjective fun x ↦ x - φ^[n] x)
+  (hmul : Function.Surjective (MonoidHom.commutatorMap (Units.map (φ : O →* O))^[n]))
+include hp hφp hπ hn hadd hmul
+
+/-- **The Cartan decomposition of the fixed points of a graph–Frobenius map: existence.** Let `O` be
+a discrete valuation ring with fraction field `K`, and let `p` be a uniformizer of `O` fixed by `φ`,
+with image `π` in `K`. Let `σ ^ n = 1`, and suppose that `x ↦ x - φⁿ x` is surjective on `O` and
+`x ↦ x / φⁿ x` on the units of `O`. Then every point of `𝒢(K)^F` is a product `k T(π^l) k'` with `k`
+and `k'` in `𝒢(O)^F` and `l` a dominant cocharacter invariant under `σ`. -/
+theorem exists_eq_map_mul_torusPoints_zpow_mul_map_of_chevalleyGraphAut_map_eq
+    {g : (t.scChevalleyDatum ht).points K} (hg : Φ[K, φK] g = g) :
+    ∃ l ∈ (t.scChevalleyDatum ht).dominantCocharacters, (∀ i, l (σ i) = l i) ∧
+      ∃ k k', Φ[O, φ] k = k ∧ Φ[O, φ] k' = k' ∧
+        g = ι k * (t.scChevalleyDatum ht).torusPoints K (fun i ↦ π ^ l i) * ι k' := by
+  have hinj := GeneralLinear.IntegralPointsPresentation.map_injective
+    ((t.scChevalleyDatum ht).pointsPresentation O) ((t.scChevalleyDatum ht).pointsPresentation K)
+    (IsFractionRing.injective O K)
+  have hι (k : (t.scChevalleyDatum ht).points O) :
+      ι k ∈ fixedSubgroup Φ[K, φK] ↔ Φ[O, φ] k = k := by
+    rw [mem_fixedSubgroup, ← t.map_chevalleyGraphAut_comp_map ht hσ hφ,
+      hinj.eq_iff]
+  -- Over a subgroup with Iwasawa decompositions, the Cartan decomposition holds up to the torus.
+  obtain ⟨s, k, k', hk, hk', rfl⟩ :=
+    (t.scChevalleyDatum ht).exists_eq_map_mul_torusPoints_mul_map_of_mem (O := O)
+      (H := fixedSubgroup Φ[K, φK])
+      (fun _ hv _ _ hu ↦
+        t.mem_fixedSubgroup_of_negativePoints_mul_torusPoints_mul_positivePoints_mem ht hσ φK hv hu)
+      (fun g hg ↦
+        have ⟨b, hb, k, hk, h⟩ := t.exists_mem_borelSubgroup_mul_map_eq_of_chevalleyGraphAut_map_eq
+          ht hσ hφ hn hadd hmul hg
+        ⟨b, hb, k, (hι k).mpr hk, h⟩)
+      (fun g hg ↦
+        have ⟨v, hv, s, k, hk, h⟩ :=
+          t.exists_mem_negativePoints_mul_torusPoints_mul_map_eq_of_chevalleyGraphAut_map_eq
+            ht hσ hφ hn hadd hmul hg
+        ⟨v, hv, s, k, (hι k).mpr hk, h⟩) hg
+  have hs : (t.scChevalleyDatum ht).torusPoints K s ∈ fixedSubgroup Φ[K, φK] := by
+    rwa [← Subgroup.mul_mem_cancel_left _ hk, ← Subgroup.mul_mem_cancel_right _ hk']
+  obtain ⟨m, hm, r, hr, hsm⟩ :=
+    t.exists_eq_zpow_mul_of_chevalleyGraphAut_map_torusPoints_eq ht hσ hφ hp hφp hπ hs
+  obtain ⟨l, hl, e, he, hle⟩ := t.exists_conj_torusPoints_zpow_eq ht hσ (φ := φ) π hm
+  refine ⟨l, hl, ?_, k * e, e⁻¹ * r * k', ?_, ?_, ?_⟩
+  · rw [← t.chevalleyGraphAut_map_torusPoints_zpow_eq_iff_of_not_isUnit ht hσ hφ hp.not_isUnit hφp
+      hπ, ← hle, ← mem_fixedSubgroup]
+    exact mul_mem (mul_mem (inv_mem ((hι e).mpr he))
+      ((t.chevalleyGraphAut_map_torusPoints_zpow_eq_iff_of_not_isUnit ht hσ hφ hp.not_isUnit hφp
+        hπ m).mpr hm)) ((hι e).mpr he)
+  · rw [map_mul, (hι k).mp hk, he]
+  · rw [map_mul, map_mul, map_inv, (hι k').mp hk', he, hr]
+  · rw [hsm, ← hle]
+    simp [mul_assoc]
+
+/-- **The Cartan decomposition of the fixed points of a graph–Frobenius map.** Under the hypotheses
+of `exists_eq_map_mul_torusPoints_zpow_mul_map_of_chevalleyGraphAut_map_eq`, every point of `𝒢(K)^F`
+lies in the double coset `𝒢(O)^F T(π^l) 𝒢(O)^F` of exactly one dominant cocharacter `l` invariant
+under `σ`. -/
+theorem existsUnique_dominantCocharacters_mem_doubleCoset_of_chevalleyGraphAut_map_eq
+    {g : (t.scChevalleyDatum ht).points K} (hg : Φ[K, φK] g = g) :
+    ∃! l : {l // l ∈ (t.scChevalleyDatum ht).dominantCocharacters ∧ ∀ i, l (σ i) = l i},
+      g ∈ DoubleCoset.doubleCoset
+        ((t.scChevalleyDatum ht).torusPoints K fun i ↦ π ^ (l : Fin t.rank → ℤ) i)
+        ((fixedSubgroup Φ[O, φ]).map ι) ((fixedSubgroup Φ[O, φ]).map ι) := by
+  obtain ⟨l, hl, hlσ, k, k', hk, hk', h⟩ :=
+    t.exists_eq_map_mul_torusPoints_zpow_mul_map_of_chevalleyGraphAut_map_eq ht hσ hφ hp hφp hπ
+      hn hadd hmul hg
+  have hmem : g ∈ DoubleCoset.doubleCoset ((t.scChevalleyDatum ht).torusPoints K fun i ↦ π ^ l i)
+      ((fixedSubgroup Φ[O, φ]).map ι) ((fixedSubgroup Φ[O, φ]).map ι) :=
+    DoubleCoset.mem_doubleCoset.mpr ⟨_, ⟨k, hk, rfl⟩, _, ⟨k', hk', rfl⟩, h⟩
+  refine ⟨⟨l, hl, hlσ⟩, hmem, fun l' h' ↦ Subtype.ext ?_⟩
+  have hu := ((t.scChevalleyDatum ht).existsUnique_dominantCocharacters_mem_doubleCoset hp hπ
+    g).unique (y₁ := ⟨l', l'.property.1⟩) (y₂ := ⟨l, hl⟩)
+  have hle : (fixedSubgroup Φ[O, φ]).map ι ≤ (ι).range := Subgroup.map_le_range _ _
+  exact congrArg (fun x : (t.scChevalleyDatum ht).dominantCocharacters ↦ (x : Fin t.rank → ℤ))
+    (hu (Set.mul_subset_mul (Set.mul_subset_mul_right hle) hle h')
+      (Set.mul_subset_mul (Set.mul_subset_mul_right hle) hle hmem))
+
+/-- **The Cartan decomposition of the fixed points as a bijection** of the `σ`-invariant dominant
+cocharacters with `𝒢(O)^F \ 𝒢(K)^F / 𝒢(O)^F`, sending `l` to the double coset of `T(π^l)`. -/
+noncomputable def fixedDominantCocharactersEquivDoubleCosetQuotient :
+    {l // l ∈ (t.scChevalleyDatum ht).dominantCocharacters ∧ ∀ i, l (σ i) = l i} ≃
+      DoubleCoset.Quotient
+        (((fixedSubgroup Φ[O, φ]).map ι).subgroupOf (fixedSubgroup Φ[K, φK]) :
+          Set (fixedSubgroup Φ[K, φK]))
+        (((fixedSubgroup Φ[O, φ]).map ι).subgroupOf (fixedSubgroup Φ[K, φK]) :
+          Set (fixedSubgroup Φ[K, φK])) :=
+  .ofBijective
+    (fun l ↦ DoubleCoset.mk _ _
+      ⟨(t.scChevalleyDatum ht).torusPoints K fun i ↦ π ^ (l : Fin t.rank → ℤ) i,
+        (t.chevalleyGraphAut_map_torusPoints_zpow_eq_iff_of_not_isUnit ht hσ hφ hp.not_isUnit hφp
+          hπ l).mpr l.property.2⟩) <| by
+    have hle := t.map_fixedSubgroup_chevalleyGraphAut_comp_map_le ht hσ hφ
+    refine Function.bijective_iff_existsUnique _ |>.mpr fun q ↦ ?_
+    obtain ⟨g, rfl⟩ : ∃ g, DoubleCoset.mk _ _ g = q := ⟨q.out, DoubleCoset.out_eq' q⟩
+    refine (existsUnique_congr fun l ↦ ?_).mp
+      (t.existsUnique_dominantCocharacters_mem_doubleCoset_of_chevalleyGraphAut_map_eq ht hσ hφ hp
+        hφp hπ hn hadd hmul g.property)
+    rw [eq_comm, doubleCosetMk_eq_mk_iff_mem, Subgroup.mem_doubleCoset_subgroupOf_iff hle]
+
+/-- The bijection of the Cartan decomposition of `𝒢(K)^F` sends `l` to the double coset of
+`T(π^l)`. -/
+theorem fixedDominantCocharactersEquivDoubleCosetQuotient_apply
+    (l : {l // l ∈ (t.scChevalleyDatum ht).dominantCocharacters ∧ ∀ i, l (σ i) = l i}) :
+    t.fixedDominantCocharactersEquivDoubleCosetQuotient ht hσ hφ hp hφp hπ hn hadd hmul l =
+      DoubleCoset.mk _ _
+        ⟨(t.scChevalleyDatum ht).torusPoints K fun i ↦ π ^ (l : Fin t.rank → ℤ) i,
+          (t.chevalleyGraphAut_map_torusPoints_zpow_eq_iff_of_not_isUnit ht hσ hφ hp.not_isUnit hφp
+            hπ l).mpr l.property.2⟩ :=
+  (rfl)
+
+/-- The inverse of the bijection of the Cartan decomposition of `𝒢(K)^F` sends the double coset of
+`g` to the cocharacter `l` with `g ∈ 𝒢(O)^F T(π^l) 𝒢(O)^F`. -/
+theorem fixedDominantCocharactersEquivDoubleCosetQuotient_symm_mk_eq_iff
+    {g : fixedSubgroup Φ[K, φK]}
+    {l : {l // l ∈ (t.scChevalleyDatum ht).dominantCocharacters ∧ ∀ i, l (σ i) = l i}} :
+    (t.fixedDominantCocharactersEquivDoubleCosetQuotient ht hσ hφ hp hφp hπ hn hadd hmul).symm
+        (DoubleCoset.mk _ _ g) = l ↔
+      (g : (t.scChevalleyDatum ht).points K) ∈ DoubleCoset.doubleCoset
+        ((t.scChevalleyDatum ht).torusPoints K fun i ↦ π ^ (l : Fin t.rank → ℤ) i)
+        ((fixedSubgroup Φ[O, φ]).map ι) ((fixedSubgroup Φ[O, φ]).map ι) := by
+  have hle := t.map_fixedSubgroup_chevalleyGraphAut_comp_map_le ht hσ hφ
+  rw [_root_.Equiv.symm_apply_eq, fixedDominantCocharactersEquivDoubleCosetQuotient_apply,
+    doubleCosetMk_eq_mk_iff_mem, Subgroup.mem_doubleCoset_subgroupOf_iff hle]
+
+end Cartan
+
+end TauCeti.DynkinType

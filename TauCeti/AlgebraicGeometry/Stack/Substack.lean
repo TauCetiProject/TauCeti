@@ -441,6 +441,13 @@ theorem isLocallyClosed_range_iff : (range f hf).IsLocallyClosed ↔ f.IsImmersi
     StackInGroupoids.Hom.isImmersion_iff_representableProperty,
     representableProperty_range_ι_iff]
 
+/-- The inclusion of the range of `f` is a monomorphism exactly when `f` is. -/
+@[simp]
+theorem isMonomorphism_range_ι_iff : (range f hf).ι.IsMonomorphism ↔ f.IsMonomorphism := by
+  rw [StackInGroupoids.Hom.isMonomorphism_iff_representableProperty,
+    StackInGroupoids.Hom.isMonomorphism_iff_representableProperty,
+    representableProperty_range_ι_iff]
+
 variable {f}
 
 /-- **Immersions and locally closed substacks** (Stacks, Lemma 100.9.10). An immersion `f : Y ⟶ X`
@@ -480,6 +487,25 @@ lemma range_id : range (Pseudofunctor.StrongTrans.id X.toSchPseudofunctor)
     (StackInGroupoids.Hom.isFiberwiseFullyFaithful_id X) = ⊤ :=
   Substack.ext fun _ x ↦
     ⟨fun _ ↦ trivial, fun _ ↦ (range_prop_iff _ _ x).2 ⟨x, ⟨Iso.refl _⟩⟩⟩
+
+/-- The range of a morphism `f` which is fully faithful on fibres is the largest substack exactly
+when `f` is an equivalence. -/
+@[simp]
+theorem range_eq_top_iff {hf : f.IsFiberwiseFullyFaithful} :
+    range f hf = ⊤ ↔ f.IsFiberwiseEquiv := by
+  have hf' := (StackInGroupoids.Hom.isFiberwiseFullyFaithful_iff f).1 hf
+  rw [StackInGroupoids.Hom.isFiberwiseEquiv_iff]
+  refine ⟨fun h T ↦
+    { full := (hf' T).1
+      faithful := (hf' T).2
+      essSurj := ⟨fun x ↦ (range_prop_iff f hf x).1 (h ▸ top_prop x)⟩ }, fun h ↦ ?_⟩
+  exact top_unique (le_iff.2 fun T x _ ↦
+    (range_prop_iff f hf x).2 ((h T).essSurj.mem_essImage x))
+
+/-- The inclusion of a substack is an equivalence exactly when the substack is the largest one. -/
+@[simp]
+theorem isFiberwiseEquiv_ι_iff {Z : Substack X} : Z.ι.IsFiberwiseEquiv ↔ Z = ⊤ := by
+  rw [← range_eq_top_iff (hf := Z.isFiberwiseFullyFaithful_ι), range_ι]
 
 /-- The largest substack is open. -/
 @[simp]
@@ -543,6 +569,19 @@ theorem isLocallyClosed_ofMono_iff :
     (ofMono j).IsLocallyClosed ↔ _root_.AlgebraicGeometry.IsImmersion j :=
   (isLocallyClosed_range_iff _ _).trans (StackInGroupoids.isImmersion_ofSheafMap_yoneda_map_iff j)
 
+/-- The substack given by a monomorphism of schemes `j` is the largest one exactly when `j` is an
+isomorphism. -/
+@[simp]
+theorem ofMono_eq_top_iff : ofMono j = ⊤ ↔ IsIso j := by
+  refine ⟨fun h ↦ ?_, fun _ ↦ top_unique (le_iff.2 fun T M _ ↦ (ofMono_prop_iff j M).2
+    ⟨StackInGroupoids.ofScheme.objEquiv S T M ≫ inv j, by simp⟩)⟩
+  -- The identity of `S` belongs to the largest substack, so it factors through `j`.
+  obtain ⟨t, ht⟩ := (ofMono_prop_iff j ((StackInGroupoids.ofScheme.objEquiv S S).symm (𝟙 S))).1
+    (by rw [h]; exact top_prop _)
+  rw [Equiv.apply_symm_apply] at ht
+  have : IsSplitEpi j := ⟨⟨t, ht⟩⟩
+  exact isIso_of_mono_of_isSplitEpi j
+
 variable {j} in
 /-- The substack given by `j` is contained in the one given by `k` exactly when `j` factors through
 `k`. -/
@@ -586,18 +625,16 @@ variable (f : Y.Hom X) (Z : Substack X)
 /-- The *inverse image* of a substack `Z` of `X` under `f : Y ⟶ X`: the substack of the objects of
 `Y` whose image under `f` belongs to `Z`. -/
 def comap : Substack Y where
-  prop S := (Z.prop S).inverseImage (f.app S).toFunctor
-  isClosedUnderMapObj := ⟨fun {_ _ y} hy g ↦
-    (Z.prop _).prop_of_iso (f.naturalityObjIso g y).symm (Z.map_obj hy g)⟩
-  isClosedUnderIsomorphisms := ⟨fun _ ↦ inferInstance⟩
-  isLocal := ⟨fun {_ y _} hR h ↦ Z.isLocal.prop_of_covering hR fun _ g hg ↦
-    (Z.prop _).prop_of_iso (f.naturalityObjIso g.op.toLoc y) (h g hg)⟩
+  toObjectProperty := Z.toObjectProperty.inverseImage f
+  isClosedUnderMapObj := inferInstance
+  isClosedUnderIsomorphisms := inferInstance
+  isLocal := inferInstance
 
 /-- An object belongs to the inverse image of `Z` when its image belongs to `Z`. -/
 @[simp]
 lemma comap_prop_iff {S : LocallyDiscrete Scheme.{u}ᵒᵖ} (y : Y.toSchPseudofunctor.obj S) :
     (Z.comap f).prop S y ↔ Z.prop S ((f.app S).toFunctor.obj y) :=
-  Iff.rfl
+  Z.toObjectProperty.inverseImage_prop_iff f y
 
 section OfMono
 
@@ -631,21 +668,24 @@ end OfMono
 /-- The inverse image of the largest substack is the largest substack. -/
 @[simp]
 lemma comap_top : (⊤ : Substack X).comap f = ⊤ :=
-  Substack.ext fun _ _ ↦ Iff.rfl
+  Substack.ext fun _ _ ↦ iff_of_true ((comap_prop_iff _ _ _).2 (top_prop _)) (top_prop _)
 
 /-- Taking inverse images preserves inclusions. -/
 lemma comap_mono : Monotone (comap f) := fun _ _ h ↦
-  le_iff.2 fun _ _ hy ↦ le_iff.1 h _ hy
+  le_iff.2 fun _ _ hy ↦ (comap_prop_iff _ _ _).2 (le_iff.1 h _ ((comap_prop_iff _ _ _).1 hy))
 
 /-- The inverse image under the identity is the substack itself. -/
 @[simp]
 lemma comap_id : Z.comap (Pseudofunctor.StrongTrans.id X.toSchPseudofunctor) = Z :=
-  Substack.ext fun _ _ ↦ Iff.rfl
+  -- The components of the identity transformation are identity functors by definition.
+  Substack.ext fun _ _ ↦ comap_prop_iff _ _ _
 
 /-- The inverse image under a composite is the iterated inverse image. -/
 lemma comap_comp (g : Y'.Hom Y) :
     Z.comap (Pseudofunctor.StrongTrans.vcomp g f) = (Z.comap f).comap g :=
-  Substack.ext fun _ _ ↦ Iff.rfl
+  -- The components of `vcomp g f` are the composites of those of `g` and `f` by definition.
+  Substack.ext fun _ _ ↦ (comap_prop_iff _ _ _).trans
+    ((comap_prop_iff _ _ _).trans (comap_prop_iff _ _ _)).symm
 
 /-- The largest substack of `X` whose inverse image lies in `W`. An object belongs if every
 lift to `Y` after any change of base belongs to `W`. -/
@@ -712,9 +752,10 @@ theorem range_twoFiberProduct_fst :
     range (Y := StackInGroupoids.twoFiberProduct f Z.ι) (Stack.twoFiberProduct.fst.{u + 1, u} f Z.ι)
       (StackInGroupoids.twoFiberProduct.isFiberwiseFullyFaithful_fst f Z.ι
         Z.isFiberwiseFullyFaithful_ι) = Z.comap f :=
-  Substack.ext fun _ y ↦ (range_prop_iff _ _ y).trans ⟨fun ⟨w, ⟨e⟩⟩ ↦ (Z.prop _).prop_of_iso
-      (w.iso.symm ≪≫ (f.app _).toFunctor.mapIso e) w.snd.property,
-    fun h ↦ ⟨⟨y, ⟨_, h⟩, Iso.refl _⟩, ⟨Iso.refl _⟩⟩⟩
+  Substack.ext fun _ y ↦ (range_prop_iff _ _ y).trans ⟨fun ⟨w, ⟨e⟩⟩ ↦
+      (comap_prop_iff f Z y).2 <| (Z.prop _).prop_of_iso
+        (w.iso.symm ≪≫ (f.app _).toFunctor.mapIso e) w.snd.property,
+    fun h ↦ ⟨⟨y, ⟨_, (comap_prop_iff f Z y).1 h⟩, Iso.refl _⟩, ⟨Iso.refl _⟩⟩⟩
 
 variable {Z}
 
@@ -846,6 +887,12 @@ theorem IsClosed.comap (h : Z.IsClosed) : (Z.comap f).IsClosed := by
   rw [← range_twoFiberProduct_fst]
   exact (isClosed_range_iff (Y := StackInGroupoids.twoFiberProduct f Z.ι) _ _).2
     (StackInGroupoids.twoFiberProduct.isClosedImmersion_fst f Z.ι h)
+
+/-- If the inclusion of a substack is a monomorphism, so is that of its inverse images. -/
+theorem isMonomorphism_comap_ι (h : Z.ι.IsMonomorphism) : (Z.comap f).ι.IsMonomorphism := by
+  rw [← range_twoFiberProduct_fst]
+  exact (isMonomorphism_range_ι_iff (Y := StackInGroupoids.twoFiberProduct f Z.ι) _ _).2
+    (StackInGroupoids.twoFiberProduct.isMonomorphism_fst f Z.ι h)
 
 /-- The inverse image of a locally closed substack is locally closed. -/
 theorem IsLocallyClosed.comap (h : Z.IsLocallyClosed) : (Z.comap f).IsLocallyClosed := by
