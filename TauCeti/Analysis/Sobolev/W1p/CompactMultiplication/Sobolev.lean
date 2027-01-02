@@ -133,7 +133,7 @@ theorem W1p.exists_isCompactOperator_value_smul_of_wkp_of_isLipschitzDomainWith
       (∀ u, M u =ᵐ[volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))]
         fun x => W1p.value u x • Wkp.value (m + 1) α x) ∧ IsCompactOperator M := by
   -- Lower the order of `α` to `W^{1,(m+1)p}(Ω)`.
-  have : Fact (1 ≤ ((m : ℝ≥0∞) + 1) * p) := ⟨one_le_mul le_add_self Fact.out⟩
+  let _ : Fact (1 ≤ ((m : ℝ≥0∞) + 1) * p) := ⟨one_le_mul le_add_self Fact.out⟩
   obtain ⟨T, hT⟩ := Wkp.exists_w1pEmbeddingL_succ_mul_of_isLipschitzDomain (mu := volume) m hnp
     hΩ.isLipschitzDomain hb
   refine (W1p.exists_isCompactOperator_value_smul_of_w1p_of_isLipschitzDomainWith (q := q) hΩ hb

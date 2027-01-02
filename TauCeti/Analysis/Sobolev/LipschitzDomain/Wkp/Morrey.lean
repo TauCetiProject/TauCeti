@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Morrey
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.Embedding
-public import TauCeti.Data.ENNReal.Mul
 import TauCeti.Data.ENNReal.Inv
 
 /-!
@@ -19,7 +18,8 @@ Let `Ω` be a bounded Lipschitz domain in a nontrivial finite-dimensional real i
 `F`, let `1 ≤ p < ∞` and let `k ≥ 1` with `n < k p`. Every `u ∈ W^{k,p}(Ω)` has a representative
 which extends continuously to the closure of `Ω` and is Hölder there, and the resulting map
 `W^{k,p}(Ω) → C^{0,γ}(closure Ω)` is a bounded linear map. In particular members of `W^{k,p}(Ω)`
-with `n < k p` have continuous representatives up to the boundary.
+with `n < k p` have continuous representatives up to the boundary; this last statement also holds
+for `p = ∞` and in dimension zero.
 
 The proof lowers the order to `W^{1,q}(Ω)` with `n < q < ∞` with the embedding
 `TauCeti.Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain`, which holds whenever
@@ -52,8 +52,6 @@ lowered to `W^{1,∞}(Ω)` by forgetting derivatives, and the first-order theore
   `C^{0,β}(closure Ω)` is compact for every `β < 1 - n/(k p)`.
 * `TauCeti.Wkp.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain`: for `n < k p` every
   `u ∈ W^{k,p}(Ω)` has a representative continuous on `closure Ω`.
-* `TauCeti.Wkp.exists_sobolevEmbeddingL_two_mul_of_isLipschitzDomain`: for `n < 2 p` and `p < ∞`,
-  the embedding `W^{2,p}(Ω) →L[ℝ] W^{1,2p}(Ω)`, preserving the gradient.
 * `TauCeti.Wkp.exists_continuousOn_closure_ae_eq_and_eqOn_frontier_of_isLipschitzDomain`: for
   `n < 2 p` and `p < ∞`, every `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` has a representative continuous on
   `closure Ω` that vanishes on `frontier Ω`.
@@ -183,8 +181,9 @@ theorem Wkp.exists_isCompactOperator_holder_of_isLipschitzDomain {k : ℕ}
   obtain ⟨hq₁, hq₂⟩ := ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv hkp.le
   exact Wkp.exists_isCompactOperator_morrey_of_isLipschitzDomain j hq₁ hq₂ hΩ hb hβ
 
+omit [Nontrivial F] in
 /-- **Continuous representatives of `W^{k,p}` up to the boundary.** Let `Ω` be a bounded Lipschitz
-domain in a nontrivial finite-dimensional real inner product space `F` of dimension `n`, with an
+domain in a finite-dimensional real inner product space `F` of dimension `n`, with an
 additive Haar measure `μ`. If `1 ≤ p ≤ ∞` and `n < k p`, then every `u ∈ W^{k,p}(Ω)` agrees
 `μ`-almost everywhere on `Ω` with a function continuous on `closure Ω`. -/
 theorem Wkp.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain {k : ℕ}
@@ -197,37 +196,12 @@ theorem Wkp.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain {k : ℕ}
     simp at hkp)
   -- Lower the order to `W^{1,k p}(Ω)` and use the first-order representative, `n < k p`.
   rw [Nat.cast_add_one] at hkp
-  have : Fact (1 ≤ ((j : ℝ≥0∞) + 1) * p) := ⟨one_le_mul le_add_self Fact.out⟩
+  let _ : Fact (1 ≤ ((j : ℝ≥0∞) + 1) * p) := ⟨one_le_mul le_add_self Fact.out⟩
   obtain ⟨T, hT⟩ :=
     Wkp.exists_w1pEmbeddingL_succ_mul_of_isLipschitzDomain (mu := mu) j hkp.le hΩ hb
   obtain ⟨f, hf, hTf⟩ :=
     W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain hkp hΩ hb (T u)
   exact ⟨f, hf, (hT u).symm.trans hTf⟩
-
-/-- **The Sobolev embedding `W^{2,p} → W^{1,2p}` on a Euclidean Lipschitz domain.** Let `U` be a
-bounded Lipschitz domain in a nontrivial finite-dimensional real inner product space `F` of
-dimension `n`, modelled on `E`, and let `n < 2 p` and `p < ∞`. Then `W^{2,p}(U)` embeds
-continuously in `W^{1,2p}(U)`, preserving the value and the weak gradient: a subcritical gain,
-since `1/p - 1/(2p) < 1/n`. -/
-theorem Wkp.exists_sobolevEmbeddingL_two_mul_of_isLipschitzDomain {p : ℝ≥0}
-    [Fact (1 ≤ (p : ℝ≥0∞))]
-    (hpn : (finrank ℝ F : ℝ≥0∞) < 2 * p) (hU : (U : Set F).IsLipschitzDomain E)
-    (hb : IsBounded (U : Set F)) :
-    ∃ T : Wkp volume U p 2 →L[ℝ] Wkp volume U ((2 * p : ℝ≥0) : ℝ≥0∞) 1,
-      ∀ u, Wkp.value 1 (T u) =ᵐ[volume.restrict (U : Set F)] Wkp.value 2 u ∧
-        Wkp.iteratedGradient 0 (T u) =ᵐ[volume.restrict (U : Set F)]
-          Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) := by
-  have hp0 : (p : ℝ≥0∞) ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-  have hps : (p : ℝ≥0∞)⁻¹ < ((2 * p : ℝ≥0) : ℝ≥0∞)⁻¹ + (finrank ℝ F : ℝ≥0∞)⁻¹ := by
-    have h2p : ((2 * p : ℝ≥0) : ℝ≥0∞)⁻¹ + ((2 * p : ℝ≥0) : ℝ≥0∞)⁻¹ = (p : ℝ≥0∞)⁻¹ := by
-      simp [ENNReal.mul_inv, ← two_mul, ← mul_assoc, ENNReal.mul_inv_cancel]
-    rw [← h2p]
-    refine ENNReal.add_lt_add_left (ENNReal.inv_ne_top.2 (by simpa using hp0))
-      (ENNReal.inv_lt_inv.2 (by exact_mod_cast hpn))
-  obtain ⟨S, hS⟩ := W1p.exists_lpEmbeddingL_of_eLpNorm_value_le subset_rfl
-    (W1p.exists_eLpNorm_value_le_of_subcritical_gain_of_isLipschitzDomain (mu := volume)
-      ENNReal.coe_ne_top hps hU hb)
-  exact Wkp.exists_sobolevEmbeddingL_succ_of_ae_eq le_rfl S hS 0
 
 /-- **Continuous representatives with zero boundary values on a Euclidean Lipschitz domain.** Let
 `U` be a bounded Lipschitz domain in a nontrivial finite-dimensional real inner product space `F`

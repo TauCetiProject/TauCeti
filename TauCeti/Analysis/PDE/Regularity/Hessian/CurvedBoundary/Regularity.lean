@@ -659,10 +659,13 @@ private theorem exists_wkp_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq_of_
 omit [Fact (1 ≤ q)] in
 /-- One step of the bootstrap behind
 `exists_wkp_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq_of_locallyLipschitz_fderiv_graph`
-(in the `TauCeti` namespace). If the
-value of `u` is that of some `v₀ ∈ W^{2,r₀}(Ω)`, then `u ∈ W^{2,r}(Ω)` for every `1 < r ≤ q` with
-`1/r₀ ≤ 1/r + 1/n`, `n = dim (ℝ × E)`. The value and the weak gradient of `u` lie in `L^r(Ω)` by
-`TauCeti.Wkp.memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomain`, applied to `v₀`. -/
+(in the `TauCeti` namespace), under its hypotheses: `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solves the
+elliptic equation with right-hand side `f ∈ L^q(Ω)`. If the value of `u` is also that of some
+`v₀ ∈ W^{2,r₀}(Ω)`, then `u ∈ W^{2,r}(Ω)` for every `1 < r ≤ q` with `1/r₀ ≤ 1/r + 1/n`,
+`n = dim (ℝ × E)`. The Sobolev theorem
+`TauCeti.Wkp.memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomain`, applied to `v₀`,
+only puts the value and the weak gradient of `u` in `L^r(Ω)`; the second derivatives are then
+controlled by the equation and the zero boundary values. -/
 private theorem exists_wkp_value_ae_eq_of_value_ae_eq_of_inv_le (hp : 1 < p) (hp_top : p ≠ ⊤)
     (hq_top : q ≠ ⊤)
     {Omega : Opens (WithLp 2 (ℝ × E))}

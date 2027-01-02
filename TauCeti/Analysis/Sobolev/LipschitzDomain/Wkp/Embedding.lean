@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.SobolevEmbedding
 public import TauCeti.Analysis.Sobolev.Wkp.Embedding
+import TauCeti.Analysis.Sobolev.Wkp.Chain
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.Exponent
 
@@ -173,26 +174,72 @@ theorem Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain [Nontrivial F] (k : ℕ) {
   · rw [ENNReal.mul_div_cancel (Nat.cast_ne_zero.2 hk) (ENNReal.natCast_ne_top k),
       add_tsub_cancel_of_le hq₂]
 
+omit [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [BorelSpace F] in
+/-- In dimension zero every function is constant, so for a finite measure its `L^q` norm is at most
+a constant multiple of its `L^p` norm, for all `q` and all `p ≠ 0`. -/
+private theorem exists_eLpNorm_le_of_subsingleton [Subsingleton F] {ν : Measure F}
+    [IsFiniteMeasure ν] {p : ℝ≥0∞} (hp : p ≠ 0) (q : ℝ≥0∞) :
+    ∃ C : ℝ≥0, ∀ f : F → ℝ, eLpNorm f q ν ≤ C * eLpNorm f p ν := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · exact ⟨0, fun f ↦ by simp⟩
+  rcases eq_or_ne ν 0 with rfl | hν
+  · exact ⟨0, fun f ↦ by simp⟩
+  have h0 : ν univ ≠ 0 := Measure.measure_univ_ne_zero.2 hν
+  have htop (r : ℝ) : ν univ ^ r ≠ ∞ := ENNReal.rpow_ne_top_of_ne_zero h0 (measure_ne_top ν _)
+  have hne (r : ℝ) : ν univ ^ r ≠ 0 := by simp [ENNReal.rpow_eq_zero_iff, h0]
+  refine ⟨(ν univ ^ (1 / q.toReal) / ν univ ^ (1 / p.toReal)).toNNReal, fun f ↦ le_of_eq ?_⟩
+  rw [show f = fun _ ↦ f 0 from funext fun x ↦ congrArg f (Subsingleton.elim x 0),
+    ENNReal.coe_toNNReal (ENNReal.div_ne_top (htop _) (hne _)), eLpNorm_const _ hq hν,
+    eLpNorm_const _ hp hν, mul_left_comm, ENNReal.div_mul_cancel (hne _) (htop _)]
+
+/-- In dimension zero, inclusion is a continuous linear map `W^{k+2,p}(Ω) → W^{1,q}(Ω)` preserving
+the value, for every exponent `q ≥ 1`. -/
+private theorem exists_w1pEmbeddingL_of_subsingleton [Subsingleton F] (k : ℕ) {q : ℝ≥0∞}
+    [Fact (1 ≤ q)] :
+    ∃ T : Wkp mu Ω p (k + 2) →L[ℝ] W1p mu Ω q,
+      ∀ u, W1p.value (T u) =ᵐ[mu.restrict (Ω : Set F)] Wkp.value (k + 2) u := by
+  obtain ⟨C, hC⟩ := exists_eLpNorm_le_of_subsingleton (ν := mu.restrict (Ω : Set F))
+    (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' q
+  obtain ⟨S, hS⟩ := W1p.exists_lpEmbeddingL_of_eLpNorm_value_le (mu := mu) (p := p) (r := q)
+    (subset_rfl : (Ω : Set F) ⊆ Ω) ⟨C, fun u ↦ (hC _).trans (by
+      gcongr
+      rw [← Lp.eNorm_def]
+      exact eNorm_le_iff_norm_le.2 (W1p.norm_value_le u))⟩
+  obtain ⟨T, hT⟩ := Wkp.exists_sobolevEmbeddingL_of_ae_eq le_rfl S hS (k + 1)
+  refine ⟨(Wkp.firstOrderL k).comp T, fun u ↦ ?_⟩
+  rw [ContinuousLinearMap.comp_apply, Wkp.firstOrderL_apply, Wkp.value_firstOrder]
+  exact hT u
+
 /-- **The embedding `W^{k+1,p}(Ω) → W^{1,(k+1)p}(Ω)` on bounded Lipschitz domains.** If `Ω` is a
-bounded Lipschitz domain in a nontrivial `F` of dimension `n` with an additive Haar measure `μ`,
-`1 ≤ p ≤ ∞` and `n ≤ (k + 1) p`, then inclusion is a continuous linear map
-`W^{k+1,p}(Ω) → W^{1,(k+1)p}(Ω)`, preserving the value. For `p < ∞` this is the case
+bounded Lipschitz domain in `F` of dimension `n` with an additive Haar measure `μ`, `1 ≤ p ≤ ∞`
+and `n ≤ (k + 1) p`, then inclusion is a continuous linear map
+`W^{k+1,p}(Ω) → W^{1,(k+1)p}(Ω)`, preserving the value. The instance `1 ≤ (k + 1) p` of the target
+space is part of the statement and is derived from `1 ≤ p`. For `n > 0` and `p < ∞` this is the case
 `q = (k + 1) p` of `TauCeti.Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain`; for `p = ∞` it
-forgets the derivatives of order greater than one. -/
-theorem Wkp.exists_w1pEmbeddingL_succ_mul_of_isLipschitzDomain [Nontrivial F] (k : ℕ)
-    [Fact (1 ≤ ((k : ℝ≥0∞) + 1) * p)] (hkp : (finrank ℝ F : ℝ≥0∞) ≤ (k + 1) * p)
+forgets the derivatives of order greater than one; and for `n = 0` every function is constant and
+all the `L^q` norms are equivalent. -/
+theorem Wkp.exists_w1pEmbeddingL_succ_mul_of_isLipschitzDomain (k : ℕ)
+    (hkp : (finrank ℝ F : ℝ≥0∞) ≤ (k + 1) * p)
     (hΩ : (Ω : Set F).IsLipschitzDomain E)
     (hb : IsBounded (Ω : Set F)) :
+    letI : Fact (1 ≤ ((k : ℝ≥0∞) + 1) * p) := ⟨one_le_mul le_add_self Fact.out⟩
     ∃ T : Wkp mu Ω p (k + 1) →L[ℝ] W1p mu Ω ((k + 1) * p),
       ∀ u, W1p.value (T u) =ᵐ[mu.restrict (Ω : Set F)]
         Wkp.value (k + 1) u := by
   suffices h : ∀ (q : ℝ≥0∞) [Fact (1 ≤ q)], q = (k + 1) * p →
       ∃ T : Wkp mu Ω p (k + 1) →L[ℝ] W1p mu Ω q,
-        ∀ u, W1p.value (T u) =ᵐ[mu.restrict (Ω : Set F)] Wkp.value (k + 1) u from h _ rfl
+        ∀ u, W1p.value (T u) =ᵐ[mu.restrict (Ω : Set F)] Wkp.value (k + 1) u by
+    let _ : Fact (1 ≤ ((k : ℝ≥0∞) + 1) * p) := ⟨one_le_mul le_add_self Fact.out⟩
+    exact h _ rfl
   intro q _ hq
   rcases eq_or_ne p ∞ with rfl | hp
   · obtain rfl : q = ∞ := by rw [hq, ENNReal.mul_top (by simp)]
     exact ⟨Wkp.firstOrderL k, fun u ↦ by rw [Wkp.firstOrderL_apply, Wkp.value_firstOrder]⟩
+  rcases subsingleton_or_nontrivial F with hF | hF
+  · rcases k with _ | k
+    · obtain rfl : q = p := by simpa using hq
+      exact ⟨Wkp.firstOrderL 0, fun u ↦ by rw [Wkp.firstOrderL_apply, Wkp.value_firstOrder]⟩
+    · exact exists_w1pEmbeddingL_of_subsingleton k
   rw [← Nat.cast_add_one] at hkp hq
   subst hq
   obtain ⟨hq₁, hq₂⟩ := ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv hkp
@@ -222,13 +269,13 @@ theorem Wkp.memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomain (k : 
   obtain ⟨T, hT⟩ := Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain (mu := mu) k hq hq₁
     (ENNReal.inv_le_inv.2 hpq) hΩ hb
   -- Weak gradients are determined by the values, across exponents.
-  have hg : (W1p.gradient (T u) : F → F)
-      =ᵐ[mu.restrict (Ω : Set F)] W1p.gradient (Wkp.firstOrder k u) := by
-    have hW := (W1p.hasWeakFDerivOn (T u)).congr_ae (w := W1p.value (Wkp.firstOrder k u))
-      (by rw [Wkp.value_firstOrder]; exact hT u)
-    filter_upwards [hW.ae_eq (W1p.hasWeakFDerivOn _)] with x hx
-    exact innerSL_inj.1 hx
-  exact ⟨(Lp.memLp (W1p.value (T u))).ae_eq (hT u), (Lp.memLp (W1p.gradient (T u))).ae_eq hg⟩
+  have hg (z₁ : Wkp mu Ω q 1) (z₂ : Wkp mu Ω p 1)
+      (h : W1p.value z₁ =ᵐ[mu.restrict (Ω : Set F)] W1p.value z₂) :
+      W1p.gradient z₁ =ᵐ[mu.restrict (Ω : Set F)] W1p.gradient z₂ := by
+    rw [← Wkp.iteratedGradient_zero, ← Wkp.iteratedGradient_zero]
+    exact Wkp.iteratedGradient_ae_eq_of_value_ae_eq 0 (by rwa [Wkp.value_one, Wkp.value_one])
+  exact ⟨(Lp.memLp (W1p.value (T u))).ae_eq (hT u), (Lp.memLp (W1p.gradient (T u))).ae_eq
+    (hg (T u) (Wkp.firstOrder k u) (by rw [Wkp.value_firstOrder]; exact hT u))⟩
 
 /-- **The value and the weak gradient in `L^{(k+1)p}` on bounded Lipschitz domains.** If `Ω` is
 a bounded Lipschitz domain in `F` of dimension `n` with an additive Haar measure `μ`,
@@ -236,8 +283,9 @@ a bounded Lipschitz domain in `F` of dimension `n` with an additive Haar measure
 the value and the weak gradient of every `u ∈ W^{k+1,p}(Ω)` lie in `L^{(k+1)p}(Ω)`. For `p < ∞` this
 is the case `q = (k + 1) p` of
 `TauCeti.Wkp.memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomain`; for `p = ∞` both
-functions are in `L^∞(Ω)` already. For `k = 1` it is the embedding `W^{2,p}(Ω) → W^{1,2p}(Ω)` for
-`n ≤ 2 p`. -/
+functions are in `L^∞(Ω)` already. For `k = 1` and `n ≤ 2 p` it says that the value and the weak
+gradient of every `u ∈ W^{2,p}(Ω)` lie in `L^{2p}(Ω)`. The continuous linear map into
+`W^{1,(k+1)p}(Ω)` is `TauCeti.Wkp.exists_w1pEmbeddingL_succ_mul_of_isLipschitzDomain`. -/
 theorem Wkp.memLp_value_and_memLp_gradient_firstOrder_succ_mul_of_isLipschitzDomain (k : ℕ)
     (hkp : (finrank ℝ F : ℝ≥0∞) ≤ (k + 1) * p)
     (hΩ : (Ω : Set F).IsLipschitzDomain E)

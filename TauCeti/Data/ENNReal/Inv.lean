@@ -338,18 +338,29 @@ theorem le_mul_two_of_le_add_div_two {a b : ℝ≥0∞} (ha : a ≠ ∞) (h : a 
   rw [← ENNReal.div_le_iff two_ne_zero ofNat_ne_top, ← ENNReal.sub_half ha]
   exact tsub_le_iff_right.2 h
 
+/-- **Equal Hölder exponents.** For `c` finite and nonzero, `c` reciprocal exponents
+`(p * c)⁻¹` add up to the reciprocal exponent `p⁻¹`. -/
+theorem inv_mul_inv_mul_cancel {c : ℝ≥0∞} (hc₀ : c ≠ 0) (hc : c ≠ ∞) (p : ℝ≥0∞) :
+    (c * (p * c)⁻¹)⁻¹ = p := by
+  rw [ENNReal.mul_inv (.inr hc) (.inr hc₀), mul_left_comm, ENNReal.mul_inv_cancel hc₀ hc, mul_one,
+    inv_inv]
+
 /-- **The equal-step exponent ladder.** For `n ≤ (j + 1) p`, the exponent `q = (j + 1) p`
 satisfies `1/p ≤ 1/q + j/n` and `1/q ≤ 1/p`: the ladder from `1/p` down to `1/q` in `j` equal
-steps `1/q` has every step at most `1/n`. For `p = ∞` also `q = ∞`, and all the reciprocals `1/p`
-and `1/q` are `0`. These are the exponent hypotheses of the Sobolev embedding
-`W^{j+1,p} → W^{1,q}`. -/
+steps `1/q` has every step at most `1/n`. For `1 ≤ p < ∞` these are the bounds on the reciprocal
+exponents in the Sobolev embedding `W^{j+1,p} → W^{1,q}`, whose target exponent is finite. For
+`p = ∞` also `q = ∞` and the reciprocals `1/p` and `1/q` are `0`; the map
+`W^{j+1,∞} → W^{1,∞}` is then the projection to the first-order part. -/
 theorem inv_le_inv_mul_add_and_inv_mul_le_inv {n j : ℕ} {p : ℝ≥0∞}
     (hkp : (n : ℝ≥0∞) ≤ (j + 1 : ℕ) * p) :
     p⁻¹ ≤ ((j + 1 : ℕ) * p)⁻¹ + j * (n : ℝ≥0∞)⁻¹ ∧ ((j + 1 : ℕ) * p)⁻¹ ≤ p⁻¹ := by
   have hj : ((j + 1 : ℕ) : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 j.succ_ne_zero
   have heq : ((j + 1 : ℕ) * p)⁻¹ + j * ((j + 1 : ℕ) * p)⁻¹ = p⁻¹ := by
-    rw [ENNReal.mul_inv (.inl hj) (.inl (natCast_ne_top _)), ← one_add_mul, ← mul_assoc,
-      add_comm, ← Nat.cast_add_one, ENNReal.mul_inv_cancel hj (natCast_ne_top _), one_mul]
+    calc ((j + 1 : ℕ) * p)⁻¹ + j * ((j + 1 : ℕ) * p)⁻¹ = (j + 1 : ℕ) * (p * (j + 1 : ℕ))⁻¹ := by
+          rw [mul_comm p]
+          push_cast
+          ring
+      _ = p⁻¹ := inv_eq_iff_eq_inv.1 (inv_mul_inv_mul_cancel hj (natCast_ne_top _) p)
   refine ⟨heq.symm.le.trans ?_, le_self_add.trans_eq heq⟩
   gcongr
 
@@ -466,14 +477,15 @@ theorem inv_two_add_four_div_natCast (n : ℕ) :
     (2 + 4 / n : ℝ≥0∞)⁻¹ = ENNReal.ofReal (n / (n + 2)) * 2⁻¹ := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp [ENNReal.div_zero]
-  have hn' : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hn
-  rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_ofNat 4,
-    ← ENNReal.ofReal_div_of_pos hn', ← ENNReal.ofReal_add zero_le_two (by positivity),
-    ← ENNReal.ofReal_inv_of_pos (by positivity), ← ENNReal.ofReal_inv_of_pos two_pos,
-    ← ENNReal.ofReal_mul (by positivity)]
-  congr 1
-  field_simp
-  ring
+  have hfactor : (2 + 4 / n : ℝ≥0∞) = 2 * ((n + 2) / n) := by
+    rw [ENNReal.add_div, ENNReal.div_self (Nat.cast_ne_zero.2 hn) (natCast_ne_top n), mul_add,
+      mul_one, ← mul_div_assoc]
+    norm_num
+  have hreal : ENNReal.ofReal (n / (n + 2)) = n / (n + 2) := by
+    rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_add n.cast_nonneg zero_le_two]
+    simp
+  rw [hfactor, hreal, ENNReal.mul_inv (by simp) (by simp), mul_comm,
+    ENNReal.inv_div (by simp) (by simp)]
 
 /-- The exponent `2 + 4 / n` equals the natural number `m` when `2 n + 4 = m n`, as for the
 diagonal Strichartz exponents `6`, `4` and `3` in dimensions `1`, `2` and `4`. -/
@@ -496,13 +508,6 @@ theorem one_lt_one_add_two_div_natCast (n : ℕ) : 1 < 1 + 2 / (n : ℝ≥0∞) 
 /-- The exponent `1 + 2 / d` is finite for `d ≠ 0`. -/
 theorem one_add_two_div_natCast_ne_top {n : ℕ} (hn : n ≠ 0) : 1 + 2 / (n : ℝ≥0∞) ≠ ∞ :=
   add_ne_top.2 ⟨one_ne_top, div_ne_top ofNat_ne_top (Nat.cast_ne_zero.2 hn)⟩
-
-/-- **Equal Hölder exponents.** For `c` finite and nonzero, `c` reciprocal exponents
-`(p * c)⁻¹` add up to the reciprocal exponent `p⁻¹`. -/
-theorem inv_mul_inv_mul_cancel {c : ℝ≥0∞} (hc₀ : c ≠ 0) (hc : c ≠ ∞) (p : ℝ≥0∞) :
-    (c * (p * c)⁻¹)⁻¹ = p := by
-  rw [ENNReal.mul_inv (.inr hc) (.inr hc₀), mul_left_comm, ENNReal.mul_inv_cancel hc₀ hc, mul_one,
-    inv_inv]
 
 /-- An upper bound in `ℝ≥0∞` may be checked against the finite values above it: `x ≤ y` follows
 from `x ≤ r` for every `r : ℝ≥0` with `y < r`. This is the dual of
