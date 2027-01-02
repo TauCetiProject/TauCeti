@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.STFT.Wigner
 public import TauCeti.Analysis.Distribution.SchwartzSpace.PartialFourier
 import TauCeti.Analysis.Distribution.SchwartzSpace.Prod
 import TauCeti.Topology.Algebra.Module.Equiv.Prod
+import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace.Prod
 import Mathlib.Tactic.Module
 
 /-!
@@ -16,7 +17,10 @@ import Mathlib.Tactic.Module
 
 Multiplying the signal and the conjugate window in separate variables produces a
 Schwartz kernel. The STFT, ambiguity and Wigner distributions are its partial Fourier
-transforms in three different coordinates. We use the Hilbert product on phase space.
+transforms in three different coordinates. We use the Hilbert product on phase space. Read in
+the ordinary product coordinates, the Schwartz STFT is integrable
+(`TauCeti.TimeFrequencyAnalysis.integrable_stft_toLp`), with the same `L¹` norm
+(`TauCeti.TimeFrequencyAnalysis.integral_norm_stft_toLp`).
 With a fixed window the ambiguity function is continuous linear in the signal
 (`TauCeti.TimeFrequencyAnalysis.ambiguitySchwartzRightCLM`), and with a fixed window the STFT is
 continuous linear in the signal (`TauCeti.TimeFrequencyAnalysis.stftSchwartzLeftCLM`).
@@ -81,6 +85,21 @@ theorem stftSchwartz_apply (g f : 𝓢(E, ℂ)) (x ω : E) :
       (g.coeFn_toLp two_ne_zero)] with t hf hg
   simp only [Function.comp_apply] at hg
   simp [sliceKernel_apply, hf, hg]
+
+/-- The short-time Fourier transform of a Schwartz signal against a Schwartz window is integrable
+on phase space: it is the Schwartz function `stftSchwartz g f` on the Hilbert product, read in the
+ordinary product coordinates. -/
+theorem integrable_stft_toLp (g f : 𝓢(E, ℂ)) :
+    Integrable (stft (g.toLp 2 volume) (f.toLp 2 volume)) :=
+  (stftSchwartz g f).integrable.comp_toLp_prod.congr
+    (.of_forall fun z ↦ stftSchwartz_apply g f z.1 z.2)
+
+/-- The `L¹` norm of the short-time Fourier transform of a Schwartz signal against a Schwartz
+window is that of the Schwartz function `stftSchwartz g f` on the Hilbert product. -/
+theorem integral_norm_stft_toLp (g f : 𝓢(E, ℂ)) :
+    ∫ z, ‖stft (g.toLp 2 volume) (f.toLp 2 volume) z‖ = ∫ w, ‖stftSchwartz g f w‖ := by
+  rw [(LinearIsometryEquiv.refl ℝ Z).integral_eq_integral_prod, ← Measure.volume_eq_prod]
+  exact integral_congr_ae (.of_forall fun z ↦ congrArg norm (stftSchwartz_apply g f z.1 z.2).symm)
 
 /-- The Schwartz short-time Fourier transform `f ↦ stftSchwartz g f` with a fixed window `g`, the
 left argument, as a continuous linear map of the signal `f`. -/

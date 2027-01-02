@@ -8,15 +8,17 @@ module
 public import TauCeti.Analysis.Fourier.STFT.Feichtinger.Synthesis
 public import TauCeti.Analysis.Fourier.STFT.SchroedingerSchwartz
 public import TauCeti.Analysis.Fourier.STFT.Schwartz
+import TauCeti.Analysis.LocallyConvex.WithSeminorms
 
 /-!
 # Schwartz functions in Feichtinger's algebra
 
 For Schwartz functions `g` and `f` on a finite-dimensional real inner product space `E`, the
-short-time Fourier transform `V_g f` is the restriction of a Schwartz function on phase space
-(`TauCeti.TimeFrequencyAnalysis.stftSchwartz_apply`), so it is integrable. With the unit Gaussian
-window this says that every Schwartz function lies in Feichtinger's algebra `S₀(E)`, and its norm
-there is the `L¹` norm of the Schwartz coefficient `V_γ f`.
+short-time Fourier transform `V_g f` is a Schwartz function on phase space, read in the ordinary
+product coordinates (`TauCeti.TimeFrequencyAnalysis.stftSchwartz_apply`), so it is integrable
+(`TauCeti.TimeFrequencyAnalysis.integrable_stft_toLp`). With the unit Gaussian window this says
+that every Schwartz function lies in Feichtinger's algebra `S₀(E)`, and its norm there is the `L¹`
+norm of the Schwartz coefficient `V_γ f`.
 
 Since `f ↦ V_γ f` is continuous from `𝓢(E)` into `𝓢(E × E)` and the `L¹` norm is a continuous
 seminorm on `𝓢(E × E)`, the inclusion `𝓢(E) → S₀(E)` is a continuous injective linear map. Its range
@@ -25,8 +27,6 @@ dense by the density of the span of those shifts.
 
 ## Main declarations
 
-* `TauCeti.TimeFrequencyAnalysis.integrable_stft_toLp`: `V_g f` is integrable for Schwartz `g`
-  and `f`.
 * `TauCeti.TimeFrequencyAnalysis.toLp_mem_feichtingerSubmodule`: every Schwartz function lies in
   Feichtinger's algebra.
 * `TauCeti.TimeFrequencyAnalysis.FeichtingerAlgebra.ofSchwartz`: the inclusion as a continuous
@@ -51,24 +51,6 @@ namespace TauCeti.TimeFrequencyAnalysis
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- The short-time Fourier transform of a Schwartz signal against a Schwartz window is integrable
-on phase space: it is a Schwartz function on the Hilbert product `WithLp 2 (E × E)`, read in the
-ordinary product coordinates. -/
-theorem integrable_stft_toLp (g f : 𝓢(E, ℂ)) :
-    Integrable (stft (g.toLp 2 volume) (f.toLp 2 volume)) := by
-  have h := ((WithLp.volume_preserving_toLp E E).integrable_comp_emb
-    (WithLp.prodContinuousLinearEquiv 2 ℝ E E).symm.toHomeomorph.measurableEmbedding).2
-    (stftSchwartz g f).integrable
-  exact h.congr (.of_forall fun z ↦ stftSchwartz_apply g f z.1 z.2)
-
-/-- The `L¹` norm of the short-time Fourier transform of a Schwartz signal against a Schwartz
-window is that of the Schwartz coefficient on the Hilbert product. -/
-theorem integral_norm_stft_toLp (g f : 𝓢(E, ℂ)) :
-    ∫ z, ‖stft (g.toLp 2 volume) (f.toLp 2 volume) z‖ = ∫ w, ‖stftSchwartz g f w‖ := by
-  rw [← (WithLp.volume_preserving_toLp E E).integral_comp
-    (WithLp.prodContinuousLinearEquiv 2 ℝ E E).symm.toHomeomorph.measurableEmbedding]
-  exact integral_congr_ae (.of_forall fun z ↦ congrArg norm (stftSchwartz_apply g f z.1 z.2).symm)
-
 /-- **Schwartz functions lie in Feichtinger's algebra.** The Gaussian coefficient of a Schwartz
 function is integrable on phase space. -/
 theorem toLp_mem_feichtingerSubmodule (f : 𝓢(E, ℂ)) :
@@ -80,8 +62,12 @@ namespace FeichtingerAlgebra
 /-- The inclusion of Schwartz functions as a linear map; `ofSchwartz` adds its continuity. -/
 private def ofSchwartzₗ : 𝓢(E, ℂ) →ₗ[ℂ] FeichtingerAlgebra E where
   toFun f := ⟨f.toLp 2 volume, toLp_mem_feichtingerSubmodule f⟩
-  map_add' f g := FeichtingerAlgebra.ext ((SchwartzMap.toLpCLM ℂ ℂ 2 volume).map_add f g)
-  map_smul' c f := FeichtingerAlgebra.ext ((SchwartzMap.toLpCLM ℂ ℂ 2 volume).map_smul c f)
+  map_add' f g := FeichtingerAlgebra.ext (by
+    simpa only [toL2_add, SchwartzMap.toLpCLM_apply] using
+      map_add (SchwartzMap.toLpCLM ℂ ℂ 2 volume) f g)
+  map_smul' c f := FeichtingerAlgebra.ext (by
+    simpa only [toL2_smul, RingHom.id_apply, SchwartzMap.toLpCLM_apply] using
+      map_smul (SchwartzMap.toLpCLM ℂ ℂ 2 volume) c f)
 
 private theorem toL2_ofSchwartzₗ (f : 𝓢(E, ℂ)) : (ofSchwartzₗ f).toL2 = f.toLp 2 volume := (rfl)
 
@@ -91,22 +77,20 @@ private theorem norm_ofSchwartzₗ (f : 𝓢(E, ℂ)) :
     SchwartzMap.norm_toLp_one, stftSchwartzLeftCLM_apply]
 
 /-- **The inclusion of Schwartz space into Feichtinger's algebra** `𝓢(E) → S₀(E)`, as a continuous
-linear map. Its norm is the `L¹` norm of the Schwartz coefficient against the unit Gaussian
-(`TauCeti.TimeFrequencyAnalysis.FeichtingerAlgebra.norm_ofSchwartz`), and it has dense range
-(`TauCeti.TimeFrequencyAnalysis.FeichtingerAlgebra.denseRange_ofSchwartz`). -/
+linear map. The norm of the image of `f` is the `L¹` norm of the Schwartz coefficient of `f` against
+the unit Gaussian (`TauCeti.TimeFrequencyAnalysis.FeichtingerAlgebra.norm_ofSchwartz`), and the map
+has dense range (`TauCeti.TimeFrequencyAnalysis.FeichtingerAlgebra.denseRange_ofSchwartz`). -/
 def ofSchwartz : 𝓢(E, ℂ) →L[ℂ] FeichtingerAlgebra E where
   toLinearMap := ofSchwartzₗ
   cont := by
     -- The norm of `ofSchwartzₗ f` is that of the image of `f` under a continuous linear map into
-    -- `L¹`, so `ofSchwartzₗ` is continuous at every point.
+    -- `L¹`, which dominates the differences of `ofSchwartzₗ`.
     let T := SchwartzMap.toLpCLM ℂ ℂ 1 volume ∘L
       stftSchwartzLeftCLM (TimeFrequencyAnalysis.unitGaussian E)
-    have h : Continuous (ofSchwartzₗ (E := E)) := continuous_iff_continuousAt.2 fun f ↦
-      tendsto_iff_norm_sub_tendsto_zero.2 <|
-        (tendsto_iff_norm_sub_tendsto_zero.1 (T.continuous.tendsto f)).congr fun e ↦ by
-          rw [← map_sub, ← map_sub, norm_ofSchwartzₗ, ContinuousLinearMap.comp_apply,
-            SchwartzMap.toLpCLM_apply]
-    exact h
+    refine continuous_of_norm_sub_le_seminorm (f := ofSchwartzₗ) (ρ := normSeminorm ℂ _)
+      T.continuous continuous_norm fun e f ↦ ?_
+    rw [← map_sub, ← map_sub, norm_ofSchwartzₗ, coe_normSeminorm, ContinuousLinearMap.comp_apply,
+      SchwartzMap.toLpCLM_apply]
 
 /-- The signal underlying the image of a Schwartz function is its `L²` class. -/
 @[simp]

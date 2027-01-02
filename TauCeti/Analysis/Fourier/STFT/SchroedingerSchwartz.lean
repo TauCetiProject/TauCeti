@@ -37,8 +37,7 @@ function `2πi ⟪·, h⟫ f`.
 
 * `TauCeti.TimeFrequencyAnalysis.centeredShift_toLp`: the centered shift of the class of a
   Schwartz function is the class of a Schwartz function, its image under the Schwartz model of the
-  Schrödinger representation; `TauCeti.TimeFrequencyAnalysis.shift_toLp` is the same statement
-  for the time-frequency shift, up to a phase.
+  Schrödinger representation.
 * `TauCeti.TimeFrequencyAnalysis.schroedingerSchwartz_innerₗ_apply`: the formula for that
   Schwartz function.
 * `TauCeti.TimeFrequencyAnalysis.seminorm_schroedingerSchwartz_le`: its seminorms grow at most
@@ -46,6 +45,10 @@ function `2πi ⟪·, h⟫ f`.
 * `TauCeti.TimeFrequencyAnalysis.hasDerivAt_centeredShift_toLp`: the centered shifts
   `τ ↦ centeredShift (0, τ • h)` of the class of a Schwartz function `f` have derivative
   `2πi ⟪·, h⟫ f` at `0` in `L²`.
+* `TauCeti.TimeFrequencyAnalysis.shift_toLp`: the time-frequency shift of the class of a Schwartz
+  function is the class of a Schwartz function: the Schwartz function of `centeredShift_toLp`,
+  multiplied by the phase `𝐞 (⟪z.1, z.2⟫ / 2)`
+  (`TauCeti.TimeFrequencyAnalysis.shift_eq_smul_centeredShift`).
 
 ## References
 
@@ -98,10 +101,8 @@ theorem shift_toLp (z : E × E) (f : 𝓢(E, ℂ)) :
           (fun s ↦ Circle.norm_coe (Real.fourierChar s))
           (fun _ ↦ continuous_id.inner continuous_const)
           ⟨1, Multiplicative.ofAdd (-z.1, z.2)⟩ f).toLp 2 volume := by
-  rw [eq_comm, ← SchwartzMap.toLpCLM_apply (𝕜 := ℂ), map_smul, SchwartzMap.toLpCLM_apply,
-    ← centeredShift_toLp, centeredShift_apply, smul_smul, ← Circle.coe_mul,
-    ← AddChar.map_add_eq_mul, neg_div, add_neg_cancel, AddChar.map_zero_eq_one, Circle.coe_one,
-    one_smul]
+  rw [shift_eq_smul_centeredShift, centeredShift_toLp]
+  simp only [← SchwartzMap.toLpCLM_apply (𝕜 := ℂ), map_smul]
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The Schwartz function whose class is `centeredShift z f`
