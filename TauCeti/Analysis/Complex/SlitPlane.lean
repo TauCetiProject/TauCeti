@@ -1108,6 +1108,29 @@ theorem one_sub_sq_mem_slitPlane_iff {z : ℂ} :
     neg_ne_zero, sub_pos, ← neg_lt_iff_pos_add']
   tauto
 
+/-- The radicand avoids the branch cut throughout the unit disk. -/
+theorem one_sub_two_mul_add_sq_mem_slitPlane {x : ℝ} (hx : x ^ 2 ≤ 1) {t : ℂ}
+    (ht : ‖t‖ < 1) :
+    1 - 2 * x * t + t ^ 2 ∈ slitPlane := by
+  rw [mem_slitPlane_iff]
+  by_cases hi : (1 - 2 * x * t + t ^ 2).im = 0
+  swap
+  · exact Or.inr hi
+  left
+  simp only [pow_two, add_im, sub_im, mul_im, one_im, re_ofNat, im_ofNat, ofReal_im,
+    ofReal_re, mul_re] at hi
+  have he : (t.re - x) * t.im = 0 := by linear_combination hi / 2
+  simp only [pow_two, add_re, sub_re, mul_re, one_re, re_ofNat, im_ofNat, ofReal_im,
+    ofReal_re, mul_im]
+  rcases mul_eq_zero.mp he with h | h
+  · have hn := sq_norm_sub_sq_re t
+    rw [← sub_eq_zero.mp h]
+    nlinarith [norm_nonneg t]
+  · rcases eq_or_ne t.re x with he | he
+    · rw [← he]
+      nlinarith [sq_norm_sub_sq_re t, norm_nonneg t]
+    · nlinarith [sq_pos_of_ne_zero (sub_ne_zero.mpr he)]
+
 /-- The real points of the doubly cut plane form the open interval `(-1, 1)`. -/
 theorem one_sub_and_add_ofReal_mem_slitPlane_iff {x : ℝ} :
     1 - (x : ℂ) ∈ slitPlane ∧ 1 + (x : ℂ) ∈ slitPlane ↔ -1 < x ∧ x < 1 := by

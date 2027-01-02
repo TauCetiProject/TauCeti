@@ -91,26 +91,41 @@ theorem natDegree_shiftedLegendreW_le [DivisionRing K] (n : ℕ) :
   exact natDegree_sum_le_of_forall_le _ _ fun j hj ↦
     (natDegree_C_mul_X_pow_le _ _).trans (Nat.lt_succ_iff.1 (mem_range.1 hj))
 
-variable [Field K] [CharZero K]
-
-/-- **The inhomogeneous Legendre equation of `Wₙ`**, in the variable `u = (1 - z)/2`:
-`u (1 - u) W'' + (1 - 2u) W' + (n + 1) (n + 2) W = -P*ₙ₊₁'`. -/
-theorem X_mul_one_sub_X_mul_derivative_derivative_shiftedLegendreW (n : ℕ) :
-    X * (1 - X) * derivative (derivative (shiftedLegendreW K n)) +
-        (1 - 2 * X) * derivative (shiftedLegendreW K n) +
-        C (((n : K) + 1) * (n + 2)) * shiftedLegendreW K n =
-      -derivative ((shiftedLegendre (n + 1)).map (Int.castRingHom K)) := by
+private theorem X_mul_one_sub_X_mul_derivative_derivative_shiftedLegendreW_rat (n : ℕ) :
+    X * (1 - X) * derivative (derivative (shiftedLegendreW ℚ n)) +
+        (1 - 2 * X) * derivative (shiftedLegendreW ℚ n) +
+        C (((n : ℚ) + 1) * (n + 2)) * shiftedLegendreW ℚ n =
+      -derivative ((shiftedLegendre (n + 1)).map (Int.castRingHom ℚ)) := by
   ext s
-  have h : ((s : K) + 1) ^ 2 * (shiftedLegendre (n + 1)).coeff (s + 1) =
-      -((n + 1 : K) - s) * (n + 1 + s + 1) * (shiftedLegendre (n + 1)).coeff s := by
-    exact_mod_cast congrArg (Int.cast : ℤ → K)
+  have h : ((s : ℚ) + 1) ^ 2 * (shiftedLegendre (n + 1)).coeff (s + 1) =
+      -((n + 1 : ℚ) - s) * (n + 1 + s + 1) * (shiftedLegendre (n + 1)).coeff s := by
+    exact_mod_cast congrArg (Int.cast : ℤ → ℚ)
       (add_one_sq_mul_coeff_shiftedLegendre_add_one (n + 1) s)
-  have hs : (s : K) + 1 ≠ 0 := Nat.cast_add_one_ne_zero s
+  have hs : (s : ℚ) + 1 ≠ 0 := Nat.cast_add_one_ne_zero s
   rw [coeff_X_mul_one_sub_X_mul_derivative_derivative_add, coeff_neg, coeff_derivative, coeff_map,
     coeff_shiftedLegendreW, coeff_shiftedLegendreW, harmonic_succ s, eq_intCast]
   push_cast
   linear_combination (norm := (field_simp; ring))
-    ((harmonic (n + 1) : K) - harmonic s) * h
+    ((harmonic (n + 1) : ℚ) - harmonic s) * h
+
+/-- **The inhomogeneous Legendre equation of `Wₙ`**, in the variable `u = (1 - z)/2`:
+`u (1 - u) W'' + (1 - 2u) W' + (n + 1) (n + 2) W = -P*ₙ₊₁'`. -/
+theorem X_mul_one_sub_X_mul_derivative_derivative_shiftedLegendreW
+    [DivisionRing K] [CharZero K] (n : ℕ) :
+    X * (1 - X) * derivative (derivative (shiftedLegendreW K n)) +
+        (1 - 2 * X) * derivative (shiftedLegendreW K n) +
+        C (((n : K) + 1) * (n + 2)) * shiftedLegendreW K n =
+      -derivative ((shiftedLegendre (n + 1)).map (Int.castRingHom K)) := by
+  have hw : (shiftedLegendreW ℚ n).map (Rat.castHom K) = shiftedLegendreW K n := by
+    ext s
+    simp [coeff_map]
+  have hi : (Rat.castHom K).comp (Int.castRingHom ℚ) = Int.castRingHom K := by
+    ext x; simp
+  simpa [← derivative_map, hw, Polynomial.map_map, hi] using
+    congrArg (Polynomial.map (Rat.castHom K))
+      (X_mul_one_sub_X_mul_derivative_derivative_shiftedLegendreW_rat n)
+
+variable [Field K] [CharZero K]
 
 /-- `Wₙ` as a combination of shifted Legendre polynomials, as a polynomial in `u = (1 - z)/2`. -/
 private def shiftedLegendreWSum (K : Type*) [Field K] (n : ℕ) : K[X] :=

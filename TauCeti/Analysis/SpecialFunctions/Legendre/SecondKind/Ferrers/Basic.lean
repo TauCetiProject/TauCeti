@@ -284,7 +284,7 @@ function of the second kind takes the value `0` of the zero extension of `𝐅`.
   simp [ferrersQ_def, hz]
 
 /-- The real rays outside `(-1, 1)` belong to the zero extension of `ferrersQ`. -/
-theorem ferrersQ_ofReal_eq_zero {x : ℝ} (hx : ¬(-1 < x ∧ x < 1)) (ν μ : ℂ) :
+@[simp] theorem ferrersQ_ofReal_eq_zero {x : ℝ} (hx : ¬(-1 < x ∧ x < 1)) (ν μ : ℂ) :
     ferrersQ ν μ x = 0 :=
   ferrersQ_of_one_sub_sq_notMem_slitPlane ν μ fun h ↦
     hx (one_sub_and_add_ofReal_mem_slitPlane_iff.mp (one_sub_sq_mem_slitPlane_iff.mp h))

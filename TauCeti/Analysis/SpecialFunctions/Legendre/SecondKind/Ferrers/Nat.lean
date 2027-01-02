@@ -12,8 +12,8 @@ import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Deriv
 import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
-import TauCeti.Analysis.SpecialFunctions.Legendre.Derivative
-import TauCeti.Analysis.SpecialFunctions.Legendre.Wronskian
+import TauCeti.Analysis.Calculus.Deriv.Polynomial
+import TauCeti.Analysis.ODE.Complex.OrdinaryPoint
 import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Derivative
 import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
 
@@ -94,7 +94,8 @@ private theorem logSolution_legendreEquation {p q : ℂ[X]} {ν : ℂ}
         ((hasDerivAt_eval_one_sub_div_two (derivative q) z).div_const 2)
     refine (h.congr_deriv (by simp only [Pi.neg_apply]; ring)).congr_of_eventuallyEq ?_
     filter_upwards [hV.mem_nhds hz] with w hw
-    exact (hasDerivAt_logSolution p q hw).deriv
+    simpa only [div_eq_mul_inv, Pi.add_apply, Pi.mul_apply, Pi.neg_apply] using
+      (hasDerivAt_logSolution p q hw).deriv
   have hp' := congrArg (eval ((1 - z) / 2)) hp
   have hq' := congrArg (eval ((1 - z) / 2)) hq
   simp only [eval_add, eval_mul, eval_sub, eval_X, eval_one, eval_ofNat, eval_C, eval_zero,
@@ -106,7 +107,7 @@ private theorem logSolution_legendreEquation {p q : ℂ[X]} {ν : ℂ}
 /-! ### Comparison with the Ferrers function -/
 
 /-- A solution of Legendre's equation of degree `n` on the doubly cut plane with the initial values
-of `Qₙ` at `0` is `Qₙ`: at natural degree the even and the odd component are a fundamental pair. -/
+of `Qₙ` at `0` is `Qₙ` by uniqueness at an ordinary point. -/
 private theorem eq_ferrersQ_of_legendreEquation {n : ℕ} {w : ℂ → ℂ}
     (hw : DifferentiableOn ℂ w {z | 1 - z ∈ slitPlane ∧ 1 + z ∈ slitPlane})
     (hwe : ∀ z ∈ {z | 1 - z ∈ slitPlane ∧ 1 + z ∈ slitPlane}, (1 - z ^ 2) * deriv^[2] w z -
@@ -116,36 +117,21 @@ private theorem eq_ferrersQ_of_legendreEquation {n : ℕ} {w : ℂ → ℂ}
   set V := {z : ℂ | 1 - z ∈ slitPlane ∧ 1 + z ∈ slitPlane} with hVdef
   have hV : IsOpen V := isOpen_setOf_one_sub_mem_slitPlane_and_one_add_mem_slitPlane
   have h0 : (0 : ℂ) ∈ V := by simp [hVdef]
-  have hf₁ : DifferentiableOn ℂ (ferrersW₁ n 0) V := fun z hz ↦
-    (analyticOnNhd_ferrersW₁ n 0 z hz).differentiableAt
-      |>.differentiableWithinAt
-  have hf₂ : DifferentiableOn ℂ (ferrersW₂ n 0) V := fun z hz ↦
-    (analyticOnNhd_ferrersW₂ n 0 z hz).differentiableAt
-      |>.differentiableWithinAt
-  have hΓ {s : ℂ} (hs : 0 < s.re) : Gamma s ≠ 0 := Gamma_ne_zero_of_re_pos hs
-  have hW₁ : ferrersW₁ n 0 0 ≠ 0 := by
-    rw [ferrersW₁_zero]
-    refine mul_ne_zero (mul_ne_zero (mul_ne_zero (by simp) (hΓ ?_)) (inv_ne_zero (hΓ ?_)))
-      (inv_ne_zero (hΓ ?_)) <;> norm_num <;> positivity
-  have hW₂ : deriv (ferrersW₂ n 0) 0 ≠ 0 := by
-    rw [deriv_ferrersW₂_zero]
-    refine mul_ne_zero (mul_ne_zero (mul_ne_zero (by simp) (hΓ ?_)) (inv_ne_zero (hΓ ?_)))
-      (inv_ne_zero (hΓ ?_)) <;> norm_num <;> positivity
-  obtain ⟨α, β, h⟩ := TauCeti.exists_eq_mul_add_mul_of_legendreEquation hV
-    isConnected_setOf_one_sub_mem_slitPlane_and_one_add_mem_slitPlane.isPreconnected hf₁ hf₂ hw
-    (fun z _ _ ↦ ferrersW₁_legendreEquation n 0 z) (fun z _ _ ↦ ferrersW₂_legendreEquation n 0 z)
-    (fun z hz _ ↦ hwe z hz) h0
-    (by rw [ferrersW₂_zero, mul_zero, sub_zero]; exact mul_ne_zero hW₁ hW₂)
-  have hd : deriv w 0 = β * deriv (ferrersW₂ n 0) 0 := by
-    have he : w =ᶠ[nhds 0] fun z ↦ α * ferrersW₁ n 0 z + β * ferrersW₂ n 0 z :=
-      Filter.eventually_of_mem (hV.mem_nhds h0) h
-    have hd₁ := (hf₁.differentiableAt (hV.mem_nhds h0)).const_mul α
-    have hd₂ := (hf₂.differentiableAt (hV.mem_nhds h0)).const_mul β
-    rw [he.deriv_eq, deriv_fun_add hd₁ hd₂]
-    simp only [deriv_const_mul_field', deriv_ferrersW₁_zero, mul_zero, zero_add]
-  rw [h 0 h0, ferrersQ_def, ferrersW₂_zero, mul_zero, mul_zero, add_zero, add_zero] at h₀
-  rw [hd, deriv_ferrersQ_zero, ← deriv_ferrersW₂_zero] at h₁
-  rw [h z hz, ferrersQ_def, mul_right_cancel₀ hW₁ h₀, mul_right_cancel₀ hW₂ h₁]
+  refine TauCeti.eqOn_of_deriv_deriv_add_mul_deriv_add_mul_eq
+    (f := fun z ↦ -2 * z / (1 - z ^ 2)) (g := fun z ↦ n * ((n : ℂ) + 1) / (1 - z ^ 2))
+    hV isConnected_setOf_one_sub_mem_slitPlane_and_one_add_mem_slitPlane.isPreconnected h0
+    ?_ ?_ hw (analyticOnNhd_ferrersQ n 0).differentiableOn ?_ h₀ h₁ hz
+  · exact (analyticAt_const.mul analyticAt_id).div
+      (analyticAt_const.sub (analyticAt_id.pow 2)) (by simp)
+  · exact analyticAt_const.div (analyticAt_const.sub (analyticAt_id.pow 2)) (by simp)
+  filter_upwards [hV.mem_nhds h0] with t ht
+  have hn := slitPlane_ne_zero (one_sub_sq_mem_slitPlane_iff.mpr ht)
+  have he := hwe t ht
+  have hq := ferrersQ_legendreEquation n 0 t
+  simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id,
+    zero_pow two_ne_zero, zero_div, sub_zero] at he hq
+  field_simp
+  linear_combination he - hq
 
 private theorem ferrersQ_order_zero_at_zero (ν : ℂ) :
     ferrersQ ν 0 0 = -(Real.pi / 2 : ℂ) * sin (ν * Real.pi / 2) *

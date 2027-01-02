@@ -7,11 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
-import Mathlib.Analysis.Calculus.Deriv.Add
-import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import Mathlib.Tactic.Ring
+import TauCeti.Analysis.Calculus.Deriv.Polynomial
 
 /-!
 # Derivatives of the Legendre polynomials
@@ -25,14 +21,6 @@ normed field.
 public section
 
 open Polynomial
-
-/-- The derivative of a polynomial in `(1 - z)/2`, over any nontrivially normed field. -/
-theorem Polynomial.hasDerivAt_eval_one_sub_div_two {K : Type*} [NontriviallyNormedField K]
-    (q : K[X]) (z : K) :
-    HasDerivAt (fun w : K ↦ q.eval ((1 - w) / 2)) (-(derivative q).eval ((1 - z) / 2) / 2) z := by
-  have h := HasDerivAt.comp z (q.hasDerivAt ((1 - z) / 2))
-    (((hasDerivAt_id z).const_sub 1).div_const 2)
-  exact h.congr_deriv (by ring)
 
 namespace TauCeti
 

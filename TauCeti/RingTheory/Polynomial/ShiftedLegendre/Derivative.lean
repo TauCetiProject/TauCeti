@@ -85,7 +85,7 @@ theorem _root_.Polynomial.coeff_X_mul_one_sub_X_mul_derivative_derivative_add {R
     (X * (1 - X) * derivative (derivative p) + (1 - 2 * X) * derivative p + C c * p).coeff k =
       (k + 1) ^ 2 * p.coeff (k + 1) + (c - k * (k + 1)) * p.coeff k := by
   have h := coeff_gaussEquation (0 : R) 1 1 p k
-  rw [zero_add, one_add_one_eq_two, map_ofNat, map_one, zero_mul, C_0, zero_mul, sub_zero] at h
+  simp only [zero_add, one_add_one_eq_two, map_ofNat, map_one, zero_mul, C_0, sub_zero] at h
   rw [coeff_add, h, coeff_C_mul]
   ring
 
@@ -109,20 +109,25 @@ theorem X_mul_one_sub_X_mul_derivative_derivative_map_shiftedLegendre (R : Type*
 
 /-- A polynomial of degree at most `n` solving Legendre's equation of degree `n + 1` vanishes. -/
 theorem _root_.Polynomial.eq_zero_of_natDegree_le_of_legendreEquation {R : Type*}
-    [CommRing R] [CharZero R] [NoZeroDivisors R] {n : ℕ} {p : R[X]} (hp : p.natDegree ≤ n)
+    [CommRing R] [HasUniqueDiv R] {n : ℕ} {p : R[X]} (hp : p.natDegree ≤ n)
     (hode : X * (1 - X) * derivative (derivative p) + (1 - 2 * X) * derivative p +
       C (((n : R) + 1) * (n + 2)) * p = 0) : p = 0 := by
   by_contra h
   let k := p.natDegree
   have hk := congrArg (fun q : R[X] ↦ q.coeff k) hode
-  have h₁ : (n : R) + 1 - k ≠ 0 := sub_ne_zero.mpr (by exact_mod_cast (Nat.lt_succ_of_le hp).ne')
-  have h₂ : (n : R) + k + 2 ≠ 0 := by exact_mod_cast (n + k + 1).succ_ne_zero
-  have he : ((n : R) + 1) * (n + 2) - k * (k + 1) = (n + 1 - k) * (n + k + 2) := by ring
+  have hkn : k < n + 1 := Nat.lt_succ_of_le hp
+  have he : ((n : R) + 1) * (n + 2) - k * (k + 1) =
+      ↑((n + 1 - k) * (n + k + 2) : ℕ) := by
+    rw [Nat.cast_mul, Nat.cast_sub hkn.le]
+    push_cast
+    ring
   simp only [coeff_X_mul_one_sub_X_mul_derivative_derivative_add,
     coeff_eq_zero_of_natDegree_lt (show p.natDegree < k + 1 from Nat.lt_succ_self k),
     mul_zero, zero_add,
     coeff_zero, he] at hk
-  exact mul_ne_zero (mul_ne_zero h₁ h₂) (leadingCoeff_ne_zero.mpr h) hk
+  rw [← nsmul_eq_mul, nsmul_eq_zero_iff_right
+    (mul_ne_zero (Nat.sub_pos_of_lt hkn).ne' (by omega))] at hk
+  exact (leadingCoeff_ne_zero.mpr h) hk
 
 /-- `P*ₙ₊₂' = P*ₙ' - 2 (2n + 3) P*ₙ₊₁`; for the Legendre polynomials,
 `Pₙ₊₂' - Pₙ' = (2n + 3) Pₙ₊₁`. -/
@@ -153,9 +158,9 @@ theorem derivative_shiftedLegendre_eq_neg_sum (n : ℕ) :
           ∑ j ∈ range n, C ((1 - (-1) ^ (n - j)) * (2 * (j : ℤ) + 1)) * shiftedLegendre j :=
       sum_congr rfl fun j hj ↦ by
         rw [Nat.sub_add_comm (mem_range.1 hj).le, pow_add, neg_one_sq, mul_one]
-    rw [derivative_shiftedLegendre_add_two, ih, sum_range_succ, sum_range_succ, hs,
-      Nat.add_sub_cancel_left, show n + 2 - (n + 1) = 1 by omega, neg_one_sq,
-      sub_self, zero_mul, C_0, zero_mul, add_zero]
+    rw [derivative_shiftedLegendre_add_two, ih, sum_range_succ, sum_range_succ, hs]
+    simp only [Nat.add_sub_cancel_left, show n + 2 - (n + 1) = 1 by omega, neg_one_sq,
+      sub_self, zero_mul, C_0, add_zero]
     push_cast
     rw [show 2 * (2 * ((n : ℤ) + 1) + 1) = 2 * (2 * n + 3) by ring]
     ring
