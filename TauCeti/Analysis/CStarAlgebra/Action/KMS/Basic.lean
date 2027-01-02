@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Action.Analytic
 public import TauCeti.Analysis.CStarAlgebra.Action.Hom
 public import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Basic
-public import TauCeti.Analysis.Complex.StripFunction
+public import TauCeti.Analysis.Complex.Strip.Function
 import Mathlib.Analysis.Complex.Liouville
 import TauCeti.Analysis.CStarAlgebra.Action.GaussianSmearing
 import TauCeti.Analysis.Complex.Conformal.Reflection.Principle
