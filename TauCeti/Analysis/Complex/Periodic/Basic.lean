@@ -34,6 +34,7 @@ function of nonzero width `h` factors through its cusp function along the parame
 * `TauCeti.Periodic.qParam_zpow`: `𝕢 h z ^ n = exp (2 π I n z / h)`.
 * `TauCeti.Periodic.qParam_sub`: `𝕢 h (z - j) = 𝕢 h z * exp (-2 π I j / h)`.
 * `TauCeti.Periodic.qParam_add`: `𝕢 h (z + w) = 𝕢 h z * 𝕢 h w`.
+* `TauCeti.Periodic.qParam_one_mul_eq_cexp_mul`: `𝕢 1 (a / (2 π I) * z) = exp (a z)`.
 * `TauCeti.Periodic.periodic_qParam`: the parameter `𝕢 h` has period `h`.
 * `TauCeti.Periodic.qParam_add_half`: translation by half a period negates the parameter.
 * `TauCeti.Periodic.qParam_add_mul_I_zpow`: along the vertical ray from `z`, the integer powers
@@ -104,6 +105,12 @@ theorem qParam_add (z w : ℂ) : 𝕢 h (z + w) = 𝕢 h z * 𝕢 h w := by
   simp only [qParam, ← Complex.exp_add]
   congr 1
   ring
+
+/-- At width one, the local parameter at `a / (2 π I) * z` is the complex exponential
+`exp (a z)`. -/
+theorem qParam_one_mul_eq_cexp_mul (a z : ℂ) : 𝕢 1 (a / (2 * π * I) * z) = exp (a * z) := by
+  rw [qParam, ofReal_one, div_one, ← mul_assoc, mul_comm (2 * π * I),
+    div_mul_cancel₀ _ two_pi_I_ne_zero]
 
 /-- The cusp coordinates of opposite arguments multiply to one. -/
 @[simp]
