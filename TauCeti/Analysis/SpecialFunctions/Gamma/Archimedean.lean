@@ -40,6 +40,8 @@ and `(2π) ^ (-s.re)`. Taking norms and real logarithms separates those exponent
 * `Complex.Gammaℂ_ne_zero_of_re_pos`, `Complex.Gammaℝ_ne_zero_of_im_ne_zero`,
   `Complex.Gammaℂ_ne_zero_of_im_ne_zero`: nonvanishing on the right half-plane and off the real
   axis.
+* `Complex.Gammaℝ_add_natCast_ne_zero_of_re_pos`: `Gammaℝ` does not vanish at `s + k` for
+  `0 < re s` and a natural number `k`.
 * `Complex.Gammaℝ_one_sub_two_mul_natCast_ne_zero`: `Gammaℝ` does not vanish at the odd integers
   `1 - 2k`.
 * `Complex.ne_neg_two_mul_of_Gammaℝ_ne_zero`, `Complex.Gammaℝ_add_two_ne_zero`: a point where
@@ -146,6 +148,12 @@ theorem Gammaℝ_add_two_ne_zero {s : ℂ} (hs : Gammaℝ s ≠ 0) : Gammaℝ (s
   rw [Ne, Gammaℝ_eq_zero_iff]
   rintro ⟨n, hn⟩
   exact ne_neg_two_mul_of_Gammaℝ_ne_zero hs (n + 1) (by push_cast; linear_combination hn)
+
+/-- `Gammaℝ` is nonzero at every shift `s + k`, `k : ℕ`, of a point `s` of the open right
+half-plane. -/
+theorem Gammaℝ_add_natCast_ne_zero_of_re_pos {s : ℂ} (hs : 0 < s.re) (k : ℕ) :
+    Gammaℝ (s + k) ≠ 0 :=
+  Gammaℝ_ne_zero_of_re_pos (by simp only [add_re, natCast_re]; positivity)
 
 /-- Deligne's complex archimedean factor `Gammaℂ` does not vanish off the real axis. -/
 theorem Gammaℂ_ne_zero_of_im_ne_zero {z : ℂ} (hz : z.im ≠ 0) : Gammaℂ z ≠ 0 := by
