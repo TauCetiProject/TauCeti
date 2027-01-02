@@ -47,7 +47,9 @@ Dirichlet's unit theorem.
 
 ## References
 
-* J. Voight, *Quaternion Algebras*, Graduate Texts in Mathematics 288, Springer (2021), Chapter 11.
+* J. Voight, *Quaternion Algebras*, Graduate Texts in Mathematics 288, Springer (2021), §32.3, in
+  particular Proposition 32.3.7: the unit group of a definite quaternion order is finite modulo
+  scalars.
 * B. Gross, *Algebraic modular forms*, Israel J. Math. 113 (1999).
 -/
 

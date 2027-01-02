@@ -58,8 +58,8 @@ classes,
 
 ## References
 
-* J. Voight, *Quaternion Algebras*, Graduate Texts in Mathematics 288, Springer (2021), Chapters 25
-  and 27.
+* J. Voight, *Quaternion Algebras*, Graduate Texts in Mathematics 288, Springer (2021),
+  Definition 26.1.4 for the weights and Lemma 27.6.8 for the adelic class set.
 * B. Gross, *Algebraic modular forms*, Israel J. Math. 113 (1999), §§4–8.
 -/
 
