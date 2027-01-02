@@ -455,6 +455,18 @@ theorem _root_.AlgHom.adjointComodule_endOfPoint_eq_self_of_isCocomm
       tangentScalarExtensionEquiv_adjointComodule_endOfPoint (CommAlgCat.of R A),
       adDerivation_eq_self_of_isCocomm]
 
+attribute [local instance] adjointComodule in
+/-- A commutative affine group acts trivially on its Lie algebra. -/
+@[simp]
+theorem _root_.WithConv.basePointsRepresentation_adjointComodule_of_isCocomm
+    [_root_.Coalgebra.IsCocomm R H] (g : WithConv (H →ₐ[R] R)) :
+    Comodule.basePointsRepresentation (H := H)
+      (Module.Dual R (Bialgebra.CotangentSpace R H)) g = LinearMap.id := by
+  ext x
+  rw [Comodule.basePointsRepresentation_apply,
+    AlgHom.adjointComodule_endOfPoint_eq_self_of_isCocomm]
+  simp
+
 /-- **The adjoint coaction of a commutative group is trivial.** If the coordinate Hopf algebra is
 cocommutative, every vector of the Lie algebra is fixed by the adjoint comodule. -/
 theorem coact_adjointComodule_eq_tmul_one_of_isCocomm [_root_.Coalgebra.IsCocomm R H]
