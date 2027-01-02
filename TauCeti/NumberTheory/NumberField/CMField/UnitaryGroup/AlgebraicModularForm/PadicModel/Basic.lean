@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.PadicComponents
 
 /-!
 # The p-adic model of algebraic modular forms
@@ -136,6 +137,14 @@ theorem padicWeightRep_apply (g : finiteAdelicUnitaryGroup E (Fin n)) :
     Φ.padicWeightRep μ e p j g = prodSchurRep (R := F) (N := fun _ ↦ n) μ e
       (padicComponents p σ g) :=
   (rfl)
+
+/-- If `w` does not lie above `p`, the `p`-adic weight is trivial on `ι_w(GL_n(E_w))`. -/
+@[simp]
+theorem padicWeightRep_ofSplitPlace_of_notMem {w : IsDedekindDomain.HeightOneSpectrum (𝓞 E)}
+    (hw : w.conjPlace ≠ w) (hp : (p : 𝓞 E) ∉ w.asIdeal)
+    (g : GL (Fin n) (w.adicCompletion E)) :
+    Φ.padicWeightRep μ e p j (ofSplitPlace E (Fin n) w hw g) = 1 := by
+  rw [padicWeightRep_apply, padicComponents_ofSplitPlace_of_notMem p _ hw hp, map_one]
 
 /-- **Rational points act through the `p`-adic weight.** After `j`, a rational point `γ` acts on the
 coordinates of the weight `(μ, e)` by the `p`-adic weight at `γ`. -/
