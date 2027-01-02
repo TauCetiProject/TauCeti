@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
+public import Mathlib.LinearAlgebra.AffineSpace.Combination
 import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.Module.BigOperators
 
 /-!
-# Linear combinations of a finite set with weights of prescribed sum
+# Affine and linear combinations with weights of prescribed sum
 
 In a module `V` over a ring `k`, the `vectorSpan` of a finite set `s` consists of the linear
 combinations `∑ x ∈ s, w x • x` whose weights sum to `0`. Mathlib's
@@ -23,8 +22,14 @@ For a combination that lies in an additive subgroup containing `s`, given as a s
 the weights can be changed by integers so that their sum, if it is an integer, becomes any other
 integer.
 
+In an affine space, an affine combination of affine combinations of the same points is an affine
+combination of these points, with the averaged weights. As an identity of Mathlib's
+`Finset.affineCombination` this holds for all weights, whatever their sums.
+
 ## Main statements
 
+* `Finset.affineCombination_affineCombination`: the affine combination with weights `w i` of the
+  affine combinations with weights `W i j` has the weights `∑ i, w i * W i j`.
 * `TauCeti.mem_vectorSpan_finset_iff`: a vector lies in `vectorSpan k s` exactly when it is
   `∑ x ∈ s, w x • x` for weights `w` with `∑ x ∈ s, w x = 0`.
 * `Submodule.exists_sum_eq_intCast`: the integer sum of the weights of a combination in
@@ -32,6 +37,19 @@ integer.
 -/
 
 public section
+
+/-- **Affine combinations of affine combinations.** The affine combination with weights `w i` of the
+points `∑ j, W i j • p j` is the affine combination of the points `p j` with weights
+`∑ i, w i * W i j`. The weights need not have sum `1`, since all these combinations are formed from
+the same base point. -/
+theorem Finset.affineCombination_affineCombination {k V P ι κ : Type*} [Ring k] [AddCommGroup V]
+    [Module k V] [AddTorsor V P] (s : Finset ι) (t : Finset κ) (p : κ → P) (w : ι → k)
+    (W : ι → κ → k) :
+    s.affineCombination k (fun i ↦ t.affineCombination k p (W i)) w =
+      t.affineCombination k p (fun j ↦ ∑ i ∈ s, w i * W i j) := by
+  simp only [affineCombination_apply, weightedVSubOfPoint_apply, vadd_vsub, smul_sum, sum_smul,
+    mul_smul]
+  rw [sum_comm]
 
 namespace TauCeti
 

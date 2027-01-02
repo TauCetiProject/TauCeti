@@ -43,7 +43,7 @@ The proof applies the divergence theorem of a convex set
 replacing `u` by a compactly supported field equal to it near the closed simplex. The frontier of
 the open cell is the union of the closed facets (`Affine.Simplex.frontier_interior_closedInterior`),
 and two distinct facets meet in a set of dimension `n - 2`, which is `Hⁿ⁻¹`-null
-(`Affine.Simplex.euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero`). Near a point
+(`Affine.Simplex.aedisjoint_closedInterior_faceOpposite`). Near a point
 of `Fᵢ` whose other barycentric coordinates are positive, the open cell is the half-space
 `{z | ⟪z - x, nᵢ⟫ < 0}` (`Affine.Simplex.eventually_mem_interior_closedInterior_iff`), so the
 outer normal there is `nᵢ`.
@@ -138,11 +138,7 @@ theorem setIntegral_trace_fderiv_eq_sum_setIntegral_inner (hrank : finrank ℝ E
     rw [(hφu x hx).fderiv_eq]
   -- The frontier is the union of the facets, which overlap in `Hⁿ⁻¹`-null sets.
   have hdisj : Pairwise (AEDisjoint μHE[n - 1] on fun i => (K.faceOpposite i).closedInterior) :=
-    fun i j hij => by
-      refine measure_mono_null ?_
-        (K.euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero hK hij)
-      exact fun x hx => ⟨K.coord_affineBasis_eq_zero_of_mem_closedInterior_faceOpposite hK hx.1,
-        K.coord_affineBasis_eq_zero_of_mem_closedInterior_faceOpposite hK hx.2⟩
+    fun _ _ hij => K.aedisjoint_closedInterior_faceOpposite hij
   have hint :=
     K.convex_closedInterior.interior.integrableOn_frontier_inter_inner_outerNormal hne
       ⊤ hφ.continuous hφc
