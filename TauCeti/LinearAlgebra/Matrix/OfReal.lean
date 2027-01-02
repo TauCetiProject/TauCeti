@@ -495,4 +495,13 @@ theorem PosSemidef.map_ofReal {Y : Matrix n n ℝ} (hY : Y.PosSemidef) :
   exact add_nonneg (by simpa using hs.dotProduct_mulVec_nonneg _)
     (by simpa using hs.dotProduct_mulVec_nonneg _)
 
+/-- The eigenvalue equation of a real vector is preserved by complexification. -/
+theorem map_ofReal_mulVec_eq_smul {ι : Type*} [Fintype ι] {M : Matrix ι ι ℝ}
+    {v : ι → ℝ} {μ : ℝ} (h : M *ᵥ v = μ • v) :
+    M.map Complex.ofRealHom *ᵥ (fun i ↦ (v i : ℂ)) = (μ : ℂ) • fun i ↦ (v i : ℂ) := by
+  refine (map_ofReal_mulVec M v).trans ?_
+  rw [h]
+  funext i
+  simp
+
 end Matrix

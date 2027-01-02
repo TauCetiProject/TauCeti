@@ -415,6 +415,19 @@ theorem eq_sqrt_mul_sin_and_eq_sqrt_mul_cos_of_hasDerivAt {f g θ f' g' θ' : �
   exact ⟨by linear_combination sin (θ x) * hs' + cos (θ x) * hc' - f x * h6,
     by linear_combination cos (θ x) * hs' - sin (θ x) * hc' - g x * h6⟩
 
+/-- A finite sum of cosines has derivative zero at `0`. -/
+theorem hasDerivAt_sum_mul_ccos_zero {ι : Type*} [Fintype ι] (v : ι → ℂ) (f : ι → ℂ) :
+    HasDerivAt (fun z ↦ ∑ i, v i * Complex.cos (f i * z)) 0 0 := by
+  have h (i : ι) : HasDerivAt (fun z ↦ v i * Complex.cos (f i * z)) 0 0 := by
+    simpa using (((hasDerivAt_id (0 : ℂ)).const_mul (f i)).ccos).const_mul (v i)
+  simpa using HasDerivAt.fun_sum fun i (_ : i ∈ Finset.univ) ↦ h i
+
+/-- The derivative at `0` of a finite sum of sines. -/
+theorem hasDerivAt_sum_mul_csin_zero {ι : Type*} [Fintype ι] (v : ι → ℂ) (f : ι → ℂ) :
+    HasDerivAt (fun z ↦ ∑ i, v i * Complex.sin (f i * z)) (∑ i, v i * f i) 0 := by
+  refine HasDerivAt.fun_sum fun i _ ↦ ?_
+  simpa using (((hasDerivAt_id (0 : ℂ)).const_mul (f i)).csin).const_mul (v i)
+
 end TauCeti
 
 namespace Complex

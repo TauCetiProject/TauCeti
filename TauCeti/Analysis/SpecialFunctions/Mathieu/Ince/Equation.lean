@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.ExpSeries
+import TauCeti.Analysis.ODE.Complex.OrdinaryPoint
 import TauCeti.Analysis.ODE.SecondOrder.NormalForm
 import TauCeti.Analysis.SpecialFunctions.Mathieu.FourierSeries
 
@@ -44,6 +45,7 @@ Ince's theorem on the coexistence of periodic solutions of Mathieu's equation is
 * `TauCeti.IsInceSolution.add`, `TauCeti.IsInceSolution.smul`, `TauCeti.IsInceRecurrence.add`,
   `TauCeti.IsInceRecurrence.smul`, with zero, negatives and differences: the solutions of the
   equation, and of the recurrence, form a linear space.
+* `TauCeti.IsInceSolution.eq_zero`: a solution with `w(z₀) = w'(z₀) = 0` vanishes identically.
 * `TauCeti.IsInceRecurrence.superGeometricDecay`: bounded solutions of the recurrence decay faster
   than every geometric sequence.
 * `TauCeti.isInceSolution_tsum_iff`: `∑ c_n e^{i(ν+2n)z}` solves Ince's equation if and only if `c`
@@ -104,6 +106,17 @@ theorem IsInceSolution.hasDerivAt_deriv (hw : IsInceSolution ξ η p w) (z : ℂ
   convert (hw.differentiable.deriv z).hasDerivAt using 1
   linear_combination -hw.deriv_deriv_add z
 
+/-- **Uniqueness for Ince's equation.** A solution with `w(z₀) = w'(z₀) = 0` at some point `z₀`
+vanishes identically. -/
+theorem IsInceSolution.eq_zero (hw : IsInceSolution ξ η p w) {z₀ : ℂ} (h₀ : w z₀ = 0)
+    (h₁ : deriv w z₀ = 0) : w = 0 := by
+  refine eq_of_differentiable_of_deriv_deriv_add_mul_deriv_add_mul_eq
+    (f := fun z ↦ ξ * Complex.sin (2 * z)) (g := fun z ↦ η - p * ξ * Complex.cos (2 * z))
+    (z₀ := z₀)
+    (Differentiable.analyticAt (by fun_prop) _) (Differentiable.analyticAt (by fun_prop) _)
+    hw.differentiable (by simp) (.of_forall fun z ↦ ?_) h₀ (by simp [h₁])
+  simp [hw.deriv_deriv_add]
+
 /-- Sums of solutions of Ince's equation are solutions. -/
 theorem IsInceSolution.add {u : ℂ → ℂ} (hu : IsInceSolution ξ η p u)
     (hw : IsInceSolution ξ η p w) : IsInceSolution ξ η p (u + w) := by
@@ -136,6 +149,15 @@ theorem IsInceSolution.neg (hw : IsInceSolution ξ η p w) : IsInceSolution ξ �
 theorem IsInceSolution.sub {u : ℂ → ℂ} (hu : IsInceSolution ξ η p u)
     (hw : IsInceSolution ξ η p w) : IsInceSolution ξ η p (u - w) := by
   simpa only [sub_eq_add_neg] using hu.add hw.neg
+
+/-- Two Ince solutions with proportional values and derivatives at a point are proportional. -/
+theorem IsInceSolution.eq_smul {u : ℂ → ℂ} (hw : IsInceSolution ξ η p w)
+    (hu : IsInceSolution ξ η p u) {z₀ c : ℂ} (h₀ : w z₀ = c * u z₀)
+    (h₁ : deriv w z₀ = c * deriv u z₀) : w = c • u := by
+  refine sub_eq_zero.1 ((hw.sub (hu.smul c)).eq_zero (z₀ := z₀) ?_ ?_)
+  · exact sub_eq_zero.2 h₀
+  · rw [((hw.differentiable z₀).hasDerivAt.sub
+      ((hu.differentiable z₀).hasDerivAt.const_smul c)).deriv, smul_eq_mul, h₁, sub_self]
 
 /-! ### The Whittaker–Hill equation -/
 

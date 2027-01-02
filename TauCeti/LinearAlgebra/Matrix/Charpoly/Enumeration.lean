@@ -202,6 +202,15 @@ theorem IsEigenvalueEnumeration.sum_eq_trace {A : Matrix n n R} {α : n → R}
   rw [trace_eq_sum_roots_charpoly_of_splits h.splits,
     ← (isEigenvalueEnumeration_iff_map_univ A α).1 h, Finset.sum_eq_multiset_sum]
 
+/-- Strictly increasing enumerations of the eigenvalues of a matrix agree. -/
+theorem IsEigenvalueEnumeration.eq_of_strictMono {ι : Type*} [Fintype ι] [LinearOrder ι]
+    [PartialOrder R] {A : Matrix ι ι R} {f g : ι → R}
+    (hf : A.IsEigenvalueEnumeration f) (hg : A.IsEigenvalueEnumeration g)
+    (hf' : StrictMono f) (hg' : StrictMono g) : f = g := by
+  apply (hf'.range_inj_of_wellFoundedLT hg').1
+  exact (Polynomial.IsRootEnumeration.range_eq_rootSet hf).trans
+    (Polynomial.IsRootEnumeration.range_eq_rootSet hg).symm
+
 end CommRing
 
 section Field

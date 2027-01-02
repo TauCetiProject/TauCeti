@@ -10,6 +10,7 @@ public import Mathlib.Data.Set.Card
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.Extend
 
 /-!
 # Bounds and blocks for infinite sums
@@ -276,5 +277,19 @@ theorem exists_pairwise_disjoint_le_norm_sum_of_not_cauchySeq {ι E : Type*}
       obtain ⟨t, hts, htε⟩ := hT (s.biUnion id)
       exact ⟨t, htε, (Finset.disjoint_biUnion_left s id t).1 hts.symm⟩
   exact ⟨ε, hε, t, ht, htε⟩
+
+/-- Extend finite coefficients by zero, preserving absolute summability and every weighted sum. -/
+theorem exists_summable_extension_fin (M : Type*) {R : Type*} [SeminormedAddCommGroup R]
+    [AddCommMonoid M] [TopologicalSpace M] [SMulWithZero R M] {n : ℕ} (v : Fin n → R) :
+    ∃ A : ℕ → R, (∀ k, n ≤ k → A k = 0) ∧ v = (fun i : Fin n ↦ A i) ∧
+      (Summable fun k ↦ ‖A k‖) ∧ ∀ g : ℕ → M, ∑' k, A k • g k = ∑ i, v i • g i := by
+  let A := Function.extend Fin.val v 0
+  have hz (k : ℕ) (hk : n ≤ k) : A k = 0 :=
+    Function.extend_apply' (f := Fin.val) v 0 k (by rintro ⟨i, rfl⟩; exact hk.not_gt i.isLt)
+  have he (i : Fin n) : A i = v i := Fin.val_injective.extend_apply _ _ i
+  refine ⟨A, hz, funext fun i ↦ (he i).symm, ?_, fun g ↦ ?_⟩
+  · exact summable_of_ne_finset_zero (s := Finset.range n) fun k hk ↦ by
+      simp [hz k (le_of_not_gt (by simpa using hk))]
+  · exact (Fin.val_injective.tsum_extend_zero_smul v g).trans (tsum_fintype _)
 
 end TauCeti

@@ -229,6 +229,38 @@ theorem finrank_eigenspace_toLin'_eq_zero {A : Matrix n n K} {μ : K} (h : IsUni
   refine mulVec_injective_iff_isUnit.2 h ?_
   rw [sub_mulVec, hv, smul_mulVec, one_mulVec, sub_self, mulVec_zero]
 
+/-- An eigenspace has rank at most one if a weighted sum of coordinates detects zero on it. -/
+theorem finrank_eigenspace_le_one_of_sum_eq_zero {ι K : Type*} [Fintype ι] [CommRing K]
+    (M : Matrix ι ι K) (η : K) (w : ι → K)
+    (h : ∀ v, M *ᵥ v = η • v → ∑ i, v i * w i = 0 → v = 0) :
+    Module.finrank K (Module.End.eigenspace M.mulVecLin η) ≤ 1 := by
+  nontriviality K
+  let f := (∑ i, LinearMap.lsmul K K (w i) ∘ₗ
+    LinearMap.proj (R := K) (φ := fun _ : ι ↦ K) i).comp
+    (Module.End.eigenspace M.mulVecLin η).subtype
+  have hf : Function.Injective f := (injective_iff_map_eq_zero f).2 fun v hv ↦
+    Subtype.ext <| h _ (by simpa using Module.End.mem_eigenspace_iff.1 v.property)
+      (by simpa [f, mul_comm] using hv)
+  simpa using LinearMap.finrank_le_finrank_of_injective hf
+
+/-- Distinct diagonal entries give eigenspaces of rank at most one. -/
+theorem finrank_eigenspace_diagonal_le_one {R : Type*} [CommRing R] [IsDomain R]
+    {d : n → R} (hd : Function.Injective d) (μ : R) :
+    Module.finrank R (Module.End.eigenspace (diagonal d).mulVecLin μ) ≤ 1 := by
+  apply finrank_eigenspace_le_one_of_sum_eq_zero _ _ (fun _ ↦ 1)
+  intro v hv hs
+  have he (i : n) (hi : v i ≠ 0) : d i = μ := by
+    apply mul_right_cancel₀ hi
+    simpa only [mulVec_diagonal, Pi.smul_apply, smul_eq_mul] using congrFun hv i
+  funext i
+  by_contra hi
+  rw [Finset.sum_eq_single i] at hs
+  · exact hi (by simpa using hs)
+  · intro j _ hji
+    suffices v j = 0 by simp [this]
+    exact Classical.byContradiction fun hj ↦ hji (hd ((he j hj).trans (he i hi).symm))
+  · simp
+
 /-- If `r` is a simple root of the characteristic polynomial of `A`, then `r` has a left
 eigenvector `v`, and every matrix that commutes with `A` multiplies `v` by a scalar. -/
 theorem exists_vecMul_eq_smul_of_rootMultiplicity_eq_one {F ι : Type*} [Field F] [Fintype ι]

@@ -80,6 +80,8 @@ theory of orthogonal polynomials, of Jacobi matrices and of J-fractions.
   `b_k - μ`.
 * `TauCeti.jacobiMatrix_mulVec_apply_zero`, `TauCeti.jacobiMatrix_mulVec_apply_succ`: the rows
   of `J_n v` for `v` the restriction to `Fin n` of a sequence `w` with `w n = 0`.
+* `TauCeti.jacobiMatrix_mulVec_eq_smul_iff`: when `c n = 0`, the solutions `w` of the three-term
+  recurrence with `w k = 0` for `k ≥ n` are the solutions of `J_n v = x v`.
 * `TauCeti.jacobiMatrix_mulVec_eq_smul_sub_single`: the truncated eigenvector relation
   `J_{n+1} v = x v - aₙ wₙ₊₁ eₙ` for `v = (w₀, …, wₙ)` and a solution `w` of the recurrence at `x`.
 * `TauCeti.eq_zero_of_jacobiMatrix_mulVec_eq_smul`: if multiplication by each
@@ -677,9 +679,13 @@ theorem jacobiMatrix_sub_smul_one (n : ℕ) (μ : R) :
   rw [smul_one_eq_jacobiMatrix, jacobiMatrix_sub, sub_zero, sub_zero]
   rfl
 
-/-- **Row `0` of `J_n v`**, for `v` the restriction to `Fin n` of `w : ℕ → R` with `w n = 0`:
+section Rows
+
+variable {T : Type*} [NonUnitalNonAssocSemiring T] (a b c : ℕ → T)
+
+/-- **Row `0` of `J_n v`**, for `v` the restriction to `Fin n` of `w : ℕ → T` with `w n = 0`:
 `(J_n v)₀ = b₀ w₀ + a₀ w₁`. -/
-theorem jacobiMatrix_mulVec_apply_zero {n : ℕ} {w : ℕ → R} (hw : w n = 0) (h : 0 < n) :
+theorem jacobiMatrix_mulVec_apply_zero {n : ℕ} {w : ℕ → T} (hw : w n = 0) (h : 0 < n) :
     (jacobiMatrix a b c n *ᵥ fun j ↦ w j) ⟨0, h⟩ = b 0 * w 0 + a 0 * w 1 := by
   rw [Matrix.mulVec, dotProduct, sum_fin_eq_sum_range]
   -- Only the entries in columns `0` and `1` of row `0` survive.
@@ -700,9 +706,9 @@ theorem jacobiMatrix_mulVec_apply_zero {n : ℕ} {w : ℕ → R} (hw : w n = 0) 
     · rw [ite_eq_left (mem_range.2 h₁)]
     · simp [hw]
 
-/-- **Row `i + 1` of `J_n v`**, for `v` the restriction to `Fin n` of `w : ℕ → R` with
+/-- **Row `i + 1` of `J_n v`**, for `v` the restriction to `Fin n` of `w : ℕ → T` with
 `w n = 0`: `(J_n v)ᵢ₊₁ = cᵢ₊₁ wᵢ + bᵢ₊₁ wᵢ₊₁ + aᵢ₊₁ wᵢ₊₂`. -/
-theorem jacobiMatrix_mulVec_apply_succ {n i : ℕ} {w : ℕ → R} (hw : w n = 0) (h : i + 1 < n) :
+theorem jacobiMatrix_mulVec_apply_succ {n i : ℕ} {w : ℕ → T} (hw : w n = 0) (h : i + 1 < n) :
     (jacobiMatrix a b c n *ᵥ fun j ↦ w j) ⟨i + 1, h⟩ =
       c (i + 1) * w i + b (i + 1) * w (i + 1) + a (i + 1) * w (i + 2) := by
   rw [Matrix.mulVec, dotProduct, sum_fin_eq_sum_range]
@@ -734,6 +740,33 @@ theorem jacobiMatrix_mulVec_apply_succ {n i : ℕ} {w : ℕ → R} (hw : w n = 0
     rcases (show i + 2 < n ∨ n = i + 2 by omega) with h₁ | rfl
     · rw [ite_eq_left (mem_range.2 h₁)]
     · simp [hw]
+
+/-- **The eigenvalue equation for a truncated recurrence.** If `w k = 0` for
+`k ≥ n` and `c n = 0`, then `(w₀, …, w_{n-1})` satisfies `J_n v = x v` if and only if `w` satisfies
+the three-term recurrence with the coefficients `a`, `b`, `c` at every index. -/
+theorem jacobiMatrix_mulVec_eq_smul_iff {w : ℕ → T}
+    {x : T} {n : ℕ} (hw : ∀ k, n ≤ k → w k = 0) (hc : c n = 0) :
+    jacobiMatrix a b c n *ᵥ (fun i ↦ w i) = x • (fun i : Fin n ↦ w i) ↔
+      b 0 * w 0 + a 0 * w 1 = x * w 0 ∧
+      ∀ k, c (k + 1) * w k + b (k + 1) * w (k + 1) + a (k + 1) * w (k + 2) = x * w (k + 1) := by
+  have hn := hw n le_rfl
+  refine ⟨fun h ↦ ⟨?_, fun k ↦ ?_⟩, fun h ↦ funext fun ⟨i, hi⟩ ↦ ?_⟩
+  · rcases n.eq_zero_or_pos with rfl | h₀
+    · simp [hn, hw 1 zero_le_one]
+    · simpa [jacobiMatrix_mulVec_apply_zero a b c hn h₀] using congrFun h ⟨0, h₀⟩
+  · rcases lt_or_ge (k + 1) n with hk | hk
+    · simpa [jacobiMatrix_mulVec_apply_succ a b c hn hk] using congrFun h ⟨k + 1, hk⟩
+    · have hck : c (k + 1) * w k = 0 := by
+        rcases hk.eq_or_lt with rfl | hk
+        · rw [hc, zero_mul]
+        · rw [hw k (by omega), mul_zero]
+      rw [hck, hw (k + 1) hk, hw (k + 2) (by omega)]
+      simp
+  · cases i with
+    | zero => simpa [jacobiMatrix_mulVec_apply_zero a b c hn hi] using h.1
+    | succ k => simpa [jacobiMatrix_mulVec_apply_succ a b c hn hi] using h.2 k
+
+end Rows
 
 /-- **The truncated eigenvector relation of a three-term recurrence** (compare Gautschi,
 (1.3.18)). If `w : ℕ → R` satisfies the recurrence `x w₀ = a₀ w₁ + b₀ w₀` and
