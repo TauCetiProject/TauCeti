@@ -18,7 +18,6 @@ import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import TauCeti.Topology.Algebra.PointTopology.Bounded
 import TauCeti.Topology.Algebra.PointTopology.Separation
-import TauCeti.Topology.Algebra.ValuativeRel.Nonarchimedean
 
 /-!
 # Compact elements of groups of multiplicative type over local fields
@@ -92,28 +91,6 @@ private theorem mem_valuationOneSubgroup {t : WithConv (H →ₐ[k] E)} :
 
 variable [(ValuativeRel.valuation E).HasExtension v]
 
-omit [NoZeroDivisors L] [Module.IsTorsionFree L (L ⊗[k] H)] in
-/-- On a compact set of points of an affine group over `E`, the valuation of every function with
-coefficients in `L` is bounded. -/
-private theorem exists_forall_valuation_liftEquiv_le {C : Set (WithConv (H →ₐ[k] E))}
-    (hC : IsCompact C) (z : L ⊗[k] H) :
-    ∃ γ : Γ₀, ∀ t ∈ C, v (AlgHom.liftEquiv k L H A
-      (AlgHom.mapValue (IsScalarTower.toAlgHom k E A) t).ofConv z) ≤ γ := by
-  induction z with
-  | tmul l f =>
-    obtain ⟨d, -, hd⟩ := (hC.image
-      (PointTopology.continuous_eval_ofConv (k := k) (R := E) f)).exists_ne_zero_forall_valuation_le
-    refine ⟨v (algebraMap L A l) * v (algebraMap E A d), fun t ht ↦ ?_⟩
-    have hle := (Valuation.HasExtension.val_map_le_iff (ValuativeRel.valuation E) v _ _).mpr
-      (hd _ ⟨t, ht, rfl⟩)
-    simpa [Algebra.smul_def] using mul_le_mul_right hle (v (algebraMap L A l))
-  | add x y hx hy =>
-    obtain ⟨γ, hγ⟩ := hx
-    obtain ⟨δ, hδ⟩ := hy
-    refine ⟨max γ δ, fun t ht ↦ ?_⟩
-    rw [map_add]
-    exact (v.map_add _ _).trans (max_le_max (hγ t ht) (hδ t ht))
-
 variable [MulArchimedean Γ₀]
 
 /-- Every compact subgroup of `T(E)` lies in the set of points at which all characters have values
@@ -123,9 +100,9 @@ private theorem valuation_splitPointsMulEquiv_eq_one {C : Subgroup (WithConv (H 
     (χ : CharacterGroup k L H) :
     v (splitPointsMulEquiv A hsplit
       (AlgHom.mapValue (IsScalarTower.toAlgHom k E A) t) χ) = 1 := by
-  obtain ⟨γ, hγ⟩ := exists_forall_valuation_liftEquiv_le (A := A) v hC χ.val
+  obtain ⟨γ, hγ⟩ := hC.exists_forall_valuation_liftEquiv_le v χ.val
   have hle (s) (hs : s ∈ C) : (valuationHom hsplit v χ s : Γ₀) ≤ γ := by
-    rw [val_valuationHom_apply, val_splitPointsMulEquiv_apply]
+    rw [val_valuationHom_apply, val_splitPointsMulEquiv_apply, AlgHom.mapValue_apply, ofConv_toConv]
     exact hγ s hs
   have hγ0 : γ ≠ 0 := ((Units.zero_lt _).trans_le (hle 1 C.one_mem)).ne'
   -- The values of `χ` on `C` form a bounded subgroup of `Γ₀ˣ`.
