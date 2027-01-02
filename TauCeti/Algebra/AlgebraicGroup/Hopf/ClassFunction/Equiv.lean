@@ -59,10 +59,8 @@ theorem classFunctionsEquiv_refl :
     (Iso.refl H).classFunctionsEquiv = AlgEquiv.refl := by
   apply AlgEquiv.ext
   intro f
-  simp only [classFunctionsEquiv, AlgEquiv.ofAlgHom_apply, Iso.refl_hom]
-  -- The underlying bialgebra map of the categorical identity is the identity.
-  change classFunctionsMap (BialgHom.id k H) f = f
-  simp only [classFunctionsMap_id, AlgHom.id_apply]
+  simp only [classFunctionsEquiv, AlgEquiv.ofAlgHom_apply, Iso.refl_hom,
+    hom_id_eq_bialgHom_id, classFunctionsMap_id, AlgHom.id_apply, AlgEquiv.coe_refl, id_eq]
 
 /-- Restricting a composite of commutative Hopf algebra isomorphisms over `k` to class
 functions composes their restrictions in the same order. -/

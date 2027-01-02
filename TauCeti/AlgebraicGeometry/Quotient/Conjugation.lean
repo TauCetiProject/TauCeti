@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Coaction
 public import TauCeti.AlgebraicGeometry.Quotient.ComoduleAlgebra
+import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 
 /-!
 # The conjugation quotient `Conj_H = H // H`
@@ -41,6 +42,7 @@ not proved here.
 * `TauCeti.HopfAlgebra.conjugationQuotientSpecClassFunctionsIso`: the comparison with the
   spectrum of regular class functions.
 * `TauCeti.HopfAlgebra.conjugationQuotientOver`: the quotient as a scheme over its base.
+* `TauCeti.HopfAlgebra.conjugationQuotientOverMap`: `χ_H` as a morphism over the base.
 * `TauCeti.HopfAlgebra.conjugationQuotientOverSpecClassFunctionsIso`: the comparison over the base.
 * `TauCeti.HopfAlgebra.conjugationCoact_conjugationQuotientMap`: `χ_H` is conjugation invariant.
 * `TauCeti.HopfAlgebra.existsUnique_conjugationQuotientMap_comp_eq`: the affine-target universal
@@ -58,7 +60,7 @@ not proved here.
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry Opposite
 open scoped TensorProduct
 
 namespace TauCeti.HopfAlgebra
@@ -135,32 +137,45 @@ noncomputable abbrev conjugationQuotientOver : Over (Spec (CommRingCat.of R)) :=
   Over.mk (show conjugationQuotient R H ⟶ Spec (CommRingCat.of R) from
     Spec.algebraMap R (ComoduleAlgebra.coinvariants R H H))
 
-/-- The structure morphism of the conjugation quotient for a commutative Hopf algebra `H` over
-`R` is the structure morphism of the spectrum of class functions after the comparison. -/
-theorem conjugationQuotientOver_hom :
-    (conjugationQuotientOver R H).hom =
-      (conjugationQuotientSpecClassFunctionsIso R H).hom ≫
-        Spec.algebraMap R (classFunctions R H) := by
-  let := conjugationComoduleAlgebra (R := R) (H := H)
-  -- The quotient structure map is induced by the scalar map into the coinvariants.
-  change Spec.algebraMap R (ComoduleAlgebra.coinvariants R H H) = _
-  simp only [conjugationQuotientSpecClassFunctionsIso, Functor.mapIso_hom, Iso.op_hom,
-    Scheme.Spec_map, Spec.algebraMap, ← Spec.map_comp]
-  apply congrArg Spec.map
-  ext r
-  rfl
+/-- The quotient morphism `χ_H` of a commutative Hopf algebra `H` over `R`, as a morphism over
+`Spec R` from the affine group `Spec H` to its conjugation quotient. -/
+noncomputable def conjugationQuotientOverMap :
+    (algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R H)) ⟶ conjugationQuotientOver R H :=
+  letI := conjugationComoduleAlgebra (R := R) (H := H)
+  ComoduleAlgebra.AffineQuotient.overProjection R H H ≫
+    (TauCeti.AlgebraicGeometry.algSpecObjIsoOverMk (R := CommRingCat.of R)
+      (CommAlgCat.of R (ComoduleAlgebra.coinvariants R H H))).hom
 
-/-- The source scheme of the conjugation quotient over `Spec R` for a commutative Hopf
-algebra `H` is the conjugation quotient scheme. -/
-theorem conjugationQuotientOver_left :
-    (conjugationQuotientOver R H).left = conjugationQuotient R H :=
-  Over.mk_left _
+/-- The quotient morphism over `Spec R` of a commutative Hopf algebra `H` is the over-category
+quotient morphism of the conjugation action, followed by the identification of its target with
+`conjugationQuotientOver R H`. -/
+theorem conjugationQuotientOverMap_def :
+    conjugationQuotientOverMap R H =
+      letI := conjugationComoduleAlgebra (R := R) (H := H)
+      ComoduleAlgebra.AffineQuotient.overProjection R H H ≫
+        (TauCeti.AlgebraicGeometry.algSpecObjIsoOverMk (R := CommRingCat.of R)
+          (CommAlgCat.of R (ComoduleAlgebra.coinvariants R H H))).hom :=
+  (rfl)
+
+/-- The scheme morphism underlying the quotient morphism over `Spec R` of a commutative Hopf
+algebra `H` is `χ_H`. -/
+@[simp]
+theorem conjugationQuotientOverMap_left :
+    (conjugationQuotientOverMap R H).left = conjugationQuotientMap R H := by
+  let := conjugationComoduleAlgebra (R := R) (H := H)
+  rw [conjugationQuotientOverMap_def, conjugationQuotientMap_def, Over.comp_left,
+    TauCeti.AlgebraicGeometry.algSpecObjIsoOverMk_hom_left,
+    ComoduleAlgebra.AffineQuotient.overProjection_left]
+  exact Category.comp_id _
 
 /-- The comparison with the spectrum of class functions is an isomorphism over `Spec R` for
 a commutative Hopf algebra `H` over `R`. -/
 noncomputable def conjugationQuotientOverSpecClassFunctionsIso :
     conjugationQuotientOver R H ≅ Over.mk (Spec.algebraMap R (classFunctions R H)) :=
-  Over.isoMk (conjugationQuotientSpecClassFunctionsIso R H) (conjugationQuotientOver_hom R H).symm
+  letI := conjugationComoduleAlgebra (R := R) (H := H)
+  TauCeti.AlgebraicGeometry.overSpecIsoOfAlgEquiv <|
+    Subalgebra.equivOfEq (ComoduleAlgebra.coinvariants R H H) (classFunctions R H)
+      ((conjugationInvariants_def R H).symm.trans (conjugationInvariants_eq_classFunctions R H))
 
 /-- The underlying morphism of the comparison over `Spec R` is the canonical scheme
 comparison for the commutative Hopf algebra `H` over `R`. -/
@@ -168,9 +183,7 @@ comparison for the commutative Hopf algebra `H` over `R`. -/
 theorem conjugationQuotientOverSpecClassFunctionsIso_hom_left :
     (conjugationQuotientOverSpecClassFunctionsIso R H).hom.left =
       (conjugationQuotientSpecClassFunctionsIso R H).hom :=
-  @Over.isoMk_hom_left _ _ _ (conjugationQuotientOver R H)
-    (Over.mk (Spec.algebraMap R (classFunctions R H)))
-    (conjugationQuotientSpecClassFunctionsIso R H) (conjugationQuotientOver_hom R H).symm
+  TauCeti.AlgebraicGeometry.overSpecIsoOfAlgEquiv_hom_left _
 
 /-- The underlying morphism of the inverse comparison over `Spec R` is the inverse
 scheme comparison for the commutative Hopf algebra `H` over `R`. -/
@@ -178,9 +191,7 @@ scheme comparison for the commutative Hopf algebra `H` over `R`. -/
 theorem conjugationQuotientOverSpecClassFunctionsIso_inv_left :
     (conjugationQuotientOverSpecClassFunctionsIso R H).inv.left =
       (conjugationQuotientSpecClassFunctionsIso R H).inv :=
-  @Over.isoMk_inv_left _ _ _ (conjugationQuotientOver R H)
-    (Over.mk (Spec.algebraMap R (classFunctions R H)))
-    (conjugationQuotientSpecClassFunctionsIso R H) (conjugationQuotientOver_hom R H).symm
+  TauCeti.AlgebraicGeometry.overSpecIsoOfAlgEquiv_inv_left _
 
 end Over
 
