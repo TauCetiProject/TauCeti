@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.Derived.Perfect
 public import TauCeti.Algebra.AlgebraicGroup.Derived.Character
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Perfect
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 
 /-!
@@ -60,7 +59,6 @@ theorem derivedDefiningIdeal_eq_bot :
     CommHopfAlgCat.derivedDefiningIdeal (R := k) (coordinateHopfAlgebra k m) = ⊥ := by
   classical
   let K := AlgebraicClosure k
-  let _ : IsReduced (coordinateHopfAlgebra k m) := isReduced_of_smooth k _
   have hSp : commutator (GLSymplecticFin m K) = ⊤ := GLSymplecticFin.commutator_eq_top_of_infinite
   let e := pointsMulEquiv k m (A := K)
   apply _root_.CommHopfAlgCat.derivedDefiningIdeal_eq_bot_of_commutator_eq_top (K := K)
