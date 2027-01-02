@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 public import TauCeti.MeasureTheory.Measure.FiniteMeasuredSets
+public import TauCeti.MeasureTheory.Measure.MeasureAlgebra.Basic
 import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
 import Mathlib.Topology.MetricSpace.Dilation
 import TauCeti.MeasureTheory.Function.Lp.Basic
@@ -23,7 +24,9 @@ are separable (`MeasureTheory.Lp.SecondCountableTopology`). This file proves the
 nonzero Bochner space `Lᵖ(μ; E)` with `1 ≤ p < ∞` is separable exactly when `E` and `μ` are
 separable. For a nonzero separable space `E`, such as the scalars, separability of `Lᵖ(μ; E)` is
 therefore a property of the measure alone: it is separability of `μ`, and also separability of the
-metric space of finite-measure sets modulo null sets.
+metric space of finite-measure sets modulo null sets, or for finite `μ` of the measure algebra
+`TauCeti.MeasureAlgebra μ`. The exponent `p = ∞` is excluded: Lebesgue measure on `[0, 1]` has a
+separable measure algebra but a nonseparable `L∞`.
 
 Both necessary conditions come from indicator classes. For a measurable set `s` of finite positive
 measure, `c ↦ [𝟙_s c]` multiplies distances by `μ(s) ^ (1 / p)`
@@ -52,10 +55,12 @@ space `Lᵖ(μ; ℝ)` is nonzero as soon as `Lᵖ(μ; E)` is, by Mathlib's
   `μ` is separable.
 * `TauCeti.separableSpace_Lp_iff`: for `1 ≤ p < ∞` and nonzero `Lᵖ(μ; E)`, separability of
   `Lᵖ(μ; E)` is equivalent to separability of `E` and of `μ`.
-* `TauCeti.isSeparable_iff_separableSpace_Lp` and
-  `TauCeti.FiniteMeasuredSets.separableSpace_separationQuotient_iff_separableSpace_Lp`: for
-  `1 ≤ p < ∞` and nonzero separable `E`, separability of `Lᵖ(μ; E)` is equivalent to separability
-  of `μ`, and to that of the metric space of finite-measure sets modulo null sets.
+* `TauCeti.isSeparable_iff_separableSpace_Lp`,
+  `TauCeti.FiniteMeasuredSets.separableSpace_separationQuotient_iff_separableSpace_Lp` and
+  `TauCeti.MeasureAlgebra.separableSpace_iff_separableSpace_Lp`: for `1 ≤ p < ∞` and nonzero
+  separable `E`, separability of `Lᵖ(μ; E)` is equivalent to separability of `μ`, to that of the
+  metric space of finite-measure sets modulo null sets, and for finite `μ` to that of the measure
+  algebra.
 
 ## References
 
@@ -130,6 +135,14 @@ theorem FiniteMeasuredSets.separableSpace_separationQuotient_iff_separableSpace_
     (hp : p ≠ ∞) [Nontrivial E] [SeparableSpace E] :
     SeparableSpace (SeparationQuotient (FiniteMeasuredSets μ)) ↔ SeparableSpace (Lp E p μ) :=
   separableSpace_separationQuotient_iff.trans (isSeparable_iff_separableSpace_Lp hp)
+
+/-- For a finite measure `μ`, `1 ≤ p < ∞` and a nonzero separable normed space `E`, the measure
+algebra of `μ` is separable exactly when `Lᵖ(μ; E)` is. In particular this holds for scalar
+`L²`. -/
+theorem MeasureAlgebra.separableSpace_iff_separableSpace_Lp [IsFiniteMeasure μ] [Fact (1 ≤ p)]
+    (hp : p ≠ ∞) [Nontrivial E] [SeparableSpace E] :
+    SeparableSpace (MeasureAlgebra μ) ↔ SeparableSpace (Lp E p μ) :=
+  isSeparable_iff_separableSpace.symm.trans (isSeparable_iff_separableSpace_Lp hp)
 
 /-- **Separability of Bochner spaces.** For `1 ≤ p < ∞`, a nonzero Bochner space `Lᵖ(μ; E)` is
 separable exactly when `E` is separable and the measure `μ` is separable. -/

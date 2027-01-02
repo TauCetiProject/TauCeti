@@ -368,6 +368,12 @@ theorem mk_eq_bot_iff {s : FiniteMeasuredSets μ} :
     (mk s : SeparationQuotient (FiniteMeasuredSets μ)) = ⊥ ↔ μ s = 0 := by
   rw [← mk_bot, mk_eq_mk_iff_ae_eq, coe_bot, ae_eq_empty]
 
+/-- For a finite measure, the class of a set is `⊤` exactly when its complement is null. -/
+@[simp]
+theorem mk_eq_top_iff [IsFiniteMeasure μ] {s : FiniteMeasuredSets μ} :
+    (mk s : SeparationQuotient (FiniteMeasuredSets μ)) = ⊤ ↔ μ (s : Set α)ᶜ = 0 := by
+  rw [← mk_top, mk_eq_mk_iff_ae_eq, coe_top, ae_eq_univ]
+
 /-- The measure of a set of finite measure is the extended distance of its class to `⊥`. -/
 @[simp]
 theorem edist_mk_bot (s : FiniteMeasuredSets μ) :

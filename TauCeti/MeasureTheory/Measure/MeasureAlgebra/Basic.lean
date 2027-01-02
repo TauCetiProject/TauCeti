@@ -11,7 +11,6 @@ public import Mathlib.Topology.Order.Lattice
 public import TauCeti.MeasureTheory.Measure.MeasuredSets.Basic
 public import TauCeti.MeasureTheory.Measure.NullMeasurable
 public import TauCeti.Topology.Algebra.SeparationQuotient.Lattice
-import TauCeti.MeasureTheory.Function.Lp.Separable
 import TauCeti.MeasureTheory.Measure.MeasuredSets.Completion
 import TauCeti.MeasureTheory.Measure.SeparableMeasure
 
@@ -33,10 +32,9 @@ complement descends by `TauCeti.MeasureAlgebra.lift`. Union, intersection, compl
 are Lipschitz for the metric, and the measure of a class is additive on disjoint classes.
 
 For a finite measure the measure algebra is separable exactly when `μ` is separable in the sense
-of `MeasureTheory.IsSeparable`, and hence exactly when `Lᵖ(μ; E)` is separable, for any
-`1 ≤ p < ∞` and any nonzero separable normed space `E` (in particular for scalar `L²`). The
-exponent `p = ∞` is excluded: Lebesgue measure on `[0, 1]` has a separable measure algebra but a
-nonseparable `L∞`.
+of `MeasureTheory.IsSeparable`. The comparison with separability of `Lᵖ(μ; E)`, scalar `L²`
+included, is `TauCeti.MeasureAlgebra.separableSpace_iff_separableSpace_Lp` in
+`TauCeti.MeasureTheory.Function.Lp.Separable`.
 
 ## Main declarations
 
@@ -45,7 +43,9 @@ nonseparable `L∞`.
   classes by almost-everywhere equality of sets, and `TauCeti.MeasureAlgebra.ind` (with
   `TauCeti.MeasureAlgebra.ind₂` and `TauCeti.MeasureAlgebra.ind₃`) says every element is a class.
 * `TauCeti.MeasureAlgebra.lift` and `TauCeti.MeasureAlgebra.lift₂`: the universal property of the
-  quotient, with `TauCeti.MeasureAlgebra.lift_mk` and `TauCeti.MeasureAlgebra.lift_unique`.
+  quotient, with `TauCeti.MeasureAlgebra.lift_mk` and `TauCeti.MeasureAlgebra.lift_unique`, and
+  evaluation at the classes `⊥` and `⊤` of `∅` and `univ` (`TauCeti.MeasureAlgebra.lift_bot`,
+  `TauCeti.MeasureAlgebra.lift₂_bot_left` and their companions).
 * `TauCeti.MeasureAlgebra.instBooleanAlgebra`: the Boolean algebra structure, with
   `TauCeti.MeasureAlgebra.mk_sup_mk`, `mk_inf_mk`, `compl_mk`, `mk_sdiff_mk`, `mk_himp_mk` and
   `TauCeti.MeasureAlgebra.mk_le_mk`.
@@ -56,15 +56,15 @@ nonseparable `L∞`.
   real-valued form `TauCeti.MeasureAlgebra.dist_eq_measure_symmDiff` for finite `μ`; the lattice
   operations are continuous (`TauCeti.MeasureAlgebra.instTopologicalLattice`) and complement is an
   isometry (`TauCeti.MeasureAlgebra.isometry_compl`).
-* `TauCeti.MeasureAlgebra.isSeparable_iff_separableSpace` and
-  `TauCeti.MeasureAlgebra.separableSpace_iff_separableSpace_Lp`: separability of the measure
-  algebra of a finite measure.
+* `TauCeti.MeasureAlgebra.isSeparable_iff_separableSpace`: a finite measure is separable exactly
+  when its measure algebra is.
 * `TauCeti.MeasureAlgebra.completionIsometryEquiv`: completing `μ` does not change its measure
   algebra; the equivalence preserves the distance, the order
   (`TauCeti.MeasureAlgebra.completionIsometryEquiv_le_iff`), the Boolean operations
   (`TauCeti.MeasureAlgebra.completionIsometryEquiv_sup`, `completionIsometryEquiv_inf`,
   `completionIsometryEquiv_sdiff` and `completionIsometryEquiv_compl`) and the measure
-  (`TauCeti.MeasureAlgebra.measure_completionIsometryEquiv`).
+  (`TauCeti.MeasureAlgebra.measure_completionIsometryEquiv`). As an order isomorphism it is
+  `TauCeti.MeasureAlgebra.completionOrderIso`.
 
 ## References
 
@@ -242,6 +242,59 @@ theorem mk_empty : (mk ∅ .empty : MeasureAlgebra μ) = ⊥ :=
 @[simp]
 theorem mk_univ : (mk univ .univ : MeasureAlgebra μ) = ⊤ := (rfl)
 
+/-! The classes of `∅` and `univ` simplify to `⊥` and `⊤`, where descended functions are evaluated
+by the following lemmas. -/
+
+section Lift
+
+variable {β : Type*}
+
+@[simp]
+theorem lift_bot (f : ∀ s : Set α, MeasurableSet s → β)
+    (hf : ∀ (s t : Set α) hs ht, s =ᵐ[μ] t → f s hs = f t ht) :
+    lift f hf (⊥ : MeasureAlgebra μ) = f ∅ .empty := by
+  rw [← mk_empty, lift_mk]
+
+@[simp]
+theorem lift_top (f : ∀ s : Set α, MeasurableSet s → β)
+    (hf : ∀ (s t : Set α) hs ht, s =ᵐ[μ] t → f s hs = f t ht) :
+    lift f hf (⊤ : MeasureAlgebra μ) = f univ .univ := by
+  rw [← mk_univ, lift_mk]
+
+variable (f : ∀ s : Set α, MeasurableSet s → ∀ t : Set α, MeasurableSet t → β)
+  (hf : ∀ (s t s' t' : Set α) hs ht hs' ht', s =ᵐ[μ] s' → t =ᵐ[μ] t' →
+    f s hs t ht = f s' hs' t' ht')
+
+@[simp]
+theorem lift₂_bot_left (b : MeasureAlgebra μ) :
+    lift₂ f hf ⊥ b =
+      lift (f ∅ .empty) (fun _ _ ht ht' h ↦ hf _ _ _ _ .empty ht .empty ht' .rfl h) b := by
+  induction b using ind
+  rw [← mk_empty, lift₂_mk, lift_mk]
+
+@[simp]
+theorem lift₂_bot_right (a : MeasureAlgebra μ) :
+    lift₂ f hf a ⊥ =
+      lift (f · · ∅ .empty) (fun _ _ hs hs' h ↦ hf _ _ _ _ hs .empty hs' .empty h .rfl) a := by
+  induction a using ind
+  rw [← mk_empty, lift₂_mk, lift_mk]
+
+@[simp]
+theorem lift₂_top_left (b : MeasureAlgebra μ) :
+    lift₂ f hf ⊤ b =
+      lift (f univ .univ) (fun _ _ ht ht' h ↦ hf _ _ _ _ .univ ht .univ ht' .rfl h) b := by
+  induction b using ind
+  rw [← mk_univ, lift₂_mk, lift_mk]
+
+@[simp]
+theorem lift₂_top_right (a : MeasureAlgebra μ) :
+    lift₂ f hf a ⊤ =
+      lift (f · · univ .univ) (fun _ _ hs hs' h ↦ hf _ _ _ _ hs .univ hs' .univ h .rfl) a := by
+  induction a using ind
+  rw [← mk_univ, lift₂_mk, lift_mk]
+
+end Lift
+
 /-- The order of the measure algebra is almost-everywhere inclusion of representatives. -/
 @[simp]
 theorem mk_le_mk : (mk s hs : MeasureAlgebra μ) ≤ mk t ht ↔ s ≤ᵐ[μ] t := by
@@ -286,8 +339,16 @@ theorem mk_eq_bot : (mk s hs : MeasureAlgebra μ) = ⊥ ↔ μ s = 0 := by
   rw [← mk_empty, mk_eq_mk, ae_eq_empty]
 
 @[simp]
+theorem bot_eq_mk : ⊥ = (mk s hs : MeasureAlgebra μ) ↔ μ s = 0 :=
+  eq_comm.trans mk_eq_bot
+
+@[simp]
 theorem mk_eq_top : (mk s hs : MeasureAlgebra μ) = ⊤ ↔ μ sᶜ = 0 := by
   rw [← mk_univ, mk_eq_mk, ae_eq_univ]
+
+@[simp]
+theorem top_eq_mk : ⊤ = (mk s hs : MeasureAlgebra μ) ↔ μ sᶜ = 0 :=
+  eq_comm.trans mk_eq_top
 
 @[simp]
 theorem mk_symmDiff_mk : (mk s hs ∆ mk t ht : MeasureAlgebra μ) = mk (s ∆ t) (hs.symmDiff ht) := by
@@ -393,11 +454,20 @@ theorem dist_eq_measure_symmDiff [IsFiniteMeasure μ] (a b : MeasureAlgebra μ) 
 theorem edist_bot_right (a : MeasureAlgebra μ) : edist a ⊥ = a.measure := by
   rw [edist_eq_measure_symmDiff, symmDiff_bot]
 
+@[simp]
+theorem edist_bot_left (a : MeasureAlgebra μ) : edist ⊥ a = a.measure := by
+  rw [edist_comm, edist_bot_right]
+
 /-- For a finite measure, the measure of a class, as a real number, is its distance to `⊥`. -/
 @[simp]
 theorem dist_bot_right [IsFiniteMeasure μ] (a : MeasureAlgebra μ) :
     dist a ⊥ = a.measure.toReal := by
   rw [dist_edist, edist_bot_right]
+
+@[simp]
+theorem dist_bot_left [IsFiniteMeasure μ] (a : MeasureAlgebra μ) :
+    dist ⊥ a = a.measure.toReal := by
+  rw [dist_comm, dist_bot_right]
 
 /-- Complement preserves the extended distance of the measure algebra. -/
 @[simp]
@@ -475,13 +545,6 @@ theorem isSeparable_iff_separableSpace [IsFiniteMeasure μ] :
     IsSeparable μ ↔ SeparableSpace (MeasureAlgebra μ) :=
   ⟨fun _ ↦ inferInstance, fun _ ↦ isSeparable_of_separableSpace⟩
 
-/-- For a finite measure `μ`, `1 ≤ p < ∞` and a nonzero separable normed space `E`, the measure
-algebra of `μ` is separable exactly when `Lᵖ(μ; E)` is. -/
-theorem separableSpace_iff_separableSpace_Lp [IsFiniteMeasure μ] {E : Type*}
-    [NormedAddCommGroup E] [Nontrivial E] [SeparableSpace E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hp : p ≠ ∞) : SeparableSpace (MeasureAlgebra μ) ↔ SeparableSpace (Lp E p μ) :=
-  isSeparable_iff_separableSpace.symm.trans (isSeparable_iff_separableSpace_Lp hp)
-
 /-! ### Completion of the measure -/
 
 variable (μ) in
@@ -516,7 +579,7 @@ theorem completionIsometryEquiv_symm_mk (s : Set (NullMeasurableSpace α μ)) (h
 
 /-- The completion equivalence preserves and reflects the order. As a simp lemma it applies before
 `completionIsometryEquiv_mk` rewrites the two classes. -/
-@[simp↓]
+@[simp, simp↓]
 theorem completionIsometryEquiv_le_iff (a b : MeasureAlgebra μ) :
     completionIsometryEquiv μ a ≤ completionIsometryEquiv μ b ↔ a ≤ b := by
   induction a, b using ind₂ with | h s hs t ht => ?_
@@ -527,54 +590,64 @@ theorem completionIsometryEquiv_le_iff (a b : MeasureAlgebra μ) :
   -- everywhere inclusion, stated for sets in `NullMeasurableSpace α μ` and for sets in `α`.
   rfl
 
-/-- The completion equivalence as an order isomorphism, which therefore preserves the Boolean
-operations. -/
-private def completionOrderIso : MeasureAlgebra μ ≃o MeasureAlgebra μ.completion where
+variable (μ) in
+/-- The completion equivalence `TauCeti.MeasureAlgebra.completionIsometryEquiv μ` as an order
+isomorphism, which therefore preserves the Boolean operations and all existing suprema and
+infima. -/
+def completionOrderIso : MeasureAlgebra μ ≃o MeasureAlgebra μ.completion where
   toEquiv := (completionIsometryEquiv μ).toEquiv
   map_rel_iff' := completionIsometryEquiv_le_iff _ _
 
+@[simp]
+theorem completionOrderIso_apply (a : MeasureAlgebra μ) :
+    completionOrderIso μ a = completionIsometryEquiv μ a := (rfl)
+
+@[simp]
+theorem completionOrderIso_symm_apply (a : MeasureAlgebra μ.completion) :
+    (completionOrderIso μ).symm a = (completionIsometryEquiv μ).symm a := (rfl)
+
 /-- The completion equivalence preserves unions. As a simp lemma it applies before `mk_sup_mk`
 combines two explicit classes. -/
-@[simp↓]
+@[simp, simp↓]
 theorem completionIsometryEquiv_sup (a b : MeasureAlgebra μ) :
     completionIsometryEquiv μ (a ⊔ b) =
       completionIsometryEquiv μ a ⊔ completionIsometryEquiv μ b :=
-  map_sup completionOrderIso a b
+  map_sup (completionOrderIso μ) a b
 
 /-- The completion equivalence preserves intersections. As a simp lemma it applies before
 `mk_inf_mk` combines two explicit classes. -/
-@[simp↓]
+@[simp, simp↓]
 theorem completionIsometryEquiv_inf (a b : MeasureAlgebra μ) :
     completionIsometryEquiv μ (a ⊓ b) =
       completionIsometryEquiv μ a ⊓ completionIsometryEquiv μ b :=
-  map_inf completionOrderIso a b
+  map_inf (completionOrderIso μ) a b
 
 /-- The completion equivalence preserves differences. As a simp lemma it applies before
 `mk_sdiff_mk` combines two explicit classes. -/
-@[simp↓]
+@[simp, simp↓]
 theorem completionIsometryEquiv_sdiff (a b : MeasureAlgebra μ) :
     completionIsometryEquiv μ (a \ b) =
       completionIsometryEquiv μ a \ completionIsometryEquiv μ b :=
-  map_sdiff' completionOrderIso a b
+  map_sdiff' (completionOrderIso μ) a b
 
 /-- The completion equivalence preserves complements. As a simp lemma it applies before `compl_mk`
 rewrites the complement of an explicit class. -/
-@[simp↓]
+@[simp, simp↓]
 theorem completionIsometryEquiv_compl (a : MeasureAlgebra μ) :
     completionIsometryEquiv μ aᶜ = (completionIsometryEquiv μ a)ᶜ :=
-  map_compl' completionOrderIso a
+  map_compl' (completionOrderIso μ) a
 
 @[simp]
 theorem completionIsometryEquiv_bot : completionIsometryEquiv μ ⊥ = ⊥ :=
-  map_bot completionOrderIso
+  map_bot (completionOrderIso μ)
 
 @[simp]
 theorem completionIsometryEquiv_top : completionIsometryEquiv μ ⊤ = ⊤ :=
-  map_top completionOrderIso
+  map_top (completionOrderIso μ)
 
 /-- The completion equivalence preserves the measure of a class. As a simp lemma it applies before
 `completionIsometryEquiv_mk` rewrites the class. -/
-@[simp↓]
+@[simp, simp↓]
 theorem measure_completionIsometryEquiv (a : MeasureAlgebra μ) :
     (completionIsometryEquiv μ a).measure = a.measure := by
   induction a using ind with | h s hs => ?_

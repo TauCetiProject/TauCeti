@@ -23,8 +23,8 @@ preserves the measure of a class, which is its distance to `⊥`.
 So for finite `μ` results about either space apply to the other. For instance, the two separability
 criteria
 `TauCeti.FiniteMeasuredSets.separableSpace_separationQuotient_iff_separableSpace_Lp` and
-`TauCeti.MeasureAlgebra.separableSpace_iff_separableSpace_Lp`, by separability of `Lᵖ(μ; E)`,
-concern the same metric space.
+`TauCeti.MeasureAlgebra.separableSpace_iff_separableSpace_Lp`, by separability of `Lᵖ(μ; E)`, in
+`TauCeti.MeasureTheory.Function.Lp.Separable`, concern the same metric space.
 
 ## Main declarations
 
@@ -34,6 +34,7 @@ concern the same metric space.
   `measureAlgebraIsometryEquiv_sup`, `measureAlgebraIsometryEquiv_inf`,
   `measureAlgebraIsometryEquiv_sdiff` and `measureAlgebraIsometryEquiv_compl`: compatibility with
   the order and the Boolean operations.
+* `TauCeti.FiniteMeasuredSets.measureAlgebraOrderIso`: the same equivalence as an order isomorphism.
 * `TauCeti.FiniteMeasuredSets.measure_measureAlgebraIsometryEquiv`: compatibility with the measure.
 
 ## References
@@ -86,14 +87,32 @@ theorem measureAlgebraIsometryEquiv_symm_mk (s : Set α) (hs : MeasurableSet s) 
       mk (.ofMeasurableSet s hs (MeasureTheory.measure_ne_top μ s)) :=
   MeasureAlgebra.lift_mk _ _ s hs
 
-/-- The equivalence with the measure algebra preserves and reflects the order. -/
-@[simp]
+/-- The equivalence with the measure algebra preserves and reflects the order. As a simp lemma it
+also applies before `measureAlgebraIsometryEquiv_mk` rewrites one of the two classes. -/
+@[simp, simp↓]
 theorem measureAlgebraIsometryEquiv_le_iff (a b : SeparationQuotient (FiniteMeasuredSets μ)) :
     measureAlgebraIsometryEquiv μ a ≤ measureAlgebraIsometryEquiv μ b ↔ a ≤ b := by
   obtain ⟨s, rfl⟩ := surjective_mk a
   obtain ⟨t, rfl⟩ := surjective_mk b
   rw [measureAlgebraIsometryEquiv_mk, measureAlgebraIsometryEquiv_mk, MeasureAlgebra.mk_le_mk,
     mk_le_mk_iff]
+
+variable (μ) in
+/-- The equivalence with the measure algebra
+`TauCeti.FiniteMeasuredSets.measureAlgebraIsometryEquiv μ` as an order isomorphism, which therefore
+preserves the Boolean operations and all existing suprema and infima. -/
+noncomputable def measureAlgebraOrderIso :
+    SeparationQuotient (FiniteMeasuredSets μ) ≃o MeasureAlgebra μ where
+  toEquiv := (measureAlgebraIsometryEquiv μ).toEquiv
+  map_rel_iff' := measureAlgebraIsometryEquiv_le_iff _ _
+
+@[simp]
+theorem measureAlgebraOrderIso_apply (a : SeparationQuotient (FiniteMeasuredSets μ)) :
+    measureAlgebraOrderIso μ a = measureAlgebraIsometryEquiv μ a := (rfl)
+
+@[simp]
+theorem measureAlgebraOrderIso_symm_apply (a : MeasureAlgebra μ) :
+    (measureAlgebraOrderIso μ).symm a = (measureAlgebraIsometryEquiv μ).symm a := (rfl)
 
 /-- The equivalence with the measure algebra preserves unions. -/
 @[simp]
@@ -140,8 +159,9 @@ theorem measureAlgebraIsometryEquiv_top :
   simp only [← mk_top, measureAlgebraIsometryEquiv_mk, coe_top, MeasureAlgebra.mk_univ]
 
 /-- The equivalence with the measure algebra preserves the measure of a class, which for a class of
-finite-measure sets is its extended distance to `⊥`. -/
-@[simp]
+finite-measure sets is its extended distance to `⊥`. As a simp lemma it also applies before the
+equivalence is moved inside a Boolean operation. -/
+@[simp, simp↓]
 theorem measure_measureAlgebraIsometryEquiv (a : SeparationQuotient (FiniteMeasuredSets μ)) :
     (measureAlgebraIsometryEquiv μ a).measure = edist a ⊥ := by
   rw [← MeasureAlgebra.edist_bot_right, ← measureAlgebraIsometryEquiv_bot,
