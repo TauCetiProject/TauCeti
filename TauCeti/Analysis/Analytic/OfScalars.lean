@@ -19,6 +19,7 @@ import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Module.Multilinear.Basic
 import TauCeti.Data.Finset.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # Scalar formal multilinear series
@@ -110,6 +111,30 @@ lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
 public section
 
 open scoped BigOperators ENNReal NNReal
+
+/-- Multiplication on the right by a monomial shifts the coefficients of a power series. -/
+theorem HasSum.ite_le_sub_mul_pow {R : Type*} [Semiring R] [TopologicalSpace R]
+    [ContinuousConstSMul Rᵐᵒᵖ R] {f : ℕ → R} {z s : R}
+    (h : HasSum (fun j ↦ f j * z ^ j) s) (m : ℕ) :
+    HasSum (fun n ↦ if m ≤ n then f (n - m) * z ^ n else 0) (s * z ^ m) := by
+  have hm : HasSum (fun j ↦ f j * z ^ j * z ^ m) (s * z ^ m) :=
+    h.const_smul (MulOpposite.op (z ^ m))
+  refine ((Nat.hasSum_ite_le_sub_iff m).2 hm).congr_fun fun n ↦ ?_
+  split_ifs with hmn
+  · rw [mul_assoc, ← pow_add, Nat.sub_add_cancel hmn]
+  · rfl
+
+/-- The sum of norms of the shifted series gains a factor of `‖z‖ ^ m`. -/
+theorem HasSum.norm_ite_le_sub_mul_pow {R : Type*} [SeminormedRing R] [NormMulClass R]
+    {f : ℕ → R} {z : R} {s : ℝ}
+    (h : HasSum (fun j ↦ ‖f j‖ * ‖z‖ ^ j) s) (m : ℕ) :
+    HasSum (fun n ↦ ‖if m ≤ n then f (n - m) * z ^ n else 0‖) (s * ‖z‖ ^ m) := by
+  have hpow (a : R) (n : ℕ) : ‖a * z ^ n‖ = ‖a‖ * ‖z‖ ^ n := by
+    induction n with
+    | zero => simp
+    | succ n ih => rw [pow_succ, ← mul_assoc, norm_mul, ih, mul_assoc, pow_succ]
+  simpa only [apply_ite norm, hpow, norm_zero] using
+    h.ite_le_sub_mul_pow (f := fun j ↦ ‖f j‖) m
 
 namespace TauCeti
 

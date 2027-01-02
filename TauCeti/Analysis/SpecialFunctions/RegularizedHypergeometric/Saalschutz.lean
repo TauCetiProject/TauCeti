@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Termin
 import Mathlib.Algebra.MvPolynomial.Eval
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
@@ -33,6 +34,8 @@ at `x = 1 − n − c`, `r = a`, `s = b`, by the reflection `(c)ₘ (1 − n −
 * `TauCeti.sum_choose_mul_ascPochhammer_saalschutz`: the polynomial form of the sum.
 * `TauCeti.sum_neg_one_pow_mul_choose_ascPochhammer_saalschutz`: the sum with cleared
   denominators, for all parameters.
+* `Nat.sum_choose_mul_ascPochhammer_euler`: Euler's transformation of the Gauss series,
+  multiplied by a binomial series, as an identity between its coefficients.
 * `List.terminatingSum_saalschutz`: the Pfaff–Saalschütz sum, DLMF 16.4.3.
 
 ## Implementation notes
@@ -221,6 +224,57 @@ theorem sum_neg_one_pow_mul_choose_ascPochhammer_saalschutz {R : Type*} [CommRin
         rw [hP]
         linear_combination ((-1) ^ n * (ascPochhammer R n).eval (d - r) *
           (ascPochhammer R n).eval (d - s)) * neg_one_pow_mul_neg_one_pow (α := R) n
+
+/-- **Euler's transformation in terms of coefficients**: in every commutative ring,
+`∑_{k ≤ n} C(n, k) (a)ₖ (b)ₖ (c + k)ₙ₋ₖ (d)ₙ₋ₖ
+  = ∑_{k ≤ n} C(n, k) (c − a)ₖ (c − b)ₖ (c + k)ₙ₋ₖ (a + b + d − c)ₙ₋ₖ`.
+Over a field of characteristic zero where `(c)ₙ ≠ 0`, division by `(c)ₙ n!` turns this into the
+equality of the coefficients of `zⁿ` in
+`(1 − z)^(−d) ₂F₁(a, b; c; z) = (1 − z)^(c − a − b − d) ₂F₁(c − a, c − b; c; z)`. -/
+theorem _root_.Nat.sum_choose_mul_ascPochhammer_euler {R : Type*} [CommRing R]
+    (n : ℕ) (a b c d : R) :
+    ∑ k ∈ range (n + 1), (n.choose k : R) * (ascPochhammer R k).eval a *
+        (ascPochhammer R k).eval b * (ascPochhammer R (n - k)).eval (c + k) *
+        (ascPochhammer R (n - k)).eval d =
+      ∑ k ∈ range (n + 1), (n.choose k : R) * (ascPochhammer R k).eval (c - a) *
+        (ascPochhammer R k).eval (c - b) * (ascPochhammer R (n - k)).eval (c + k) *
+        (ascPochhammer R (n - k)).eval (a + b + d - c) := by
+  -- expand `(c - a)ₖ (c - b)ₖ` by the Pfaff–Saalschütz sum, exchange the summations, and evaluate
+  -- the inner sum by the Chu–Vandermonde identity
+  have hsaal (k : ℕ) : (ascPochhammer R k).eval (c - a) * (ascPochhammer R k).eval (c - b) =
+      ∑ m ∈ range (k + 1), (k.choose m : R) * (ascPochhammer R m).eval a *
+        (ascPochhammer R m).eval b * (ascPochhammer R (k - m)).eval (c - a - b) *
+        (ascPochhammer R (k - m)).eval (c + m) := by
+    have h := sum_choose_mul_ascPochhammer_saalschutz k (c - a - b) a b
+    rw [show c - a - b + a + b = c by ring, show c - a - b + a = c - b by ring,
+      show c - a - b + b = c - a by ring] at h
+    rw [mul_comm, ← h]
+  have hchu (j : ℕ) : (ascPochhammer R j).eval d = ∑ i ∈ range (j + 1), (j.choose i : R) *
+      (ascPochhammer R i).eval (c - a - b) * (ascPochhammer R (j - i)).eval (a + b + d - c) := by
+    rw [sum_choose_mul_ascPochhammer_eval j (Commute.all _ _)]
+    congr 1
+    ring
+  symm
+  calc _ = ∑ k ∈ range (n + 1), ∑ m ∈ range (k + 1), (n.choose m : R) *
+          (ascPochhammer R m).eval a * (ascPochhammer R m).eval b *
+          (ascPochhammer R (n - m)).eval (c + m) * (((n - m).choose (k - m) : R) *
+            (ascPochhammer R (k - m)).eval (c - a - b) *
+            (ascPochhammer R (n - m - (k - m))).eval (a + b + d - c)) := by
+        refine sum_congr rfl fun k hk ↦ ?_
+        rw [mul_assoc (n.choose k : R), hsaal, mul_sum, sum_mul, sum_mul]
+        refine sum_congr rfl fun m hm ↦ ?_
+        have hkn : k ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hk)
+        have hmk : m ≤ k := Nat.lt_succ_iff.1 (mem_range.1 hm)
+        have hch : (n.choose k : R) * k.choose m = n.choose m * (n - m).choose (k - m) := by
+          rw [← Nat.cast_mul, Nat.choose_mul hmk, Nat.cast_mul]
+        rw [ascPochhammer_eval_add_eq_mul_of_le c hmk hkn, Nat.sub_sub_sub_cancel_right hmk]
+        linear_combination (ascPochhammer R m).eval a * (ascPochhammer R m).eval b *
+          (ascPochhammer R (k - m)).eval (c - a - b) * (ascPochhammer R (k - m)).eval (c + m) *
+          (ascPochhammer R (n - k)).eval (c + k) *
+          (ascPochhammer R (n - k)).eval (a + b + d - c) * hch
+    _ = _ := by
+        rw [sum_range_succ_sum_range_succ_comm]
+        simp only [Nat.add_sub_cancel_left, hchu, mul_sum]
 
 end TauCeti
 
