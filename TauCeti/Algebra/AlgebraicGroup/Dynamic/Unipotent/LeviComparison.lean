@@ -96,24 +96,19 @@ section Domain
 
 -- The shared universe is required by the description of `Lie U(λ)` by weights.
 variable {R H : Type u} [CommRing R] [IsDomain R] [CommRing H] [HopfAlgebra R H]
-  [Module.Free R (Bialgebra.CotangentSpace R H)] [Module.Finite R (Bialgebra.CotangentSpace R H)]
-  {l : H →ₐc[R] LaurentPolynomial R}
-  [Module.Free R (l.unipotentDefiningHopfIdeal.lieSubalgebra (B := R))]
+  [Module.Finite R (Bialgebra.CotangentSpace R H)]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)] {l : H →ₐc[R] LaurentPolynomial R}
 
 attribute [local instance] Derivation.adjointComodule
 
-/-- For a rational point `p` of `P(λ)`, the function `s ↦ det(1 - Ad((p λ(s))⁻¹) | Lie U(λ))` has
-finitely many zeros, over a domain and for free modules `Lie G` and `Lie U(λ)`. -/
+/-- Over a domain, let the cotangent space of `G` at the identity be a finite projective module, and
+let `p` be a rational point of `P(λ)`. Then the function `s ↦ det(1 - Ad((p λ(s))⁻¹) | Lie U(λ))`
+has finitely many zeros. -/
 theorem finite_setOf_unipotentAdjointDetOneSubInv_mul_pointsHom_eq_zero (p : parabolic R l) :
     {s : Rˣ | l.unipotentAdjointDetOneSubInv
       (p * ⟨pointsHom R l s, levi_le_parabolic (pointsHom_mem_levi s)⟩) = 0}.Finite := by
   refine (finite_setOf_exists_basePointsRepresentation_mul_pointsHom_eq_self
     (V := Dual R (Bialgebra.CotangentSpace R H)) l p).subset fun s hs ↦ ?_
-  have : Module.Finite R
-      (Bialgebra.CotangentSpace R (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)) :=
-    .of_surjective (Bialgebra.cotangentSpaceMap
-      (Bialgebra.Quotient.mkBialgHom (R := R) l.unipotentDefiningHopfIdeal.toIdeal))
-      (Bialgebra.cotangentSpaceMap_surjective Ideal.Quotient.mk_surjective)
   obtain ⟨d, hd, hd₀, hfix⟩ := l.unipotentAdjointDetOneSubInv_eq_zero_iff.mp hs
   rw [← LieSubalgebra.mem_toSubmodule,
     ← l.map_weightFiltration_one_eq_lieSubalgebra_unipotentDefiningHopfIdeal] at hd
@@ -180,8 +175,7 @@ private theorem det_one_sub_restrict_basePointsRepresentation (p : parabolic k l
           (basePointsRepresentation_mem_weightFiltration (p⁻¹).property)) =
       l.unipotentAdjointDetOneSubInv p := by
   obtain ⟨e, he⟩ := exists_conj_restrict_eq l
-  rw [← LinearMap.det_conj' _ e]
-  rw [unipotentAdjointDetOneSubInv_def]
+  rw [← LinearMap.det_conj' _ e, unipotentAdjointDetOneSubInv_eq_det]
   refine congrArg LinearMap.det ((map_sub e.conj _ _).trans ?_)
   rw [he, Module.End.one_eq_id, e.conj_id]
   simp only [Module.End.one_eq_id, Subgroup.coe_inv]
