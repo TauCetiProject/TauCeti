@@ -74,7 +74,6 @@ theorem Tames.isFloerTrajectory_comp_fst (hJ : ω.Tames J₀) (hH : ContMDiff I 
       fun z ↦ γ z.1 := by
   have hω := hJ.isNondegenerate
   have hγ₁ : ContMDiff 𝓘(ℝ) I 1 γ := by
-    have : IsManifold I (0 + 1 : ℕ) M := .of_le (n := (⊤ : ℕ∞)) (by simp)
     exact_mod_cast Manifold.contMDiff_succ_of_isMIntegralCurve 0 hγ
       (hω.contMDiff_apply_hamiltonianVectorField J₀ (n := 0) (by simp) hH)
   have hv := Manifold.isMIntegralCurve_iff_curveVelocity_eq.1 hγ

@@ -25,12 +25,18 @@ ODE regularity theorem then gives `C^(n + 1)` regularity. Applied to the geodesi
 removes the separate regularity assumption on the projected curve in the spray characterization of
 geodesics.
 
+The manifold need only be `C¹`, which is what the smoothness of a vector field as a map to the
+tangent bundle needs to be stated. At each parameter `t` the smoothness of the field and of the
+curve is then read in the preferred charts at `γ t`, and may depend on them. On a `C^(n + 1)`
+manifold both notions are independent of the choice of charts.
+
 Let `σ` be an integral curve of `X` on a parameter set with unique derivatives, and let `f` be a
 map. If `X` is continuous and `df X` is, along `σ`, a tangent field along `f` which is `C¹` at the
 points of `σ`, then `f ∘ σ` is `C²`, also where the curve meets the boundary.
 
 ## Main results
 
+* `TauCeti.Manifold.contMDiffWithinAt_succ_of_isMIntegralCurveOn`: regularity at one parameter.
 * `TauCeti.Manifold.contMDiffOn_succ_of_isMIntegralCurveOn`: regularity on arbitrary parameter sets.
 * `TauCeti.Manifold.contMDiffAt_two_of_isMIntegralCurveAt`: local `C²` regularity.
 * `TauCeti.Manifold.contMDiff_succ_of_isMIntegralCurve` and
@@ -57,22 +63,16 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
-/-- An integral curve is `C^(n + 1)` within any parameter set if the vector field is `C^n` at every
-point of the curve image. The curve may meet the boundary of the manifold. -/
-theorem contMDiffOn_succ_of_isMIntegralCurveOn (n : ℕ) [IsManifold I (n + 1 : ℕ) M]
-    {γ : ℝ → M} {v : (x : M) → TangentSpace I x} {s : Set ℝ}
-    (hγ : IsMIntegralCurveOn γ v s)
-    (hv : let _ : IsManifold I 1 M := IsManifold.of_le (n := (n + 1 : ℕ)) (by
-      exact_mod_cast Nat.succ_le_succ (Nat.zero_le n));
-      ∀ t ∈ s,
-        ContMDiffAt I I.tangent n (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) (γ t)) :
-    ContMDiffOn 𝓘(ℝ, ℝ) I (n + 1 : ℕ) γ s := by
-  let _ : IsManifold I 1 M := IsManifold.of_le (n := (n + 1 : ℕ)) (by
-    exact_mod_cast Nat.succ_le_succ (Nat.zero_le n))
-  -- Unfold the dependent let so the tangent bundle uses the installed low-order instance.
-  change ∀ t ∈ s,
-    ContMDiffAt I I.tangent n (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) (γ t) at hv
-  intro t₀ ht₀
+/-- An integral curve on a parameter set `s` is `C^(n + 1)` within `s` at a parameter `t₀ ∈ s` if
+the vector field is `C^n` at `γ t₀`. The point `γ t₀` may lie on the boundary of the manifold.
+
+The manifold need only be `C¹`. Both smoothness statements are then read in the preferred charts
+at `γ t₀`; on a `C^(n + 1)` manifold they do not depend on the choice of charts. -/
+theorem contMDiffWithinAt_succ_of_isMIntegralCurveOn (n : ℕ) [IsManifold I 1 M]
+    {γ : ℝ → M} {v : (x : M) → TangentSpace I x} {s : Set ℝ} {t₀ : ℝ}
+    (hγ : IsMIntegralCurveOn γ v s) (ht₀ : t₀ ∈ s)
+    (hv : ContMDiffAt I I.tangent n (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) (γ t₀)) :
+    ContMDiffWithinAt 𝓘(ℝ, ℝ) I (n + 1 : ℕ) γ s t₀ := by
   rw [contMDiffWithinAt_iff_target]
   refine ⟨(hγ t₀ ht₀).continuousWithinAt, ?_⟩
   -- Read the equation in the chart at the current value and restrict to its source.
@@ -81,7 +81,7 @@ theorem contMDiffOn_succ_of_isMIntegralCurveOn (n : ℕ) [IsManifold I (n + 1 : 
     tangentCoordChange I ((extChartAt I (γ t₀)).symm x) (γ t₀)
       ((extChartAt I (γ t₀)).symm x) (v ((extChartAt I (γ t₀)).symm x))
   have hw : ContDiffWithinAt ℝ n w (range I) (extChartAt I (γ t₀) (γ t₀)) :=
-    (contMDiffAt_iff.mp (hv t₀ ht₀)).2.snd
+    (contMDiffAt_iff.mp hv).2.snd
   obtain ⟨u, hu, -, hwu⟩ := hw.contDiffOn le_rfl (by simp)
   rw [insert_eq_of_mem (extChartAt_target_subset_range _ (mem_extChartAt_target _))] at hu
   have hcsrc : ∀ᶠ t in 𝓝[s] t₀, γ t ∈ (extChartAt I (γ t₀)).source :=
@@ -114,10 +114,21 @@ theorem contMDiffOn_succ_of_isMIntegralCurveOn (n : ℕ) [IsManifold I (n + 1 : 
   rw [contDiffWithinAt_inter (hVopen.mem_nhds htV)] at hct
   exact hct.contMDiffWithinAt
 
+/-- An integral curve is `C^(n + 1)` within any parameter set if the vector field is `C^n` at every
+point of the curve image. The curve may meet the boundary of the manifold, which need only be `C¹`;
+see `TauCeti.Manifold.contMDiffWithinAt_succ_of_isMIntegralCurveOn`. -/
+theorem contMDiffOn_succ_of_isMIntegralCurveOn (n : ℕ) [IsManifold I 1 M]
+    {γ : ℝ → M} {v : (x : M) → TangentSpace I x} {s : Set ℝ}
+    (hγ : IsMIntegralCurveOn γ v s)
+    (hv : ∀ t ∈ s,
+      ContMDiffAt I I.tangent n (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) (γ t)) :
+    ContMDiffOn 𝓘(ℝ, ℝ) I (n + 1 : ℕ) γ s :=
+  fun t ht ↦ contMDiffWithinAt_succ_of_isMIntegralCurveOn n hγ ht (hv t ht)
+
 /-- An integral curve is `C²` within any parameter set when the vector field is `C¹` at every point
 of the curve image. This includes closed interval endpoints and points on the boundary of the
 manifold. -/
-theorem contMDiffOn_two_of_isMIntegralCurveOn [IsManifold I 2 M]
+theorem contMDiffOn_two_of_isMIntegralCurveOn [IsManifold I 1 M]
     {γ : ℝ → M} {v : (x : M) → TangentSpace I x} {s : Set ℝ}
     (hγ : IsMIntegralCurveOn γ v s)
     (hv : ∀ t ∈ s,
@@ -127,45 +138,33 @@ theorem contMDiffOn_two_of_isMIntegralCurveOn [IsManifold I 2 M]
 
 /-- A local integral curve is `C²` at its initial parameter if the vector field is `C¹` at the
 corresponding point of the curve. -/
-theorem contMDiffAt_two_of_isMIntegralCurveAt [IsManifold I 2 M]
+theorem contMDiffAt_two_of_isMIntegralCurveAt [IsManifold I 1 M]
     {γ : ℝ → M} {v : (x : M) → TangentSpace I x} {t₀ : ℝ}
     (hγ : IsMIntegralCurveAt γ v t₀)
     (hv : ContMDiffAt I I.tangent 1 (fun x => (⟨x, v x⟩ : TangentBundle I M)) (γ t₀)) :
     ContMDiffAt 𝓘(ℝ, ℝ) I 2 γ t₀ := by
-  have hv' : ∀ᶠ t in 𝓝 t₀,
-      ContMDiffAt I I.tangent 1 (fun x => (⟨x, v x⟩ : TangentBundle I M)) (γ t) :=
-    hγ.continuousAt.tendsto.eventually ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).mp hv)
   obtain ⟨s, hs, hγs⟩ := isMIntegralCurveAt_iff.mp hγ
-  obtain ⟨u, hus, huopen, ht₀⟩ := mem_nhds_iff.mp (Filter.inter_mem hs hv')
-  exact (contMDiffOn_two_of_isMIntegralCurveOn
-    (hγs.mono fun _ ht => (hus ht).1) (fun _ ht => (hus ht).2)).contMDiffAt
-    (huopen.mem_nhds ht₀)
+  exact (contMDiffWithinAt_succ_of_isMIntegralCurveOn 1 hγs (mem_of_mem_nhds hs) hv).contMDiffAt hs
 
-/-- An integral curve of a `C^n` vector field is `C^(n + 1)`. -/
-theorem contMDiff_succ_of_isMIntegralCurve (n : ℕ) [IsManifold I (n + 1 : ℕ) M]
+/-- An integral curve of a `C^n` vector field is `C^(n + 1)`. The manifold need only be `C¹`; see
+`TauCeti.Manifold.contMDiffWithinAt_succ_of_isMIntegralCurveOn`. -/
+theorem contMDiff_succ_of_isMIntegralCurve (n : ℕ) [IsManifold I 1 M]
     {γ : ℝ → M} {v : (x : M) → TangentSpace I x}
     (hγ : IsMIntegralCurve γ v)
-    (hv : let _ : IsManifold I 1 M := IsManifold.of_le (n := (n + 1 : ℕ)) (by
-      exact_mod_cast Nat.succ_le_succ (Nat.zero_le n));
-      CMDiff n (fun x => (⟨x, v x⟩ : TangentBundle I M))) :
-    ContMDiff 𝓘(ℝ, ℝ) I (n + 1 : ℕ) γ := by
-  let _ : IsManifold I 1 M := IsManifold.of_le (n := (n + 1 : ℕ)) (by
-    exact_mod_cast Nat.succ_le_succ (Nat.zero_le n))
-  -- Unfold the dependent let so the tangent bundle uses the installed low-order instance.
-  change CMDiff n (fun x => (⟨x, v x⟩ : TangentBundle I M)) at hv
-  exact contMDiffOn_univ.mp (contMDiffOn_succ_of_isMIntegralCurveOn n
+    (hv : CMDiff n (fun x => (⟨x, v x⟩ : TangentBundle I M))) :
+    ContMDiff 𝓘(ℝ, ℝ) I (n + 1 : ℕ) γ :=
+  contMDiffOn_univ.mp (contMDiffOn_succ_of_isMIntegralCurveOn n
     (hγ.isMIntegralCurveOn univ) (fun _ _ => hv.contMDiffAt))
 
-/-- An integral curve of an infinitely smooth vector field is infinitely smooth. -/
-theorem contMDiff_of_isMIntegralCurve [IsManifold I ∞ M]
+/-- An integral curve of an infinitely smooth vector field is infinitely smooth. The manifold need
+only be `C¹`; see `TauCeti.Manifold.contMDiffWithinAt_succ_of_isMIntegralCurveOn`. -/
+theorem contMDiff_of_isMIntegralCurve [IsManifold I 1 M]
     {γ : ℝ → M} {v : (x : M) → TangentSpace I x}
     (hγ : IsMIntegralCurve γ v)
     (hv : CMDiff ∞ (fun x => (⟨x, v x⟩ : TangentBundle I M))) :
     ContMDiff 𝓘(ℝ, ℝ) I ∞ γ := by
   rw [contMDiff_infty]
   intro n
-  let _ : IsManifold I (n + 1 : ℕ) M := IsManifold.of_le (n := ∞)
-    (by exact_mod_cast le_top)
   exact (contMDiff_succ_of_isMIntegralCurve n hγ (hv.of_le (by exact_mod_cast le_top))).of_le
     (by exact_mod_cast Nat.le_succ n)
 
