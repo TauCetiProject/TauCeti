@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.Fourier.Multiplier.Basic
 public import TauCeti.Analysis.Fourier.Multiplier.Extension
 public import TauCeti.Analysis.Normed.Module.ProjectionFamily.Basic
+import TauCeti.Analysis.Fourier.FinsetSum
 import TauCeti.Analysis.Fourier.Partition
 import TauCeti.Analysis.Fourier.Multiplier.LowFrequency
 import TauCeti.Analysis.Fourier.Multiplier.OperatorNorm
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Indicator
 
 /-!
 # Orthogonal projections from Fourier symbols
@@ -87,6 +89,50 @@ theorem orthogonalIdempotents_of_fourier [DecidableEq ι] (hp : p ≠ ∞)
       simp [Real.fourierInv_eq]
     simpa only [Function.comp_apply, mul_apply_eq_comp, ite_eq_right hjk, hz] using hDjDk
 
+/-- Bounded realizations of indicator symbols on the full inverse Fourier core are
+orthogonal idempotents when distinct frequency sets intersect only on null sets. -/
+theorem orthogonalIdempotents_of_fourier_indicator (hp : p ≠ ∞)
+    {S : ι → Set V} (hd : Pairwise (AEDisjoint volume on S))
+    (hm : ∀ i, IsFourierSymbol volume ((S i).indicator fun _ ↦ ContinuousLinearMap.id ℂ X))
+    (D : ι → Lp X p (volume : Measure V) →L[ℂ] Lp X p (volume : Measure V))
+    (hD : ∀ i (a : V → X) (_ha : Integrable a) (hap : MemLp (𝓕⁻ a) p volume),
+      (D i (hap.toLp (𝓕⁻ a)) : V → X) =ᵐ[volume] 𝓕⁻ ((S i).indicator a)) :
+    OrthogonalIdempotents D := by
+  classical
+  refine orthogonalIdempotents_of_fourier hp hm ?_ D ?_
+  · intro i j
+    by_cases hij : i = j
+    · subst j
+      exact .of_forall fun ξ ↦ by by_cases hξ : ξ ∈ S i <;> simp [hξ]
+    filter_upwards [measure_eq_zero_iff_ae_notMem.mp (hd hij).eq] with ξ hξ
+    rw [← ContinuousLinearMap.mul_def, ← Set.inter_indicator_mul, indicator_of_notMem hξ,
+      ite_eq_right hij]
+  · simpa only [Set.indicator_continuousLinearMap_id_apply] using hD
+
+/-- Bounded realizations of finitely many almost disjoint frequency cutoffs sum to
+the realization of their union on all of `Lᵖ` at finite exponents `p ≥ 1`. It suffices
+to know the cutoff formulas on the full inverse Fourier core. -/
+theorem sum_eq_of_fourier_indicator_biUnion (hp : p ≠ ∞) (s : Finset ι) {S : ι → Set V}
+    (hm : ∀ i ∈ s, NullMeasurableSet (S i) volume)
+    (hd : (s : Set ι).Pairwise (AEDisjoint volume on S))
+    (P : ι → Lp X p (volume : Measure V) →L[ℂ] Lp X p (volume : Measure V))
+    (Q : Lp X p (volume : Measure V) →L[ℂ] Lp X p (volume : Measure V))
+    (hP : ∀ i ∈ s, ∀ (a : V → X) (_ha : Integrable a) (hap : MemLp (𝓕⁻ a) p volume),
+      (P i (hap.toLp (𝓕⁻ a)) : V → X) =ᵐ[volume] 𝓕⁻ ((S i).indicator a))
+    (hQ : ∀ (a : V → X) (_ha : Integrable a) (hap : MemLp (𝓕⁻ a) p volume),
+      (Q (hap.toLp (𝓕⁻ a)) : V → X) =ᵐ[volume] 𝓕⁻ ((⋃ i ∈ s, S i).indicator a))
+    (f : Lp X p (volume : Measure V)) :
+    ∑ i ∈ s, P i f = Q f := by
+  refine (denseRange_toLp hp).induction_on f
+    (isClosed_eq (continuous_finsetSum _ fun i _ ↦ (P i).continuous) Q.continuous) ?_
+  intro a
+  rw [toLp_def]
+  apply Lp.ext
+  refine (Lp.coeFn_finsetSum _ _).trans ?_
+  refine (eventuallyEq_sum fun i hi ↦ hP i hi a (integrable a) (memLp a)).trans ?_
+  rw [← Real.fourierInv_indicator_biUnion s S hd (fun i hi ↦ (integrable a).indicator₀ (hm i hi))]
+  exact (hQ a (integrable a) (memLp a)).symm
+
 /-- Almost disjoint frequency projections with individual multiplier bounds give a
 projection family with the same component bounds. -/
 theorem exists_projectionFamily_of_fourierMultiplierBound_indicator (hp : p ≠ ∞)
@@ -99,20 +145,9 @@ theorem exists_projectionFamily_of_fourierMultiplierBound_indicator (hp : p ≠ 
         (D.component i (hap.toLp (𝓕⁻ a)) : V → X) =ᵐ[volume] 𝓕⁻ ((S i).indicator a) := by
   classical
   choose T hnorm hT _ using fun i ↦ (h i).exists_continuousLinearMap hp
-  have horth : OrthogonalIdempotents T := by
-    apply orthogonalIdempotents_of_fourier hp (fun i ↦ (h i).isFourierSymbol) _ T hT
-    intro i j
-    by_cases hij : i = j
-    · subst j
-      exact .of_forall fun ξ ↦ by by_cases hξ : ξ ∈ S i <;> simp [hξ]
-    filter_upwards [measure_eq_zero_iff_ae_notMem.mp (hd hij).eq] with ξ hξ
-    by_cases hi : ξ ∈ S i
-    · have hj : ξ ∉ S j := fun hj ↦ hξ ⟨hi, hj⟩
-      simp [hij, hj]
-    · simp [hij, hi]
-  refine ⟨⟨T, horth⟩, hnorm, fun i a ha hap ↦ ?_⟩
-  refine (hT i a ha hap).trans (.of_forall (Real.fourierInv_congr_ae ?_))
-  exact .of_forall fun ξ ↦ by by_cases hξ : ξ ∈ S i <;> simp [hξ]
+  simp only [Set.indicator_continuousLinearMap_id_apply] at hT
+  exact ⟨⟨T, orthogonalIdempotents_of_fourier_indicator hp hd
+    (fun i ↦ (h i).isFourierSymbol) T hT⟩, hnorm, hT⟩
 
 /-- For `1 < p < ∞` on a nonzero frequency space, a Fourier projection family has dense
 finite sums of ranges if every compact set away from zero is covered almost everywhere

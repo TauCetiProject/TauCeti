@@ -8,10 +8,12 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Rectangle.Basic
 public import TauCeti.Analysis.Fourier.Multiplier.StrongConvergence
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Whitney
+import TauCeti.Algebra.GroupWithZero.Indicator
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Rectangle.LowFrequency
 import TauCeti.Analysis.SpecificLimits.ZPow
 import TauCeti.Topology.Algebra.Group.Telescoping
 import TauCeti.Analysis.Fourier.Multiplier.OperatorNorm
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Indicator
 
 /-!
 # Reconstruction by sharp cubic frequency shells
@@ -65,21 +67,21 @@ theorem dyadicFrequencyCubeProjectionSymbol_apply (k : ℤ) (ξ : EuclideanSpace
   classical
   simp only [dyadicFrequencyCubeProjectionSymbol, indicator_apply, mem_preimage]
 
+omit [Fintype d] in
+/-- Applying the central cube symbol restricts the frequency datum to that half-open cube. -/
+theorem dyadicFrequencyCubeProjectionSymbol_apply_eq_indicator (k : ℤ)
+    (a : EuclideanSpace ℝ d → X) :
+    (fun ξ ↦ dyadicFrequencyCubeProjectionSymbol X k ξ (a ξ)) =
+      (WithLp.ofLp ⁻¹' dyadicFrequencyCube k).indicator a := by
+  rw [dyadicFrequencyCubeProjectionSymbol, Set.indicator_continuousLinearMap_id_apply]
+
 /-- Half-open cube symbols agree almost everywhere with the corresponding open rectangle
 symbols, including in dimension zero. -/
 theorem dyadicFrequencyCubeProjectionSymbol_ae_eq_rectangleProjectionSymbol (k : ℤ) :
     dyadicFrequencyCubeProjectionSymbol X k =ᵐ[volume]
       rectangleProjectionSymbol X (fun _ : d ↦ -(2 : ℝ) ^ k) (fun _ ↦ (2 : ℝ) ^ k) := by
-  have hcube : (Set.pi univ fun _ : d ↦ Ico (-(2 : ℝ) ^ k) ((2 : ℝ) ^ k)) =ᵐ[volume]
-      Set.pi univ (fun _ : d ↦ Ioo (-(2 : ℝ) ^ k) ((2 : ℝ) ^ k)) :=
-    Measure.ae_eq_set_pi fun _ _ ↦ Ioo_ae_eq_Ico.symm
-  have h := (PiLp.volume_preserving_ofLp d).quasiMeasurePreserving.preimage_ae_eq hcube
-  filter_upwards [h] with ξ hξ
-  simp only [mem_preimage, Set.mem_pi, mem_univ, forall_const, mem_Ico, mem_Ioo] at hξ
-  simp only [dyadicFrequencyCubeProjectionSymbol_apply, rectangleProjectionSymbol_apply,
-    mem_dyadicFrequencyCube]
-  simp only [hξ]
-  split_ifs <;> rfl
+  rw [dyadicFrequencyCubeProjectionSymbol, dyadicFrequencyCube_eq_pi]
+  exact (rectangleProjectionSymbol_ae_eq_indicator_pi_Ico _ _).symm
 
 /-- The sharp projection symbol of the half-open cubic shell between scales `k` and `k+1`. -/
 def dyadicFrequencyShellProjectionSymbol (X : Type*) [NormedAddCommGroup X]
@@ -95,6 +97,14 @@ theorem dyadicFrequencyShellProjectionSymbol_apply (k : ℤ) (ξ : EuclideanSpac
       if WithLp.ofLp ξ ∈ dyadicFrequencyShell k then ContinuousLinearMap.id ℂ X else 0 := by
   classical
   simp only [dyadicFrequencyShellProjectionSymbol, indicator_apply, mem_preimage]
+
+omit [Fintype d] in
+/-- Applying the shell symbol restricts the frequency datum to the half-open shell. -/
+theorem dyadicFrequencyShellProjectionSymbol_apply_eq_indicator (k : ℤ)
+    (a : EuclideanSpace ℝ d → X) :
+    (fun ξ ↦ dyadicFrequencyShellProjectionSymbol X k ξ (a ξ)) =
+      (WithLp.ofLp ⁻¹' dyadicFrequencyShell k).indicator a := by
+  rw [dyadicFrequencyShellProjectionSymbol, Set.indicator_continuousLinearMap_id_apply]
 
 omit [Fintype d] in
 /-- A sharp shell is exactly the difference of the outer and inner cube symbols. -/
@@ -113,13 +123,11 @@ theorem dyadicFrequencyShellProjectionSymbol_comp (j k : ℤ) (ξ : EuclideanSpa
     (dyadicFrequencyShellProjectionSymbol X j ξ).comp
         (dyadicFrequencyShellProjectionSymbol X k ξ) =
       if j = k then dyadicFrequencyShellProjectionSymbol X j ξ else 0 := by
-  by_cases hjk : j = k
-  · subst k
-    simp only [dyadicFrequencyShellProjectionSymbol_apply, ite_true]
-    split_ifs <;> simp
-  · have hdis := Set.disjoint_left.mp (pairwise_disjoint_dyadicFrequencyShell (ι := d) hjk)
-    simp only [dyadicFrequencyShellProjectionSymbol_apply, ite_eq_right hjk]
-    split_ifs <;> simp_all
+  have hd : Pairwise (Function.onFun Disjoint (fun l ↦
+      (WithLp.ofLp ⁻¹' dyadicFrequencyShell l : Set (EuclideanSpace ℝ d)))) :=
+    fun _ _ h ↦ Disjoint.preimage _ (pairwise_disjoint_dyadicFrequencyShell h)
+  simpa only [dyadicFrequencyShellProjectionSymbol, Pi.one_def, ContinuousLinearMap.one_def,
+    ContinuousLinearMap.mul_def] using hd.indicator_one_mul_indicator_one (M₀ := X →L[ℂ] X) j k ξ
 
 /-- A sharp half-open cube symbol is a Fourier symbol, independently of any multiplier
 bound or completeness assumption on the target. -/
@@ -140,6 +148,19 @@ theorem isFourierSymbol_dyadicFrequencyShellProjectionSymbol (k : ℤ) :
 
 variable [CompleteSpace X] {p : ℝ≥0∞} {C : ℝ≥0}
 
+/-- A line Hilbert bound controls the projection onto any half-open dyadic cube,
+uniformly in its integer position and scale. -/
+theorem FourierMultiplierBound.dyadicCube_of_hilbert
+    (h : FourierMultiplierBound p
+      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
+    (hp : 1 ≤ p) (k : ℤ) (m : d → ℤ) :
+    FourierMultiplierBound p
+      (((WithLp.ofLp ⁻¹' dyadicCube k m) : Set (EuclideanSpace ℝ d)).indicator
+        (fun _ ↦ ContinuousLinearMap.id ℂ X))
+      (C ^ Fintype.card d) := by
+  rw [dyadicCube_eq_pi]
+  exact h.indicator_pi_Ico_of_hilbert hp _ _
+
 /-- A line Hilbert bound controls every central dyadic cube projection with its
 dimension-th power. -/
 theorem FourierMultiplierBound.dyadicFrequencyCubeProjection_of_hilbert
@@ -147,9 +168,9 @@ theorem FourierMultiplierBound.dyadicFrequencyCubeProjection_of_hilbert
       (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
     (hp : 1 ≤ p) (k : ℤ) :
     FourierMultiplierBound p (dyadicFrequencyCubeProjectionSymbol (d := d) X k)
-      (C ^ Fintype.card d) :=
-  (h.rectangleProjection_of_hilbert hp _ _).congr
-    (dyadicFrequencyCubeProjectionSymbol_ae_eq_rectangleProjectionSymbol k).symm
+      (C ^ Fintype.card d) := by
+  rw [dyadicFrequencyCubeProjectionSymbol, dyadicFrequencyCube_eq_pi]
+  exact h.indicator_pi_Ico_of_hilbert hp _ _
 
 /-- A line Hilbert bound controls every sharp cubic shell projection by `2 C^d`. -/
 theorem FourierMultiplierBound.dyadicFrequencyShellProjection_of_hilbert

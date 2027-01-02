@@ -72,6 +72,31 @@ theorem fourierInv_finsetSum {ι : Type*} (s : Finset ι) {g : ι → V → E}
   VectorFourier.fourierIntegral_finsetSum (L := -innerₗ V) Real.continuous_fourierChar
     continuous_inner.neg s hg
 
+open Function Set in
+/-- For finitely many frequency sets with pairwise null intersections, the inverse transform
+of the restriction to their union is the sum of the inverse transforms of the restrictions.
+Only the individual restrictions need be integrable. -/
+theorem fourierInv_indicator_biUnion {ι : Type*} (s : Finset ι) (S : ι → Set V)
+    {g : V → E} (hd : (s : Set ι).Pairwise (AEDisjoint volume on S))
+    (hi : ∀ i ∈ s, Integrable ((S i).indicator g)) :
+    𝓕⁻ ((⋃ i ∈ s, S i).indicator g) = ∑ i ∈ s, 𝓕⁻ ((S i).indicator g) := by
+  rw [← fourierInv_finsetSum s hi]
+  refine funext (fourierInv_congr_ae ?_)
+  have h : ∀ᵐ ξ, ∀ i ∈ s, ∀ j ∈ s, i ≠ j → ξ ∉ S i ∩ S j :=
+    (Filter.eventually_all_finset s).2 fun i hi ↦
+      (Filter.eventually_all_finset s).2 fun j hj ↦
+        ae_all_iff.2 fun hij ↦ measure_eq_zero_iff_ae_notMem.1 (hd hi hj hij).eq
+  filter_upwards [h] with ξ hξ
+  rw [Finset.sum_apply]
+  by_cases hx : ξ ∈ ⋃ i ∈ s, S i
+  · rw [indicator_of_mem hx]
+    obtain ⟨i, hi, hxi⟩ := mem_iUnion₂.mp hx
+    rw [Finset.sum_eq_single_of_mem i hi, indicator_of_mem hxi]
+    exact fun j hj hji ↦ indicator_of_notMem (fun hxj ↦ hξ j hj i hi hji ⟨hxj, hxi⟩) _
+  · rw [indicator_of_notMem hx]
+    exact (Finset.sum_eq_zero fun i hi ↦
+      indicator_of_notMem (fun hxi ↦ hx (mem_iUnion₂.mpr ⟨i, hi, hxi⟩)) _).symm
+
 open Function in
 /-- For data supported almost everywhere in pairwise disjoint sets, restricting their sum
 to any one set recovers the inverse Fourier transform of the corresponding summand. -/
