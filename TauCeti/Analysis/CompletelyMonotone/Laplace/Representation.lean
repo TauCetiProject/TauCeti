@@ -14,6 +14,7 @@ public import TauCeti.Analysis.CompletelyMonotone.Laplace.Kernel
 -- consumed inside proofs only (the latter through the bridge `laplaceTransform_eq_mgf`).
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Probability.Moments.MGFAnalytic
+import TauCeti.Probability.Moments.Basic
 -- Non-public: `Measure.ext_of_forall_integral_exp_neg_natCast_mul_eq` supplies the
 -- Laplace-determinacy step in the uniqueness proof.
 import TauCeti.Probability.Moments.LaplaceDeterminacy.Basic
@@ -25,7 +26,6 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 -- Non-public: finitely many finite measures are tight, for the early terms of a sequence.
 import TauCeti.MeasureTheory.Measure.Tight.Basic
-import TauCeti.Probability.Moments.Basic
 
 /-!
 # Laplace representations for completely monotone functions
@@ -38,6 +38,9 @@ on `[0, ∞)`, and its possibly infinite-measure counterpart on `(0, ∞)`.
 
 * `TauCeti.laplaceTransform`: the Laplace transform of a measure on `ℝ≥0`, with its algebraic
   API and the bridge `TauCeti.laplaceTransform_eq_mgf` to Mathlib's moment-generating function.
+* `TauCeti.laplaceTransform_pos`, `MeasureTheory.Measure.laplaceTransform_lt_laplaceTransform`: the
+  transform of a nonzero measure is positive, and it is strictly decreasing if the measure is not
+  concentrated at `0`, both where the exponential kernel is integrable.
 * `TauCeti.laplaceTransform_tilted`: the transform of the tilted measure `μ.tilted (-a ·)` is
   `t ↦ laplaceTransform μ (a + t) / laplaceTransform μ a`.
 * `TauCeti.measure_compl_closedBall_le_sub_laplaceTransform_div`: a Markov tail bound, controlling
@@ -136,6 +139,32 @@ lemma laplaceTransform_anti {μ : Measure ℝ≥0} {s t : ℝ}
   integral_mono_of_nonneg (.of_forall fun _ => (Real.exp_pos _).le) hs
     (.of_forall fun p => by simpa only [neg_mul] using p.exp_neg_mul_antitone hst)
 
+/-- The Laplace transform of a nonzero measure is positive at every parameter at which the
+exponential kernel is integrable. -/
+lemma laplaceTransform_pos {μ : Measure ℝ≥0} (hμ : μ ≠ 0) {t : ℝ}
+    (ht : Integrable (fun p : ℝ≥0 => Real.exp (-(t * (p : ℝ)))) μ) : 0 < laplaceTransform μ t := by
+  rw [laplaceTransform_eq_mgf]
+  exact mgf_pos' hμ (by simpa only [mul_neg] using ht)
+
+/-- The Laplace transform of a measure that gives positive mass to the complement of zero strictly
+decreases to the right of a parameter at which the exponential kernel is integrable. -/
+lemma _root_.MeasureTheory.Measure.laplaceTransform_lt_laplaceTransform (μ : Measure ℝ≥0) {s t : ℝ}
+    (hs : Integrable (fun p : ℝ≥0 => Real.exp (-(s * (p : ℝ)))) μ) (hst : s < t)
+    (hμ : 0 < μ ({0} : Set ℝ≥0)ᶜ) : laplaceTransform μ t < laplaceTransform μ s := by
+  rw [laplaceTransform_eq_mgf, ← Pi.neg_def ((↑) : ℝ≥0 → ℝ), mgf_neg, mgf_neg]
+  refine Filter.EventuallyLE.mgf_lt_mgf_of_nonneg (ae_of_all _ fun p ↦ p.coe_nonneg) ?_
+    (by simpa only [neg_mul] using hs) (neg_lt_neg hst)
+  exact (hμ.trans_le (measure_mono fun p hp ↦ NNReal.coe_pos.2 (pos_of_ne_zero hp))).ne'
+
+/-- A measure concentrated at zero has constant Laplace transform equal to `μ.real univ`,
+which is zero when the total mass is infinite. -/
+lemma laplaceTransform_eq_measureReal_univ_of_compl_zero {μ : Measure ℝ≥0}
+    (h : μ ({0} : Set ℝ≥0)ᶜ = 0) (t : ℝ) : laplaceTransform μ t = μ.real univ := by
+  rw [← laplaceTransform_zero, laplaceTransform_apply, laplaceTransform_apply]
+  refine integral_congr_ae ?_
+  filter_upwards [mem_ae_iff.2 h] with p hp
+  simp [mem_singleton_iff.1 hp]
+
 /-- Additivity of the Laplace transform in the measure, wherever the kernel is integrable
 against both summands. -/
 lemma laplaceTransform_add_measure (μ ν : Measure ℝ≥0) {t : ℝ}
@@ -194,13 +223,7 @@ finite measure gives positive mass to the complement of zero. -/
 lemma _root_.MeasureTheory.Measure.laplaceTransform_lt_measureReal_univ
     (μ : Measure ℝ≥0) [IsFiniteMeasure μ] {t : ℝ} (ht : 0 < t) (hμ : 0 < μ ({0} : Set ℝ≥0)ᶜ) :
     laplaceTransform μ t < μ.real univ := by
-  have hpos : μ (Ioi (0 : ℝ≥0)) ≠ 0 := by
-    rw [← bot_eq_zero (α := ℝ≥0), Ioi_bot, bot_eq_zero]
-    exact hμ.ne'
-  rw [laplaceTransform_eq_mgf, ← Pi.neg_def ((↑) : ℝ≥0 → ℝ), mgf_neg]
-  exact mgf_lt_measureReal_univ_of_nonneg_of_neg
-    (ae_of_all _ fun p ↦ p.coe_nonneg)
-    (by simpa only [Ioi, NNReal.coe_pos] using hpos) (neg_neg_of_pos ht)
+  simpa using μ.laplaceTransform_lt_laplaceTransform (integrable_exp_neg_mul μ le_rfl) ht hμ
 
 /-- **A Markov tail bound through the Laplace transform.** For a finite measure on `ℝ≥0` and
 positive parameters `x` and `R`, the mass outside the closed ball of radius `R` is at most the
