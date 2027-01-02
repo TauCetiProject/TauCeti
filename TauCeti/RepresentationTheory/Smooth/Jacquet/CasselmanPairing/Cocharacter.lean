@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.PointTopology.Dynamic.Contraction
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import Mathlib.RingTheory.KrullDimension.PID
 import TauCeti.RepresentationTheory.Intertwining.Restriction
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.Length
 
 /-!
@@ -151,7 +152,9 @@ theorem exists_nondegenerate_pairing_of_cocharacter [IsArtinianRing k]
         ∀ x ∈ 𝓂[E] ^ c, ∀ t : Eˣ, (x : E) = t →
           B (J ⟨pointsHom E l t, pointsHom_mem_levi t⟩ (pr v)) (pr' f) =
             (f : Dual k V) (ρ (pointsHom E l t) v) := by
-  obtain ⟨ϖ, t₀, hϖm, ht₀⟩ := exists_mem_maximalIdeal_coe_eq_unit E
+  obtain ⟨ϖ, t₀, hϖ, ht₀ : (ϖ : E) = t₀⟩ :=
+    IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit 𝒪[E] E
+  have hϖm : ϖ ∈ 𝓂[E] := (IsLocalRing.mem_maximalIdeal _).2 hϖ.not_isUnit
   have hφ : IsClosedEmbedding (levi E l).subtype := l.isClosed_levi.isClosedEmbedding_subtypeVal
   have hl := hasCofinalContractingLevels_unipotent (A := k) (l := l) hA hϖm ht₀
   have ha := l.pointsHom_mem_center_levi t₀
@@ -176,7 +179,9 @@ theorem pairing_ext_of_cocharacter [IsNoetherianRing k]
       ∀ x ∈ 𝓂[E] ^ c, ∀ t : Eˣ, (x : E) = t →
         B (J ⟨pointsHom E l t, pointsHom_mem_levi t⟩ (pr v)) w' =
           B' (J ⟨pointsHom E l t, pointsHom_mem_levi t⟩ (pr v)) w') : B = B' := by
-  obtain ⟨ϖ, t₀, hϖm, ht₀⟩ := exists_mem_maximalIdeal_coe_eq_unit E
+  obtain ⟨ϖ, t₀, hϖ, ht₀ : (ϖ : E) = t₀⟩ :=
+    IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit 𝒪[E] E
+  have hϖm : ϖ ∈ 𝓂[E] := (IsLocalRing.mem_maximalIdeal _).2 hϖ.not_isUnit
   have hl := hasCofinalContractingLevels_unipotent (A := k) (l := l) hA hϖm ht₀
   refine LinearMap.flip_inj (LinearMap.ext fun w' ↦ ?_)
   refine pr.dual_ext_of_eventually_apply_eq hsurj hN (l.pointsHom_mem_center_levi t₀) hl
@@ -268,8 +273,8 @@ theorem jacquet_pairing_ext [IsNoetherianRing k] {W' : Type*} [AddCommGroup W'] 
   refine IntertwiningMap.pairing_ext_of_cocharacter (ρ := ρ) (l := l) (ρ.jacquetMk _ φ)
     (ρ.jacquetMk_surjective _ φ) (ρ.ker_jacquetMk_subgroupOf φ unipotent_le_parabolic).ge hA
     fun v w' ↦ (h v w').imp fun c hc x hx t hxt ↦ ?_
-  have hpr := ((ρ.jacquetMk ((unipotent E l).subgroupOf (parabolic E l)) φ).apply_map_apply
-    ⟨pointsHom E l t, pointsHom_mem_levi t⟩ v).symm.trans (ρ.jacquetMk_apply _ φ _)
+  have hpr := ρ.toCoinvariants_jacquetMk ((unipotent E l).subgroupOf (parabolic E l)) φ
+    ⟨pointsHom E l t, pointsHom_mem_levi t⟩ v
   exact (congrArg (B · w') hpr).trans ((hc x hx t hxt).trans (congrArg (B' · w') hpr).symm)
 
 end Representation

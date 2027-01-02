@@ -29,8 +29,8 @@ of `P(λ)(F)` and `P(-λ)(F)` are therefore inverse to each other on `Z(λ)(F)`.
 
 ## Main results
 
-* `BialgHom.conjModulus_unipotent_mul_conjModulus_unipotent_oppositeCocharacter`: the product of the
-  two conjugation moduli is `|det (Ad m | Lie G)|`.
+* `BialgHom.conjModulus_unipotent_mul_conjModulus_unipotent_oppositeCocharacter_eq_adjointModulus`:
+  the product of the two conjugation moduli is `|det (Ad m | Lie G)|`.
 * `BialgHom.parabolicModulusChar_oppositeCocharacter_comp_inclusion_eq_inv`: the modulus characters
   of `P(λ)(F)` and `P(-λ)(F)`, and their chosen square roots, are inverse to each other on
   `Z(λ)(F)`.
@@ -59,7 +59,7 @@ of a smooth affine group `G` of finite type over a nonarchimedean local field `F
 characteristic, such that the identity component of `Z(λ)` is reductive. For `m ∈ Z(λ)(F)` the
 product of the factors by which conjugation by `m` scales the Haar measures of `U(λ)(F)` and
 `U(-λ)(F)` is `|det (Ad m | Lie G)|`. -/
-theorem conjModulus_unipotent_mul_conjModulus_unipotent_oppositeCocharacter
+theorem conjModulus_unipotent_mul_conjModulus_unipotent_oppositeCocharacter_eq_adjointModulus
     (hZ : reductiveCommHopfAlgProperty F (FiniteTypeCommHopfAlgCat.identityComponent
       (FiniteTypeCommHopfAlgCat.quotient G (leviDefiningHopfIdeal l)))) (m : levi F l) :
     (((unipotent F l).conjModulus (Subgroup.inclusion
@@ -107,7 +107,8 @@ theorem parabolicModulusChar_oppositeCocharacter_comp_inclusion_eq_inv
         (Subgroup.inclusion ((levi_oppositeCocharacter l).ge.trans levi_le_parabolic)) =
       ((l.parabolicModulusChar u).comp (Subgroup.inclusion levi_le_parabolic))⁻¹ := by
   ext1 m
-  have h := l.conjModulus_unipotent_mul_conjModulus_unipotent_oppositeCocharacter hZ m
+  have h :=
+    l.conjModulus_unipotent_mul_conjModulus_unipotent_oppositeCocharacter_eq_adjointModulus hZ m
   rw [LocalIntegration.adjointModulus_eq_one_of_reductive_identityComponent hG,
     _root_.one_apply] at h
   have h₁ := l.conjModulus_unipotent_eq_zpow (Subgroup.inclusion levi_le_parabolic m)

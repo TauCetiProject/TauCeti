@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LocalField.Haar.DynamicParabolicModulus
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 public import TauCeti.RepresentationTheory.Jacquet
 public import TauCeti.RepresentationTheory.Smooth.Admissible
+public import TauCeti.RepresentationTheory.Smooth.Jacquet.Basic
 public import TauCeti.Topology.Algebra.Group.IwahoriFactorization
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.LocalField
@@ -47,6 +48,12 @@ modulus character `δ` of `P(λ)(E)`. Here `V` need not be smooth, `A` need not 
 need not be of finite type. Smoothness of `U(λ)` is used to define `δ` by the adjoint action on the
 Lie algebra of `U(λ)`. It is not automatic in positive characteristic.
 
+## Main definitions
+
+* `BialgHom.jacquetFunctor`: the Jacquet functor `V ↦ V_{U(λ)}` of `P(λ)`, over any topological
+  ring. Its normalized form is in
+  `TauCeti.RepresentationTheory.Smooth.Jacquet.Normalized.Cocharacter`.
+
 ## Main results
 
 * `Representation.IsAdmissible.of_surjective_of_coinvariantsKer_unipotent_le` and
@@ -70,7 +77,25 @@ public section
 open Topology ValuativeRel WithConv TauCeti TauCeti.Cocharacter
 open scoped TauCeti.PointTopology Pointwise
 
-universe u
+universe w u
+
+namespace BialgHom
+
+open CategoryTheory TauCeti.SmoothRep TauCeti.ContinuousMonoidHom
+
+/-- **The Jacquet functor of a dynamic parabolic subgroup** `V ↦ V_{U(λ)}`, from smooth
+representations of `G(E)` to smooth representations of a subgroup `M` of `P(λ)(E)`, for instance of
+`Z(λ)(E)`, which is also contained in `P(-λ)(E)`. -/
+noncomputable abbrev jacquetFunctor {E H R : Type*} [CommRing E] [TopologicalSpace E]
+    [IsTopologicalRing E] [CommRing R] [Algebra R E] [CommRing H] [HopfAlgebra R H]
+    (A : Type u) [CommRing A] (l : H →ₐc[R] LaurentPolynomial R)
+    {M : Subgroup (WithConv (H →ₐ[R] E))} (hM : M ≤ parabolic E l) :
+    SmoothRep.{w} A (WithConv (H →ₐ[R] E)) ⥤ SmoothRep.{w} A M :=
+  resFunctor A (⟨(parabolic E l).subtype, continuous_subtypeVal⟩ :
+      parabolic E l →ₜ* WithConv (H →ₐ[R] E)) ⋙
+    SmoothRep.jacquetFunctor A ((unipotent E l).subgroupOf (parabolic E l)) (subgroupInclusion hM)
+
+end BialgHom
 
 namespace Representation
 
