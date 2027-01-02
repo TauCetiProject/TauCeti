@@ -85,6 +85,10 @@ derivative of `A` is injective, then `A' = M A + b` for a constant integer matri
 The product of two differentiable rectangular matrix families is differentiable
 (`DifferentiableAt.matrix_mul`).
 
+If the entries of a square matrix family over a commutative normed algebra are differentiable on a
+set, so are its determinant (`TauCeti.differentiableOn_matrix_det`) and the entries of its adjugate
+(`TauCeti.differentiableOn_matrix_adjugate_apply`).
+
 Evaluating a differentiable family of continuous bilinear forms on two fixed indexed families
 of vectors gives a differentiable matrix field (`DifferentiableAt.toMatrix₂Aux_toBilinForm`).
 -/
@@ -593,6 +597,20 @@ theorem TauCeti.differentiableOn_matrix_mul_apply {𝕜 : Type*} [NontriviallyNo
     DifferentiableOn 𝕜 (fun z ↦ (M z * N z) i k) s := by
   simp_rw [Matrix.mul_apply]
   exact DifferentiableOn.fun_sum fun j _ ↦ (hM i j).mul (hN j k)
+
+open scoped Matrix.Norms.Operator in
+/-- Each entry of the inverse of a pointwise invertible matrix family with differentiable
+entries is differentiable on the common domain. -/
+theorem TauCeti.differentiableOn_matrix_inv_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E R : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedCommRing R] [NormedAlgebra 𝕜 R]
+    {s : Set E} {ι : Type*} [Fintype ι] [DecidableEq ι] [HasSummableGeomSeries (Matrix ι ι R)]
+    {M : E → Matrix ι ι R} (hM : ∀ i j, DifferentiableOn 𝕜 (fun z ↦ M z i j) s)
+    (hu : ∀ z ∈ s, IsUnit (M z)) (i j : ι) :
+    DifferentiableOn 𝕜 (fun z ↦ (M z)⁻¹ i j) s := by
+  have hd : DifferentiableOn 𝕜 M s :=
+    differentiableOn_pi.2 fun k ↦ differentiableOn_pi.2 (hM k)
+  simp_rw [Matrix.nonsing_inv_eq_ringInverse]
+  exact differentiableOn_pi.1 (differentiableOn_pi.1 (hd.inverse hu) i) j
 
 /-- Precomposing matrix entries with nonzero scaling preserves differentiability off zero. -/
 theorem TauCeti.differentiableOn_matrix_apply_const_mul {𝕜 : Type*} [NontriviallyNormedField 𝕜]

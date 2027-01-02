@@ -50,6 +50,9 @@ multiplies `E` on the right by the formal monodromy `exp(2πi L)`.
   with inverse attached to `−Λ`.
 * `TauCeti.formalExponential_add_int_mul_two_pi_mul_I`: `n` turns around the origin multiply
   `z^L exp Q` on the right by `exp(2πi n L)`.
+* `TauCeti.differentiableOn_irregularExponent`,
+  `TauCeti.differentiableOn_formalExponential_apply`: both are holomorphic in a parameter `u` when
+  the coefficients of the polynomials are.
 
 ## References
 
@@ -227,6 +230,34 @@ theorem isUnit_formalExponential (r : ℕ) (Λ : ι → B[X]) (ζ : ℂ) :
     formalExponential_neg_mul_formalExponential r Λ ζ⟩, rfl⟩
 
 end Matrix
+
+section Parameter
+
+variable {B P : Type*} [NormedRing B] [NormedAlgebra ℂ B] [NormedAddCommGroup P]
+  [NormedSpace ℂ P] {s : Set P} {r : ℕ}
+
+/-- The exponent `irregularExponent r (p u) ζ` is holomorphic in the parameter `u` when the
+coefficients of `p u` up to degree `r` are. -/
+theorem differentiableOn_irregularExponent {p : P → B[X]}
+    (hp : ∀ k ≤ r, DifferentiableOn ℂ (fun u ↦ (p u).coeff k) s) (ζ : ℂ) :
+    DifferentiableOn ℂ (fun u ↦ irregularExponent r (p u) ζ) s := by
+  simp only [irregularExponent_def]
+  exact ((hp r le_rfl).fun_const_smul ζ).fun_sub (DifferentiableOn.fun_sum fun k hk ↦
+    (hp k (Finset.mem_range.1 hk).le).fun_const_smul _)
+
+/-- The entries of `z^L exp Q` are holomorphic in the parameter `u` when the coefficients of the
+diagonal polynomials up to degree `r` are. -/
+theorem differentiableOn_formalExponential_apply [CompleteSpace B] {ι : Type*} [DecidableEq ι]
+    {Λ : P → ι → B[X]} (hΛ : ∀ j, ∀ k ≤ r, DifferentiableOn ℂ (fun u ↦ (Λ u j).coeff k) s)
+    (ζ : ℂ) (i j : ι) : DifferentiableOn ℂ (fun u ↦ formalExponential r (Λ u) ζ i j) s := by
+  rcases eq_or_ne i j with rfl | hij
+  · simp only [formalExponential_apply_self]
+    exact fun u hu ↦ (exp_analytic (𝕂 := ℂ) _).differentiableAt.comp_differentiableWithinAt u
+      (differentiableOn_irregularExponent (hΛ i) ζ u hu)
+  · simp only [formalExponential_apply_of_ne _ _ _ hij]
+    exact differentiableOn_const _
+
+end Parameter
 
 section CommMatrix
 

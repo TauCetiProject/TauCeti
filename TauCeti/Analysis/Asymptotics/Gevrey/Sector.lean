@@ -95,6 +95,13 @@ theorem mem_logSector {α β ρ : ℝ} {ζ : ℂ} :
 theorem logSector_eq_empty {α β ρ : ℝ} (h : β ≤ α) : logSector α β ρ = ∅ :=
   eq_empty_iff_forall_notMem.2 fun _ hζ ↦ (hζ.2.1.trans hζ.2.2).not_ge h
 
+/-- Two sectors of the same radius intersect in the sector over the common part of their arcs. -/
+theorem logSector_inter_logSector (α₁ β₁ α₂ β₂ ρ : ℝ) :
+    logSector α₁ β₁ ρ ∩ logSector α₂ β₂ ρ = logSector (max α₁ α₂) (min β₁ β₂) ρ := by
+  ext ζ
+  simp only [Set.mem_inter_iff, mem_logSector, Set.mem_Ioo, max_lt_iff, lt_min_iff]
+  tauto
+
 open scoped Real in
 /-- For `k ≤ 0`, an opening `β - α ≤ π / k` forces `β ≤ α`: the sector is empty. -/
 theorem le_of_sub_le_pi_div_of_nonpos {k α β : ℝ} (hopen : β - α ≤ π / k) (hk : k ≤ 0) :
