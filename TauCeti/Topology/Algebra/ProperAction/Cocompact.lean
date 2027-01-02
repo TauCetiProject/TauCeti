@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Index
 public import Mathlib.Topology.Algebra.ProperAction.Basic
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
@@ -30,6 +31,7 @@ the presentations of toric orbifolds as orbit spaces of `K`.
 ## Main results
 
 * `ProperSMul.of_compactSpace_quotient`: if a cocompact subgroup acts properly, so does the group.
+* `ProperSMul.of_finiteIndex`: if a finite-index subgroup acts properly, so does the group.
 
 ## References
 
@@ -66,3 +68,12 @@ theorem ProperSMul.of_compactSpace_quotient {G X : Type*} [Group G] [Topological
     ext p <;> simp [e, mul_smul, Subgroup.smul_def]
   · obtain ⟨c, hc, n, hn, rfl⟩ := hCN.ge (mem_univ g)
     exact ⟨(⟨c, hc⟩, (⟨n, hn⟩, x)), rfl⟩
+
+/-- **Properness from a finite-index subgroup.** If a finite-index subgroup `N` of a weakly locally
+compact topological group `G` acts properly on `X`, then a continuous action of `G` on `X`
+extending that of `N` is proper. The quotient `G ⧸ N` is finite, hence compact, so this is the
+finite-index case of `ProperSMul.of_compactSpace_quotient`. -/
+theorem ProperSMul.of_finiteIndex {G X : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [WeaklyLocallyCompactSpace G] [TopologicalSpace X] [MulAction G X]
+    [ContinuousSMul G X] (N : Subgroup G) [N.FiniteIndex] [ProperSMul N X] : ProperSMul G X := by
+  exact ProperSMul.of_compactSpace_quotient N
