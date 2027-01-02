@@ -47,7 +47,8 @@ the grid is refined.
   the number of indices `k < N` with `g k < t`. The special cases are
   `Monotone.gridPredictablePart_eq_predictablePart_of_mem_Ioc`,
   `Monotone.gridPredictablePart_apply_grid` and
-  `Monotone.gridPredictablePart_eq_predictablePart_of_le`.
+  `Monotone.gridPredictablePart_eq_predictablePart_of_le`. Freezing time after the last grid time
+  leaves the extension unchanged (`Monotone.gridPredictablePart_min`).
 * `TauCeti.stronglyAdapted_gridPredictablePart` and
   `TauCeti.isStronglyPredictable_gridPredictablePart`: the extension is adapted and predictable.
   Linear combinations along several grids are also predictable
@@ -310,6 +311,17 @@ section LinearOrder
 
 variable [LinearOrder ι] [Nonempty ι] {X : ι → Ω → E} {ℱ : Filtration ι mΩ} {g : ℕ → ι} {N : ℕ}
   {τ : Ω → WithTop ι}
+
+omit [Nonempty ι] in
+/-- The compensator along a grid is unaffected by freezing time at any `b` after the last grid
+time. -/
+@[simp]
+theorem gridPredictablePart_min {b : ι} (hg : Monotone g) (hb : g N ≤ b) (t : ι) :
+    gridPredictablePart X ℱ μ g N (min t b) = gridPredictablePart X ℱ μ g N t := by
+  rcases le_total t b with ht | ht
+  · rw [min_eq_left ht]
+  rw [min_eq_right ht, hg.gridPredictablePart_eq_predictablePart_of_le hb,
+    hg.gridPredictablePart_eq_predictablePart_of_le (hb.trans ht)]
 
 /-- **Optional sampling for the compensator along a grid.** At an almost surely finite stopping
 time `τ`, the expectation of the compensator is that of `X` at the next grid time (the first grid

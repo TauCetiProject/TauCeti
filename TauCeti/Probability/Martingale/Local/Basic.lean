@@ -56,6 +56,8 @@ martingale.
 * `ProbabilityTheory.IsLocalMartingale.exists_stronglyAdapted_isCadlag_indist`: for a complete
   filtration, a local martingale with values in a Banach space is indistinguishable from an adapted
   local martingale with càdlàg paths.
+* `ProbabilityTheory.IsLocalSubmartingale.exists_stronglyAdapted_isCadlag_indist`: the same for a
+  local submartingale, with values in a Banach space with an order relation.
 * `ProbabilityTheory.locally_martingale_uniformIntegrable_iff`: for a finite measure and a time
   index on which `atTop` is countably generated, a process with càdlàg paths and values in a Banach
   space is a local martingale iff it is locally a uniformly integrable martingale.
@@ -257,22 +259,31 @@ theorem IsLocalMartingale.exists_stronglyAdapted_isCadlag_indist [CompleteSpace 
     (hX : IsLocalMartingale X 𝓕 P) :
     ∃ Y : ι → Ω → E, StronglyAdapted 𝓕 Y ∧ (∀ ω, IsCadlag (Y · ω)) ∧
       IsLocalMartingale Y 𝓕 P ∧ X ≡ᵐ[P] Y := by
-  obtain ⟨Z, hZ, hZX⟩ := Locally.exists_stronglyAdapted_ae_eq hX fun _ h ↦ h.1.stronglyAdapted
-  -- `X` is càdlàg and equal to its adapted version `Z` on an event `G` of the initial σ-algebra.
-  let G : Set Ω := {ω | IsCadlag (X · ω) ∧ ∀ t, Z t ω = X t ω}
-  have hGae : ∀ᵐ ω ∂P, ω ∈ G := hX.ae_isCadlag.and hZX
-  have hG : MeasurableSet[𝓕 ⊥] G :=
-    Filtration.IsComplete.measurableSet_of_ae_eq MeasurableSet.univ (eventuallyEqSet_univ.2 hGae)
-  refine ⟨fun t ↦ G.indicator (X t), fun t ↦ ?_, fun ω ↦ ?_, ?_, ?_⟩
-  · have hXZ : G.indicator (X t) = G.indicator (Z t) :=
-      indicator_congr fun ω hω ↦ (hω.2 t).symm
-    simpa only [hXZ] using (hZ t).indicator (𝓕.mono bot_le _ hG)
-  · exact TauCeti.isCadlag_indicator fun hω ↦ hω.1
-  · obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 hX
-    refine locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩
-    rw [stopIndicator_indicator]
-    exact ⟨(h n).1.indicator fun t ↦ 𝓕.mono bot_le _ hG,
-      fun ω ↦ TauCeti.isCadlag_indicator fun _ ↦ (h n).2 ω⟩
+  obtain ⟨G, hG, hGae, hGc, hGa⟩ :=
+    Locally.exists_measurableSet_bot_stronglyAdapted_indicator (isLocalMartingale_iff.1 hX)
+      (fun _ h ↦ h.1.stronglyAdapted) hX.ae_isCadlag
+  refine ⟨fun t ↦ G.indicator (X t), hGa, fun ω ↦ TauCeti.isCadlag_indicator (hGc ω), ?_, ?_⟩
+  · exact isLocalMartingale_iff.2 <| (isLocalMartingale_iff.1 hX).indicator G fun _ h ↦
+      ⟨h.1.indicator fun t ↦ 𝓕.mono bot_le _ hG,
+        fun ω ↦ TauCeti.isCadlag_indicator fun _ ↦ h.2 ω⟩
+  · filter_upwards [hGae] with ω hω t
+    exact (indicator_of_mem hω _).symm
+
+/-- For a complete filtration, a local submartingale with values in a Banach space with an order
+relation is indistinguishable from an adapted process with càdlàg paths, which is itself a local
+submartingale. -/
+theorem IsLocalSubmartingale.exists_stronglyAdapted_isCadlag_indist [LE E] [CompleteSpace E]
+    [𝓕.IsComplete P] (hX : IsLocalSubmartingale X 𝓕 P) :
+    ∃ Y : ι → Ω → E, StronglyAdapted 𝓕 Y ∧ (∀ ω, IsCadlag (Y · ω)) ∧
+      IsLocalSubmartingale Y 𝓕 P ∧ X ≡ᵐ[P] Y := by
+  obtain ⟨G, hG, hGae, hGc, hGa⟩ :=
+    Locally.exists_measurableSet_bot_stronglyAdapted_indicator (isLocalSubmartingale_iff.1 hX)
+      (fun _ h ↦ h.1.stronglyAdapted) hX.ae_isCadlag
+  refine ⟨fun t ↦ G.indicator (X t), hGa, fun ω ↦ TauCeti.isCadlag_indicator (hGc ω), ?_, ?_⟩
+  · exact isLocalSubmartingale_iff.2 <| (isLocalSubmartingale_iff.1 hX).indicator G fun _ h ↦
+      ⟨h.1.congr (fun t ↦ (h.1.stronglyAdapted t).indicator (𝓕.mono bot_le _ hG))
+        fun _ ↦ hGae.mono fun _ hω ↦ (indicator_of_mem hω _).symm,
+        fun ω ↦ TauCeti.isCadlag_indicator fun _ ↦ h.2 ω⟩
   · filter_upwards [hGae] with ω hω t
     exact (indicator_of_mem hω _).symm
 
