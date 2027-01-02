@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.AlgHom
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType
