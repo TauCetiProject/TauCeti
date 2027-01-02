@@ -7,8 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Relative.Basic
 public import TauCeti.AlgebraicGeometry.ModularCurve.Compactified.DiamondQuotient
+public import TauCeti.NumberTheory.ArithmeticFunction.DedekindPsi
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.ModularCurve.Compactified.Flat
+import TauCeti.AlgebraicGeometry.ModularCurve.YOne.Degree
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Infinity
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
@@ -29,11 +31,13 @@ Let `R` be a regular ring of dimension at most one for which `R[X]` is a Nagata 
 `ℤ[1/N]`. Then `X_H` is finite and flat over `ℙ¹_j`
 (`TauCeti.AlgebraicGeometry.flat_xOneQuotientToProjectiveJLine`). It follows that `Cusps_H` is
 finite locally free over `R`, and that it is a relative effective Cartier divisor in `X_H`, as the
-inverse image of the divisor `∞` of `ℙ¹_j`. Its rank is the degree of the `j`-map `Y_H ⟶ 𝔸¹_j`.
+inverse image of the divisor `∞` of `ℙ¹_j`. Its rank is the degree of the `j`-map `Y_H ⟶ 𝔸¹_j`,
+so it is `(N² - 1)/(2 · #H)` for a prime `N` and a subgroup `H` of `(ℤ/Nℤ)ˣ/{±1}`. For `Y₀(N)` it is
+the Dedekind function `ψ(N)`, which is `N + 1` for a prime `N`.
 
 The cusp scheme is not the reduced scheme of cusps of Katz and Mazur (8.6.3.2): the multiplicity of
 a cusp in `Cusps_H` is its ramification index over `ℙ¹_j`. Nothing is asserted here on the reduced
-scheme of cusps, on the smoothness of `X_H` at the cusps, or on the numerical value of the rank.
+scheme of cusps, or on the smoothness of `X_H` at the cusps.
 
 ## Main definitions
 
@@ -51,9 +55,12 @@ scheme of cusps, on the smoothness of `X_H` at the cusps, or on the numerical va
   is finite locally free over `R`.
 * `TauCeti.AlgebraicGeometry.isRelativeEffectiveCartier_ker_xOneQuotientCuspsι`: the cusp scheme is
   a relative effective Cartier divisor in `X_H`.
-* `TauCeti.AlgebraicGeometry.finrank_xOneQuotientCuspsToBase` and
-  `TauCeti.AlgebraicGeometry.finrank_xOneQuotientCuspsToBase_eq`: the rank of the cusp scheme is the
-  degree of the `j`-map of `Y_H`.
+* `TauCeti.AlgebraicGeometry.finrank_xOneQuotientCuspsToBase_eq`: the rank of the cusp scheme, at
+  every point of `Spec R`, is the degree of the `j`-map of `Y_H`.
+* `TauCeti.AlgebraicGeometry.finrank_xOneQuotientCuspsToBase_mul_natCard`,
+  `TauCeti.AlgebraicGeometry.finrank_xOneQuotientCuspsToBase_comap_mul_natCard`,
+  `TauCeti.AlgebraicGeometry.finrank_xOneQuotientCuspsToBase_comap_of_prime` and
+  `TauCeti.AlgebraicGeometry.finrank_xOneQuotientCuspsToBase_top`: the value of this rank.
 * `TauCeti.AlgebraicGeometry.isPullback_xOneQuotientCuspsMap`: the cusp scheme of `X_H` is the
   inverse image of the cusp scheme of `X_K`, for `H ≤ K`.
 
@@ -167,34 +174,70 @@ theorem isRelativeEffectiveCartier_ker_xOneQuotientCuspsι :
   rw [ker_xOneQuotientCuspsι, ← xOneQuotientToProjectiveJLine_over]
   exact (projectiveLine.isRelativeEffectiveCartier_ker_infinitySection R).comap_of_flat _
 
-/-- **The rank of the cusp scheme is the degree of the `j`-map**: the rank of `Cusps_H` over `R` at
-the image `s` in `Spec R` of a point `x` of the affine `j`-line is the rank at `x` of the finite
-locally free morphism `Y_H ⟶ 𝔸¹_j`. -/
-theorem finrank_xOneQuotientCuspsToBase (x : Spec (.of R[X])) :
-    (xOneQuotientCuspsToBase hN h4 H).finrank
-        (Spec.map (CommRingCat.ofHom (C : R →+* R[X])) x) =
-      (yOneQuotientToJLine hN h4 H).finrank x := by
+/-- The rank of the cusp scheme at a point `s` of `Spec R` is the rank of the `j`-map at some point
+of the affine `j`-line, for instance at `j = 0` over `s`. -/
+private theorem exists_finrank_xOneQuotientCuspsToBase_eq (s : Spec (.of R)) :
+    ∃ x : Spec (.of R[X]),
+      (xOneQuotientCuspsToBase hN h4 H).finrank s = (yOneQuotientToJLine hN h4 H).finrank x := by
   have : LocallyOfFinitePresentation (xOneQuotientToProjectiveJLine hN h4 H) :=
     LocallyOfFinitePresentation.iff_locallyOfFiniteType.mpr inferInstance
-  -- `x` and the point at infinity lie in the same fibre of the projective line, which is connected
+  -- the points `j = 0` and `j = ∞` over `s` lie in the same fibre of the projective line, which is
+  -- connected
   let p := projectiveLine R ↘ Spec (.of R)
-  let y := projectiveLine.polynomialChartι R 0 x
-  have hy : p y = Spec.map (CommRingCat.ofHom (C : R →+* R[X])) x := by
-    rw [← Scheme.Hom.comp_apply, projectiveLine.polynomialChartι_over, algebraMap_eq]
-  have hp : p (projectiveLine.infinitySection R (p y)) = p y := by
+  let x : Spec (.of R[X]) := Spec.map (CommRingCat.ofHom (evalRingHom 0)) s
+  have hx : p (projectiveLine.polynomialChartι R 0 x) = s := by
+    have h : (evalRingHom 0).comp C = RingHom.id R := RingHom.ext fun _ ↦ eval_C
+    rw [← Scheme.Hom.comp_apply, projectiveLine.polynomialChartι_over, algebraMap_eq,
+      ← Scheme.Hom.comp_apply, ← Spec.map_comp, ← CommRingCat.ofHom_comp, h]
+    simp
+  have hp : p (projectiveLine.infinitySection R s) = s := by
     rw [← Scheme.Hom.comp_apply, projectiveLine.infinitySection_over]
     simp
-  rw [← hy, Scheme.Hom.finrank_of_isPullback _ _ _ _ (isPullback_xOneQuotientCuspsι hN h4 H),
-    Scheme.Hom.finrank_eq_of_apply_eq _ p hp,
+  refine ⟨x, ?_⟩
+  rw [Scheme.Hom.finrank_of_isPullback _ _ _ _ (isPullback_xOneQuotientCuspsι hN h4 H),
+    Scheme.Hom.finrank_eq_of_apply_eq _ p (hp.trans hx.symm),
     Scheme.Hom.finrank_of_isPullback _ _ _ _ (isPullback_yOneQuotientToXOneQuotient hN h4 H)]
 
-/-- **The cusp scheme has constant rank over a domain `R`, the degree of the `j`-map**: its rank at
-every point of `Spec R` is the rank of `Y_H ⟶ 𝔸¹_j` at every point of the affine `j`-line. -/
-theorem finrank_xOneQuotientCuspsToBase_eq [IsDomain R] (s : Spec (.of R)) (x : Spec (.of R[X])) :
+/-- **The cusp scheme has constant rank, the degree of the `j`-map**: its rank at every point of
+`Spec R` is the rank of `Y_H ⟶ 𝔸¹_j` at every point of the affine `j`-line. -/
+theorem finrank_xOneQuotientCuspsToBase_eq (s : Spec (.of R)) (x : Spec (.of R[X])) :
     (xOneQuotientCuspsToBase hN h4 H).finrank s = (yOneQuotientToJLine hN h4 H).finrank x := by
-  rw [← finrank_xOneQuotientCuspsToBase]
-  exact (xOneQuotientCuspsToBase hN h4 H).isLocallyConstant_finrank.apply_eq_of_preconnectedSpace
-    _ _
+  obtain ⟨y, hy⟩ := exists_finrank_xOneQuotientCuspsToBase_eq hN h4 H s
+  rw [hy, finrank_yOneQuotientToJLine_eq hN h4 H y x]
+
+/-- **The rank of the cusp scheme `Cusps_H`** over `R`, times the order of the subgroup generated by
+`H` and `-1`, is `J₂(N) = N² ∏_{p ∣ N} (1 - p⁻²)`. -/
+theorem finrank_xOneQuotientCuspsToBase_mul_natCard (s : Spec (.of R)) :
+    ((xOneQuotientCuspsToBase hN h4 H).finrank s *
+      Nat.card (H ⊔ Subgroup.zpowers (-1) : Subgroup (ZMod N)ˣ) : ℤ) =
+        ArithmeticFunction.jordanTotient 2 N := by
+  obtain ⟨x, hx⟩ := exists_finrank_xOneQuotientCuspsToBase_eq hN h4 _ s
+  rw [hx, finrank_yOneQuotientToJLine_mul_natCard]
+
+/-- **The rank of the cusp scheme `Cusps_H` for a subgroup `H` of `(ℤ/Nℤ)ˣ/{±1}`**: twice the order
+of `H` times the rank is `J₂(N)`. -/
+theorem finrank_xOneQuotientCuspsToBase_comap_mul_natCard
+    (H : Subgroup ((ZMod N)ˣ ⧸ Subgroup.zpowers (-1 : (ZMod N)ˣ))) (s : Spec (.of R)) :
+    ((xOneQuotientCuspsToBase hN h4 (H.comap (QuotientGroup.mk' _))).finrank s *
+      (2 * Nat.card H) : ℤ) = ArithmeticFunction.jordanTotient 2 N := by
+  obtain ⟨x, hx⟩ := exists_finrank_xOneQuotientCuspsToBase_eq hN h4 _ s
+  rw [hx, finrank_yOneQuotientToJLine_comap_mul_natCard]
+
+/-- **The rank of the cusp scheme `Cusps_H` for a prime `N`** and a subgroup `H` of
+`(ℤ/Nℤ)ˣ/{±1}` is `(N² - 1)/(2 · #H)`. -/
+theorem finrank_xOneQuotientCuspsToBase_comap_of_prime (hp : N.Prime)
+    (H : Subgroup ((ZMod N)ˣ ⧸ Subgroup.zpowers (-1 : (ZMod N)ˣ))) (s : Spec (.of R)) :
+    (xOneQuotientCuspsToBase hN h4 (H.comap (QuotientGroup.mk' _))).finrank s =
+      (N ^ 2 - 1) / (2 * Nat.card H) := by
+  obtain ⟨x, hx⟩ := exists_finrank_xOneQuotientCuspsToBase_eq hN h4 _ s
+  rw [hx, finrank_yOneQuotientToJLine_comap_of_prime hN h4 hp]
+
+/-- **The rank of the cusp scheme of `X₀(N) = X₁(N)/(ℤ/Nℤ)ˣ`** is `ψ(N) = N ∏_{p ∣ N} (1 + p⁻¹)`.
+For a prime `N` this is `N + 1`, by `ArithmeticFunction.dedekindPsi_apply_prime`. -/
+theorem finrank_xOneQuotientCuspsToBase_top (s : Spec (.of R)) :
+    ((xOneQuotientCuspsToBase hN h4 ⊤).finrank s : ℤ) = ArithmeticFunction.dedekindPsi N := by
+  obtain ⟨x, hx⟩ := exists_finrank_xOneQuotientCuspsToBase_eq hN h4 _ s
+  rw [hx, finrank_yOneQuotientToJLine_top]
 
 end Regular
 
@@ -293,8 +336,6 @@ theorem finrank_xOneQuotientCuspsToBase_away (s : Spec (.of (Localization.Away (
       (yOneQuotientToJLine
         (Scheme.natCast_residueField_Spec_localizationAway_ne_zero (R := ℤ) (n := N)) h4
           H).finrank x :=
-  have : IsDomain (Localization.Away (N : ℤ)) := IsLocalization.isDomain_localization
-    (powers_le_nonZeroDivisors_of_noZeroDivisors (Nat.cast_ne_zero.mpr (NeZero.ne N)))
   finrank_xOneQuotientCuspsToBase_eq _ h4 H s x
 
 /-- **The cusp scheme `Cusps_H` over `ℤ[1/N]` is a relative effective Cartier divisor** in the

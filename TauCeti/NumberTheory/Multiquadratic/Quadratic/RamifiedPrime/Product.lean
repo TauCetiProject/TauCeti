@@ -83,12 +83,17 @@ private theorem dvd_fundamentalDiscriminant_of_mem_primeFactors {p : ℕ}
   exact (Int.natCast_dvd_natCast.mpr (Nat.dvd_of_mem_primeFactors hp)).trans
     (Int.natAbs_dvd.mpr dvd_rfl)
 
-/-- A prime factor of the radicand is a ramified prime of `ℚ(√d)`. -/
+/-- A prime factor of the squarefree radicand `d` ramifies in every number field whose ring of
+integers contains `√d`. This is `mem_ramifiedPrimes_of_dvd_fundamentalDiscriminant` in the
+presentation used in this file. -/
 theorem mem_ramifiedPrimes_of_mem_primeFactors (hmin : minpoly ℤ θ = X ^ 2 - C d)
-    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (hsf : Squarefree d) {p : ℕ}
-    (hp : p ∈ d.natAbs.primeFactors) : p ∈ ramifiedPrimes K :=
-  (mem_ramifiedPrimes_iff_dvd_fundamentalDiscriminant hmin hgen hsf
-    (Nat.prime_of_mem_primeFactors hp)).mpr (dvd_fundamentalDiscriminant_of_mem_primeFactors hp)
+    (hsf : Squarefree d) {p : ℕ} (hp : p ∈ d.natAbs.primeFactors) : p ∈ ramifiedPrimes K := by
+  have hp' := Nat.prime_of_mem_primeFactors hp
+  refine mem_ramifiedPrimes_of_dvd_fundamentalDiscriminant hp'
+    (dvd_fundamentalDiscriminant_of_mem_primeFactors hp)
+    (Int.squarefree_iff_prime_sq_not_dvd.mp hsf p hp') (x := (θ : K)) ?_
+  rw [IsScalarTower.algebraMap_apply ℤ (𝓞 K) K,
+    ← Algebra.pow_eq_algebraMap_of_minpoly_eq_X_pow_sub_C hmin, map_pow]
 
 omit [NumberField K] in
 /-- **The square root of the radicand generates the product of the ramified primes dividing it.**
@@ -194,7 +199,7 @@ theorem prod_classGroupMk0_eq_prod_sdiff (hmin : minpoly ℤ θ = X ^ 2 - C d)
     let _ := hprime p hp
     let _ := hover p hp
     exact classGroupMk0_sq_eq_one Q hmin hgen
-      (mem_ramifiedPrimes_of_mem_primeFactors hmin hgen hsf hp)
+      (mem_ramifiedPrimes_of_mem_primeFactors hmin hsf hp)
   calc
     _ = (∏ p ∈ S, ClassGroup.mk0 (Q p)) *
         ∏ p ∈ d.natAbs.primeFactors, ClassGroup.mk0 (Q p) := by

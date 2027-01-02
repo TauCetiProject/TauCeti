@@ -114,15 +114,9 @@ theorem eLpNorm_steinhausMoment_le_add {p : ℝ} (hp : 1 ≤ p) {r : ℝ≥0∞}
   refine le_trans (eLpNorm_mono_real
     ((continuous_steinhausMoment hp _).comp_aestronglyMeasurable hm) ?_) (eLpNorm_add_le hr)
   intro x
-  have he : (fun i ↦ g i x) = Pi.single 0 (g 0 x) +
-      Fin.cons 0 (fun i : Fin n ↦ g i.succ x) := by
-    funext i
-    cases i using Fin.cases <;> simp
   simp only [Pi.add_apply, Real.norm_of_nonneg (steinhausMoment_nonneg _)]
-  rw [he]
-  simpa only [steinhausMoment_single (zero_lt_one.trans_le hp), steinhausMoment_fin_cons_zero]
-    using steinhausMoment_add_le hp (Pi.single (0 : Fin (n + 1)) (g 0 x))
-      (Fin.cons 0 (fun i : Fin n ↦ g i.succ x))
+  simpa only [Function.comp_def, Fin.zero_succAbove] using
+    steinhausMoment_le_norm_add_succAbove hp (fun i ↦ g i x) 0
 
 /-- Restricting a finite family along an embedding decreases the spatial seminorm of
 its Steinhaus moment. Only the selected coordinates need to be almost everywhere

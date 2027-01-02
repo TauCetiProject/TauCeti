@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
 import TauCeti.Analysis.Analytic.Basic
 import TauCeti.Analysis.Analytic.Constructions
@@ -140,5 +141,31 @@ theorem HasFPowerSeriesOnBall.apply_proj_eq_of_fderiv_apply_eq_zero
     (by rw [eNorm_eq_nnNorm, lt_tsub_iff_left, ← eNorm_eq_nnNorm]; exact hz)
   rw [add_sub_cancel] at h
   exact h.symm
+
+/-- Iterated derivatives of analytic functions are continuous at the expansion point. -/
+theorem AnalyticAt.continuousAt_iteratedDeriv {K E : Type*} [NontriviallyNormedField K]
+    [NormedAddCommGroup E] [NormedSpace K E] [CompleteSpace E] {f : K → E} {z : K}
+    (hf : AnalyticAt K f z)
+    (m : ℕ) : ContinuousAt (iteratedDeriv m f) z := by
+  rw [iteratedDeriv_eq_iterate]
+  exact (hf.iterated_deriv m).continuousAt
+
+/-- Termwise differentiation of a convergent power series to arbitrary order. -/
+theorem TauCeti.hasSum_iteratedDeriv_of_hasSum_pow_smul
+    {K E : Type*} [DenselyNormedField K] [NormedAddCommGroup E] [NormedSpace K E]
+    [CompleteSpace E] {f : K → E} {a : ℕ → E} {x z : K} {r : ℝ≥0∞}
+    (ha : ∀ w ∈ Metric.eball (0 : K) r, HasSum (fun n ↦ w ^ n • a n) (f (x + w)))
+    (m : ℕ) (hz : z ∈ Metric.eball (0 : K) r) :
+    HasSum (fun n ↦ z ^ n • ((n + m).descFactorial m : K) • a (n + m))
+      (iteratedDeriv m f (x + z)) := by
+  induction m generalizing z with
+  | zero => simpa using ha z hz
+  | succ m ih =>
+    have h := TauCeti.hasSum_deriv_of_hasSum_pow_smul (f := iteratedDeriv m f)
+      (x := x) (fun _ hw ↦ ih hw) hz
+    rw [← iteratedDeriv_succ] at h
+    refine h.congr_fun fun n ↦ ?_
+    rw [smul_smul ((n : K) + 1), show n + (m + 1) = n + 1 + m by omega, Nat.descFactorial_succ,
+      Nat.add_sub_cancel, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
 
 end

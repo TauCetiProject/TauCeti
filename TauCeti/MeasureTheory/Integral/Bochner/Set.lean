@@ -92,6 +92,8 @@ over `s`, then its integral over any measurable part of `s` disjoint from the fi
   of a constant and an indicator with a mean-zero function gives a scaled set integral.
 * `TauCeti.integral_indicator_one_smul`: for measurable `s`, `∫ 1_s • f = ∫_s f`.
   `TauCeti.integral_indicatorConstLp_one_smul` is the same for the `Lᵖ` class `𝟙_s`.
+* `MeasureTheory.integral_measureReal_inv_smul_indicator_one`: for null-measurable `s` with
+  `0 < μ s < ∞`, the normalised indicator `(μ.real s)⁻¹ • 1_s` has integral one.
 * `TauCeti.integral_mul_eq_setIntegral_sub_mul`: if `h` vanishes off `B` and has integral zero,
   then `∫ h φ = ∫_B (φ - c) h` for every constant `c`.
 * `TauCeti.setIntegral_le_setIntegral_add_setIntegral`: if nonnegative `f` and `g` agree off a
@@ -108,6 +110,9 @@ over `s`, then its integral over any measurable part of `s` disjoint from the fi
   product with the indicator of `B`.
 * `MeasureTheory.IntegrableOn.hasSum_setIntegral_Ioc`: along an unbounded monotone sequence `u`,
   the integrals over the intervals `(u n, u (n + 1)]` add up to the integral over `(u 0, ∞)`.
+* `MeasureTheory.integrable_iff_summable_of_forall_mem_eq`,
+  `MeasureTheory.hasSum_integral_of_forall_mem_eq`: integration of a function that is constant on
+  each set of a countable measurable partition.
 * `MeasureTheory.setIntegral_sub_const`: on a set `s` of finite measure,
   `∫_s (f - c) = ∫_s f - μ(s) • c`.
 * `MeasureTheory.setIntegral_mul_le_mul_setIntegral_abs`: the pairing of an integrable `f` on `Ω`
@@ -578,6 +583,13 @@ theorem Continuous.eq_zero_of_integral_conj_mul_self_eq_zero {X 𝕜 : Type*} [T
 
 namespace MeasureTheory
 
+/-- The normalised indicator `(μ.real s)⁻¹ • s.indicator 1` of a null-measurable set `s` with
+`0 < μ s < ∞` has integral one. -/
+theorem integral_measureReal_inv_smul_indicator_one {α 𝕜 : Type*} [MeasurableSpace α] [RCLike 𝕜]
+    {μ : Measure α} {s : Set α} (hs : NullMeasurableSet s μ) (hs₀ : μ s ≠ 0) (hs₁ : μ s ≠ ∞) :
+    ∫ x, ((μ.real s)⁻¹ • s.indicator (1 : α → 𝕜)) x ∂μ = 1 := by
+  simp [integral_smul, integral_indicator₀ hs, (measureReal_ne_zero_iff hs₁).2 hs₀]
+
 /-- Pairing a scaled difference of a constant and an indicator with an integrable function
 of integral zero gives the negative of its set integral divided by the same denominator. -/
 theorem Integrable.integral_sub_indicator_div_mul_eq {α : Type*} [MeasurableSpace α]
@@ -631,6 +643,37 @@ theorem setIntegral_Ioc_add_setIntegral_Ioc {α E : Type*} [LinearOrder α] [Top
   rw [← setIntegral_union (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc
     (hf.mono_set (Ioc_subset_Ioc_right hbc)) (hf.mono_set (Ioc_subset_Ioc_left hab)),
     Ioc_union_Ioc_eq_Ioc hab hbc]
+
+/-- A function with the constant value `c i` on the set `S i`, for each set of a countable
+measurable partition into sets of finite measure, is integrable exactly when the sum of the `‖c i‖`,
+weighted by the measures of the sets, converges. -/
+theorem integrable_iff_summable_of_forall_mem_eq {X ι E : Type*} [MeasurableSpace X]
+    [Countable ι] [NormedAddCommGroup E] {μ : Measure X} {S : ι → Set X} {f : X → E} {c : ι → E}
+    (hm : ∀ i, MeasurableSet (S i)) (hd : Pairwise (Disjoint on S)) (hU : ⋃ i, S i = univ)
+    (hfin : ∀ i, μ (S i) ≠ ∞) (hf : ∀ i, ∀ x ∈ S i, f x = c i) :
+    Integrable f μ ↔ Summable fun i ↦ μ.real (S i) * ‖c i‖ := by
+  have hon (i : ι) : IntegrableOn f (S i) μ :=
+    (integrableOn_const (hfin i)).congr_fun (fun x hx ↦ (hf i x hx).symm) (hm i)
+  have hint (i : ι) : ∫ x in S i, ‖f x‖ ∂μ = μ.real (S i) * ‖c i‖ := by
+    rw [setIntegral_congr_fun (g := fun _ ↦ ‖c i‖) (hm i) fun x hx ↦ congrArg norm (hf i x hx),
+      setIntegral_const, smul_eq_mul]
+  rw [← integrableOn_univ, ← hU]
+  simp only [← hint]
+  exact ⟨fun h ↦ (hasSum_integral_iUnion hm hd h.norm).summable,
+    integrableOn_iUnion_of_summable_integral_norm hon⟩
+
+/-- The integral of an integrable function with the constant value `c i` on the set `S i`, for each
+set of a countable measurable partition, is the sum of the `c i`, weighted by the measures of the
+sets. -/
+theorem hasSum_integral_of_forall_mem_eq {X ι E : Type*} [MeasurableSpace X] [Countable ι]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {μ : Measure X} {S : ι → Set X}
+    {f : X → E} {c : ι → E} (hm : ∀ i, MeasurableSet (S i)) (hd : Pairwise (Disjoint on S))
+    (hU : ⋃ i, S i = univ) (hf : ∀ i, ∀ x ∈ S i, f x = c i) (hi : Integrable f μ) :
+    HasSum (fun i ↦ μ.real (S i) • c i) (∫ x, f x ∂μ) := by
+  have h := hasSum_integral_iUnion hm hd hi.integrableOn
+  rw [hU, setIntegral_univ] at h
+  refine h.congr_fun fun i ↦ ?_
+  rw [setIntegral_congr_fun (hm i) (hf i), setIntegral_const]
 
 /-- For a monotone sequence `u` that is not bounded above, the integrals of `f` over the intervals
 `(u n, u (n + 1)]` add up to its integral over `(u 0, ∞)`. The measure may charge points. -/

@@ -12,7 +12,7 @@ import TauCeti.RepresentationTheory.Smooth.Admissible.IntertwiningMap
 import TauCeti.RepresentationTheory.Smooth.BaseChange
 import TauCeti.RepresentationTheory.Smooth.CentralCharacter.CompactQuotient
 import TauCeti.RepresentationTheory.Smooth.Dual.BaseChange
-import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
+import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
 
 /-!
 # Square-integrability and the complex embeddings of the coefficient field
@@ -154,7 +154,8 @@ theorem exists_isInvariantSesqForm_baseChangeAlong_isPosSemidef_apply_self_ne_ze
   have := h.toIsSmooth
   have : Nontrivial V := IsIrreducible.nontrivial ‹_›
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  obtain ⟨l, hl, hlv⟩ := ρ.exists_mem_smoothVectors_dual_apply_ne_zero hG hv
+  obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_le ⊤
+  obtain ⟨⟨l, hl⟩, hlv⟩ := ρ.exists_smoothDual_apply_ne_zero hU₀ hA hv
   have hl0 : l ≠ 0 := fun h0 ↦ hlv (by simp [h0])
   -- The structure homomorphism of the `E`-algebra `ℂ` is `ι` by definition.
   let := ι.toAlgebra

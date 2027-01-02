@@ -10,9 +10,11 @@ public import Mathlib.GroupTheory.IndexNSmul
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.RootSystem.Hom
 
+import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import TauCeti.Algebra.Module.LinearMap.Defs
 import TauCeti.GroupTheory.Index.Basic
+import TauCeti.LinearAlgebra.Dual.DoubleDual
 import TauCeti.LinearAlgebra.FreeModule.Int
 
 /-!
@@ -75,6 +77,8 @@ isogeny, which is what makes `f.comp f = smulId P p` the root-datum form of the 
 
 ## Main results
 
+* `RootPairing.Hom.finite_quotient_range_weightMap`: a morphism of root data that is injective on
+  coweights has finite cokernel on weights.
 * `TauCeti.RootPairingIsogeny.exponent_mul_pairing`: the exponents intertwine the two Cartan
   matrices.
 * `TauCeti.RootPairingIsogeny.comp_smulId`: every isogeny intertwines scaling on its source with
@@ -169,6 +173,20 @@ section OfHom
 
 variable {ι ι₂ M N M₂ N₂ : Type*} [AddCommGroup M] [AddCommGroup N] [AddCommGroup M₂]
   [AddCommGroup N₂] {P : RootPairing ι ℤ M N} {Q : RootPairing ι₂ ℤ M₂ N₂}
+
+/-- A morphism of root data that is injective on coweights has finite cokernel on weights. -/
+theorem _root_.RootPairing.Hom.finite_quotient_range_weightMap [Module.Finite ℤ M₂] (f : P.Hom Q)
+    (hf : Function.Injective f.coweightMap) : Finite (M₂ ⧸ f.weightMap.range) := by
+  -- A linear form that vanishes on the image is a coweight of `Q` that `f` maps to zero.
+  refine Module.finite_of_fg_torsion _
+    (Submodule.isTorsion_quotient_of_forall_dual_eq_zero fun φ hφ ↦ ?_)
+  obtain ⟨y, rfl⟩ := Q.flip.toPerfPair.surjective φ
+  have hy : P.flip.toPerfPair (f.coweightMap y) = 0 := by
+    rw [← f.weight_coweight_transpose_apply]
+    ext m
+    simpa using hφ _ (LinearMap.mem_range_self f.weightMap m)
+  rw [map_eq_zero_iff _ P.flip.toPerfPair.injective, map_eq_zero_iff _ hf] at hy
+  rw [hy, map_zero]
 
 /-- **A morphism of root data that is injective on both lattices is an isogeny**, with all exponents
 equal to `1`. The images of the two lattices have finite index because the lattices of weights and
