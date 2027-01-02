@@ -47,7 +47,8 @@ image of `w` in the finite group concerned is nonzero in `K`. This holds automat
 characteristic zero. If the order of `σ(W)` is nonzero in `K`, then this holds for
 the image of every `w` in `σ(W)`, by `isSemisimple_inr` and `isSemisimple_inr_iff`. Restriction of
 the action along a homomorphism `W → W'` (`isSemisimple_map_id_left_iff`) needs no such assumption,
-because semisimplicity on either side implies it.
+because semisimplicity on either side implies it. Isomorphisms of L-groups
+(`isSemisimple_congr_iff`) need none either, because they induce isomorphisms of the finite forms.
 
 ## Main definitions
 
@@ -89,7 +90,7 @@ because semisimplicity on either side implies it.
 * `TauCeti.Langlands.LGroup.isSemisimple_map_id_left_iff`: restriction of the action along a
   homomorphism `W → W'` preserves and detects semisimple elements, if `K` is perfect.
 * `TauCeti.Langlands.LGroup.isSemisimple_congr_iff`: isomorphisms of L-groups preserve and detect
-  semisimple elements, if `K` is perfect.
+  semisimple elements, over every field.
 * `TauCeti.Langlands.LGroup.IsSemisimple.natCast_orderOf_apply_right_ne_zero`: if `(g, w)` is
   semisimple, then `w` acts on `G` with order nonzero in `K`.
 * `TauCeti.Langlands.LGroup.IsSemisimple.mapValue`: change of coefficients preserves semisimple
@@ -357,6 +358,44 @@ end FiniteForm
 
 variable {σ : W →* Aut H} [Finite σ.range]
 
+section Congr
+
+/-- Isomorphisms of L-groups preserve semisimple elements. By `isSemisimple_congr_iff` they detect
+them too. -/
+private theorem IsSemisimple.congr {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W']
+    {σ' : W' →* Aut H'} [Finite σ'.range] (e : H ≅ H') (f : W ≃* W')
+    (h : ∀ w, (σ w).asIso.hom ≫ e.hom = e.hom ≫ (σ' (f w)).asIso.hom) {x : LGroup σ K}
+    (hx : IsSemisimple x) : IsSemisimple (LGroup.congr e f h K x) := by
+  have hσ (w : W) : e.conjAut (σ w) = σ' (f w) :=
+    Aut.ext (Iso.ext (by simp [Iso.conjAut_apply, h]))
+  -- Conjugation by `e` takes `σ(W)` to `σ'(W')`, so `e` gives a homomorphism of the finite forms.
+  let θ : σ.range →* σ'.range := (e.conjAut.toMonoidHom.comp σ.range.subtype).codRestrict σ'.range
+    (by rintro ⟨_, w, rfl⟩; exact ⟨f w, (hσ w).symm⟩)
+  have hθ (w : W) : θ (σ.rangeRestrict w) = σ'.rangeRestrict (f w) := Subtype.ext (hσ w)
+  have hφ (q : σ.range) : (σ'.range.subtype (θ q)).asIso.hom ≫ e.inv =
+      e.inv ≫ (σ.range.subtype q).asIso.hom := by
+    obtain ⟨w, rfl⟩ := σ.rangeRestrict_surjective q
+    rw [hθ]
+    exact (CommSq.mk (h w).symm).horiz_inv.w.symm
+  have hs := ((isSemisimple_def x).mp hx).mapDomain
+    (ConstantGroup.restrictActing σ'.range.subtype θ ≫ ConstantGroup.mapNormal e.inv hφ).hom
+  rw [toFiniteForm_apply, mapDomain_restrictActing_comp_mapNormal_semidirectPoint_eq_map] at hs
+  rw [isSemisimple_def, toFiniteForm_apply]
+  convert hs using 2
+  exact SemidirectProduct.ext (by simp) (by simp [hθ])
+
+/-- **Isomorphisms of L-groups preserve and detect semisimple elements**, over every field. -/
+@[simp]
+theorem isSemisimple_congr_iff {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W']
+    {σ' : W' →* Aut H'} [Finite σ'.range] (e : H ≅ H') (f : W ≃* W')
+    (h : ∀ w, (σ w).asIso.hom ≫ e.hom = e.hom ≫ (σ' (f w)).asIso.hom) {x : LGroup σ K} :
+    IsSemisimple (congr e f h K x) ↔ IsSemisimple x := by
+  refine ⟨fun hx ↦ ?_, .congr e f h⟩
+  rw [← (congr e f h K).symm_apply_apply x, congr_symm]
+  exact hx.congr e.symm f.symm _
+
+end Congr
+
 section Perfect
 
 variable [PerfectField K]
@@ -475,24 +514,6 @@ theorem isSemisimple_map_id_left_iff {W' : Type*} [Group W'] {f : W →* W'} {σ
   -- Each side implies that the order of the automorphism by which `w` acts is nonzero in `K`.
   exact ⟨fun hx ↦ (h (by simpa using hx.natCast_orderOf_apply_right_ne_zero)).mp hx,
     fun hx ↦ (h hx.natCast_orderOf_apply_right_ne_zero).mpr hx⟩
-
-/-- **Isomorphisms of L-groups preserve and detect semisimple elements**, over a perfect field of
-any characteristic. -/
-@[simp]
-theorem isSemisimple_congr_iff {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W']
-    {σ' : W' →* Aut H'} [Finite σ'.range] (e : H ≅ H') (f : W ≃* W')
-    (h : ∀ w, (σ w).asIso.hom ≫ e.hom = e.hom ≫ (σ' (f w)).asIso.hom) {x : LGroup σ K} :
-    IsSemisimple (congr e f h K x) ↔ IsSemisimple x := by
-  have hσ : orderOf (σ' (f x.right)) = orderOf (σ x.right) := by
-    rw [← e.conjAut.orderOf_eq]
-    congr 1
-    exact Aut.ext (Iso.ext (by simp [Iso.conjAut_apply, h]))
-  have hs : Function.Surjective e.inv.hom := (_root_.CommHopfAlgCat.ofIso e.symm).surjective
-  rw [congr_apply]
-  have h' := isSemisimple_map_iff_of_surjective (σ' := σ') (f := f.toMonoidHom) (φ := e.inv)
-    (fun w ↦ by exact (CommSq.mk (h w).symm).horiz_inv.w.symm) hs (x := x)
-  exact ⟨fun hx ↦ (h' (by simpa using hx.natCast_orderOf_apply_right_ne_zero)).mp hx,
-    fun hx ↦ (h' (by simpa [hσ] using hx.natCast_orderOf_apply_right_ne_zero)).mpr hx⟩
 
 end Perfect
 

@@ -6,15 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Faithful
 public import TauCeti.RepresentationTheory.Langlands.LGroup.BaseChange
-public import TauCeti.RepresentationTheory.Langlands.LGroup.ChangeOfPinning
-public import TauCeti.RepresentationTheory.Langlands.LGroup.PinnedAction
 
 /-!
 # L-groups of pinned groups over different base rings
 
-Let `G` be a pinned group over `R` and `G'` a pinned group over an `R`-algebra `S`, and let a group
-`Γ` act on both by pinned automorphisms. Suppose that `G_S ≅ G'` is an isomorphism which is pinned
+Let `R` be a ring with connected spectrum and `S` an `R`-algebra which is a domain of characteristic
+zero. Let `G` be a pinned group over `R` and `G'` a pinned group over `S`, and let a group `Γ` act
+on both by pinned automorphisms. Suppose that `G_S ≅ G'` is an isomorphism which is pinned
 over an equivalence `g` of root data, and that `g` matches the two actions on the based root data.
 Then the L-groups `G(A) ⋊ Γ` and `G'(A) ⋊ Γ` are isomorphic for every `S`-algebra `A`, over `Γ` and
 compatibly with the sections of `Γ`. The isomorphism depends only on `g`.
@@ -41,7 +41,8 @@ base change `G_S` itself, without pinnings, see `TauCeti.Langlands.LGroup.baseCh
 * `TauCeti.Langlands.LGroup.pinnedBaseChangeMulEquiv_eq`: the isomorphism depends only on `g`.
 * `TauCeti.Langlands.LGroup.pinnedBaseChange_inl_torusPoints`: the formula on the maximal tori.
 * `TauCeti.Langlands.LGroup.pinnedBaseChangeMulEquiv_trans` and
-  `TauCeti.Langlands.LGroup.pinnedBaseChange_comp`: the maps compose along towers of base rings.
+  `TauCeti.Langlands.LGroup.pinnedBaseChange_comp`: the maps compose along towers `R → S → S'` of
+  base rings, where `S'` is a domain of characteristic zero too.
 * `TauCeti.Langlands.LGroup.exists_conj_inl_pinnedBaseChange_iff`: if `R → S` is an isomorphism, the
   homomorphism identifies conjugacy under `G(R)` with conjugacy under `G'(S)`.
 * `TauCeti.Langlands.LGroup.isSemisimple_pinnedBaseChange_iff`: over fields of characteristic zero,
@@ -83,7 +84,7 @@ variable {ι X Y ι' X' Y' ι'' X'' Y'' : Type*} [AddCommGroup X] [AddCommGroup 
 include he ha in
 /-- A pinned isomorphism of `G_S` with `G'` is equivariant for the lifts of the actions of `Γ` to
 `G` and to `G'`, in the form that `TauCeti.Langlands.LGroup.congr` takes. -/
-private theorem baseChangeAction_coordinate_hom_comp (γ : Γ) :
+theorem baseChangeAction_coordinate_hom_comp (γ : Γ) :
     (baseChangeAction S L.coordinate γ).asIso.hom ≫ e.hom =
       e.hom ≫ (L'.coordinate (MulEquiv.refl Γ γ)).asIso.hom := by
   rw [← PinnedAction.baseChange_coordinate S L, MulEquiv.refl_apply]
@@ -94,12 +95,20 @@ section Algebra
 variable (A : Type*) [CommRing A] [Algebra R A] [Algebra S A] [IsScalarTower R S A]
 
 /-- **L-groups of pinned groups over two base rings.** Let `G` be a pinned group over `R` and `G'`
-one over an `R`-algebra `S`, and let `G_S ≅ G'` be pinned over an equivalence `g` of root data which
-matches the actions of `Γ`. This is the isomorphism `G(A) ⋊ Γ ≅ G'(A) ⋊ Γ` for an `S`-algebra
-`A`. -/
+one over an `R`-algebra `S` which is a domain of characteristic zero. Let `G_S ≅ G'` be pinned over
+an equivalence `g` of root data which matches the actions of `Γ`. This is the isomorphism
+`G(A) ⋊ Γ ≅ G'(A) ⋊ Γ` for an `S`-algebra `A`. -/
 def pinnedBaseChangeMulEquiv : LGroup L.coordinate A ≃* LGroup L'.coordinate A :=
   (baseChangeMulEquiv L.coordinate S A).trans
     (congr e (.refl Γ) (baseChangeAction_coordinate_hom_comp he L L' ha) A)
+
+/-- The isomorphism is the one between the L-groups of `G` and `G_S`, followed by the one given by
+`G_S ≅ G'`. -/
+theorem pinnedBaseChangeMulEquiv_def :
+    pinnedBaseChangeMulEquiv he L L' ha A =
+      (baseChangeMulEquiv L.coordinate S A).trans
+        (congr e (.refl Γ) (baseChangeAction_coordinate_hom_comp he L L' ha) A) :=
+  (rfl)
 
 @[simp]
 theorem pinnedBaseChangeMulEquiv_left (x : LGroup L.coordinate A) :
@@ -166,6 +175,21 @@ theorem pinnedBaseChangeMulEquiv_symm_inl_torusPoints (t : Multiplicative X' →
       inl (M.torusPoints (t.comp g.weightEquiv.toAddMonoidHom.toMultiplicative)) := by
   rw [pinnedBaseChangeMulEquiv_symm_inl, he.mapDomain_torusPoints, M.baseChange_torusPoints S,
     MulEquiv.symm_apply_apply]
+
+/-- The inverse cancels the isomorphism on `inl x`. Here `simp` must cancel first, because it would
+otherwise evaluate the inner map. -/
+@[simp↓]
+theorem pinnedBaseChangeMulEquiv_symm_apply_apply_inl (x : WithConv (H →ₐ[R] A)) :
+    (pinnedBaseChangeMulEquiv he L L' ha A).symm (pinnedBaseChangeMulEquiv he L L' ha A (inl x)) =
+      inl x :=
+  MulEquiv.symm_apply_apply ..
+
+/-- The isomorphism cancels its inverse on `inl y`, before `simp` evaluates the inverse. -/
+@[simp↓]
+theorem pinnedBaseChangeMulEquiv_apply_symm_apply_inl (y : WithConv (H' →ₐ[S] A)) :
+    pinnedBaseChangeMulEquiv he L L' ha A ((pinnedBaseChangeMulEquiv he L L' ha A).symm (inl y)) =
+      inl y :=
+  MulEquiv.apply_symm_apply ..
 
 /-- **The isomorphism depends only on the equivalence `g` of root data**, not on the choice of a
 pinned isomorphism over `g`. -/
@@ -248,7 +272,7 @@ theorem pinnedBaseChange_apply (x : LGroup L.coordinate R) :
 
 /-- Extension of coefficients is the base change of the L-group of `G` to `S`, followed by the
 isomorphism given by `G_S ≅ G'`. -/
-private theorem pinnedBaseChange_eq_congr_comp_baseChange :
+theorem pinnedBaseChange_eq_congr_comp_baseChange :
     ⇑(pinnedBaseChange he L L' ha) =
       congr e (.refl Γ) (baseChangeAction_coordinate_hom_comp he L L' ha) S ∘
         baseChange L.coordinate S :=
@@ -316,8 +340,8 @@ def pinnedBaseChangeMulEquivOfBijective : LGroup L.coordinate R ≃* LGroup L'.c
     (pinnedBaseChangeMulEquiv he L L' ha S)
 
 /-- The isomorphism is given by `pinnedBaseChange`. -/
--- Not `@[simp]`, and neither are the formulas for the inverse and for its values on `inl y`: they
--- would keep `simp` from cancelling the isomorphism with its inverse.
+-- Not `@[simp]`, and neither are the formulas for the inverse and for its values on `inl y` and on
+-- the torus: they would keep `simp` from cancelling the isomorphism with its inverse.
 theorem pinnedBaseChangeMulEquivOfBijective_apply (x : LGroup L.coordinate R) :
     pinnedBaseChangeMulEquivOfBijective he L L' ha hS x = pinnedBaseChange he L L' ha x := by
   rw [pinnedBaseChangeMulEquivOfBijective, MulEquiv.trans_apply, mapValueMulEquiv_apply,
@@ -387,6 +411,13 @@ theorem pinnedBaseChangeMulEquivOfBijective_symm_inl (y : WithConv (H' →ₐ[S]
   rw [pinnedBaseChangeMulEquivOfBijective_symm_apply, pinnedBaseChangeMulEquiv_symm_inl,
     mapValue_inl]
 
+/-- The inverse cancels the isomorphism on `inl x`, before `simp` evaluates the isomorphism. -/
+@[simp↓]
+theorem pinnedBaseChangeMulEquivOfBijective_symm_apply_apply_inl (x : WithConv (H →ₐ[R] R)) :
+    (pinnedBaseChangeMulEquivOfBijective he L L' ha hS).symm
+      (pinnedBaseChangeMulEquivOfBijective he L L' ha hS (inl x)) = inl x :=
+  MulEquiv.symm_apply_apply ..
+
 @[simp]
 theorem pinnedBaseChangeMulEquivOfBijective_symm_inr (γ : Γ) :
     (pinnedBaseChangeMulEquivOfBijective he L L' ha hS).symm (inr γ) = inr γ := by
@@ -394,7 +425,6 @@ theorem pinnedBaseChangeMulEquivOfBijective_symm_inr (γ : Γ) :
 
 /-- The inverse isomorphism takes the point of `t : X' → Sˣ` to the point of `x ↦ t (g x)` with
 values in `Rˣ`. -/
-@[simp↓]
 theorem pinnedBaseChangeMulEquivOfBijective_symm_inl_torusPoints (t : Multiplicative X' →* Sˣ) :
     (pinnedBaseChangeMulEquivOfBijective he L L' ha hS).symm (inl (M'.torusPoints t)) =
       inl (M.torusPoints ((Units.map
