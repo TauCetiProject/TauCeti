@@ -22,6 +22,7 @@ import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.RingTheory.PrincipalIdealDomain
 import TauCeti.Algebra.Polynomial.FieldDivision
 import TauCeti.RingTheory.Polynomial.Monic.Irreducible
+import TauCeti.RingTheory.UniqueFactorizationDomain.Map
 import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 
 /-!
@@ -283,12 +284,9 @@ field, including when the target is a nonfield ring such as a product of fields.
 lemma exists_dvd_map {L : Type*} [CommSemiring L] (σ : K →+* L) (hf : f ≠ 0) {q : L[X]}
     (hq : Prime q) (hdvd : q ∣ f.map σ) : ∃ p : f.Factors, q ∣ (p : K[X]).map σ := by
   classical
-  have h1 : Associated ((normalizedFactors f).map (Polynomial.map σ)).prod (f.map σ) := by
-    have h2 := (prod_normalizedFactors hf).map (mapRingHom σ)
-    rwa [map_multiset_prod, coe_mapRingHom] at h2
-  obtain ⟨g, hgmem, hgdvd⟩ := hq.exists_mem_multiset_dvd (hdvd.trans h1.symm.dvd)
-  obtain ⟨p₀, hp₀, rfl⟩ := Multiset.mem_map.mp hgmem
-  exact ⟨⟨p₀, (Polynomial.mem_normalizedFactors_iff hf).mp hp₀⟩, hgdvd⟩
+  obtain ⟨g, hg, hgf, hqg⟩ := hq.exists_irreducible_dvd_of_dvd_map (φ := mapRingHom σ) hf hdvd
+  exact ⟨⟨normalize g, (normalize_associated g).symm.irreducible hg, monic_normalize hg.ne_zero,
+    normalize_dvd_iff.2 hgf⟩, hqg.trans (Polynomial.map_dvd σ (dvd_normalize_iff.2 dvd_rfl))⟩
 
 /-! The following criteria are adapted from B. Braams, `lean-POLY`,
 `POLY/FactorizationAlgorithms/CantorZassenhaus.lean`. -/

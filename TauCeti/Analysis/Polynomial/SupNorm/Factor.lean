@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Polynomial.MahlerMeasure
 public import TauCeti.Analysis.Polynomial.SupNorm.Basic
 public import TauCeti.Data.Nat.Choose.Central
+import Mathlib.Data.Nat.Choose.Vandermonde
+import Mathlib.NumberTheory.MahlerMeasure
 import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
@@ -20,7 +22,9 @@ Over `ℤ`, every nonzero factor has coefficient sup norm at least `1`, so any d
 nonzero integer polynomial `q` has sup norm at most `2 ^ q.natDegree * q.supNorm`
 (`Polynomial.supNorm_le_two_pow_mul_supNorm_of_dvd`). The Landau–Mignotte bound
 (`Polynomial.abs_coeff_le_two_pow_mul_sqrt_sum_sq_of_dvd`) bounds each coefficient using
-the Euclidean norm of the coefficients of `q`. Together with the reverse bound in
+the Euclidean norm of the coefficients of `q`, and its form for the Euclidean norm
+(`Polynomial.sum_coeff_sq_le_centralBinom_mul_sum_coeff_sq_of_dvd`) bounds the sum of the
+squares of all coefficients of the divisor. Together with the reverse bound in
 `SupNorm.Basic`, this controls coefficient heights under factorization. Zero factors and
 empty products are included.
 
@@ -34,6 +38,9 @@ polynomials over `ℤ`, `ℚ`, or `ℝ`.
 * Xiaorun Wu, *Diophantine geometry, week 08: arithmetic heights* (2023), Lemmas 3.5–3.6.
 * Lukas Pottmeyer, *Diophantine Approximation* (2022), Lemma 3.2.10.
 * Y. Bugeaud, *Approximation by Algebraic Numbers*, Cambridge University Press (2004), Lemma A.3.
+* A. K. Lenstra, H. W. Lenstra, Jr., L. Lovász, *Factoring polynomials with rational
+  coefficients*, Math. Ann. 261 (1982), 515–534, the proof of (2.13), for the Euclidean
+  norm of a divisor.
 -/
 
 public section
@@ -136,6 +143,42 @@ theorem abs_coeff_le_two_pow_mul_sqrt_sum_sq_of_dvd {f g : ℤ[X]} (hgf : g ∣ 
   refine (g.le_supNorm i).trans ((supNorm_le_two_pow_mul_supNorm_of_dvd hgf hf).trans ?_)
   gcongr
   exact Real.le_sqrt_of_sq_le (sq_supNorm_le_sum_sq_norm_coeff f)
+
+/-- **The Landau–Mignotte bound for the Euclidean norm of a divisor.** For a divisor `g` of degree
+`d` of a nonzero integer polynomial `f`, `‖g‖² ≤ (2d choose d) ‖f‖²`, where `‖f‖² = ∑ᵢ fᵢ²`. -/
+theorem sum_coeff_sq_le_centralBinom_mul_sum_coeff_sq_of_dvd {f g : ℤ[X]} (hgf : g ∣ f)
+    (hf : f ≠ 0) :
+    ∑ i ∈ g.support, g.coeff i ^ 2 ≤
+      g.natDegree.centralBinom * ∑ i ∈ f.support, f.coeff i ^ 2 := by
+  obtain ⟨q, rfl⟩ := hgf
+  have hinj : Function.Injective (Int.castRingHom ℂ) := RingHom.injective_int _
+  set F : ℤ := ∑ i ∈ (g * q).support, (g * q).coeff i ^ 2
+  -- Landau's inequality bounds the Mahler measure of `f = g q` by its Euclidean norm.
+  have hM : ((g * q).map (Int.castRingHom ℂ)).mahlerMeasure ^ 2 ≤ F := by
+    refine (Real.le_sqrt (mahlerMeasure_nonneg _) (by positivity)).1
+      ((mahlerMeasure_le_sqrt_sum_sq_norm_coeff _).trans_eq ?_)
+    simp [F, -Polynomial.map_mul, support_map_of_injective _ hinj]
+  have hcoeff (i : ℕ) : ((g.coeff i : ℝ)) ^ 2 ≤ (g.natDegree.choose i : ℝ) ^ 2 * F := by
+    have h := norm_coeff_le_choose_mul_mahlerMeasure_of_one_le_mahlerMeasure i
+      (g.map (Int.castRingHom ℂ)) _ (one_le_mahlerMeasure_of_ne_zero (right_ne_zero_of_mul hf))
+    rw [← Polynomial.map_mul, natDegree_map_eq_of_injective hinj, coeff_map, eq_intCast,
+      Complex.norm_intCast] at h
+    calc ((g.coeff i : ℝ)) ^ 2 = |(g.coeff i : ℝ)| ^ 2 := (sq_abs _).symm
+      _ ≤ _ := pow_le_pow_left₀ (abs_nonneg _) h 2
+      _ ≤ (g.natDegree.choose i : ℝ) ^ 2 * F := by rw [mul_pow]; gcongr
+  have hsum : ((∑ i ∈ g.support, g.coeff i ^ 2 : ℤ) : ℝ) ≤ g.natDegree.centralBinom * F := by
+    push_cast
+    calc ∑ i ∈ g.support, (g.coeff i : ℝ) ^ 2
+        ≤ ∑ i ∈ Finset.range (g.natDegree + 1), (g.coeff i : ℝ) ^ 2 :=
+          Finset.sum_le_sum_of_subset_of_nonneg supp_subset_range_natDegree_succ
+            fun _ _ _ ↦ sq_nonneg _
+      _ ≤ ∑ i ∈ Finset.range (g.natDegree + 1), (g.natDegree.choose i : ℝ) ^ 2 * F :=
+          Finset.sum_le_sum fun i _ ↦ hcoeff i
+      _ = g.natDegree.centralBinom * F := by
+          rw [← Finset.sum_mul, Nat.centralBinom_eq_two_mul_choose, ← Nat.sum_range_choose_sq]
+          push_cast
+          rfl
+  exact_mod_cast hsum
 
 /- The exponential factor `2 ^ d` in Gelfond's bound cannot be replaced by `1`: the product
 `(2 X + 1) (X - 2) = 2 X ^ 2 - 3 X - 2` has sup norm `3`, while its factors both have sup norm `2`
