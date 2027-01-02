@@ -17,7 +17,9 @@ import TauCeti.Probability.Martingale.DoobMeyer.RestrictIcc
 import TauCeti.Probability.Martingale.Local.ClassD
 import TauCeti.Probability.Martingale.Local.Decomposition
 import TauCeti.Probability.Martingale.Local.FiniteVariation
+import TauCeti.Probability.Process.LocalProperty.Path
 import TauCeti.Probability.Process.IntegrableSup.Variation
+import TauCeti.Probability.Process.StopIndicator
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.LeftRight
 
@@ -28,7 +30,10 @@ Under the usual conditions and for a finite measure, a real submartingale `X` of
 càdlàg paths is the sum `X = M + A` of a martingale `M` with càdlàg paths and of a strongly
 predictable process `A` with càdlàg nondecreasing paths and `A ⊥ = 0`. A real local submartingale
 with càdlàg paths is likewise the sum of a local martingale and of such a process `A`, which has
-locally integrable supremum. The process `A` is then a compensator of `X`.
+locally integrable supremum. The two parts are chosen once and for all as
+`IsLocalSubmartingale.martingalePart` and `IsLocalSubmartingale.predictablePart`, and the latter is
+a compensator of `X`. In particular every real local submartingale, whose paths are only almost
+surely càdlàg, has a compensator with almost surely nondecreasing paths.
 
 The time index is a conditionally complete linear order with a least element and a second-countable
 order topology, such as `ℕ`, `ℝ≥0` or a compact interval. A process of class D is of class DL
@@ -41,11 +46,20 @@ compensators of `X` along finer and finer grids, whose limit is predictable
 (Beiglböck–Schachermayer–Veliyev). The intervals are then glued, and local submartingales are
 reduced to submartingales of class D by localization.
 
+## Main definitions
+
+* `ProbabilityTheory.IsLocalSubmartingale.martingalePart`,
+  `ProbabilityTheory.IsLocalSubmartingale.predictablePart`: the two parts of the decomposition of a
+  local submartingale with càdlàg paths.
+
 ## Main results
 
 * `TauCeti.IsClassDL.exists_doob_meyer`: the decomposition of a submartingale of class DL.
 * `ProbabilityTheory.IsLocalSubmartingale.exists_doob_meyer`: the decomposition of a local
   submartingale.
+* `ProbabilityTheory.IsLocalSubmartingale.isPredictableCompensator_predictablePart`,
+  `ProbabilityTheory.IsLocalSubmartingale.compensator_eq_predictablePart`: the predictable part is a
+  compensator, and is indistinguishable from the chosen compensator.
 * `ProbabilityTheory.IsLocalSubmartingale.isPredictableCompensator_compensator`: a local
   submartingale has a compensator.
 * `ProbabilityTheory.IsLocalSubmartingale.ae_monotone_compensator`: the compensator of a local
@@ -180,14 +194,10 @@ theorem exists_doob_meyer (hD : IsClassDL X ℱ P) (hX : Submartingale X ℱ P)
     ∃ M A : ι → Ω → ℝ, X = M + A ∧ Martingale M ℱ P ∧ (∀ ω, IsCadlag (M · ω)) ∧
       IsStronglyPredictable ℱ A ∧ (∀ ω, IsCadlag (A · ω)) ∧ (∀ ω, Monotone (A · ω)) ∧ A ⊥ = 0 := by
   refine exists_doob_meyer_iff_forall_restrictIcc.2 fun b ↦ ?_
-  obtain ⟨M, A, hXMA, hM, hMc, hA, hAc, hAm, hA0⟩ := exists_doob_meyer_comp_min hD hX hXc b
-  have hmono : Monotone (Subtype.val : Icc ⊥ b → ι) := Subtype.val_monotone _
-  refine ⟨fun t ↦ M t, fun t ↦ A t, ?_, hM.comp hmono,
-    fun ω ↦ (hMc ω).comp_monotone hmono continuous_subtypeVal, hA.restrictIcc b,
-    fun ω ↦ (hAc ω).comp_monotone hmono continuous_subtypeVal, fun ω ↦ (hAm ω).comp hmono,
-    by simpa using hA0⟩
-  funext t ω
-  simpa [min_eq_left t.property.2] using congrFun₂ hXMA t ω
+  have hmin (t : Icc ⊥ b) : min (t : ι) b = t := min_eq_left t.property.2
+  -- the decomposition of the frozen process, restricted to `[⊥, b]`, is one of `X`
+  simpa only [hmin] using
+    exists_doob_meyer_iff_forall_restrictIcc.1 (exists_doob_meyer_comp_min hD hX hXc b) b
 
 end TauCeti.IsClassDL
 
@@ -206,43 +216,153 @@ theorem exists_doob_meyer [MeasurableSpace ι] [BorelSpace ι] (hX : IsLocalSubm
     Locally.mono (fun _ ⟨⟨hY, hYc⟩, hYD⟩ ↦ ⟨hY, hYD.isClassDL.exists_doob_meyer hY hYc⟩)
       (isLocalSubmartingale_iff_locally_submartingale_isCadlag_isClassD.1 hX)
 
-/-- The predictable part of the Doob–Meyer decomposition of a local submartingale is a
-compensator with nondecreasing paths. -/
-private theorem exists_isPredictableCompensator_monotone (hX : IsLocalSubmartingale X ℱ P)
-    (hXc : ∀ ω, IsCadlag (X · ω)) :
-    ∃ A, IsPredictableCompensator X A ℱ P ∧ ∀ ω, Monotone (A · ω) := by
-  borelize ι
-  obtain ⟨M, A, hXMA, hM, -, hA, hAc, hAm, hA0, hAsup⟩ := hX.exists_doob_meyer hXc
-  have hAfv := TauCeti.hasFiniteVariation_of_monotone hAm fun ω ↦ (hAc ω).isRightContinuous
-  have hAvar : TauCeti.HasLocallyIntegrableVariation A ℱ P := by
+section Parts
+
+variable [MeasurableSpace ι] [BorelSpace ι] (X) (hX : IsLocalSubmartingale X ℱ P)
+  (hXc : ∀ ω, IsCadlag (X · ω))
+
+/-- The **predictable part** of the Doob–Meyer decomposition of a local submartingale `X` with
+càdlàg paths, chosen once and for all among the processes of
+`ProbabilityTheory.IsLocalSubmartingale.exists_doob_meyer`. -/
+noncomputable def predictablePart : ι → Ω → ℝ :=
+  (hX.exists_doob_meyer hXc).choose_spec.choose
+
+/-- The **martingale part** of the Doob–Meyer decomposition of a local submartingale `X` with
+càdlàg paths: the difference of `X` and of its predictable part. -/
+noncomputable def martingalePart : ι → Ω → ℝ :=
+  X - predictablePart X hX hXc
+
+/-- A local submartingale is the sum of its martingale part and of its predictable part. -/
+@[simp]
+theorem martingalePart_add_predictablePart :
+    martingalePart X hX hXc + predictablePart X hX hXc = X :=
+  sub_add_cancel _ _
+
+private theorem martingalePart_eq_choose :
+    martingalePart X hX hXc = (hX.exists_doob_meyer hXc).choose :=
+  sub_eq_of_eq_add (hX.exists_doob_meyer hXc).choose_spec.choose_spec.1
+
+/-- The martingale part of a local submartingale is a local martingale. -/
+theorem isLocalMartingale_martingalePart : IsLocalMartingale (martingalePart X hX hXc) ℱ P := by
+  rw [martingalePart_eq_choose]
+  exact (hX.exists_doob_meyer hXc).choose_spec.choose_spec.2.1
+
+/-- The martingale part of a local submartingale has càdlàg paths. -/
+theorem isCadlag_martingalePart (ω : Ω) : IsCadlag (martingalePart X hX hXc · ω) := by
+  rw [martingalePart_eq_choose]
+  exact (hX.exists_doob_meyer hXc).choose_spec.choose_spec.2.2.1 ω
+
+/-- The predictable part of a local submartingale is strongly predictable. -/
+theorem isStronglyPredictable_predictablePart :
+    IsStronglyPredictable ℱ (predictablePart X hX hXc) := by
+  obtain ⟨-, -, -, h, -⟩ := (hX.exists_doob_meyer hXc).choose_spec.choose_spec
+  exact h
+
+/-- The predictable part of a local submartingale has càdlàg paths. -/
+theorem isCadlag_predictablePart (ω : Ω) : IsCadlag (predictablePart X hX hXc · ω) := by
+  obtain ⟨-, -, -, -, h, -⟩ := (hX.exists_doob_meyer hXc).choose_spec.choose_spec
+  exact h ω
+
+/-- The predictable part of a local submartingale has nondecreasing paths. -/
+theorem monotone_predictablePart (ω : Ω) : Monotone (predictablePart X hX hXc · ω) := by
+  obtain ⟨-, -, -, -, -, h, -⟩ := (hX.exists_doob_meyer hXc).choose_spec.choose_spec
+  exact h ω
+
+/-- The predictable part of a local submartingale vanishes at `⊥`. -/
+@[simp]
+theorem predictablePart_bot : predictablePart X hX hXc ⊥ = 0 := by
+  obtain ⟨-, -, -, -, -, -, h, -⟩ := (hX.exists_doob_meyer hXc).choose_spec.choose_spec
+  exact h
+
+/-- The predictable part of a local submartingale has locally integrable supremum. -/
+theorem hasLocallyIntegrableSup_predictablePart :
+    TauCeti.HasLocallyIntegrableSup (predictablePart X hX hXc) ℱ P := by
+  obtain ⟨-, -, -, -, -, -, -, h⟩ := (hX.exists_doob_meyer hXc).choose_spec.choose_spec
+  exact h
+
+/-- The predictable part of a local submartingale is a compensator of it. -/
+theorem isPredictableCompensator_predictablePart :
+    IsPredictableCompensator X (predictablePart X hX hXc) ℱ P := by
+  have hA := isStronglyPredictable_predictablePart X hX hXc
+  have hAfv := TauCeti.hasFiniteVariation_of_monotone (monotone_predictablePart X hX hXc)
+    fun ω ↦ (isCadlag_predictablePart X hX hXc ω).isRightContinuous
+  have hAvar : TauCeti.HasLocallyIntegrableVariation (predictablePart X hX hXc) ℱ P := by
     obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 <|
-      hAsup.locally_lintegral_eVariationOn_lt_top hA.stronglyAdapted hAfv
+      (hasLocallyIntegrableSup_predictablePart X hX hXc).locally_lintegral_eVariationOn_lt_top
+        hA.stronglyAdapted hAfv
     exact TauCeti.hasLocallyIntegrableVariation_iff.2
       ⟨τ, hτ, fun n ↦ ⟨hAfv.stopIndicator (τ n), h n⟩⟩
-  exact ⟨A, ⟨hA, hAfv, hAvar, hA0, by rwa [hXMA, add_sub_cancel_right]⟩, hAm⟩
+  exact ⟨hA, hAfv, hAvar, predictablePart_bot X hX hXc, isLocalMartingale_martingalePart X hX hXc⟩
 
-/-- A real local submartingale with càdlàg paths has a compensator, under the usual conditions. -/
-theorem isPredictableCompensator_compensator (hX : IsLocalSubmartingale X ℱ P)
-    (hXc : ∀ ω, IsCadlag (X · ω)) : IsPredictableCompensator X (compensator X ℱ P) ℱ P :=
-  isPredictableCompensator_compensator_of_exists <|
-    (hX.exists_isPredictableCompensator_monotone hXc).imp fun _ ↦ And.left
+end Parts
 
-/-- The compensator of a real local submartingale with càdlàg paths has almost surely
-nondecreasing paths, under the usual conditions. -/
-theorem ae_monotone_compensator (hX : IsLocalSubmartingale X ℱ P)
-    (hXc : ∀ ω, IsCadlag (X · ω)) : ∀ᵐ ω ∂P, Monotone (compensator X ℱ P · ω) := by
-  obtain ⟨A, hA, hAm⟩ := hX.exists_isPredictableCompensator_monotone hXc
-  have hC := hX.isPredictableCompensator_compensator hXc
-  -- `X = (X - C) + C = (X - A) + A` are two decompositions, where `C` is the chosen compensator
-  have hAC := (doob_meyer_unique_of_isLocalMartingale
+omit [SecondCountableTopology ι] [IsFiniteMeasure P] [ℱ.IsRightContinuous] in
+/-- Up to a local martingale, a local submartingale has càdlàg paths. -/
+private theorem exists_isCadlag_isLocalMartingale_sub (hX : IsLocalSubmartingale X ℱ P) :
+    ∃ Y, IsLocalSubmartingale Y ℱ P ∧ (∀ ω, IsCadlag (Y · ω)) ∧ IsLocalMartingale (X - Y) ℱ P := by
+  -- restrict `X` to the event, of full measure, on which its path is càdlàg
+  let G : Set Ω := {ω | IsCadlag (X · ω)}
+  have hGae : ∀ᵐ ω ∂P, ω ∈ G := hX.ae_isCadlag
+  have hG : MeasurableSet[ℱ ⊥] G :=
+    Filtration.IsComplete.measurableSet_of_ae_eq MeasurableSet.univ (eventuallyEqSet_univ.2 hGae)
+  refine ⟨fun t ↦ G.indicator (X t), ?_, fun ω ↦ TauCeti.isCadlag_indicator fun hω ↦ hω, ?_⟩
+  · obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 (isLocalSubmartingale_iff.1 hX)
+    refine isLocalSubmartingale_iff.2 (locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩)
+    rw [stopIndicator_indicator]
+    exact ⟨(h n).1.indicator fun t ↦ ℱ.mono bot_le _ hG,
+      fun ω ↦ TauCeti.isCadlag_indicator fun _ ↦ (h n).2 ω⟩
+  · -- almost every path of the difference vanishes
+    refine isLocalMartingale_iff.2 <| Locally.mono (fun Z hZ ↦ ?_) <| locally_of_ae (p := (· = 0))
+      (X := X - fun t ↦ G.indicator (X t))
+      (hGae.mono fun ω hω ↦ funext fun t ↦ by simp [hω]) rfl
+    obtain rfl : Z = 0 := funext fun t ↦ funext fun ω ↦ congrFun (hZ ω) t
+    exact ⟨martingale_zero ℝ ℱ P, fun _ ↦ IsCadlag.const⟩
+
+omit [ℱ.IsRightContinuous] [ℱ.IsComplete P] in
+/-- Two compensators of a real process are indistinguishable. -/
+private theorem indist_of_isPredictableCompensator {A C : ι → Ω → ℝ}
+    (hA : IsPredictableCompensator X A ℱ P) (hC : IsPredictableCompensator X C ℱ P) :
+    A ≡ᵐ[P] C :=
+  -- `X = (X - A) + A = (X - C) + C` are two decompositions
+  (doob_meyer_unique_of_isLocalMartingale
     (.of_forall fun ω t ↦ by rw [sub_add_cancel, sub_add_cancel])
-    hC.isLocalMartingale_sub hA.isLocalMartingale_sub
-    hC.isStronglyPredictable hC.hasFiniteVariation.isRightContinuous
-    hC.hasFiniteVariation.locallyBoundedVariationOn
+    hA.isLocalMartingale_sub hC.isLocalMartingale_sub
     hA.isStronglyPredictable hA.hasFiniteVariation.isRightContinuous
     hA.hasFiniteVariation.locallyBoundedVariationOn
-    (.of_forall fun ω ↦ by rw [hC.bot_eq_zero, hA.bot_eq_zero])).1
-  filter_upwards [hAC] with ω hω
+    hC.isStronglyPredictable hC.hasFiniteVariation.isRightContinuous
+    hC.hasFiniteVariation.locallyBoundedVariationOn
+    (.of_forall fun ω ↦ by rw [hA.bot_eq_zero, hC.bot_eq_zero])).1
+
+/-- A local submartingale has a compensator with nondecreasing paths. -/
+private theorem exists_isPredictableCompensator_monotone (hX : IsLocalSubmartingale X ℱ P) :
+    ∃ A, IsPredictableCompensator X A ℱ P ∧ ∀ ω, Monotone (A · ω) := by
+  borelize ι
+  obtain ⟨Y, hY, hYc, hXY⟩ := hX.exists_isCadlag_isLocalMartingale_sub
+  refine ⟨predictablePart Y hY hYc, ?_, monotone_predictablePart Y hY hYc⟩
+  simpa only [add_sub_cancel] using
+    (isPredictableCompensator_predictablePart Y hY hYc).add_isLocalMartingale hXY
+
+/-- A real local submartingale has a compensator, under the usual conditions. -/
+theorem isPredictableCompensator_compensator (hX : IsLocalSubmartingale X ℱ P) :
+    IsPredictableCompensator X (compensator X ℱ P) ℱ P :=
+  isPredictableCompensator_compensator_of_exists <|
+    hX.exists_isPredictableCompensator_monotone.imp fun _ ↦ And.left
+
+/-- The compensator of a real local submartingale has almost surely nondecreasing paths, under the
+usual conditions. -/
+theorem ae_monotone_compensator (hX : IsLocalSubmartingale X ℱ P) :
+    ∀ᵐ ω ∂P, Monotone (compensator X ℱ P · ω) := by
+  obtain ⟨A, hA, hAm⟩ := hX.exists_isPredictableCompensator_monotone
+  filter_upwards [indist_of_isPredictableCompensator hA.isPredictableCompensator_compensator hA]
+    with ω hω
   simpa only [hω] using hAm ω
+
+/-- The compensator of a local submartingale with càdlàg paths is indistinguishable from its
+predictable part. -/
+theorem compensator_eq_predictablePart [MeasurableSpace ι] [BorelSpace ι]
+    (hX : IsLocalSubmartingale X ℱ P) (hXc : ∀ ω, IsCadlag (X · ω)) :
+    compensator X ℱ P ≡ᵐ[P] predictablePart X hX hXc :=
+  have hA := isPredictableCompensator_predictablePart X hX hXc
+  indist_of_isPredictableCompensator hA.isPredictableCompensator_compensator hA
 
 end ProbabilityTheory.IsLocalSubmartingale
