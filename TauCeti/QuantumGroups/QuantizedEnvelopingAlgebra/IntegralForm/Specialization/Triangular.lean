@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.PositiveBaseChange
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.BaseChange
 public import TauCeti.RingTheory.TensorProduct.TriangularLift
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Flat
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Triangular
 
@@ -31,6 +32,8 @@ here; nothing is assumed about `R`.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.triangularMap_toForm_surjective`: the multiplication map
   `(R ⊗ U_A⁻) ⊗ ((R ⊗ U_A⁰) ⊗ (R ⊗ U_A⁺)) → R ⊗ U_A` is surjective, without a flatness hypothesis.
+* `TauCeti.QuantizedEnvelopingAlgebra.specialized_linearMap_ext_triangular`: linear maps from
+  `R ⊗ U_A` are determined by their values on the `x t y`, with `y` a word in the `Eᵢ^(n)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.triangularMap_toForm_bijective`: the multiplication map is
   bijective when `U_A⁺` is flat over `A`.
 * `TauCeti.QuantizedEnvelopingAlgebra.specializedTriangularEquiv_toLinearMap`: the linear map
@@ -61,6 +64,22 @@ theorem triangularMap_toForm_surjective : Function.Surjective
   rw [negativeToForm_self, torusToForm_self, positiveToForm_self]
   exact (triangularMap_inclusion_surjective D
     (isGenericQuantumParameter_laurentParameter K₀)).triangularMap_baseChange R
+
+variable {D R} in
+/-- An `R`-linear map from `R ⊗ U_A` is determined by its values on the products `x t y`, with `x`
+and `t` in the images of `R ⊗ U_A⁻` and `R ⊗ U_A⁰`, and `y` a word in the `Eᵢ^(n)`. -/
+theorem specialized_linearMap_ext_triangular {M : Type*} [AddCommMonoid M] [Module R M]
+    {f g : IntegralFormBaseChange D R →ₗ[R] M}
+    (h : ∀ (x : NegativeBaseChange D R) (t : TorusBaseChange D R) (w : List (ι × ℕ)),
+      f (negativeToForm D R R x * (torusToForm D R R t *
+          positiveToForm D R R (w.map fun p => positiveDividedE D R p.1 p.2).prod)) =
+        g (negativeToForm D R R x * (torusToForm D R R t *
+          positiveToForm D R R (w.map fun p => positiveDividedE D R p.1 p.2).prod))) : f = g := by
+  rw [← LinearMap.cancel_right (triangularMap_toForm_surjective D R)]
+  refine TensorProduct.ext (LinearMap.ext fun x => TensorProduct.ext (LinearMap.ext fun t => ?_))
+  refine LinearMap.ext_on_range
+    (Algebra.span_range_list_prod_eq_top (adjoin_range_positiveDividedE D R)) fun w => ?_
+  simpa using h x t w
 
 variable [Module.Flat ℤ[T;T⁻¹] (integralFormPositive D K₀)]
 

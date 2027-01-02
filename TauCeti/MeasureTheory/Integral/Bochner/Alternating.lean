@@ -27,7 +27,9 @@ the density `|ω|` of a top-degree form, which may be computed in any basis.
 For a measure finite on compact sets, the coefficients of the paired wedge `ω ∧ η` of two families
 of alternating forms are integrable if `η` is continuous with compact support and `ω` is continuous
 on the support of `η` (`ContinuousLinearMap.integrable_pairedWedge_apply`). The case of real-valued
-forms is `TauCeti.integrable_wedge_apply`.
+forms is `TauCeti.integrable_wedge_apply`. For any measure it is enough that `ω` is locally
+integrable on a set containing the support of `η`
+(`MeasureTheory.LocallyIntegrableOn.integrable_pairedWedge_apply`).
 -/
 
 public section
@@ -68,6 +70,24 @@ theorem TauCeti.integrable_wedge_apply {X E : Type*} [TopologicalSpace X] [Measu
     (hηc : HasCompactSupport η) : Integrable (fun x ↦ wedge (ω x) (η x) v) μ := by
   simpa only [wedge_def] using
     (ContinuousLinearMap.mul ℝ ℝ).integrable_pairedWedge_apply v hω hη hηc
+
+open ContinuousAlternatingMap in
+/-- The coefficient `(ω ∧ η)(v)` of the paired wedge of two families of alternating forms is
+integrable when `ω` is locally integrable on `s` and `η` is continuous with compact support in
+`s`. -/
+theorem MeasureTheory.LocallyIntegrableOn.integrable_pairedWedge_apply
+    {X E F₁ F₂ F₃ : Type*} [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F₁] [NormedSpace ℝ F₁]
+    [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [NormedAddCommGroup F₃] [NormedSpace ℝ F₃]
+    {k l : ℕ} {μ : Measure X} {s : Set X} {ω : X → E [⋀^Fin k]→L[ℝ] F₁}
+    (hω : LocallyIntegrableOn ω s μ) (B : F₁ →L[ℝ] F₂ →L[ℝ] F₃) {η : X → E [⋀^Fin l]→L[ℝ] F₂}
+    (hη : Continuous η) (hηc : HasCompactSupport η) (hηs : tsupport η ⊆ s)
+    (v : Fin (k + l) → E) :
+    Integrable (fun x ↦ pairedWedge B B.continuous₂ (ω x) (η x) v) μ := by
+  simpa only [pairedWedgeApplyCLM_apply] using hω.integrable_clm_apply_of_hasCompactSupport
+    (A := fun x ↦ pairedWedgeApplyCLM B v (η x))
+    ((pairedWedgeApplyCLM B v).continuous.comp hη).continuousOn
+    (hηc.comp_left (_root_.map_zero _)) ((tsupport_comp_subset (_root_.map_zero _) η).trans hηs)
 
 namespace Module.Basis
 

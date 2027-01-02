@@ -226,3 +226,5 @@ lemma hasLiftingProperty_of_relativeLatchingMap [WellFoundedLT J] : HasLiftingPr
       exact hasLiftingProperty_of_relativeLatchingMap_of_orderBot h
 
 end LiftOn
+
+end CategoryTheory.MorphismProperty.WellOrder
