@@ -13,9 +13,9 @@ import TauCeti.CategoryTheory.Preadditive.FunctorCategory
 /-!
 # Exchange of variables for `NF` and `LF`
 
-For a functor `F` from rings to an abelian category and an additive commutative monoid `M`, the
-contraction of the functor `R ↦ F(R[M])` is `R ↦ LF(R[M])`, because `R[M][T;T⁻¹] ≅ R[T;T⁻¹][M]`
-compatibly with the two charts. For `M = ℕ` this gives the interchange `L(NF) ≅ N(LF)` of the two
+For a functor `F` from rings to an abelian category and an additive monoid `M`, the contraction of
+the functor `R ↦ F(R[M])` is `R ↦ LF(R[M])`, because `R[M][T;T⁻¹] ≅ R[T;T⁻¹][M]` compatibly with
+the two charts. For `M = ℕ` this gives the interchange `L(NF) ≅ N(LF)` of the two
 constructions. It identifies, for instance, `NK₋₁` with the contraction of `NK₀`.
 
 ## Main definitions
@@ -47,7 +47,7 @@ namespace CategoryTheory.Functor
 
 section Comm
 
-variable (F : RingCat.{u} ⥤ A) (M N : Type) [AddCommMonoid M] [AddCommMonoid N]
+variable (F : RingCat.{u} ⥤ A) (M N : Type) [AddMonoid M] [AddMonoid N]
 
 /-- The natural isomorphism `F(R[M][N]) ≅ F(R[N][M])`. -/
 def addMonoidAlgebraComm :
@@ -113,7 +113,7 @@ variable {N} in
 /-- Exchanging variables is natural in the monoids. In particular it turns the charts for
 `R ↦ F(R[M])` into those for `F`. -/
 @[reassoc]
-theorem whiskerRight_addMonoidAlgebraMap_addMonoidAlgebraComm_hom {N' : Type} [AddCommMonoid N']
+theorem whiskerRight_addMonoidAlgebraMap_addMonoidAlgebraComm_hom {N' : Type} [AddMonoid N']
     (g : N →+ N') :
     whiskerRight (addMonoidAlgebraMap g) (addMonoidAlgebraFunctor M ⋙ F) ≫
         (F.addMonoidAlgebraComm N' M).hom =
@@ -135,7 +135,7 @@ variable [Abelian A]
 
 section Comm
 
-variable (F : RingCat.{u} ⥤ A) {G : RingCat.{u} ⥤ A} (M : Type) [AddCommMonoid M]
+variable (F : RingCat.{u} ⥤ A) {G : RingCat.{u} ⥤ A} (M : Type) [AddMonoid M]
 
 /-- A chart for `F`, applied to `R[M]`, vanishes in the contraction of `R ↦ F(R[M])`. -/
 private theorem whiskerLeft_chart_comp_inv_contractionπ (g : ℕ →+ ℤ)

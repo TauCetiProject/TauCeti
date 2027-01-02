@@ -93,7 +93,8 @@ theorem preservesMonomorphisms_obj_of_projective (T : A ⥤ D ⥤ E) {G : A} (hG
   have := preservesMonomorphisms_obj_sigma T fun _ : G ⟶ P ↦ G
   .ofRetract ((hG.retractSigma P).map T)
 
-/-- The restriction of an epimorphism of functors along a functor `H` is an epimorphism. -/
+/-- If the target category has pushouts, the restriction of an epimorphism of functors along a
+functor `H` is an epimorphism. -/
 instance epi_whiskerLeft [HasPushouts E] (H : A ⥤ D) {F G : D ⥤ E} (f : F ⟶ G) [Epi f] :
     Epi (whiskerLeft H f) :=
   (NatTrans.epi_iff_epi_app _).2 fun X ↦ by rw [whiskerLeft_app]; infer_instance

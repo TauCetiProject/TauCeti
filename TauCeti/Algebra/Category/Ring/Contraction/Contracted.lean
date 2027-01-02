@@ -22,8 +22,8 @@ charts `X ↦ T` and `X ↦ T⁻¹`. Only exactness at the middle term is a cond
 split by evaluation at zero, and `LF` is defined as a cokernel. *Contraction data* for `F` are
 acyclicity and a section of `F(R[T;T⁻¹]) → LF(R)` that is natural in `R`.
 
-Contraction data pass to retracts and to the functor `R ↦ F(R[M])` for an additive commutative
-monoid `M`. Since `NF` is a retract of `R ↦ F(R[X])`, and the section makes `LF` a retract of
+Contraction data pass to retracts and to the functor `R ↦ F(R[M])` for an additive monoid `M`.
+Since `NF` is a retract of `R ↦ F(R[X])`, and the section makes `LF` a retract of
 `R ↦ F(R[T;T⁻¹])`, they pass to `NF` and `LF`.
 
 ## Main definitions
@@ -166,7 +166,7 @@ theorem IsLaurentAcyclic.biprod (hF : F.IsLaurentAcyclic) (hG : G.IsLaurentAcycl
 
 /-- If `F` is acyclic, so is `R ↦ F(R[M])`. -/
 theorem IsLaurentAcyclic.addMonoidAlgebraFunctor_comp (hF : F.IsLaurentAcyclic) (M : Type)
-    [AddCommMonoid M] : (addMonoidAlgebraFunctor M ⋙ F).IsLaurentAcyclic := by
+    [AddMonoid M] : (addMonoidAlgebraFunctor M ⋙ F).IsLaurentAcyclic := by
   rw [isLaurentAcyclic_iff_isPullback] at hF ⊢
   have h := hF.map ((whiskeringLeft _ _ A).obj (addMonoidAlgebraFunctor M))
   simp only [whiskeringLeft_obj_obj, whiskeringLeft_obj_map] at h
@@ -260,7 +260,7 @@ theorem biprod_sec (d : ContractionData F) (e : ContractionData G) : (d.biprod e
   (rfl)
 
 /-- If `F` is contracted, so is `R ↦ F(R[M])`. -/
-def addMonoidAlgebraFunctorComp (d : ContractionData F) (M : Type) [AddCommMonoid M] :
+def addMonoidAlgebraFunctorComp (d : ContractionData F) (M : Type) [AddMonoid M] :
     ContractionData (addMonoidAlgebraFunctor M ⋙ F) where
   isLaurentAcyclic := d.isLaurentAcyclic.addMonoidAlgebraFunctor_comp M
   sec := (contractionAddMonoidAlgebraIso F M).hom ≫
@@ -272,7 +272,7 @@ def addMonoidAlgebraFunctorComp (d : ContractionData F) (M : Type) [AddCommMonoi
       Category.id_comp, Iso.hom_inv_id]
 
 @[simp]
-theorem addMonoidAlgebraFunctorComp_sec (d : ContractionData F) (M : Type) [AddCommMonoid M] :
+theorem addMonoidAlgebraFunctorComp_sec (d : ContractionData F) (M : Type) [AddMonoid M] :
     (d.addMonoidAlgebraFunctorComp M).sec = (contractionAddMonoidAlgebraIso F M).hom ≫
       Functor.whiskerLeft (addMonoidAlgebraFunctor M) d.sec ≫ (F.addMonoidAlgebraComm ℤ M).inv :=
   (rfl)

@@ -11,10 +11,10 @@ public import Mathlib.Algebra.Polynomial.Laurent
 /-!
 # Monoid algebras, polynomials and Laurent polynomials as functors on rings
 
-For an additive commutative monoid `M`, the monoid algebra `R[M]` is functorial in the ring `R`,
-which need not be commutative, and in `M`. For `M = ℕ` and `M = ℤ` it is the ring of polynomials
-`R[X]` and the ring of Laurent polynomials `R[T;T⁻¹]`. The inclusion of the constants and the two
-charts `X ↦ T` and `X ↦ T⁻¹` are natural maps
+For an additive monoid `M`, the monoid algebra `R[M]` is functorial in the ring `R`, which need not
+be commutative, and in `M`. For `M = ℕ` and `M = ℤ` it is the ring of polynomials `R[X]` and the
+ring of Laurent polynomials `R[T;T⁻¹]`. The inclusion of the constants and the two charts `X ↦ T`
+and `X ↦ T⁻¹` are natural maps
 
 `R → R[X] ⇉ R[T;T⁻¹]`.
 
@@ -33,12 +33,6 @@ commutes with the formation of monoid algebras, compatibly with the maps above.
 * `RingCat.polynomialConstantCoeff`: the evaluation `R[X] → R` at zero.
 * `RingCat.polynomialToLaurent`, `RingCat.polynomialToLaurentInv`: the natural maps
   `R[X] → R[T;T⁻¹]` with `X ↦ T` and `X ↦ T⁻¹`.
-
-## Implementation notes
-
-A morphism of `RingCat` built by `RingCat.ofHom` unfolds to its ring homomorphism. The proofs below
-use `show` and `change` for this step only: they restate an equation of morphisms as one of ring
-homomorphisms, which the extensionality lemmas for monoid algebras then reduce to generators.
 -/
 
 public section
@@ -55,25 +49,32 @@ namespace RingCat
 
 section AddMonoidAlgebra
 
-variable (M N : Type) [AddCommMonoid M] [AddCommMonoid N]
+variable (M N : Type) [AddMonoid M] [AddMonoid N]
 
-/-- The functor `R ↦ R[M]` on rings, for an additive commutative monoid `M`. Here `M` is in
-`Type`, so that `R[M]` is in the universe of `R` and the functor can be iterated.
+/-- The functor `R ↦ R[M]` on rings, for an additive monoid `M`. Here `M` is in `Type`, so that
+`R[M]` is in the universe of `R` and the functor can be iterated.
 
 The body is exposed because elements of its value at `R` are elements of `R[M]` only after
 unfolding. -/
-@[expose, simps -isSimp]
+@[expose, simps -isSimp map]
 def addMonoidAlgebraFunctor : RingCat.{u} ⥤ RingCat.{u} where
   obj R := .of (AddMonoidAlgebra R M)
   map f := ofHom (AddMonoidAlgebra.mapRingHom M f.hom)
 
+/-- The value of `addMonoidAlgebraFunctor M` at `R` is `R[M]`. It is stated apart from `simps`, and
+proved by `rfl`, so that `simp` can use it in the source and the target of a morphism. -/
+theorem addMonoidAlgebraFunctor_obj (R : RingCat.{u}) :
+    (addMonoidAlgebraFunctor M).obj R = .of (AddMonoidAlgebra R M) :=
+  rfl
+
 /-- The inclusion `R → R[M]` of the constants, as a natural transformation. -/
 def addMonoidAlgebraC : 𝟭 RingCat.{u} ⟶ addMonoidAlgebraFunctor M where
   app _ := ofHom AddMonoidAlgebra.singleZeroRingHom
-  naturality R S f := hom_ext <|
-    show AddMonoidAlgebra.singleZeroRingHom.comp f.hom =
-      (AddMonoidAlgebra.mapRingHom M f.hom).comp AddMonoidAlgebra.singleZeroRingHom by
-      ext; simp
+  naturality _ _ f := by
+    ext : 1
+    simp only [addMonoidAlgebraFunctor_obj, addMonoidAlgebraFunctor_map, Functor.id_obj,
+      Functor.id_map, hom_comp, hom_ofHom]
+    ext; simp
 
 theorem addMonoidAlgebraC_app (R : RingCat.{u}) :
     (addMonoidAlgebraC M).app R = ofHom AddMonoidAlgebra.singleZeroRingHom :=
@@ -95,19 +96,20 @@ theorem addMonoidAlgebraMap_app (g : M →+ N) (R : RingCat.{u}) :
 @[simp]
 theorem addMonoidAlgebraMap_id : addMonoidAlgebraMap.{u} (.id M) = 𝟙 _ := by
   ext R : 3
-  change AddMonoidAlgebra.mapDomainRingHom R (.id M) = .id _
-  exact AddMonoidAlgebra.mapDomainRingHom_id
+  simp only [addMonoidAlgebraMap_app, addMonoidAlgebraFunctor_obj, NatTrans.id_app, hom_ofHom,
+    hom_id]
+  rw [AddMonoidAlgebra.mapDomainRingHom_id]
 
 variable {M N} in
 /-- The map of a composite `M → N → P` is the composite `R[M] → R[N] → R[P]`. -/
 @[reassoc (attr := simp)]
-theorem addMonoidAlgebraMap_comp_addMonoidAlgebraMap {P : Type} [AddCommMonoid P] (g : M →+ N)
+theorem addMonoidAlgebraMap_comp_addMonoidAlgebraMap {P : Type} [AddMonoid P] (g : M →+ N)
     (h : N →+ P) :
     addMonoidAlgebraMap.{u} g ≫ addMonoidAlgebraMap h = addMonoidAlgebraMap (h.comp g) := by
   ext R : 3
-  change (AddMonoidAlgebra.mapDomainRingHom R h).comp (AddMonoidAlgebra.mapDomainRingHom R g) =
-    AddMonoidAlgebra.mapDomainRingHom R (h.comp g)
-  exact (AddMonoidAlgebra.mapDomainRingHom_comp h g).symm
+  simp only [NatTrans.comp_app, addMonoidAlgebraMap_app, addMonoidAlgebraFunctor_obj, hom_comp,
+    hom_ofHom]
+  rw [AddMonoidAlgebra.mapDomainRingHom_comp]
 
 variable {M N} in
 /-- The map `R[M] → R[N]` of a homomorphism `M → N` fixes the constants. -/
@@ -115,8 +117,8 @@ variable {M N} in
 theorem addMonoidAlgebraC_comp_addMonoidAlgebraMap (g : M →+ N) :
     addMonoidAlgebraC.{u} M ≫ addMonoidAlgebraMap g = addMonoidAlgebraC N := by
   ext R : 3
-  change (AddMonoidAlgebra.mapDomainRingHom R g).comp AddMonoidAlgebra.singleZeroRingHom =
-    AddMonoidAlgebra.singleZeroRingHom
+  simp only [NatTrans.comp_app, addMonoidAlgebraC_app, addMonoidAlgebraMap_app, Functor.id_obj,
+    addMonoidAlgebraFunctor_obj, hom_comp, hom_ofHom]
   ext; simp
 
 /-- The natural isomorphism `R[M][N] ≅ R[N][M]` exchanging two monoid algebra extensions. -/
@@ -125,11 +127,10 @@ def addMonoidAlgebraComm :
       addMonoidAlgebraFunctor N ⋙ addMonoidAlgebraFunctor M :=
   NatIso.ofComponents
     (fun R ↦ (AddMonoidAlgebra.commRingEquiv (R := R) (M := M) (N := N)).toRingCatIso)
-    fun {R S} f ↦ hom_ext <|
-    show (AddMonoidAlgebra.commRingEquiv (R := S) (M := M) (N := N)).toRingHom.comp
-        (AddMonoidAlgebra.mapRingHom N (AddMonoidAlgebra.mapRingHom M f.hom)) =
-      (AddMonoidAlgebra.mapRingHom M (AddMonoidAlgebra.mapRingHom N f.hom)).comp
-        (AddMonoidAlgebra.commRingEquiv (R := R) (M := M) (N := N)).toRingHom by
+    fun f ↦ by
+      ext : 1
+      simp only [Functor.comp_obj, Functor.comp_map, addMonoidAlgebraFunctor_obj,
+        addMonoidAlgebraFunctor_map, RingEquiv.toRingCatIso_hom, hom_comp, hom_ofHom]
       refine AddMonoidAlgebra.ringHom_ext' (AddMonoidAlgebra.ringHom_ext' ?_ ?_) ?_ <;>
         ext <;> simp
 
@@ -157,25 +158,22 @@ theorem map_addMonoidAlgebraC_app_comp_addMonoidAlgebraComm_hom_app (R : RingCat
         (addMonoidAlgebraComm N M).hom.app R =
       (addMonoidAlgebraC N).app ((addMonoidAlgebraFunctor M).obj R) := by
   ext : 1
-  change (AddMonoidAlgebra.commRingEquiv (R := R) (M := N) (N := M)).toRingHom.comp
-      (AddMonoidAlgebra.mapRingHom M AddMonoidAlgebra.singleZeroRingHom) =
-    AddMonoidAlgebra.singleZeroRingHom
+  simp only [addMonoidAlgebraC_app, addMonoidAlgebraFunctor_obj, addMonoidAlgebraFunctor_map,
+    addMonoidAlgebraComm_hom_app, Functor.comp_obj, Functor.id_obj, hom_comp, hom_ofHom]
   refine AddMonoidAlgebra.ringHom_ext' ?_ ?_ <;> ext <;> simp
 
 variable {N} in
 /-- Exchanging two monoid algebra extensions is natural in the monoids. -/
 @[reassoc]
 theorem map_addMonoidAlgebraMap_app_comp_addMonoidAlgebraComm_hom_app {N' : Type}
-    [AddCommMonoid N'] (g : N →+ N') (R : RingCat.{u}) :
+    [AddMonoid N'] (g : N →+ N') (R : RingCat.{u}) :
     (addMonoidAlgebraFunctor M).map ((addMonoidAlgebraMap g).app R) ≫
         (addMonoidAlgebraComm N' M).hom.app R =
       (addMonoidAlgebraComm N M).hom.app R ≫
         (addMonoidAlgebraMap g).app ((addMonoidAlgebraFunctor M).obj R) := by
   ext : 1
-  change (AddMonoidAlgebra.commRingEquiv (R := R) (M := N') (N := M)).toRingHom.comp
-      (AddMonoidAlgebra.mapRingHom M (AddMonoidAlgebra.mapDomainRingHom R g)) =
-    (AddMonoidAlgebra.mapDomainRingHom (AddMonoidAlgebra R M) g).comp
-      (AddMonoidAlgebra.commRingEquiv (R := R) (M := N) (N := M)).toRingHom
+  simp only [addMonoidAlgebraMap_app, addMonoidAlgebraFunctor_obj, addMonoidAlgebraFunctor_map,
+    addMonoidAlgebraComm_hom_app, Functor.comp_obj, hom_comp, hom_ofHom]
   refine AddMonoidAlgebra.ringHom_ext' (AddMonoidAlgebra.ringHom_ext' ?_ ?_) ?_ <;>
     ext <;> simp
 
@@ -192,12 +190,19 @@ abbrev polynomialFunctor : RingCat.{u} ⥤ RingCat.{u} :=
 abbrev laurentPolynomialFunctor : RingCat.{u} ⥤ RingCat.{u} :=
   addMonoidAlgebraFunctor ℤ
 
+/-- For `M = ℕ`, the inclusion of the constants is Mathlib's map `Polynomial.C`. -/
+theorem addMonoidAlgebraC_app_nat (R : RingCat.{u}) :
+    (addMonoidAlgebraC ℕ).app R = ofHom Polynomial.C :=
+  (rfl)
+
 /-- Evaluation `R[X] → R` at zero, as a natural transformation. -/
 def polynomialConstantCoeff : polynomialFunctor ⟶ 𝟭 RingCat.{u} where
   app _ := ofHom Polynomial.constantCoeff
-  naturality _ _ f := hom_ext <|
-    show Polynomial.constantCoeff.comp (AddMonoidAlgebra.mapRingHom ℕ f.hom) =
-      f.hom.comp Polynomial.constantCoeff by ext <;> simp
+  naturality _ _ f := by
+    ext : 1
+    simp only [addMonoidAlgebraFunctor_obj, addMonoidAlgebraFunctor_map, Functor.id_obj,
+      Functor.id_map, hom_comp, hom_ofHom]
+    ext <;> simp
 
 theorem polynomialConstantCoeff_app (R : RingCat.{u}) :
     polynomialConstantCoeff.app R = ofHom Polynomial.constantCoeff :=
@@ -208,21 +213,21 @@ theorem polynomialConstantCoeff_app (R : RingCat.{u}) :
 theorem addMonoidAlgebraC_comp_polynomialConstantCoeff :
     addMonoidAlgebraC.{u} ℕ ≫ polynomialConstantCoeff = 𝟙 _ := by
   ext R : 3
-  change Polynomial.constantCoeff.comp AddMonoidAlgebra.singleZeroRingHom = RingHom.id R
+  simp only [NatTrans.comp_app, addMonoidAlgebraC_app, polynomialConstantCoeff_app,
+    addMonoidAlgebraFunctor_obj, Functor.id_obj, hom_comp, hom_ofHom, NatTrans.id_app, hom_id]
   ext; simp
 
 /-- Exchanging two monoid algebra extensions carries evaluation at zero of the outer variable to
 evaluation at zero in each coefficient. -/
 @[reassoc]
-theorem addMonoidAlgebraComm_hom_app_comp_polynomialConstantCoeff_app (M : Type) [AddCommMonoid M]
+theorem addMonoidAlgebraComm_hom_app_comp_polynomialConstantCoeff_app (M : Type) [AddMonoid M]
     (R : RingCat.{u}) :
     (addMonoidAlgebraComm ℕ M).hom.app R ≫
         polynomialConstantCoeff.app ((addMonoidAlgebraFunctor M).obj R) =
       (addMonoidAlgebraFunctor M).map (polynomialConstantCoeff.app R) := by
   ext : 1
-  change Polynomial.constantCoeff.comp
-      (AddMonoidAlgebra.commRingEquiv (R := R) (M := ℕ) (N := M)).toRingHom =
-    AddMonoidAlgebra.mapRingHom M Polynomial.constantCoeff
+  simp only [addMonoidAlgebraComm_hom_app, polynomialConstantCoeff_app, Functor.comp_obj,
+    Functor.id_obj, addMonoidAlgebraFunctor_obj, addMonoidAlgebraFunctor_map, hom_comp, hom_ofHom]
   refine AddMonoidAlgebra.ringHom_ext' (AddMonoidAlgebra.ringHom_ext' ?_ ?_) ?_ <;>
     ext <;> simp
 
@@ -230,8 +235,54 @@ theorem addMonoidAlgebraComm_hom_app_comp_polynomialConstantCoeff_app (M : Type)
 abbrev polynomialToLaurent : polynomialFunctor.{u} ⟶ laurentPolynomialFunctor :=
   addMonoidAlgebraMap Int.ofNatHom
 
+/-- At a ring `R`, the chart `X ↦ T` is Mathlib's map `Polynomial.toLaurent`. -/
+theorem polynomialToLaurent_app (R : RingCat.{u}) :
+    polynomialToLaurent.app R = ofHom Polynomial.toLaurent :=
+  (rfl)
+
+/-- The chart `X ↦ T` fixes the constants. -/
+@[simp]
+theorem polynomialToLaurent_app_C (R : RingCat.{u}) (r : R) :
+    polynomialToLaurent.app R (Polynomial.C r) = LaurentPolynomial.C r := by
+  -- `+instances`, because the values of the functors also occur in the coercion to functions.
+  simp +instances only [polynomialToLaurent_app, addMonoidAlgebraFunctor_obj]
+  simp
+
+/-- The chart `X ↦ T` sends `X` to `T`. -/
+@[simp]
+theorem polynomialToLaurent_app_X (R : RingCat.{u}) :
+    polynomialToLaurent.app R (Polynomial.X : Polynomial R) =
+      (LaurentPolynomial.T 1 : LaurentPolynomial R) := by
+  simp +instances only [polynomialToLaurent_app, addMonoidAlgebraFunctor_obj]
+  simp
+
 /-- The chart `R[X] → R[T;T⁻¹]`, `X ↦ T⁻¹`, as a natural transformation. -/
 abbrev polynomialToLaurentInv : polynomialFunctor.{u} ⟶ laurentPolynomialFunctor :=
   addMonoidAlgebraMap (-Int.ofNatHom)
+
+/-- The chart `X ↦ T⁻¹` fixes the constants. -/
+@[simp]
+theorem polynomialToLaurentInv_app_C (R : RingCat.{u}) (r : R) :
+    polynomialToLaurentInv.app R (Polynomial.C r) = LaurentPolynomial.C r := by
+  simp +instances only [addMonoidAlgebraMap_app, addMonoidAlgebraFunctor_obj]
+  simp [← Polynomial.monomial_zero_left, ← Polynomial.single_eq_monomial]
+
+/-- The chart `X ↦ T⁻¹` sends `X` to `T⁻¹`. -/
+@[simp]
+theorem polynomialToLaurentInv_app_X (R : RingCat.{u}) :
+    polynomialToLaurentInv.app R (Polynomial.X : Polynomial R) =
+      (LaurentPolynomial.T (-1) : LaurentPolynomial R) := by
+  simp +instances only [addMonoidAlgebraMap_app, addMonoidAlgebraFunctor_obj]
+  simp [Polynomial.X_eq_single]
+
+/-- At a commutative ring `R`, the chart `X ↦ T⁻¹` is the chart `X ↦ T` followed by Mathlib's
+involution `LaurentPolynomial.invert`, which is defined only over commutative rings. -/
+theorem polynomialToLaurentInv_app_of (R : Type u) [CommRing R] :
+    polynomialToLaurentInv.app (.of R) =
+      ofHom ((LaurentPolynomial.invert (R := R)).toRingHom.comp Polynomial.toLaurent) := by
+  ext : 1
+  simp only [addMonoidAlgebraMap_app, addMonoidAlgebraFunctor_obj, hom_ofHom]
+  refine AddMonoidAlgebra.ringHom_ext' ?_ ?_ <;> ext <;>
+    simp [Finsupp.single_apply, neg_eq_iff_eq_neg]
 
 end RingCat
