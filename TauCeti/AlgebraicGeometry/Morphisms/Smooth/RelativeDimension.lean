@@ -57,6 +57,9 @@ subsets of a Jacobson scheme, so they contain closed points.
   irreducible `k`-scheme of dimension `n` is smooth of relative dimension `n`;
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_eq_of_smoothOfRelativeDimension`: conversely,
   a nonempty scheme smooth of relative dimension `n` over `k` has dimension `n`;
+* `AlgebraicGeometry.Scheme.Hom.exists_affine_isStandardSmoothOfRelativeDimension_lt_of_smooth`:
+  a smooth scheme of dimension below `m` has standard smooth affine charts of relative dimension
+  below `m` around every point;
 * `AlgebraicGeometry.Scheme.Hom.smoothOfRelativeDimension_sub_of_comp_toField`: a smooth map
   between schemes smooth of relative dimensions `m` and `n` over a field is smooth of relative
   dimension `m - n`, and `n ≤ m` if the source is nonempty
@@ -78,6 +81,8 @@ subsets of a Jacobson scheme, so they contain closed points.
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Chapter III, Section 10.
+* [HodgeConjecture, SingularLocusDimension.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicGeometry/Smooth/SingularLocusDimension.lean),
+  for the bounded affine-chart argument
 * [HodgeConjecture, `Equidimensional.lean`](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicGeometry/Smooth/Equidimensional.lean)
   proves the complex-field existence and dimension identification. Its chart comparison argument
   is adapted in `existsUnique_smoothOfRelativeDimension`. The function-field formula uses
@@ -122,6 +127,21 @@ private lemma ringKrullDim_stalk_eq_of_isStandardSmoothOfRelativeDimension {W : 
   rw [ringKrullDim_stalk_eq_coheight, coheight_eq_of_isOpenImmersion, ← idealHeight_eq_coheight]
   exact_mod_cast height_eq_of_isStandardSmoothOfRelativeDimension k m y.asIdeal
 
+/-- A standard smooth chart at a point of a smooth scheme over a field has relative
+dimension equal to the stalk dimension at some closed point of the chart. -/
+private lemma exists_smooth_chart_with_closed_point [Smooth f] (x : X) :
+    ∃ (n : ℕ) (V : X.Opens) (_ : IsAffineOpen V), x ∈ V ∧
+      (f.appLE ⊤ V le_top).hom.IsStandardSmoothOfRelativeDimension n ∧
+      ∃ y : X, IsClosed {y} ∧ ringKrullDim (X.presheaf.stalk y) = n := by
+  obtain ⟨n, U, _, V, hV, hxV, e, hn⟩ :=
+    f.exists_isStandardSmoothOfRelativeDimension_of_smooth x
+  -- The only nonempty open of `Spec k` is the whole space.
+  obtain rfl : U = ⊤ := eq_top_iff.mpr fun z _ ↦ Subsingleton.elim (f x) z ▸ e hxV
+  have : JacobsonSpace X := LocallyOfFiniteType.jacobsonSpace f
+  obtain ⟨y, hyV, hy⟩ := nonempty_inter_closedPoints ⟨x, hxV⟩ V.isOpen.isLocallyClosed
+  exact ⟨n, V, hV, hxV, hn, y, hy,
+    ringKrullDim_stalk_eq_of_isStandardSmoothOfRelativeDimension f hV hn hyV hy⟩
+
 /-- A morphism `f : X ⟶ Spec k` is smooth of relative dimension `n` if and only if it is smooth
 and the local ring of `X` at every closed point has Krull dimension `n`. -/
 theorem smoothOfRelativeDimension_iff_ringKrullDim_stalk_eq (n : ℕ) :
@@ -132,21 +152,9 @@ theorem smoothOfRelativeDimension_iff_ringKrullDim_stalk_eq (n : ℕ) :
       SmoothOfRelativeDimension.exists_isStandardSmoothOfRelativeDimension_appLE_top f n x
     exact ringKrullDim_stalk_eq_of_isStandardSmoothOfRelativeDimension f W.property h hxW hx
   · intro x
-    obtain ⟨U, hU, V, hV, hxV, e, hst⟩ := (Smooth.iff_forall_exists_isStandardSmooth f).mp ‹_› x
-    -- The only nonempty open of `Spec k` is `⊤`.
-    obtain rfl : U = ⊤ := eq_top_iff.mpr fun z _ ↦ Subsingleton.elim (f x) z ▸ e hxV
-    -- The chart is standard smooth of some relative dimension `m`.
-    let := (f.appLE ⊤ V e).hom.toAlgebra
-    obtain ⟨ι, σ, _, _, ⟨P⟩⟩ := hst
-    have hm : (f.appLE ⊤ V e).hom.IsStandardSmoothOfRelativeDimension P.dimension :=
-      ⟨_, _, _, ‹_›, P, rfl⟩
-    -- Comparing with a closed point of `X` in the chart shows `m = n`.
-    have : JacobsonSpace X := LocallyOfFiniteType.jacobsonSpace f
-    obtain ⟨y, hyV, hy⟩ := nonempty_inter_closedPoints ⟨x, hxV⟩ V.isOpen.isLocallyClosed
-    have hmn : P.dimension = n := by
-      exact_mod_cast (ringKrullDim_stalk_eq_of_isStandardSmoothOfRelativeDimension f hV hm hyV
-        hy).symm.trans (hdim y hy)
-    exact ⟨⊤, hU, V, hV, hxV, e, hmn ▸ hm⟩
+    obtain ⟨m, V, hV, hxV, hm, y, hy, he⟩ := exists_smooth_chart_with_closed_point f x
+    have hmn : m = n := by exact_mod_cast he.symm.trans (hdim y hy)
+    exact ⟨⊤, isAffineOpen_top _, V, hV, hxV, le_top, hmn ▸ hm⟩
 
 /-- A closed point of a scheme smooth of relative dimension `n` over a field has codimension `n`.
 For instance, a rational point of a smooth curve is a point of codimension one. -/
@@ -200,6 +208,19 @@ theorem topologicalKrullDim_eq_of_smoothOfRelativeDimension [Nonempty X]
       (Set.univ_nonempty : (Set.univ : Set X).Nonempty) isOpen_univ.isLocallyClosed
     rw [← hdim x hx, ringKrullDim_stalk_eq_coheight]
     exact coheight_le_topologicalKrullDim x
+
+/-- On a smooth scheme over a field of dimension less than `m`, every point has an affine
+neighborhood whose structure map is standard smooth of some relative dimension `n < m`. -/
+theorem
+  _root_.AlgebraicGeometry.Scheme.Hom.exists_affine_isStandardSmoothOfRelativeDimension_lt_of_smooth
+    [Smooth f] {m : ℕ}
+    (hdim : topologicalKrullDim X < m) (x : X) :
+    ∃ (V : X.Opens) (_ : IsAffineOpen V), x ∈ V ∧ ∃ n : ℕ, n < m ∧
+      (f.appLE ⊤ V le_top).hom.IsStandardSmoothOfRelativeDimension n := by
+  obtain ⟨n, V, hV, hxV, hn, y, _, he⟩ := exists_smooth_chart_with_closed_point f x
+  have hlt := (coheight_le_topologicalKrullDim y).trans_lt hdim
+  rw [← ringKrullDim_stalk_eq_coheight, he] at hlt
+  exact ⟨V, hV, hxV, n, by exact_mod_cast hlt, hn⟩
 
 /-- A smooth integral scheme over a field is smooth of relative dimension the
 transcendence degree of its function field. -/
