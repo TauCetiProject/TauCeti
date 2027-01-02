@@ -7,9 +7,11 @@ module
 
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.Order.Atoms
 public import Mathlib.LinearAlgebra.Matrix.Dual
 public import Mathlib.Order.ModularLattice
+public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.Combinatorics.HyperplaneArrangement.Basic
 public import TauCeti.Order.Grade
 import TauCeti.LinearAlgebra.Dimension.RankNullity
@@ -48,6 +50,9 @@ semimodular, hence geometric.
 
 ## Main results
 
+* `TauCeti.Arrangement.linearIndepOn_normal_iff_finrank_vectorSpan_flat_add_card`: when `#B`
+  hyperplanes have a common point, their normals are linearly independent exactly when their flat
+  has codimension `#B`.
 * `TauCeti.Arrangement.height_add_finrank`: height in the intersection poset is codimension.
 * `TauCeti.Arrangement.isLUB_space_covBy`: a flat is the least upper bound of the hyperplanes
   containing it.
@@ -217,6 +222,28 @@ theorem finrank_vectorSpan_flat_add_finrank_span_normal {B : Finset ι} (hB : (A
     ← finrank_span_normalDual A (B : Set ι),
     Subspace.finrank_add_finrank_dualCoannihilator_eq,
     Module.finrank_fintype_fun_eq_card]
+
+/-- Over a semisimple ring, hyperplanes with linearly independent normals have a common point. -/
+theorem nonempty_flat_of_linearIndepOn {R : Type*} [Ring R] [IsSemisimpleRing R]
+    {A : Arrangement R ι d} {B : Finset ι} (hB : LinearIndepOn R A.normal (B : Set ι)) :
+    (A.flat B).Nonempty := by
+  obtain ⟨x, hx⟩ := LinearIndependent.mulVec_surjective
+    (M := Matrix.of fun i : (B : Set ι) ↦ A.normal i)
+    (by simpa only [Matrix.row_of, LinearIndepOn] using hB)
+    fun i ↦ A.offset i
+  exact ⟨x, mem_flat.2 fun i hi ↦ by simpa [Matrix.mulVec_apply] using congrFun hx ⟨i, hi⟩⟩
+
+/-- The normals of hyperplanes with a common point are linearly independent exactly when the
+dimension of the flat and the number of hyperplanes add up to the dimension of the ambient
+space. -/
+theorem linearIndepOn_normal_iff_finrank_vectorSpan_flat_add_card {B : Finset ι}
+    (hB : (A.flat B).Nonempty) :
+    LinearIndepOn K A.normal (B : Set ι) ↔
+      finrank K (vectorSpan K (A.flat B)) + #B = Fintype.card d := by
+  rw [← finrank_vectorSpan_flat_add_finrank_span_normal hB, Nat.add_left_cancel_iff,
+    LinearIndepOn, linearIndependent_iff_card_eq_finrank_span, Set.finrank,
+    ← Set.image_eq_range]
+  simp
 
 /-- A normal lies in the span of the normals cutting out a nonempty flat exactly when it is
 orthogonal to the direction of that flat. -/
