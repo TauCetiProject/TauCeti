@@ -64,4 +64,5 @@ theorem Ideal.eq_zero_of_pow_smul_eq_zero_of_ringChar_smul_eq_zero {R : Type*} [
   have hp : (ringChar (R ⧸ P)).Prime := CharP.prime_ringChar (R ⧸ P)
   have hcop : Nat.Coprime (k ^ r) (ringChar (R ⧸ P)) :=
     (hp.coprime_iff_not_dvd.mpr ((Ideal.ringChar_quotient_dvd_iff k).not.mpr hk)).symm.pow_left r
-  exact TauCeti.eq_of_nsmul_eq_of_nsmul_eq_zero hcop (by simpa using hx) hpx (by simp)
+  exact (TauCeti.nsmul_right_inj_of_nsmul_eq_zero_of_coprime hpx (nsmul_zero _) hcop.symm).1
+    (by rw [hx, nsmul_zero])

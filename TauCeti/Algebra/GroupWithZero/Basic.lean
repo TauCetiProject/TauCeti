@@ -56,9 +56,10 @@ theorem mul_eq_zero_of_mul_pow_eq_zero {M : Type*} [MonoidWithZero M] [IsReduced
     | zero => simpa using h
     | succ k =>
       apply ih
-      have hba : b * (a * b ^ (k + 1)) = 0 := eq_zero_of_pow_eq_zero (n := 2) <| by
-        rw [sq, mul_assoc, ← mul_assoc (a * b ^ (k + 1)), mul_assoc a, ← pow_succ, h,
-          zero_mul, mul_zero]
+      have hba : b * (a * b ^ (k + 1)) = 0 := eq_zero_of_pow_eq_zero (n := 2) <| calc
+        (b * (a * b ^ (k + 1))) ^ 2 = b * (a * b ^ (k + 1 + 1) * (a * b ^ (k + 1))) := by
+          simp only [sq, pow_succ b (k + 1), mul_assoc]
+        _ = 0 := by rw [h, zero_mul, mul_zero]
       exact eq_zero_of_pow_eq_zero (n := 2) <| calc
         (a * b ^ (k + 1)) ^ 2 = (a * (b ^ k * b)) * (a * b ^ (k + 1)) := by rw [sq, pow_succ b]
         _ = a * b ^ k * (b * (a * b ^ (k + 1))) := by simp only [mul_assoc]

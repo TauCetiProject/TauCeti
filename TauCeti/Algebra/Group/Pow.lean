@@ -26,7 +26,8 @@ import TauCeti.Data.Nat.Periodic.Basic
 
 ## Main results
 
-* `TauCeti.pow_eq_pow_of_modEq_of_pow_add_eq`: if `a ^ (i + q) = a ^ i`, then `a ^ m = a ^ n`
+* `TauCeti.pow_eq_pow_of_modEq_of_pow_add_eq` and
+  `TauCeti.nsmul_eq_nsmul_of_modEq_of_add_nsmul_eq`: if `a ^ (i + q) = a ^ i`, then `a ^ m = a ^ n`
   whenever `m, n ≥ i` and `m ≡ n [MOD q]`.
 * `TauCeti.pow_eq_pow_of_pow_succ_eq_pow`: if `a ^ (n + 1) = a ^ n` then `a ^ k = a ^ n` for all
   `k ≥ n`.
@@ -88,6 +89,9 @@ variable {M : Type*} [Monoid M] {a : M} {q : ℕ}
 /-- If `a ^ (i + q) = a ^ i`, then the powers of `a` with exponent at least `i` repeat with
 period `q`: two of them with exponents congruent modulo `q` are equal. The case `i = 0` is
 Mathlib's `pow_eq_pow_of_modEq`, the case `q = 1` is `pow_eq_pow_of_pow_succ_eq_pow`. -/
+@[to_additive nsmul_eq_nsmul_of_modEq_of_add_nsmul_eq
+/-- If `(i + q) • a = i • a` in an additive monoid, then the multiples of `a` by numbers at least
+`i` repeat with period `q`: two of them with coefficients congruent modulo `q` are equal. -/]
 theorem pow_eq_pow_of_modEq_of_pow_add_eq {i m n : ℕ} (h : a ^ (i + q) = a ^ i) (hm : i ≤ m)
     (hn : i ≤ n) (hmn : m ≡ n [MOD q]) : a ^ m = a ^ n := by
   have hper (k : ℕ) (hk : i ≤ k) : a ^ (k + q) = a ^ k := by
@@ -256,13 +260,12 @@ theorem zpow_eq_zpow_of_modEq {M : Type*} [DivisionMonoid M] {n : ℕ} {η : M}
   rcases eq_or_ne n 0 with rfl | hn
   · obtain rfl : l = m := by simpa [Int.ModEq] using h
     rfl
-  let u : Mˣ := Units.ofPowEqOne η n hη hn
-  have hu : u ^ n = 1 := Units.pow_ofPowEqOne hη hn
+  obtain ⟨u, rfl⟩ := IsUnit.of_pow_eq_one hη hn
+  have hu : u ^ n = 1 := Units.ext (by rwa [Units.val_pow_eq_pow_val, Units.val_one])
   obtain ⟨c, hc⟩ := h.dvd
   have hm : m = l + n * c := by omega
-  calc η ^ l = ((u ^ l : Mˣ) : M) := (Units.val_zpow_eq_zpow_val u l).symm
-    _ = ((u ^ m : Mˣ) : M) := by rw [hm, zpow_add, zpow_mul, zpow_natCast, hu, one_zpow, mul_one]
-    _ = η ^ m := Units.val_zpow_eq_zpow_val u m
+  rw [← Units.val_zpow_eq_zpow_val, ← Units.val_zpow_eq_zpow_val, hm, zpow_add, zpow_mul,
+    zpow_natCast, hu, one_zpow, mul_one]
 
 /-- In a division monoid, the power `x ^ (-(s * a))` with `s : ℕ` is the `s`-th power of
 `x ^ (-a)`. -/

@@ -135,6 +135,7 @@ theorem Module.eq_zero_of_nsmul_eq_zero_of_coprime {A M V : Type*} [Semiring A] 
 
 /-- An integer multiple of an element of a module over a semiring `A` in which `(p : A) = 0`
 only depends on the residue of the integer modulo `p`. -/
-theorem Module.zsmul_eq_zsmul_of_modEq {A M : Type*} [Semiring A] [AddCommGroup M] [Module A M]
-    {p : ℕ} (hp : (p : A) = 0) {m n : ℤ} (h : m ≡ n [ZMOD p]) (x : M) : m • x = n • x :=
+theorem Module.zsmul_eq_zsmul_of_modEq {A M : Type*} [Semiring A] [SubtractionCommMonoid M]
+    [Module A M] {p : ℕ} (hp : (p : A) = 0) {m n : ℤ} (h : m ≡ n [ZMOD p]) (x : M) :
+    m • x = n • x :=
   TauCeti.zsmul_eq_zsmul_of_modEq (Module.nsmul_eq_zero_of_natCast_eq_zero hp x) h
