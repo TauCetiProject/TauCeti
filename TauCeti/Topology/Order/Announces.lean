@@ -39,6 +39,8 @@ along the sequence.
 
 * `TauCeti.Announces.le_iff`: if `u` announces `t`, then `t ≤ s` iff `t = ⊥` or `u n < s` for all
   `n`.
+* `TauCeti.Announces.isLUB`, `TauCeti.Announces.tendsto`: a point which covers no other point is
+  the least upper bound and the limit of any sequence announcing it.
 * `TauCeti.Announces.inf`, `TauCeti.Announces.sup`: minima and maxima of announcing sequences
   announce the minimum and the maximum.
 * `TauCeti.Announces.ite_lt_sup`: switching from an announcing sequence of `s` to one of `t ≥ s`,
@@ -96,6 +98,15 @@ end Preorder
 theorem announces_bot_iff [PartialOrder α] [OrderBot α] {u : ℕ → α} :
     Announces u ⊥ ↔ ∀ n, u n = ⊥ :=
   ⟨fun h n ↦ le_bot_iff.1 (h.le n), fun h ↦ funext h ▸ announces_bot⟩
+
+/-- A point which covers no other point is the least upper bound of any sequence announcing it. -/
+theorem Announces.isLUB [SemilatticeInf α] [OrderBot α] {u : ℕ → α} {t : α} (h : Announces u t)
+    (hcov : ∀ a, ¬ a ⋖ t) : IsLUB (range u) t := by
+  refine ⟨forall_mem_range.2 h.le, fun b hb ↦ by_contra fun hbt ↦ ?_⟩
+  have hlt : b ⊓ t < t := inf_le_right.lt_of_ne fun he ↦ hbt (he ▸ inf_le_left)
+  obtain ⟨v, hbv, hvt⟩ := (not_covBy_iff hlt).1 (hcov _)
+  obtain ⟨n, hn⟩ := h.exists_le v hvt
+  exact (le_inf (hn.trans (hb (mem_range_self n))) hvt.le).not_gt hbv
 
 section LinearOrder
 
@@ -198,6 +209,12 @@ theorem tendsto_nhdsLT (h : Announces u t) (ht : ⊥ < t) (hcov : ∀ a, ¬ a �
     exact (h.eventually_le hbt).mono fun n hn ↦ hab.trans_le hn
   · exact .of_forall fun n ↦ (h.le n).trans_lt ha
 
+/-- An announcing sequence of a point which covers no other point converges to it. -/
+theorem tendsto (h : Announces u t) (hcov : ∀ a, ¬ a ⋖ t) : Tendsto u atTop (𝓝 t) := by
+  rcases eq_bot_or_bot_lt t with rfl | ht
+  · exact tendsto_const_nhds.congr fun n ↦ (announces_bot_iff.1 h n).symm
+  · exact (h.tendsto_nhdsLT ht hcov).mono_right nhdsWithin_le_nhds
+
 end Announces
 
 /-- If the sequences `u i` announce `t i` for every `i : ℕ`, the diagonal maxima
@@ -224,14 +241,9 @@ nondecreasing, converges to `t` and is strictly below `t` when `t ≠ ⊥`. This
 covering `a`, which is announced by the constant sequence `a`. -/
 theorem announces_iff_tendsto [DenselyOrdered α] [TopologicalSpace α] [OrderTopology α] :
     Announces u t ↔ Monotone u ∧ Tendsto u atTop (𝓝 t) ∧ (⊥ < t → ∀ n, u n < t) := by
-  refine ⟨fun h ↦ ⟨h.monotone, ?_, h.lt⟩, fun ⟨hmono, hlim, hlt⟩ ↦
-    ⟨hmono, hmono.ge_of_tendsto hlim, hlt, fun v hv ↦ ?_⟩⟩
-  · rcases eq_bot_or_bot_lt t with rfl | ht
-    · exact tendsto_const_nhds.congr fun n ↦ (announces_bot_iff.1 h n).symm
-    · exact (h.tendsto_nhdsLT ht fun _ hc ↦
-        have ⟨_, hac, hct⟩ := exists_between hc.lt
-        hc.2 hac hct).mono_right nhdsWithin_le_nhds
-  · exact ((hlim.eventually_const_lt hv).exists).imp fun _ hn ↦ hn.le
+  refine ⟨fun h ↦ ⟨h.monotone, h.tendsto fun _ ↦ not_covBy_of_denselyOrdered, h.lt⟩,
+    fun ⟨hmono, hlim, hlt⟩ ↦ ⟨hmono, hmono.ge_of_tendsto hlim, hlt, fun v hv ↦ ?_⟩⟩
+  exact ((hlim.eventually_const_lt hv).exists).imp fun _ hn ↦ hn.le
 
 variable (t) in
 /-- In a linear order with the order topology and a least element, every point with a countable

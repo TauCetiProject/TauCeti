@@ -197,6 +197,7 @@ theorem not_hasAnnouncingSequence_hittingAfter_Ici
   rw [hasAnnouncingSequence_iff]
   rintro ⟨ρ, hρ⟩
   exact h.not_ae_tendsto_and_lt_hittingAfter_Ici hrc hα hc hρ.isStoppingTime
-    (.of_forall fun ω ↦ ⟨hρ.tendsto ω, fun n ↦ hρ.lt n ω⟩)
+    (.of_forall fun ω ↦ ⟨(hρ.announces ω).tendsto fun _ ↦ not_covBy_of_denselyOrdered,
+      fun n ↦ hρ.lt n ω⟩)
 
 end TauCeti.Probability.IsFilteredPoissonProcess
