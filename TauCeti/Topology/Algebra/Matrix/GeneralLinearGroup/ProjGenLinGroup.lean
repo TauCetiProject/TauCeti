@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Group.Subgroup
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos.Basic
+import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Group.Strict
 import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
 
@@ -104,6 +105,14 @@ instance : IsTopologicalGroup PGL(n, R) :=
 quotient `PGL(n, R)` is regular Hausdorff. -/
 instance [T2Space R] : T3Space PGL(n, R) :=
   inferInstanceAs (T3Space (GL n R ⧸ Subgroup.center (GL n R)))
+
+/-- Over a locally compact Hausdorff topological commutative ring `R`, `PGL(n, R)` is weakly
+locally compact: `GL n R` is the group of units of the matrix ring, hence weakly locally compact
+for finite `n`, and `PGL(n, R)` is an open quotient of `GL n R`. -/
+instance instWeaklyLocallyCompactSpace [Finite n] [T1Space R] [LocallyCompactSpace R] :
+    WeaklyLocallyCompactSpace PGL(n, R) := by
+  have : WeaklyLocallyCompactSpace (GL n R) := inferInstance
+  exact QuotientGroup.isOpenQuotientMap_mk.weaklyLocallyCompactSpace
 
 section Sign
 
