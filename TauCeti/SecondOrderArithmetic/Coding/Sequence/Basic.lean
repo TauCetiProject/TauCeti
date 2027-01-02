@@ -487,6 +487,13 @@ theorem concatSeq_zero_left {s l : N} (hs : IsSeqCode s l) :
     fun i _ hi => absurd hi (not_lt_zero hB i),
     fun i y _ => by rw [zero_add hB hI]⟩
 
+/-- Every coded sequence of length `1` is vacuously strictly increasing. -/
+theorem isIncSeq_one_iff {s : N} : IsIncSeq s one ↔ IsSeqCode s one := by
+  rw [isIncSeq_def]
+  refine ⟨fun h => h.1, fun hs => ⟨hs, fun i₁ i₂ _ _ h12 h2 => ?_⟩⟩
+  rw [(lt_one_iff_eq_zero hB hI).mp h2] at h12
+  exact absurd h12 (not_lt_zero hB i₁)
+
 /-- Any prefix of a strictly increasing sequence is strictly increasing of at most the same
 length. -/
 theorem IsIncSeq.of_isSeqPrefix {s t l₂ : N} (ht : IsIncSeq t l₂) (hst : IsSeqPrefix s t) :

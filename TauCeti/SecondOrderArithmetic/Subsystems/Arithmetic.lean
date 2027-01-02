@@ -352,6 +352,13 @@ theorem zero_lt_one : lt zero (one : N) := by
   have h := lt_add_one hB (zero : N)
   rwa [zero_add hB hI] at h
 
+/-- `x < 1 ↔ x = 0`. -/
+theorem lt_one_iff_eq_zero {x : N} : lt x one ↔ x = zero := by
+  have h1 : lt x (add zero one) ↔ le x zero := lt_add_one_iff hB
+  rw [zero_add hB hI] at h1
+  rw [h1]
+  exact ⟨fun h => le_antisymm hB hI h (zero_le hB hI x), fun h => h ▸ le_refl zero⟩
+
 /-- `1 ≤ x ↔ x ≠ 0`. -/
 theorem one_le_iff_ne_zero {x : N} : le one x ↔ x ≠ zero :=
   ⟨fun h hx => not_lt_zero hB zero (lt_of_lt_of_le hB hI (zero_lt_one hB hI) (hx ▸ h)),
