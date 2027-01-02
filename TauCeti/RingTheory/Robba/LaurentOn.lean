@@ -34,7 +34,8 @@ derivative.
   the positive radii of `I`, and the ring of the corresponding series.
 * `TauCeti.LaurentOn.restrict`: restriction to a smaller set of radii.
 * `TauCeti.LaurentOn.map`: extension of coefficients along an isometric ring homomorphism.
-* `TauCeti.LaurentOn.rescale`: the substitution `t ↦ c t`.
+* `TauCeti.LaurentOn.rescale`: the substitution `t ↦ c t`, which is injective
+  (`TauCeti.LaurentOn.rescale_injective`).
 * `TauCeti.LaurentOn.invert`: the substitution `t ↦ t⁻¹`.
 * `TauCeti.LaurentOn.derivative`: the derivation `d / dt`.
 * `TauCeti.LaurentOn.residue`: the coefficient of `t⁻¹`.
@@ -269,14 +270,10 @@ variable {R S : Type*} [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R
 
 /-! ### Restriction -/
 
-/-- Restriction to a smaller set of radii; it does not change the coefficients. -/
-noncomputable def restrict (h : J ⊆ I) : LaurentOn R I →ₐ[R] LaurentOn R J where
-  toFun := Submodule.inclusion (laurentOnCoeff_anti h)
-  map_one' := Subtype.ext <| coe_one.trans coe_one.symm
-  map_mul' f g := Subtype.ext <| (coe_mul f g).trans (coe_mul _ _).symm
-  map_zero' := map_zero _
-  map_add' := map_add _
-  commutes' c := Subtype.ext <| by simp
+/-- Restriction to a smaller set of radii, the inclusion of convolution rings
+`TauCeti.IsConvolutionRing.inclusion`; it does not change the coefficients. -/
+noncomputable def restrict (h : J ⊆ I) : LaurentOn R I →ₐ[R] LaurentOn R J :=
+  inclusion (laurentOnCoeff_anti h)
 
 @[simp]
 theorem coe_restrict (h : J ⊆ I) (f : LaurentOn R I) : (restrict h f : ℤ → R) = f :=
@@ -288,7 +285,7 @@ theorem restrict_monomial (h : J ⊆ I) (n : ℤ) (c : R) :
   Subtype.ext <| by simp
 
 theorem restrict_injective (h : J ⊆ I) : Function.Injective (restrict (R := R) h) :=
-  Submodule.inclusion_injective (laurentOnCoeff_anti h)
+  inclusion_injective (laurentOnCoeff_anti h)
 
 @[simp]
 theorem restrict_refl : restrict (R := R) (Set.Subset.refl I) = AlgHom.id R (LaurentOn R I) :=
@@ -508,6 +505,11 @@ theorem rescale_monomial (n : ℤ) (a : K) :
   IsConvolutionRing.ext fun m ↦ by
     by_cases hm : m = n <;> simp [hm]
 
+/-- The substitution `t ↦ c t` is injective: it multiplies the coefficient of `tⁿ` by `cⁿ ≠ 0`. -/
+theorem rescale_injective : Function.Injective (rescale (I := I) (J := J) c h) := fun f g hfg ↦
+  IsConvolutionRing.ext fun n ↦ by
+    simpa [zpow_ne_zero n c.ne_zero] using congrArg (fun z : LaurentOn K J ↦ (z : ℤ → K) n) hfg
+
 /-- The substitution `t ↦ t` is restriction. -/
 @[simp]
 theorem rescale_one (h : ∀ ρ ∈ J, ‖((1 : Kˣ) : K)‖ * ρ ∈ I) :
@@ -534,6 +536,13 @@ theorem restrict_rescale {I' : Set ℝ} [Fact (I' ∩ Set.Ioi 0).Nonempty] (h' :
 theorem rescale_restrict {I' : Set ℝ} [Fact (I' ∩ Set.Ioi 0).Nonempty] (h' : I ⊆ I')
     (f : LaurentOn K I') :
     rescale c h (restrict h' f) = rescale c (fun ρ hρ ↦ h' (h ρ hρ)) f :=
+  (rfl)
+
+/-- The substitution `t ↦ c t` commutes with inclusions of coefficient modules. -/
+theorem inclusion_rescale {I' J' : Set ℝ} [Fact (I' ∩ Set.Ioi 0).Nonempty]
+    [Fact (J' ∩ Set.Ioi 0).Nonempty] (hJ : laurentOnCoeff K J ≤ laurentOnCoeff K J')
+    (hI : laurentOnCoeff K I ≤ laurentOnCoeff K I') (h' : ∀ ρ ∈ J', ‖(c : K)‖ * ρ ∈ I')
+    (f : LaurentOn K I) : inclusion hJ (rescale c h f) = rescale c h' (inclusion hI f) :=
   (rfl)
 
 /-- Extension of coefficients carries the substitution `t ↦ c t` to `t ↦ σ(c) t`. -/

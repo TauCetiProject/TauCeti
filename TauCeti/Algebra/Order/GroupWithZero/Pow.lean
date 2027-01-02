@@ -49,8 +49,10 @@ with zero and divisibility rigidity in discrete archimedean ordered groups with 
   largest.
 * `TauCeti.pow_le_max_one_pow`: `c ^ m ≤ max 1 c ^ n` for `0 ≤ c` and `m ≤ n`.
 * `TauCeti.pow_le_max_one_pow_pow`: `c ^ m ≤ (max 1 c ^ k) ^ n` for `0 ≤ c` and `m ≤ k * n`.
-* `TauCeti.zpow_le_max_endpoints`: on a positive interval, an integer power is bounded above by
-  the larger of its endpoint values.
+* `TauCeti.zpow_le_max_endpoints`, `TauCeti.min_endpoints_le_zpow`: on a positive interval, an
+  integer power is bounded above by the larger and below by the smaller of its endpoint values.
+* `TauCeti.subsingleton_setOf_mul_zpow_eq`: two weighted integer powers `a ρ ^ i` and `b ρ ^ k`
+  with `i ≠ k` and `a ≠ 0` agree at most at one positive `ρ`.
 * `TauCeti.mul_mul_pow_le_sq_mul_pow`: `a * (r * b) ^ n ≤ (r ^ 2 * b) ^ n` when `a ≤ r ^ n` and
   `0 ≤ r * b`.
 * `TauCeti.le_one_sup_of_pow_le_pow_mul`: if `n < m` and `x ^ m ≤ x ^ n * K`, then `x ≤ 1 ⊔ K`.
@@ -183,6 +185,32 @@ theorem zpow_le_max_endpoints {G₀ : Type*} [GroupWithZero G₀] [LinearOrder G
     simp only [zpow_negSucc, ← inv_pow]
     exact le_max_of_le_left
       (pow_le_pow_left₀ (inv_nonneg.2 (hr.le.trans hrρ)) (inv_anti₀ hr hrρ) _)
+
+/-- On a positive interval, every integer power is bounded below by the smaller endpoint power. -/
+theorem min_endpoints_le_zpow {G₀ : Type*} [GroupWithZero G₀] [LinearOrder G₀]
+    [PosMulMono G₀] [MulPosMono G₀] {r ρ s : G₀} (hr : 0 < r) (hrρ : r ≤ ρ) (hρs : ρ ≤ s)
+    (n : ℤ) : min (r ^ n) (s ^ n) ≤ ρ ^ n := by
+  cases n with
+  | ofNat k =>
+    simp only [Int.ofNat_eq_natCast, zpow_natCast]
+    exact min_le_of_left_le (pow_le_pow_left₀ hr.le hrρ k)
+  | negSucc k =>
+    have := PosMulMono.toPosMulReflectLT (α := G₀)
+    have := MulPosMono.toMulPosReflectLT (α := G₀)
+    simp only [zpow_negSucc, ← inv_pow]
+    exact min_le_of_right_le (pow_le_pow_left₀ (inv_nonneg.2 (hr.le.trans (hrρ.trans hρs)))
+      (inv_anti₀ (hr.trans_le hrρ) hρs) _)
+
+/-- Two weighted integer powers `a ρ ^ i` and `b ρ ^ k` with `i ≠ k` and `a ≠ 0` agree at most at
+one positive `ρ`: there `ρ ^ (i - k) = a⁻¹ * b`, which determines `ρ`. -/
+theorem subsingleton_setOf_mul_zpow_eq {G₀ : Type*} [GroupWithZero G₀] [LinearOrder G₀]
+    [PosMulStrictMono G₀] [MulPosMono G₀] {a b : G₀} {i k : ℤ} (hik : i ≠ k) (ha : a ≠ 0) :
+    {ρ : G₀ | 0 < ρ ∧ a * ρ ^ i = b * ρ ^ k}.Subsingleton := by
+  have key {τ : G₀} (hτ : 0 < τ) (h : a * τ ^ i = b * τ ^ k) : τ ^ (i - k) = a⁻¹ * b := by
+    rw [eq_inv_mul_iff_mul_eq₀ ha, zpow_sub₀ hτ.ne', ← mul_div_assoc, h,
+      mul_div_cancel_right₀ _ (zpow_ne_zero _ hτ.ne')]
+  rintro ρ ⟨hρ, hρik⟩ σ ⟨hσ, hσik⟩
+  exact (zpow_left_inj₀ hρ.le hσ.le (sub_ne_zero.2 hik)).1 ((key hρ hρik).trans (key hσ hσik).symm)
 
 /-- In a preordered commutative monoid with zero, if `a ≤ r ^ n` and `0 ≤ r * b`, then
 `a * (r * b) ^ n ≤ (r ^ 2 * b) ^ n`. -/
