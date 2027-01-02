@@ -17,11 +17,12 @@ import TauCeti.LinearAlgebra.AffineSpace.Independent
 /-!
 # Short-turn separation of Schwarz--Christoffel sides
 
-The bounded sides of a Schwarz--Christoffel polygon are positive multiples of unit vectors whose
-arguments are the Schwarz--Christoffel edge angles.  If `i + 1 < j` and the edge angles from `i`
-through `j` are strictly increasing by less than `π`, then the intermediate chord from vertex
-`i + 1` to vertex `j` lies strictly on one side of the supporting line of side `i`.  Consequently
-the first and last sides cannot meet when at least one complete side lies between them.
+For nondecreasing prevertices and integrable endpoints, each bounded side of a Schwarz--Christoffel
+polygon is a nonnegative multiple of the unit vector whose argument is the Schwarz--Christoffel edge
+angle, and a positive multiple when its two prevertices are distinct. If `i + 1 < j` and the edge
+angles from `i` through `j` are strictly increasing by less than `π`, then the intermediate chord
+from vertex `i + 1` to vertex `j` lies strictly on one side of the supporting line of side `i`.
+Consequently the first and last sides cannot meet when at least one complete side lies between them.
 
 This file records that geometric part of the global boundary-simplicity argument.  It is stated in
 terms of strict monotonicity of the edge angles along the chain and a short-turn bound, so that
@@ -32,9 +33,15 @@ the other arc through the closing side.
 ## Main results
 
 * `TauCeti.schwarzChristoffelVertex_succ_sub_eq_norm_mul` identifies each bounded side vector.
+* `TauCeti.im_exp_neg_mul_schwarzChristoffelVertex_succ_sub_eq` computes the height of a rotated
+  bounded side vector.
 * `TauCeti.im_exp_neg_mul_schwarzChristoffelVertex_sub_pos_of_short_turn` puts the intermediate
   chord from vertex `i + 1` to vertex `j` strictly to the left of side `i` when `i + 1 < j` and
   the edge angles are strictly ordered with total turn less than `π`.
+* `TauCeti.disjoint_schwarzChristoffelPolygon_bounded_edgeSet_of_chord_sine` separates two
+  bounded polygon sides from a strict signed height of the connecting chord and a weak sine of
+  the same sign. It permits changes in the sign of turning exponents, so it applies to nonconvex
+  polygonal data.
 * `TauCeti.disjoint_schwarzChristoffelPolygon_edgeSet_of_short_turn` separates two nonadjacent
   bounded polygon sides whenever the intervening turn is less than `π`.
 
@@ -91,11 +98,11 @@ theorem schwarzChristoffelPolygon_bounded_edgeSet_inter_subset_vertex_of_adjacen
 /-- The vector of a bounded Schwarz--Christoffel side is its length times the unit vector whose
 argument is the edge angle at the side's left prevertex.
 
-The prevertices are strictly ordered, and integrability is required only at the two endpoints of
-the side.  These are exactly the hypotheses needed to apply the closed-edge direction formula to
-consecutive indexed prevertices. -/
+The prevertices are nondecreasing, and integrability is required only at the two endpoints of
+the side. If the two prevertices of the side coincide, then so do its vertices, and both sides of
+the equation are zero. -/
 theorem schwarzChristoffelVertex_succ_sub_eq_norm_mul (a e : Fin (n + 1) → ℝ)
-    (z₀ : UpperHalfPlane) (ha : StrictMono a) (i : Fin n)
+    (z₀ : UpperHalfPlane) (ha : Monotone a) (i : Fin n)
     (hfinite_left : -1 < ∑ k with a k = a i.castSucc, e k)
     (hfinite_right : -1 < ∑ k with a k = a i.succ, e k) :
     schwarzChristoffelVertex a e z₀ i.succ -
@@ -103,33 +110,111 @@ theorem schwarzChristoffelVertex_succ_sub_eq_norm_mul (a e : Fin (n + 1) → ℝ
       (‖schwarzChristoffelVertex a e z₀ i.succ -
           schwarzChristoffelVertex a e z₀ i.castSucc‖ : ℂ) *
         Complex.exp (schwarzChristoffelEdgeAngle a e (a i.castSucc) * Complex.I) := by
-  have hai : a i.castSucc < a i.succ := ha i.castSucc_lt_succ
+  have hai : a i.castSucc ≤ a i.succ := ha i.castSucc_le_succ
   have hfree : ∀ k, e k ≠ 0 → a k ∉ Ioo (a i.castSucc) (a i.succ) :=
-    fun k _ ↦ notMem_Ioo_castSucc_succ a ha.monotone i k
-  simpa only [schwarzChristoffelBoundary_apply_prevertex a e z₀ i.castSucc hfinite_left,
-    schwarzChristoffelBoundary_apply_prevertex a e z₀ i.succ hfinite_right] using
+    fun k _ ↦ notMem_Ioo_castSucc_succ a ha i k
+  simpa only [schwarzChristoffelBoundary_apply_prevertex a e z₀ i.castSucc,
+    schwarzChristoffelBoundary_apply_prevertex a e z₀ i.succ] using
     schwarzChristoffelBoundary_sub_eq_norm_mul a e z₀ hfree hfinite_left hfinite_right
-      (x := a i.succ) (y := a i.castSucc) ⟨hai.le, le_rfl⟩ ⟨le_rfl, hai.le⟩ hai.le
+      (x := a i.succ) (y := a i.castSucc) ⟨hai, le_rfl⟩ ⟨le_rfl, hai⟩ hai
+
+/-- After rotating by `-θ`, the height of a bounded Schwarz--Christoffel side vector is its length
+times the sine of its edge angle measured from `θ`.
+
+The prevertices are nondecreasing, and integrability is required only at the two endpoints of
+the side. -/
+theorem im_exp_neg_mul_schwarzChristoffelVertex_succ_sub_eq
+    (a e : Fin (n + 1) → ℝ) (z₀ : UpperHalfPlane) (ha : Monotone a)
+    (θ : ℝ) (k : Fin n)
+    (hfinite_left : -1 < ∑ l with a l = a k.castSucc, e l)
+    (hfinite_right : -1 < ∑ l with a l = a k.succ, e l) :
+    (Complex.exp (-θ * Complex.I) *
+      (schwarzChristoffelVertex a e z₀ k.succ -
+        schwarzChristoffelVertex a e z₀ k.castSucc)).im =
+      ‖schwarzChristoffelVertex a e z₀ k.succ -
+        schwarzChristoffelVertex a e z₀ k.castSucc‖ *
+        Real.sin (schwarzChristoffelEdgeAngle a e (a k.castSucc) - θ) := by
+  conv_lhs => rw [schwarzChristoffelVertex_succ_sub_eq_norm_mul a e z₀ ha k
+    hfinite_left hfinite_right]
+  exact Complex.im_exp_neg_mul_mul_ofReal_mul_exp _ _ _
+
+/-- Two bounded Schwarz--Christoffel sides are disjoint if the chord from the
+end of the first side to the beginning of the second has a strict signed height,
+and the second side's sine contribution has the same weak sign. The heights are
+measured after rotating the first side to the real axis. -/
+theorem disjoint_schwarzChristoffelPolygon_bounded_edgeSet_of_chord_sine
+    (a e : Fin (n + 1) → ℝ) (z₀ : UpperHalfPlane) (ha : Monotone a)
+    (i j : Fin n)
+    (hi₀ : -1 < ∑ l with a l = a i.castSucc, e l)
+    (hi₁ : -1 < ∑ l with a l = a i.succ, e l)
+    (hj₀ : -1 < ∑ l with a l = a j.castSucc, e l)
+    (hj₁ : -1 < ∑ l with a l = a j.succ, e l)
+    (hsep :
+      (0 < (Complex.exp
+          (-schwarzChristoffelEdgeAngle a e (a i.castSucc) * Complex.I) *
+        (schwarzChristoffelVertex a e z₀ j.castSucc -
+          schwarzChristoffelVertex a e z₀ i.succ)).im ∧
+        0 ≤ Real.sin (schwarzChristoffelEdgeAngle a e (a j.castSucc) -
+          schwarzChristoffelEdgeAngle a e (a i.castSucc))) ∨
+      ((Complex.exp
+          (-schwarzChristoffelEdgeAngle a e (a i.castSucc) * Complex.I) *
+        (schwarzChristoffelVertex a e z₀ j.castSucc -
+          schwarzChristoffelVertex a e z₀ i.succ)).im < 0 ∧
+        Real.sin (schwarzChristoffelEdgeAngle a e (a j.castSucc) -
+          schwarzChristoffelEdgeAngle a e (a i.castSucc)) ≤ 0)) :
+    Disjoint ((schwarzChristoffelPolygon a e z₀).edgeSet ℝ i.castSucc.castSucc)
+      ((schwarzChristoffelPolygon a e z₀).edgeSet ℝ j.castSucc.castSucc) := by
+  let V := schwarzChristoffelVertex a e z₀
+  let θi := schwarzChristoffelEdgeAngle a e (a i.castSucc)
+  let θj := schwarzChristoffelEdgeAngle a e (a j.castSucc)
+  let c := Complex.exp (-θi * Complex.I)
+  have hline : (c * (V i.succ - V i.castSucc)).im = 0 := by
+    simpa only [θi, c, sub_self, Real.sin_zero, mul_zero] using
+      im_exp_neg_mul_schwarzChristoffelVertex_succ_sub_eq
+        a e z₀ ha θi i hi₀ hi₁
+  have hstep : (c * (V j.succ - V j.castSucc)).im =
+      ‖V j.succ - V j.castSucc‖ * Real.sin (θj - θi) :=
+    im_exp_neg_mul_schwarzChristoffelVertex_succ_sub_eq
+      a e z₀ ha θi j hj₀ hj₁
+  simp only [schwarzChristoffelPolygon_edgeSet_castSucc_castSucc]
+  rcases hsep with ⟨hchord, hsin⟩ | ⟨hchord, hsin⟩
+  · have hj : 0 ≤ (c * (V j.succ - V j.castSucc)).im := by
+      rw [hstep]
+      exact mul_nonneg (norm_nonneg _) hsin
+    apply disjoint_segment_of_im_mul_sub_pos c (V i.castSucc) (V i.succ)
+      (V j.castSucc) (V j.succ) hline
+    · simpa using Complex.im_mul_lineMap_sub_pos c (V i.castSucc) (V i.succ)
+        (V j.castSucc) (V j.succ) 0 0 le_rfl hline hchord hj
+    · simpa using Complex.im_mul_lineMap_sub_pos c (V i.castSucc) (V i.succ)
+        (V j.castSucc) (V j.succ) 0 1 zero_le_one hline hchord hj
+  · have hline' : (-c * (V i.succ - V i.castSucc)).im = 0 := by
+      rw [neg_mul, Complex.neg_im, hline, neg_zero]
+    have hchord' : 0 < (-c * (V j.castSucc - V i.succ)).im := by
+      rw [neg_mul, Complex.neg_im]
+      exact neg_pos.mpr hchord
+    have hj : 0 ≤ (-c * (V j.succ - V j.castSucc)).im := by
+      rw [neg_mul, Complex.neg_im, hstep]
+      exact neg_nonneg.mpr (mul_nonpos_of_nonneg_of_nonpos (norm_nonneg _) hsin)
+    apply disjoint_segment_of_im_mul_sub_pos (-c) (V i.castSucc) (V i.succ)
+      (V j.castSucc) (V j.succ) hline'
+    · simpa using Complex.im_mul_lineMap_sub_pos (-c) (V i.castSucc) (V i.succ)
+        (V j.castSucc) (V j.succ) 0 0 le_rfl hline' hchord' hj
+    · simpa using Complex.im_mul_lineMap_sub_pos (-c) (V i.castSucc) (V i.succ)
+        (V j.castSucc) (V j.succ) 0 1 zero_le_one hline' hchord' hj
 
 private lemma norm_schwarzChristoffelVertex_succ_sub_pos (a e : Fin (n + 1) → ℝ)
-    (z₀ : UpperHalfPlane) (ha : StrictMono a) (i : Fin n)
+    (z₀ : UpperHalfPlane) (ha : Monotone a) (i : Fin n) (hai : a i.castSucc < a i.succ)
     (hfinite_left : -1 < ∑ k with a k = a i.castSucc, e k)
     (hfinite_right : -1 < ∑ k with a k = a i.succ, e k) :
     0 < ‖schwarzChristoffelVertex a e z₀ i.succ -
       schwarzChristoffelVertex a e z₀ i.castSucc‖ := by
   rw [norm_pos_iff, sub_ne_zero]
-  apply (schwarzChristoffelVertex_ne a e z₀ (ha i.castSucc_lt_succ) ?_
-    hfinite_left hfinite_right).symm
-  intro k _ hk
-  have hik : i.castSucc < k := (ha.lt_iff_lt).mp hk.1
-  have hki : k < i.succ := (ha.lt_iff_lt).mp hk.2
-  have hik' := Fin.lt_def.mp hik
-  have hki' := Fin.lt_def.mp hki
-  simp only [Fin.val_castSucc, Fin.val_succ] at hik' hki'
-  omega
+  exact (schwarzChristoffelVertex_ne a e z₀ hai
+    (fun k _ ↦ notMem_Ioo_castSucc_succ a ha i k) hfinite_left hfinite_right).symm
 
 private lemma im_exp_neg_mul_schwarzChristoffelVertex_succ_sub_pos
-    (a e : Fin (n + 1) → ℝ) (z₀ : UpperHalfPlane) (ha : StrictMono a) (i k : Fin n)
+    (a e : Fin (n + 1) → ℝ) (z₀ : UpperHalfPlane) (ha : Monotone a) (i k : Fin n)
+    (hak : a k.castSucc < a k.succ)
     (hfinite_left : -1 < ∑ j with a j = a k.castSucc, e j)
     (hfinite_right : -1 < ∑ j with a j = a k.succ, e j)
     (hturn : schwarzChristoffelEdgeAngle a e (a i.castSucc) <
@@ -139,38 +224,11 @@ private lemma im_exp_neg_mul_schwarzChristoffelVertex_succ_sub_pos
     0 < (Complex.exp (-schwarzChristoffelEdgeAngle a e (a i.castSucc) * Complex.I) *
       (schwarzChristoffelVertex a e z₀ k.succ -
         schwarzChristoffelVertex a e z₀ k.castSucc)).im := by
-  let θi := schwarzChristoffelEdgeAngle a e (a i.castSucc)
-  let θk := schwarzChristoffelEdgeAngle a e (a k.castSucc)
-  let d := ‖schwarzChristoffelVertex a e z₀ k.succ -
-    schwarzChristoffelVertex a e z₀ k.castSucc‖
-  have hθ : θi < θk := hturn
-  have hθdiff : θk - θi ∈ Ioo (0 : ℝ) Real.pi := by
-    constructor
-    · exact sub_pos.mpr hθ
-    · dsimp only [θi, θk]
-      linarith
-  have hd : 0 < d := norm_schwarzChristoffelVertex_succ_sub_pos a e z₀ ha k
-    hfinite_left hfinite_right
-  have hexp : -θi * Complex.I + θk * Complex.I = ((θk - θi : ℝ) : ℂ) * Complex.I := by
-    push_cast
-    ring
-  rw [schwarzChristoffelVertex_succ_sub_eq_norm_mul a e z₀ ha k
+  rw [im_exp_neg_mul_schwarzChristoffelVertex_succ_sub_eq a e z₀ ha _ k
     hfinite_left hfinite_right]
-  -- Expose the local names through the real-to-complex coercions before combining exponentials.
-  change 0 < (Complex.exp (-θi * Complex.I) *
-    ((d : ℂ) * Complex.exp (θk * Complex.I))).im
-  have hmul : Complex.exp (-θi * Complex.I) *
-      ((d : ℂ) * Complex.exp (θk * Complex.I)) =
-      (d : ℂ) * Complex.exp (((θk - θi : ℝ) : ℂ) * Complex.I) := by
-    calc
-      _ = (d : ℂ) * (Complex.exp (-θi * Complex.I) *
-          Complex.exp (θk * Complex.I)) := by ring
-      _ = (d : ℂ) * Complex.exp (-θi * Complex.I + θk * Complex.I) := by
-        rw [Complex.exp_add]
-      _ = _ := by rw [hexp]
-  rw [hmul, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero,
-    Complex.exp_ofReal_mul_I_im]
-  exact mul_pos hd (Real.sin_pos_of_pos_of_lt_pi hθdiff.1 hθdiff.2)
+  exact mul_pos
+    (norm_schwarzChristoffelVertex_succ_sub_pos a e z₀ ha k hak hfinite_left hfinite_right)
+    (Real.sin_pos_of_pos_of_lt_pi (sub_pos.mpr hturn) (by linarith))
 
 /-- A chord across a nonempty part of a short-turn Schwarz--Christoffel side chain lies strictly
 to the left of the first side.
@@ -180,7 +238,7 @@ side.  After rotating the direction of side `i` to the positive real axis, every
 chord has positive imaginary part: strict angle monotonicity along the chain gives the lower
 bound and `hshort` keeps the final angle below the opposite direction. -/
 theorem im_exp_neg_mul_schwarzChristoffelVertex_sub_pos_of_short_turn
-    (a e : Fin (n + 1) → ℝ) (z₀ : UpperHalfPlane) (ha : StrictMono a) (i j : Fin n)
+    (a e : Fin (n + 1) → ℝ) (z₀ : UpperHalfPlane) (ha : Monotone a) (i j : Fin n)
     (hangle : StrictMonoOn (fun k ↦ schwarzChristoffelEdgeAngle a e (a k))
       (Icc i.castSucc j.castSucc))
     (hfinite : ∀ k ∈ Icc i.succ j.castSucc, -1 < ∑ l with a l = a k, e l)
@@ -195,8 +253,7 @@ theorem im_exp_neg_mul_schwarzChristoffelVertex_sub_pos_of_short_turn
   have hV : ∀ m : Fin (n + 1), V m = schwarzChristoffelVertex a e z₀ m :=
     fun m ↦ dite_eq_left m.isLt
   let u := Complex.exp (-schwarzChristoffelEdgeAngle a e (a i.castSucc) * Complex.I)
-  have hle : i.val + 1 ≤ j.val := hij.le
-  have htel := Finset.sum_Ico_sub V hle
+  have htel := Finset.sum_Ico_sub V hij.le
   have hVi : V (i.val + 1) = schwarzChristoffelVertex a e z₀ i.succ := hV i.succ
   have hVj : V j.val = schwarzChristoffelVertex a e z₀ j.castSucc := hV j.castSucc
   rw [hVi, hVj] at htel
@@ -231,19 +288,22 @@ theorem im_exp_neg_mul_schwarzChristoffelVertex_sub_pos_of_short_turn
       constructor <;> apply Fin.mk_le_mk.mpr <;> omega
     have hkright : k'.succ ∈ Icc i.succ j.castSucc := by
       constructor <;> apply Fin.mk_le_mk.mpr <;> omega
+    -- Distinct edge angles force the two prevertices of this side to be distinct.
+    have hak : a k'.castSucc < a k'.succ := (ha k'.castSucc_le_succ).lt_of_ne fun h ↦
+      (hangle hmemk ⟨i.castSucc_lt_succ.le.trans hkright.1, hkright.2⟩ k'.castSucc_lt_succ).ne
+        (congrArg (schwarzChristoffelEdgeAngle a e) h)
     have hkpos := im_exp_neg_mul_schwarzChristoffelVertex_succ_sub_pos
-      a e z₀ ha i k' (hfinite _ hkleft) (hfinite _ hkright) hturn' hshort'
-    have hVk : V k = schwarzChristoffelVertex a e z₀ k'.castSucc := hV k'.castSucc
-    have hVksucc : V (k + 1) = schwarzChristoffelVertex a e z₀ k'.succ := hV k'.succ
-    simpa only [u, hVk, hVksucc] using hkpos
+      a e z₀ ha i k' hak (hfinite _ hkleft) (hfinite _ hkright) hturn' hshort'
+    simpa only [u, show V k = _ from hV k'.castSucc, show V (k + 1) = _ from hV k'.succ]
+      using hkpos
   · exact Finset.nonempty_Ico.mpr hij
 
 /-- Two nonadjacent bounded sides of a Schwarz--Christoffel polygon are disjoint when their edge
 angles are strictly ordered along the intervening chain and the directions from the first through
-the last side turn through less than `π`.  The index condition excludes adjacent sides and the
-closing side. -/
+the last side turn through less than `π`.  The prevertices are nondecreasing, and the index
+condition excludes adjacent sides and the closing side. -/
 theorem disjoint_schwarzChristoffelPolygon_edgeSet_of_short_turn
-    (a e : Fin (n + 1) → ℝ) (z₀ : UpperHalfPlane) (ha : StrictMono a) (i j : Fin n)
+    (a e : Fin (n + 1) → ℝ) (z₀ : UpperHalfPlane) (ha : Monotone a) (i j : Fin n)
     (hangle : StrictMonoOn (fun k ↦ schwarzChristoffelEdgeAngle a e (a k))
       (Icc i.castSucc j.castSucc))
     (hfinite : ∀ k ∈ Icc i.castSucc j.succ, -1 < ∑ l with a l = a k, e l)
@@ -252,53 +312,21 @@ theorem disjoint_schwarzChristoffelPolygon_edgeSet_of_short_turn
       schwarzChristoffelEdgeAngle a e (a i.castSucc) + Real.pi) :
     Disjoint ((schwarzChristoffelPolygon a e z₀).edgeSet ℝ i.castSucc.castSucc)
       ((schwarzChristoffelPolygon a e z₀).edgeSet ℝ j.castSucc.castSucc) := by
-  -- If the sides met, the first-side remainder, the intermediate chord, and the final-side
-  -- segment would sum to zero.  After rotating side `i` to the real axis, their imaginary parts
-  -- are respectively zero, positive, and nonnegative.
-  rw [schwarzChristoffelPolygon_edgeSet_castSucc_castSucc,
-    schwarzChristoffelPolygon_edgeSet_castSucc_castSucc, Set.disjoint_left]
-  intro x hxi hxj
-  rw [segment_eq_image'] at hxi hxj
-  obtain ⟨s, _, rfl⟩ := hxi
-  obtain ⟨t, ht, heq⟩ := hxj
-  let Vi := schwarzChristoffelVertex a e z₀ i.castSucc
-  let Vi' := schwarzChristoffelVertex a e z₀ i.succ
-  let Vj := schwarzChristoffelVertex a e z₀ j.castSucc
-  let Vj' := schwarzChristoffelVertex a e z₀ j.succ
-  let u := Complex.exp (-schwarzChristoffelEdgeAngle a e (a i.castSucc) * Complex.I)
-  have hfinite_middle : ∀ k ∈ Icc i.succ j.castSucc,
-      -1 < ∑ l with a l = a k, e l := by
-    intro k hk
-    exact hfinite k ⟨(Fin.mk_le_mk.mpr (by simp)).trans hk.1,
-      hk.2.trans (Fin.mk_le_mk.mpr (by simp))⟩
-  have hmiddle : 0 < (u * (Vj - Vi')).im := by
-    exact im_exp_neg_mul_schwarzChristoffelVertex_sub_pos_of_short_turn
-      a e z₀ ha i j hangle hfinite_middle hij hshort
-  have hfirst : (u * (Vi' - Vi)).im = 0 := by
-    rw [schwarzChristoffelVertex_succ_sub_eq_norm_mul a e z₀ ha i
-      (hfinite _ ⟨le_rfl, Fin.mk_le_mk.mpr (by omega)⟩)
-      (hfinite _ ⟨Fin.mk_le_mk.mpr (by omega), Fin.mk_le_mk.mpr (by omega)⟩)]
-    exact Complex.im_exp_neg_mul_mul_ofReal_mul_exp _ _
-  have hlast : 0 ≤ (u * (Vj' - Vj)).im := by
-    have hij' : i < j := Fin.mk_lt_mk.mpr (by omega)
-    have hmemi : i.castSucc ∈ Icc i.castSucc j.castSucc := by
-      simp only [mem_Icc, Fin.le_def, Fin.val_castSucc]
-      omega
-    have hmemj : j.castSucc ∈ Icc i.castSucc j.castSucc := by
-      simp only [mem_Icc, Fin.le_def, Fin.val_castSucc]
-      omega
-    have hturn : schwarzChristoffelEdgeAngle a e (a i.castSucc) <
-        schwarzChristoffelEdgeAngle a e (a j.castSucc) :=
-      hangle hmemi hmemj (Fin.castSucc_lt_castSucc_iff.mpr hij')
-    have hjpos := im_exp_neg_mul_schwarzChristoffelVertex_succ_sub_pos
-      a e z₀ ha i j
-        (hfinite _ ⟨Fin.mk_le_mk.mpr (by omega), Fin.mk_le_mk.mpr (by omega)⟩)
-        (hfinite _ ⟨Fin.mk_le_mk.mpr (by omega), le_rfl⟩) hturn hshort
-    exact hjpos.le
-  have hpos := Complex.im_mul_lineMap_sub_pos u Vi Vi' Vj Vj' s t ht.1 hfirst hmiddle hlast
-  have heq' : AffineMap.lineMap Vj Vj' t = AffineMap.lineMap Vi Vi' s := by
-    simpa only [AffineMap.lineMap_apply_module', add_comm, Vi, Vi', Vj, Vj'] using heq
-  rw [heq', sub_self, mul_zero, Complex.zero_im] at hpos
-  exact hpos.false
+  have hmem : ∀ k : Fin (n + 1), i.val ≤ k.val → k.val ≤ j.val + 1 → k ∈ Icc i.castSucc j.succ :=
+    fun k h h' ↦ ⟨Fin.le_def.mpr h, Fin.le_def.mpr h'⟩
+  have hangle_le : schwarzChristoffelEdgeAngle a e (a i.castSucc) ≤
+      schwarzChristoffelEdgeAngle a e (a j.castSucc) :=
+    hangle.monotoneOn (left_mem_Icc.mpr (Fin.mk_le_mk.mpr (by omega)))
+      (right_mem_Icc.mpr (Fin.mk_le_mk.mpr (by omega))) (Fin.mk_le_mk.mpr (by omega))
+  have hchord := im_exp_neg_mul_schwarzChristoffelVertex_sub_pos_of_short_turn
+    a e z₀ ha i j hangle (fun k hk ↦ hfinite k
+      ⟨(Fin.mk_le_mk.mpr (by simp)).trans hk.1, hk.2.trans (Fin.mk_le_mk.mpr (by simp))⟩)
+    hij hshort
+  exact disjoint_schwarzChristoffelPolygon_bounded_edgeSet_of_chord_sine a e z₀ ha i j
+    (hfinite _ (hmem _ (by simp) (by simp; omega)))
+    (hfinite _ (hmem _ (by simp) (by simp; omega)))
+    (hfinite _ (hmem _ (by simp; omega) (by simp)))
+    (hfinite _ (hmem _ (by simp; omega) (by simp)))
+    (Or.inl ⟨hchord, Real.sin_nonneg_of_nonneg_of_le_pi (sub_nonneg.mpr hangle_le) (by linarith)⟩)
 
 end TauCeti

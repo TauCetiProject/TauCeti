@@ -63,9 +63,9 @@ theorem schwarzChristoffelCompactifiedBoundary_injective_of_vertex_separation_of
           j.val = i.val + 1 ∧ z = schwarzChristoffelVertex a e z₀ i.succ := by
     intro i j hij z hzi hzj
     exact schwarzChristoffelPolygon_bounded_edges_adjacent_and_eq_vertex_of_injOn
-      a e z₀ ha hfinite harc i j hij z hzi hzj
+      a e z₀ ha harc i j hij (hfinite _) (hfinite _) (hfinite _) (hfinite _) z hzi hzj
   exact schwarzChristoffelCompactifiedBoundary_injective_of_bounded_intersections_of_vertex_heights
-    a e z₀ ha he hsum hheight hbounded
+    a e z₀ ha.monotone hfinite hsum hheight hbounded
 
 /-- Under finite vertex-separation and closing-height checks, the Schwarz--Christoffel primitive
 maps the upper half-plane bijectively onto the filled polygon interior. The exponents may be
