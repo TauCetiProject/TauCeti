@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.QuasiAffine
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
 import Mathlib.Topology.Separation.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.Twisted.Sections
+import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Pullback
 import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.QuasiCompact
 import TauCeti.AlgebraicGeometry.LineBundle.Power.Sections
 
@@ -291,12 +292,10 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.isAmple_pullback_of_forall_exists_is
     -- The nonvanishing locus of a pulled-back global section is the preimage of the original one,
     -- which is affine when the original one is, since `e` is affine.
     obtain ⟨n, hn, L, hL, s, hx, hs⟩ := h x
-    -- `InvertibleSheaf.pullback_obj_obj` identifies the underlying sheaves definitionally;
-    -- `Scheme.Hom.preimage_top` identifies the domain of the pulled-back global section.
     let s' : Γ(((InvertibleSheaf.pullback e).obj L).obj, ⊤) := e.pullbackSections L.obj ⊤ s
     have hs' : ((InvertibleSheaf.pullback e).obj L).obj.nonvanishingLocus s' =
         e ⁻¹ᵁ L.obj.nonvanishingLocus s :=
-      e.nonvanishingLocus_pullbackSections s
+      InvertibleSheaf.nonvanishingLocus_pullbackSections e L s
     refine ⟨n, hn, (InvertibleSheaf.pullback e).obj L, ?_, s', hs' ▸ hx, hs' ▸ hs.preimage e⟩
     rw [← pullback_mk, hL, pullback_pow]
 
