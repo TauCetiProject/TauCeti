@@ -48,6 +48,7 @@ theorem pCurvature_eq (a : RatFunc K) (p : ℕ) [CharP K p] :
 
 /-- In positive characteristic `p`, the rank-one p-curvature of a constant `C c` is
 `C (c ^ p)`. -/
+@[simp]
 theorem pCurvature_C (c : K) (p : ℕ) [CharP K p] (hp : p ≠ 0) :
     (C c).pCurvature = C (c ^ p) := by
   obtain ⟨k, hk⟩ :=
@@ -56,6 +57,7 @@ theorem pCurvature_C (c : K) (p : ℕ) [CharP K p] (hp : p ≠ 0) :
   simp [Function.iterate_fixed (map_zero (ratFuncD K))]
 
 /-- In positive characteristic, the rank-one p-curvature of `0` is `0`. -/
+@[simp]
 theorem pCurvature_zero (p : ℕ) [CharP K p] (hp : p ≠ 0) :
     (0 : RatFunc K).pCurvature = 0 := by
   simpa [zero_pow hp] using pCurvature_C (0 : K) p hp
