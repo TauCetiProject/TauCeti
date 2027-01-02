@@ -127,6 +127,22 @@ theorem _root_.AlgebraicGeometry.Scheme.IdealSheafData.exists_comp_tensorSheafι
   have h := J.subschemeι.exists_comp_tensorSheafι_eq_iff u
   rwa [J.ker_subschemeι] at h
 
+omit [IsClosedImmersion i] in
+/-- A morphism to the tensor unit factors through the ideal sheaf exactly when it vanishes
+on the corresponding closed subscheme. -/
+theorem _root_.AlgebraicGeometry.Scheme.IdealSheafData.exists_comp_sheafιUnit_eq_iff
+    (J : S.IdealSheafData) {A : S.Modules} (u : A ⟶ 𝟙_ S.Modules) :
+    (∃ v : A ⟶ J.sheaf, v ≫ J.sheafιUnit = u) ↔ (Modules.pullback J.subschemeι).map u = 0 := by
+  have : Mono (J.tensorSheafι (𝟙_ S.Modules)) := by
+    rw [J.tensorSheafι_tensorUnit]
+    infer_instance
+  rw [← J.exists_comp_tensorSheafι_eq_iff u, J.tensorSheafι_tensorUnit]
+  constructor
+  · rintro ⟨v, rfl⟩
+    exact ⟨v ≫ (λ_ J.sheaf).inv, by simp only [Category.assoc, Iso.inv_hom_id_assoc]⟩
+  · rintro ⟨v, rfl⟩
+    exact ⟨v ≫ (λ_ J.sheaf).hom, Category.assoc ..⟩
+
 -- The types of the three map component lemmas below require the objects to reduce.
 /-- The sequence `E ⊗ J ⟶ E ⟶ i_* i^* E` for a morphism `i` with kernel ideal `J`. -/
 @[expose, simps] noncomputable def tensorKerSequence (E : S.Modules) : ShortComplex S.Modules :=

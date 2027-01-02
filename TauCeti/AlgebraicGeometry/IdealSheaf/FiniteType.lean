@@ -15,7 +15,7 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Product
 import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteType
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.FiniteType
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FilteredColimit
 
 /-!
 # Finite-type ideal sheaves and constructible closed subsets
@@ -61,6 +61,23 @@ theorem isFiniteType_sheaf_iff {X : Scheme.{u}} (I : X.IdealSheafData) :
     rfl
   exact ⟨fun H U ↦ (h U).mp (H U.val U.property),
     fun H U hU ↦ (h ⟨U, hU⟩).mpr (H ⟨U, hU⟩)⟩
+
+/-- On a quasi-compact quasi-separated scheme, containment of an ideal sheaf can be tested
+on its finite-type subideals. -/
+theorem le_of_forall_isFiniteType_imp_le [CompactSpace X] [QuasiSeparatedSpace X]
+    (I J : X.IdealSheafData)
+    (h : ∀ K : X.IdealSheafData, K.sheaf.IsFiniteType → K ≤ I → K ≤ J) : I ≤ J := by
+  intro U f hf
+  rw [← I.sections_eq_ideal U] at hf
+  obtain ⟨N, _, _, j, _, t, ht⟩ := exists_isFiniteType_mono_app_eq I.sheaf
+    (U := fun _ : Unit ↦ U.val) (fun _ ↦ U.property) (fun _ ↦ I.sectionMk f hf)
+  let φ := j ≫ I.sheafι
+  have hle := h φ.imageIdealSheaf (isFiniteType_of_epi φ.toImageIdealSheaf)
+    (φ.imageIdealSheaf_le_of_factor I j rfl)
+  apply hle U
+  rw [Scheme.Modules.Hom.imageIdealSheaf_ideal, Scheme.Modules.Hom.mem_imageIdeal]
+  refine ⟨t (), ?_⟩
+  exact (congrArg (I.sheafι.app U.val) (ht ())).trans (I.sheafι_app_sectionMk f hf)
 
 /-- A finite-type subideal of the restriction of an ideal on a qcqs scheme extends to a
 finite-type subideal of that ideal. This applies
