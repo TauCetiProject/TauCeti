@@ -251,8 +251,8 @@ theorem eventually_exists_map_localPoints_eq_map_fixedSubgroup_chevalleyGraphAut
   let Q := WithConv (K ⊗[ℤ] (t.scChevalleyDatum ht).coordinateHopfAlgebra →ₐ[K]
     Breve (v.adicCompletion K))
   let q : G' ≃ₜ* Q := (t.scChevalleyDatum ht).baseChangePointsContinuousMulEquiv K _
-  have hq' : q.toMulEquiv = (t.scChevalleyDatum ht).baseChangePointsMulEquiv K _ :=
-    q.toMulEquiv_eq_coe.trans (t.scChevalleyDatum ht).toMulEquiv_baseChangePointsContinuousMulEquiv
+  have hq' : (q : G' ≃* Q) = (t.scChevalleyDatum ht).baseChangePointsMulEquiv K _ :=
+    (t.scChevalleyDatum ht).toMulEquiv_baseChangePointsContinuousMulEquiv
   have hq := t.baseChangePointsMulEquiv_comp_chevalleyGraphAut_comp_map_frobenius
     (v.adicCompletion K) ht (c s).property K
   rw [← hq'] at hq
@@ -260,15 +260,14 @@ theorem eventually_exists_map_localPoints_eq_map_fixedSubgroup_chevalleyGraphAut
   have hr (y) : q (r.symm y) = y :=
     (congrArg q (ContinuousMulEquiv.coe_fixedSubgroupCongr_symm_apply (G := G') (H := Q) q hq
       y)).trans (q.apply_symm_apply y)
-  have hU := map_trans_fixedSubgroupCongr_symm_eq (G := G') (G' := Q) q.toMulEquiv hq
+  have hU := map_trans_fixedSubgroupCongr_symm_eq (G := G') (G' := Q) (q : G' ≃* Q) hq
     Φ.toMulEquiv hΦM
-  rw [← ContinuousMulEquiv.toMulEquiv_fixedSubgroupCongr (G := G') (H := Q),
-    ← ContinuousMulEquiv.toMulEquiv_eq_coe] at hU
+  rw [← ContinuousMulEquiv.toMulEquiv_fixedSubgroupCongr (G := G') (H := Q)] at hU
   have hι := map_fixedSubgroup_eq_inf_comap_brevePoints_chevalley ht (Set.notMem_empty v)
     (c s).property
   rw [← hq'] at hι
   -- `trans` and `symm` of a `ContinuousMulEquiv` are by definition those of the `MulEquiv`.
-  have hΨ : (Φ.trans r.symm).toMulEquiv = Φ.toMulEquiv.trans r.toMulEquiv.symm := rfl
+  have hΨ : (Φ.trans r.symm).toMulEquiv = Φ.toMulEquiv.trans (r : _ ≃* _).symm := rfl
   refine ⟨w, s, Φ.trans r.symm, hw, hs, hj, fun x h ↦ ?_, ?_⟩
   swap
   · rw [hΨ, hι]

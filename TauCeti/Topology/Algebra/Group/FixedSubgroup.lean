@@ -32,30 +32,30 @@ variable {G H : Type*} [Group G] [TopologicalSpace G] [Group H] [TopologicalSpac
 /-- The isomorphism of topological groups between the subgroups of fixed points induced by an
 isomorphism of topological groups intertwining the two endomorphisms. -/
 def fixedSubgroupCongr (e : G ≃ₜ* H)
-    (he : (e.toMulEquiv : G →* H).comp F = F'.comp (e.toMulEquiv : G →* H)) :
+    (he : ((e : G ≃* H) : G →* H).comp F = F'.comp ((e : G ≃* H) : G →* H)) :
     fixedSubgroup F ≃ₜ* fixedSubgroup F' :=
-  e.ofSubgroups _ _ (map_fixedSubgroup_eq e.toMulEquiv he)
+  e.ofSubgroups _ _ (map_fixedSubgroup_eq (e : G ≃* H) he)
 
 @[simp]
 theorem coe_fixedSubgroupCongr_apply (e : G ≃ₜ* H)
-    (he : (e.toMulEquiv : G →* H).comp F = F'.comp (e.toMulEquiv : G →* H))
+    (he : ((e : G ≃* H) : G →* H).comp F = F'.comp ((e : G ≃* H) : G →* H))
     (x : fixedSubgroup F) : (e.fixedSubgroupCongr he x : H) = e x :=
   e.coe_ofSubgroups_apply _ x
 
 @[simp]
 theorem coe_fixedSubgroupCongr_symm_apply (e : G ≃ₜ* H)
-    (he : (e.toMulEquiv : G →* H).comp F = F'.comp (e.toMulEquiv : G →* H))
+    (he : ((e : G ≃* H) : G →* H).comp F = F'.comp ((e : G ≃* H) : G →* H))
     (y : fixedSubgroup F') : ((e.fixedSubgroupCongr he).symm y : G) = e.symm y :=
   e.coe_ofSubgroups_symm_apply _ y
 
 /-- Forgetting the topology gives `TauCeti.fixedSubgroupCongr`. -/
 @[simp]
 theorem toMulEquiv_fixedSubgroupCongr (e : G ≃ₜ* H)
-    (he : (e.toMulEquiv : G →* H).comp F = F'.comp (e.toMulEquiv : G →* H)) :
+    (he : ((e : G ≃* H) : G →* H).comp F = F'.comp ((e : G ≃* H) : G →* H)) :
     (e.fixedSubgroupCongr he : fixedSubgroup F ≃* fixedSubgroup F') =
-      TauCeti.fixedSubgroupCongr e.toMulEquiv he :=
+      TauCeti.fixedSubgroupCongr (e : G ≃* H) he :=
   MulEquiv.ext fun x ↦ Subtype.ext <|
     (e.coe_fixedSubgroupCongr_apply he x).trans
-      (TauCeti.coe_fixedSubgroupCongr_apply e.toMulEquiv he x).symm
+      (TauCeti.coe_fixedSubgroupCongr_apply (e : G ≃* H) he x).symm
 
 end ContinuousMulEquiv
