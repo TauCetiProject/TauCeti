@@ -7,27 +7,23 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Complexification
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.LittleBesov
-import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalRegularity.BundleMap
+import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalBesov.BundleMap
 
 /-!
 # Local Besov regularity and complexification of distributional sections
 
-A smooth bundle map `A : V → W` between smooth real vector bundles acts on distributional sections
-(`TauCeti.BundleDistribution.mapCLM`) and preserves local Besov regularity `B^s_{p,q}` and local
-little Besov regularity `b^s_{p,∞}`, for every real `s` and `1 ≤ p, q ≤ ∞`.
-
-This applies to the real part `u ↦ Re u` (`TauCeti.BundleDistribution.realPartCLM`) and to the
-inclusion `v ↦ 1 ⊗ v` (`TauCeti.BundleDistribution.oneTmulCLM`), which relate the distributional
-sections of `V` and of its complexification `ℂ ⊗ V`. Since `Re (1 ⊗ v) = v`, the distributional
+The real part `u ↦ Re u` (`TauCeti.BundleDistribution.realPartCLM`) and the inclusion `v ↦ 1 ⊗ v`
+(`TauCeti.BundleDistribution.oneTmulCLM`) relate the distributional sections of a smooth real vector
+bundle `V` and of its complexification `ℂ ⊗ V`. Both are given by smooth bundle maps, so they
+preserve local Besov regularity `B^s_{p,q}` and local little Besov regularity `b^s_{p,∞}`, for every
+real `s` and `1 ≤ p, q ≤ ∞` (`TauCeti.BundleTest.IsLocallyMemBesovAt.mapCLM`,
+`TauCeti.BundleTest.IsLocallyMemLittleBesovAt.mapCLM`). Since `Re (1 ⊗ v) = v`, the distributional
 section `1 ⊗ v` is `B^s_{p,q}` near a point exactly when `v` is. So local Besov regularity theorems
 for complex bundles apply to real ones. For `p = q = ∞` these are statements about the local
 Hölder–Zygmund spaces.
 
 ## Main results
 
-* `TauCeti.BundleTest.IsLocallyMemBesovAt.mapCLM`,
-  `TauCeti.BundleTest.IsLocallyMemLittleBesovAt.mapCLM`: smooth bundle maps preserve local Besov
-  regularity of distributional sections.
 * `TauCeti.BundleDistribution.isLocallyMemBesovAt_oneTmulCLM_iff`,
   `TauCeti.BundleDistribution.isLocallyMemLittleBesovAt_oneTmulCLM_iff`: `1 ⊗ v` has the same local
   Besov regularity as `v`.
@@ -60,39 +56,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
   [ContMDiffVectorBundle ∞ F V I]
   {φ : ContDiffBump (0 : E)} {s : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p)] {x : M}
-
-namespace BundleTest
-
-variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
-  {W : M → Type*} [TopologicalSpace (TotalSpace G W)] [∀ x, AddCommGroup (W x)]
-  [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)] [∀ x, IsTopologicalAddGroup (W x)]
-  [∀ x, ContinuousSMul ℝ (W x)] [FiberBundle G W] [VectorBundle ℝ G W]
-  [ContMDiffVectorBundle ∞ G W I] {A : ∀ x, V x →L[ℝ] W x}
-  (hA : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) ∞
-    (fun x ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x (A x)))
-  {T : BundleDistribution I M F V}
-
-/-- **Smooth bundle maps preserve local Besov regularity of distributional sections.** If a
-distributional section `T` of `V` is `B^s_{p,q}` near a point, so is its image under a smooth
-section `A` of the hom bundle `Hom(V, W)`. -/
-theorem IsLocallyMemBesovAt.mapCLM [Fact (1 ≤ q)] (h : IsLocallyMemBesovAt φ s p q T x) :
-    IsLocallyMemBesovAt φ s p q (BundleDistribution.mapCLM hA T) x := by
-  rw [isLocallyMemBesovAt_def] at h ⊢
-  rw [BundleDistribution.mapCLM_eq_localOperatorDualCLM]
-  exact h.localOperatorDualCLM_mapLinearMap _
-    (isInvariantLocalRegularity_isLocallyMemBesovAt φ p q s)
-
-/-- **Smooth bundle maps preserve local little Besov regularity of distributional sections.** If a
-distributional section `T` of `V` is `b^s_{p,∞}` near a point, so is its image under a smooth
-section `A` of the hom bundle `Hom(V, W)`. -/
-theorem IsLocallyMemLittleBesovAt.mapCLM (h : IsLocallyMemLittleBesovAt φ s p T x) :
-    IsLocallyMemLittleBesovAt φ s p (BundleDistribution.mapCLM hA T) x := by
-  rw [isLocallyMemLittleBesovAt_def] at h ⊢
-  rw [BundleDistribution.mapCLM_eq_localOperatorDualCLM]
-  exact h.localOperatorDualCLM_mapLinearMap _
-    (isInvariantLocalRegularity_isLocallyMemLittleBesovAt φ p s)
-
-end BundleTest
 
 namespace BundleDistribution
 
