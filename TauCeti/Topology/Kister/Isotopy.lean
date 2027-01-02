@@ -17,9 +17,9 @@ Let `g` and `h` be continuous families of self-embeddings of a finite dimensiona
 `E` fixing `0`, and suppose that `h p` maps the ball of radius `b` into `g p` of the ball of radius
 `c`. Then there is a continuous family of isotopies of `E`, starting at the identity, whose end
 stretches the image under `h p` of the ball of radius `b` until it covers the image under `g p` of
-the ball of radius `c`. The isotopy is the identity outside `g p` of a larger ball of radius `d`
-and on `h p` of a smaller ball of radius `a`. This is the inductive step in the proof of Kister's
-theorem.
+the ball of radius `c`. The isotopy is the identity outside `g p` of a larger open ball of radius
+`d` and on `h p` of a smaller ball of radius `a`. This is the inductive step in the proof of
+Kister's theorem.
 
 ## Main results
 
@@ -46,87 +46,73 @@ variable {E P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 section
 
-variable (g h : EmbeddingFamily E P) {b : ℝ}
-  (hmem : ∀ p, ∀ x ∈ closedBall (0 : E) b, h p x ∈ range (g p))
+variable (g h : EmbeddingFamily E P) {a : P → ℝ}
+  (hmem : ∀ p, ∀ x ∈ closedBall (0 : E) (a p), h p x ∈ range (g p))
 include hmem
 
 omit [Nontrivial E] in
 private theorem continuousOn_pull_ball :
-    ContinuousOn (fun w : P × E => g.pull h w.1 w.2) {w | ‖w.2‖ ≤ b} :=
+    ContinuousOn (fun w : P × E => g.pull h w.1 w.2) {w | ‖w.2‖ ≤ a w.1} :=
   g.continuousOn_pull.mono fun w hw => hmem w.1 w.2 (mem_closedBall_zero_iff.mpr hw)
 
 omit [Nontrivial E] in
-private theorem continuousOn_pull_apply (p : P) {a : ℝ} (hab : a ≤ b) :
-    ContinuousOn (g.pull h p) (closedBall 0 a) :=
+private theorem continuousOn_pull_apply (p : P) :
+    ContinuousOn (g.pull h p) (closedBall 0 (a p)) :=
   (continuousOn_pull_ball g h hmem).comp (Continuous.prodMk_right p).continuousOn
-    fun _ hx => (mem_closedBall_zero_iff.mp hx).trans hab
+    fun _ hx => mem_closedBall_zero_iff.mp hx
 
 omit [FiniteDimensional ℝ E] [Nontrivial E] [NormedSpace ℝ E] in
-private theorem injOn_pull_ball (p : P) {a : ℝ} (hab : a ≤ b) :
-    InjOn (g.pull h p) (closedBall 0 a) :=
-  (g.injOn_pull p).mono fun x hx => hmem p x (closedBall_subset_closedBall hab hx)
+private theorem injOn_pull_ball (p : P) : InjOn (g.pull h p) (closedBall 0 (a p)) :=
+  (g.injOn_pull p).mono fun x hx => hmem p x hx
 
-private theorem image_closedBall_subset_iff {a r : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (p : P) :
-    g p '' closedBall 0 r ⊆ h p '' closedBall 0 a ↔ r ≤ innerRadius (g.pull h p) a := by
-  have e : h p '' closedBall 0 a = g p '' (g.pull h p '' closedBall 0 a) := by
+private theorem image_closedBall_subset_iff (p : P) (ha : 0 ≤ a p) {r : ℝ} :
+    g p '' closedBall 0 r ⊆ h p '' closedBall 0 (a p) ↔ r ≤ innerRadius (g.pull h p) (a p) := by
+  have e : h p '' closedBall 0 (a p) = g p '' (g.pull h p '' closedBall 0 (a p)) := by
     rw [image_image]
-    exact image_congr fun x hx =>
-      (g.apply_pull (hmem p x (closedBall_subset_closedBall hab hx))).symm
+    exact image_congr fun x hx => (g.apply_pull (hmem p x hx)).symm
   rw [e, image_subset_image_iff (g.injective p)]
-  exact closedBall_subset_image_iff_le_innerRadius rfl (continuousOn_pull_apply g h hmem p hab)
-    (injOn_pull_ball g h hmem p hab) ⟨0, mem_closedBall_self ha, g.pull_zero h p⟩
+  exact closedBall_subset_image_iff_le_innerRadius rfl (continuousOn_pull_apply g h hmem p)
+    (injOn_pull_ball g h hmem p) ⟨0, mem_closedBall_self ha, g.pull_zero h p⟩
 
 omit [Nontrivial E] in
-private theorem continuous_innerRadius_pull {a : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
-    Continuous fun p => innerRadius (g.pull h p) a :=
-  continuous_const.innerRadius (fun _ => ha)
-    ((continuousOn_pull_ball g h hmem).mono fun _ hw => hw.le.trans hab)
+private theorem continuous_innerRadius_pull (hac : Continuous a) (ha : ∀ p, 0 ≤ a p) :
+    Continuous fun p => innerRadius (g.pull h p) (a p) :=
+  hac.innerRadius ha ((continuousOn_pull_ball g h hmem).mono fun _ hw => hw.le)
 
-private theorem innerRadius_pull_pos {a : ℝ} (ha : 0 < a) (hab : a ≤ b) (p : P) :
-    0 < innerRadius (g.pull h p) a := by
-  exact innerRadius_pos_of_injOn ha (continuousOn_pull_apply g h hmem p hab)
-    (injOn_pull_ball g h hmem p hab) (g.pull_zero h p)
+private theorem innerRadius_pull_pos (p : P) (ha : 0 < a p) :
+    0 < innerRadius (g.pull h p) (a p) :=
+  innerRadius_pos_of_injOn ((continuousOn_pull_apply g h hmem p).mono sphere_subset_closedBall)
+    (injOn_pull_ball g h hmem p) ⟨0, mem_ball_self ha, g.pull_zero h p⟩
+
+end
 
 /-- Inside `g p` of the ball of radius `innerRadius (g.pull h p) a` there is a continuously
 varying image under `h p` of a ball. -/
-private theorem exists_radius_image_subset {a : ℝ} (ha : 0 < a) (hab : a ≤ b) :
+private theorem exists_radius_image_subset (g h : EmbeddingFamily E P) {a : ℝ} (ha : 0 < a)
+    (hmem : ∀ p, ∀ x ∈ closedBall (0 : E) a, h p x ∈ range (g p)) :
     ∃ r : P → ℝ, Continuous r ∧ (∀ p, 0 < r p) ∧ (∀ p, r p ≤ a) ∧
       ∀ p, h p '' closedBall 0 (r p) ⊆ g p '' closedBall 0 (innerRadius (g.pull h p) a) := by
   let a' : P → ℝ := fun p => innerRadius (g.pull h p) a
-  have ha'c : Continuous a' := continuous_innerRadius_pull g h hmem ha.le hab
-  have ha'0 (p : P) : 0 ≤ a' p := innerRadius_nonneg _ _
-  have hpos (p : P) : 0 < a' p := innerRadius_pull_pos g h hmem ha hab p
-  have hgh (p : P) (x : E) (hx : ‖x‖ ≤ a' p) : g p x ∈ h p '' closedBall 0 a :=
-    (image_closedBall_subset_iff g h hmem ha.le hab p).mpr le_rfl
-      ⟨x, mem_closedBall_zero_iff.mpr hx, rfl⟩
-  have hkc : ContinuousOn (fun w : P × E => h.pull g w.1 w.2) {w | ‖w.2‖ ≤ a' w.1} :=
-    h.continuousOn_pull.mono fun w hw => image_subset_range _ _ (hgh w.1 w.2 hw)
-  have hk (p : P) : ContinuousOn (h.pull g p) (closedBall 0 (a' p)) :=
-    hkc.comp (Continuous.prodMk_right p).continuousOn fun _ hx => mem_closedBall_zero_iff.mp hx
-  have hki (p : P) : InjOn (h.pull g p) (closedBall 0 (a' p)) :=
-    (h.injOn_pull (h := g) p).mono fun x hx =>
-      by
-        rw [mem_ofPred_eq]
-        exact image_subset_range _ _ (hgh p x (mem_closedBall_zero_iff.mp hx))
+  have ha'c : Continuous a' :=
+    continuous_innerRadius_pull g h hmem continuous_const fun _ => ha.le
+  have hpos (p : P) : 0 < a' p := innerRadius_pull_pos g h hmem p ha
+  have hsub (p : P) : g p '' closedBall 0 (a' p) ⊆ h p '' closedBall 0 a :=
+    (image_closedBall_subset_iff g h hmem p ha.le).mpr le_rfl
+  have hgh (p : P) (x : E) (hx : x ∈ closedBall (0 : E) (a' p)) : g p x ∈ range (h p) :=
+    image_subset_range _ _ (hsub p (mem_image_of_mem _ hx))
   let r : P → ℝ := fun p => innerRadius (h.pull g p) (a' p)
-  have hr0 (p : P) : 0 < r p :=
-    innerRadius_pos_of_injOn (hpos p) (hk p) (hki p) (h.pull_zero g p)
-  have hsubk (p : P) : closedBall 0 (r p) ⊆ h.pull g p '' closedBall 0 (a' p) :=
-    closedBall_innerRadius_subset rfl (hk p) (hki p)
-      ⟨0, mem_closedBall_self (ha'0 p), h.pull_zero g p⟩
-  have happly (p : P) (x : E) (hx : x ∈ closedBall (0 : E) (a' p)) :
-      h p (h.pull g p x) = g p x :=
-    h.apply_pull (image_subset_range _ _ (hgh p x (mem_closedBall_zero_iff.mp hx)))
-  have hka (p : P) : h.pull g p '' closedBall 0 (a' p) ⊆ closedBall 0 a := by
-    rintro _ ⟨x, hx, rfl⟩
-    obtain ⟨z, hz, hzx⟩ := hgh p x (mem_closedBall_zero_iff.mp hx)
-    rwa [h.pull_def, ← hzx, h.inv_apply]
-  refine ⟨r, ha'c.innerRadius ha'0 (hkc.mono fun _ hw => hw.le), hr0, fun p => ?_, fun p => ?_⟩
-  · simpa using (TauCeti.closedBall_subset_closedBall_iff (hr0 p).le).mp ((hsubk p).trans (hka p))
-  · rintro _ ⟨z, hz, rfl⟩
-    obtain ⟨x, hx, rfl⟩ := hsubk p hz
-    rw [happly p x hx]
-    exact mem_image_of_mem _ hx
+  have hr (p : P) : h p '' closedBall 0 (r p) ⊆ g p '' closedBall 0 (a' p) :=
+    (image_closedBall_subset_iff h g hgh p (hpos p).le).mpr le_rfl
+  have hr0 (p : P) : 0 < r p := innerRadius_pull_pos h g hgh p (hpos p)
+  refine ⟨r, continuous_innerRadius_pull h g hgh ha'c fun p => (hpos p).le, hr0, fun p => ?_, hr⟩
+  simpa using (TauCeti.closedBall_subset_closedBall_iff (hr0 p).le).mp
+    ((image_subset_image_iff (h.injective p)).mp ((hr p).trans (hsub p)))
+
+section
+
+variable (g h : EmbeddingFamily E P) {b : ℝ}
+  (hmem : ∀ p, ∀ x ∈ closedBall (0 : E) b, h p x ∈ range (g p))
+include hmem
 
 /-- A family of homeomorphisms supported in `h p` of the ball of radius `b` which shrinks
 `h p` of the ball of radius `a` into `g p` of the ball of radius
@@ -134,7 +120,7 @@ private theorem exists_radius_image_subset {a : ℝ} (ha : 0 < a) (hab : a ≤ b
 private theorem exists_shrinkHomeomorph {a : ℝ} (ha : 0 ≤ a) (hab : a < b) :
     ∃ σ : P → E ≃ₜ E, Continuous (fun w : P × E => σ w.1 w.2) ∧
       Continuous (fun w : P × E => (σ w.1).symm w.2) ∧
-      (∀ p, ∀ y ∉ h p '' closedBall 0 b, σ p y = y) ∧
+      (∀ p, ∀ y ∉ h p '' ball 0 b, σ p y = y) ∧
       ∀ p, MapsTo (σ p) (h p '' closedBall 0 a)
         (g p '' closedBall 0 (innerRadius (g.pull h p) a)) := by
   rcases ha.lt_or_eq with ha' | ha'
@@ -143,7 +129,8 @@ private theorem exists_shrinkHomeomorph {a : ℝ} (ha : 0 ≤ a) (hab : a < b) :
       fun p y hy => ⟨0, mem_closedBall_self (innerRadius_nonneg _ _), ?_⟩⟩
     rw [← ha', closedBall_zero, image_singleton, h.map_zero, mem_singleton_iff] at hy
     rw [g.map_zero, hy, Homeomorph.refl_apply, id_eq]
-  obtain ⟨r, hrc, hr0, hra, hrg⟩ := exists_radius_image_subset g h hmem ha' hab.le
+  obtain ⟨r, hrc, hr0, hra, hrg⟩ := exists_radius_image_subset g h ha' fun p x hx =>
+    hmem p x (closedBall_subset_closedBall hab.le hx)
   have hrb (p : P) : r p < b := (hra p).trans_lt hab
   refine ⟨fun p => h.profileHomeomorph p le_rfl ha' hab (hr0 p) (hrb p), ?_, ?_,
     fun p y hy => h.profileHomeomorph_apply_of_notMem _ _ _ _ _ hy,
@@ -168,7 +155,7 @@ private theorem exists_expandHomeomorph (g : EmbeddingFamily E P) {a b : P → �
     ∃ ψ : P → ℝ → E ≃ₜ E, Continuous (fun w : P × ℝ × E => ψ w.1 w.2.1 w.2.2) ∧
       (∀ p, ψ p 0 = Homeomorph.refl E) ∧
       (∀ p, MapsTo (ψ p 1).symm (g p '' closedBall 0 c) (g p '' closedBall 0 (b p))) ∧
-      (∀ p t, ∀ y ∉ g p '' closedBall 0 d, ψ p t y = y) ∧
+      (∀ p t, ∀ y ∉ g p '' ball 0 d, ψ p t y = y) ∧
       ∀ p t, ∀ y ∈ g p '' closedBall 0 (a p), ψ p t y = y := by
   let τ : ℝ → ℝ := ramp 0 1
   have hτc : Continuous τ := continuous_ramp _ _
@@ -207,14 +194,14 @@ omit [Nontrivial E] in
 the ball of radius `b` into `g p` of the ball of radius `c`, and let `0 ≤ a < b` and `c < d`. There
 is a continuous family of isotopies `φ p t` of `E`, starting at the identity, such that `φ p 1`
 maps `h p` of the ball of radius `b` onto a set containing `g p` of the ball of radius `c`, while
-every `φ p t` is the identity outside `g p` of the ball of radius `d` and on `h p` of the ball of
-radius `a`. -/
+every `φ p t` is the identity outside `g p` of the open ball of radius `d` and on `h p` of the ball
+of radius `a`. -/
 theorem exists_isotopy (g h : EmbeddingFamily E P) {a b c d : ℝ} (ha : 0 ≤ a) (hab : a < b)
     (hcd : c < d) (hbc : ∀ p, h p '' closedBall 0 b ⊆ g p '' closedBall 0 c) :
     ∃ φ : P → ℝ → E ≃ₜ E, Continuous (fun w : P × ℝ × E => φ w.1 w.2.1 w.2.2) ∧
       (∀ p, φ p 0 = Homeomorph.refl E) ∧
       (∀ p, g p '' closedBall 0 c ⊆ φ p 1 '' (h p '' closedBall 0 b)) ∧
-      (∀ p t, ∀ y ∉ g p '' closedBall 0 d, φ p t y = y) ∧
+      (∀ p t, ∀ y ∉ g p '' ball 0 d, φ p t y = y) ∧
       ∀ p t, ∀ y ∈ h p '' closedBall 0 a, φ p t y = y := by
   have hb0 : 0 ≤ b := ha.trans hab.le
   cases subsingleton_or_nontrivial E
@@ -223,26 +210,29 @@ theorem exists_isotopy (g h : EmbeddingFamily E P) {a b c d : ℝ} (ha : 0 ≤ a
       fun _ _ _ _ => rfl, fun _ _ _ _ => rfl⟩
   have hmem (p : P) (x : E) (hx : x ∈ closedBall (0 : E) b) : h p x ∈ range (g p) :=
     image_subset_range _ _ (hbc p (mem_image_of_mem _ hx))
+  have hma (p : P) (x : E) (hx : x ∈ closedBall (0 : E) a) : h p x ∈ range (g p) :=
+    hmem p x (closedBall_subset_closedBall hab.le hx)
   let a' : P → ℝ := fun p => innerRadius (g.pull h p) a
   let b' : P → ℝ := fun p => innerRadius (g.pull h p) b
   have hab' (p : P) : a' p < b' p := innerRadius_lt_of_lt rfl hab
-    (continuousOn_pull_apply g h hmem p le_rfl) (injOn_pull_ball g h hmem p le_rfl)
+    (continuousOn_pull_apply g h hmem p) (injOn_pull_ball g h hmem p)
     ⟨0, mem_closedBall_self ha, g.pull_zero h p⟩
   have hgb' (p : P) : g p '' closedBall 0 (b' p) ⊆ h p '' closedBall 0 b :=
-    (image_closedBall_subset_iff g h hmem hb0 le_rfl p).mpr le_rfl
+    (image_closedBall_subset_iff g h hmem p hb0).mpr le_rfl
   have hb'c (p : P) : b' p ≤ c := by
     have h₁ : closedBall (0 : E) (b' p) ⊆ closedBall 0 c :=
       (image_subset_image_iff (g.injective p)).mp ((hgb' p).trans (hbc p))
     simpa using (TauCeti.closedBall_subset_closedBall_iff (innerRadius_nonneg _ _)).mp h₁
   obtain ⟨σ, hσc, hσc', hσout, hσa⟩ := exists_shrinkHomeomorph g h hmem ha hab
   obtain ⟨ψ, hψc, hψ0, hψc1, hψout, hψa⟩ := exists_expandHomeomorph g
-    (continuous_innerRadius_pull g h hmem ha hab.le)
-    (continuous_innerRadius_pull g h hmem hb0 le_rfl) (fun p => innerRadius_nonneg _ _) hab' hb'c
-    hcd
-  have hσfix (p : P) (y : E) (hy : y ∉ h p '' closedBall 0 b) : (σ p).symm y = y :=
+    (continuous_innerRadius_pull g h hma continuous_const fun _ => ha)
+    (continuous_innerRadius_pull g h hmem continuous_const fun _ => hb0)
+    (fun p => innerRadius_nonneg _ _) hab' hb'c hcd
+  have hσfix (p : P) (y : E) (hy : y ∉ h p '' ball 0 b) : (σ p).symm y = y :=
     (σ p).symm_apply_eq.mpr (hσout p y hy).symm
-  have hbd (p : P) : h p '' closedBall 0 b ⊆ g p '' closedBall 0 d :=
-    (hbc p).trans (image_mono (closedBall_subset_closedBall hcd.le))
+  have hbd (p : P) : h p '' ball 0 b ⊆ g p '' ball 0 d :=
+    (image_mono ball_subset_closedBall).trans
+      ((hbc p).trans (image_mono (closedBall_subset_ball hcd)))
   refine ⟨fun p t => (σ p).trans ((ψ p t).trans (σ p).symm), ?_, fun p => ?_, fun p y hy => ?_,
     fun p t y hy => ?_, fun p t y hy => ?_⟩
   · exact hσc'.comp (continuous_fst.prodMk (hψc.comp (continuous_fst.prodMk
@@ -251,10 +241,13 @@ theorem exists_isotopy (g h : EmbeddingFamily E P) {a b c d : ℝ} (ha : 0 ≤ a
   · ext y
     simp [hψ0]
   · have hz : σ p y ∈ g p '' closedBall 0 c :=
-      ((σ p).injective.apply_mem_iff_of_eq_self (hσout p) (hbc p) _).2 hy
+      ((σ p).injective.apply_mem_iff_of_eq_self (hσout p)
+        ((image_mono ball_subset_closedBall).trans (hbc p)) _).2 hy
     refine ⟨(σ p).symm ((ψ p 1).symm (σ p y)), ?_, by simp⟩
-    exact (σ p).symm.injective.mapsTo_of_eq_self (hσfix p) (hgb' p (hψc1 p hz))
-  · have hyb : y ∉ h p '' closedBall 0 b := fun h' => hy (hbd p h')
+    exact (σ p).symm.injective.mapsTo_of_eq_self
+      (fun w hw => hσfix p w fun h' => hw (image_mono ball_subset_closedBall h'))
+      (hgb' p (hψc1 p hz))
+  · have hyb : y ∉ h p '' ball 0 b := fun h' => hy (hbd p h')
     simp [hσout p y hyb, hψout p t y hy, hσfix p y hyb]
   · simp [hψa p t _ (hσa p hy)]
 

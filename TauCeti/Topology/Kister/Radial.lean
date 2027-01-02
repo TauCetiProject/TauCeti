@@ -58,16 +58,23 @@ theorem conj_apply (p : P) (f : ℝ → ℝ) (x : E) : e.conj p f (e p x) = e p 
 theorem conj_apply_zero (p : P) (f : ℝ → ℝ) : e.conj p f 0 = 0 := by
   simpa using e.conj_apply p f 0
 
+/-- Conjugating the radial map with the identity profile gives the identity. -/
+@[simp]
+theorem conj_id (p : P) : e.conj p id = id := by
+  funext y
+  by_cases h : y ∈ range (e p)
+  · obtain ⟨x, rfl⟩ := h
+    rw [conj_apply, radialMap_id, id_eq, id_eq]
+  · rw [conj, Function.extend_apply' _ _ _ h]
+
 theorem conj_of_notMem {p : P} (f : ℝ → ℝ) {y : E} (hy : y ∉ range (e p)) : e.conj p f y = y :=
   Function.extend_apply' _ _ _ hy
 
-theorem conj_of_notMem_image_closedBall {p : P} {f : ℝ → ℝ} {B : ℝ} (hB : ∀ s, B ≤ s → f s = s)
-    {y : E} (hy : y ∉ e p '' closedBall 0 B) : e.conj p f y = y := by
+theorem conj_of_notMem_image_ball {p : P} {f : ℝ → ℝ} {B : ℝ} (hB : ∀ s, B ≤ s → f s = s)
+    {y : E} (hy : y ∉ e p '' ball 0 B) : e.conj p f y = y := by
   by_cases h : y ∈ range (e p)
   · obtain ⟨x, rfl⟩ := h
-    have hx : B ≤ ‖x‖ := by
-      by_contra! hx
-      exact hy ⟨x, mem_closedBall_zero_iff.mpr hx.le, rfl⟩
+    have hx : B ≤ ‖x‖ := le_of_not_gt fun hx => hy ⟨x, mem_ball_zero_iff.mpr hx, rfl⟩
     rw [e.conj_apply, radialMap_eq_self (hB _ hx)]
   · exact e.conj_of_notMem f h
 
@@ -127,7 +134,7 @@ theorem continuous_conj {Q : Type*} [TopologicalSpace Q] {g : Q → P} (hg : Con
     (continuous_const.prodMk (continuous_id.prodMk hy)))
 
 /-- The conjugates of the piecewise linear radial maps depend continuously on the parameter of the
-family, the four radii and the point. -/
+family, the four radii and the point, if `0 ≤ a < b < d` at every parameter. -/
 theorem continuous_conj_radialProfile {Q : Type*} [TopologicalSpace Q] {g : Q → P}
     (hg : Continuous g) {a b c d : Q → ℝ} (ha : Continuous a) (hb : Continuous b)
     (hc : Continuous c) (hd : Continuous d) (h0 : ∀ q, 0 ≤ a q) (hab : ∀ q, a q < b q)
@@ -142,7 +149,7 @@ theorem continuous_conj_radialProfile {Q : Type*} [TopologicalSpace Q] {g : Q �
 
 /-- The homeomorphism of `E` which conjugates by `e p` the radial map with profile
 `radialProfile a b c d`; it pushes the image of the ball of radius `b` onto that of radius `c` and
-is the identity outside the image of the ball of radius `d`. -/
+is the identity outside the image of the open ball of radius `d`. -/
 def profileHomeomorph (p : P) {a b c d : ℝ} (ha : 0 ≤ a) (hab : a < b) (hbd : b < d)
     (hac : a < c) (hcd : c < d) : E ≃ₜ E where
   toFun := e.conj p (radialProfile a b c d)
@@ -195,9 +202,9 @@ theorem profileHomeomorph_profileHomeomorph (y : E) :
     e.profileHomeomorph p ha hac hcd hab hbd (e.profileHomeomorph p ha hab hbd hac hcd y) = y := by
   rw [← profileHomeomorph_symm, Homeomorph.symm_apply_apply]
 
-theorem profileHomeomorph_apply_of_notMem {y : E} (hy : y ∉ e p '' closedBall 0 d) :
+theorem profileHomeomorph_apply_of_notMem {y : E} (hy : y ∉ e p '' ball 0 d) :
     e.profileHomeomorph p ha hab hbd hac hcd y = y :=
-  e.conj_of_notMem_image_closedBall (fun _ hs => radialProfile_of_ge hbd.le hs) hy
+  e.conj_of_notMem_image_ball (fun _ hs => radialProfile_of_ge hbd.le hs) hy
 
 theorem profileHomeomorph_apply_of_mem {y : E} (hy : y ∈ e p '' closedBall 0 a) :
     e.profileHomeomorph p ha hab hbd hac hcd y = y := by
@@ -228,6 +235,7 @@ theorem image_profileHomeomorph_closedBall :
   rw [profileHomeomorph_symm]
   exact e.mapsTo_profileHomeomorph ha hac hcd hab hbd hy
 
+@[simp]
 theorem profileHomeomorph_self (h : c = b) :
     e.profileHomeomorph p ha hab hbd hac hcd = Homeomorph.refl E := by
   subst h

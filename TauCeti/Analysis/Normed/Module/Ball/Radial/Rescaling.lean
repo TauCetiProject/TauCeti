@@ -59,10 +59,12 @@ theorem norm_radialMap (h0 : ρ 0 = 0) {x : E} (hx : 0 ≤ ρ ‖x‖) : ‖radi
   rw [radialMap, norm_radialRescale, abs_of_nonneg (div_nonneg hx (norm_nonneg x)),
     div_mul_cancel₀ _ (norm_ne_zero_iff.mpr hx0)]
 
-/-- The radial map sends the point of norm `r > 0` on the ray of `x ≠ 0` to the multiple
-`(ρ r / ‖x‖) • x`, on the line through `x`. -/
-theorem radialMap_div_norm_smul (ρ : ℝ → ℝ) {x : E} (hx : x ≠ 0) {r : ℝ} (hr : 0 < r) :
+/-- The radial map sends `(r / ‖x‖) • x`, for `r > 0`, to `(ρ r / ‖x‖) • x`. For `x ≠ 0` the first
+is the point of norm `r` on the ray of `x`, and both vanish for `x = 0`. -/
+theorem radialMap_div_norm_smul (ρ : ℝ → ℝ) (x : E) {r : ℝ} (hr : 0 < r) :
     radialMap ρ ((r / ‖x‖) • x) = (ρ r / ‖x‖) • x := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
   have hn : ‖(r / ‖x‖) • x‖ = r := by
     rw [div_eq_mul_inv]
     exact norm_smul_inv_norm' (𝕜 := ℝ) hr.le hx
@@ -78,7 +80,7 @@ theorem radialMap_radialMap (hρ : ∀ s, 0 < s → 0 < ρ' s) (hinv : ∀ s, 0 
   rcases eq_or_ne x 0 with rfl | hx
   · simp
   have hn : 0 < ‖x‖ := norm_pos_iff.mpr hx
-  rw [radialMap_def ρ' x, radialMap_div_norm_smul ρ hx (hρ _ hn), hinv _ hn, div_self hn.ne',
+  rw [radialMap_def ρ' x, radialMap_div_norm_smul ρ x (hρ _ hn), hinv _ hn, div_self hn.ne',
     one_smul]
 
 /-- A radial map fixes every point whose norm the profile fixes. -/
@@ -87,48 +89,44 @@ theorem radialMap_eq_self {x : E} (h : ρ ‖x‖ = ‖x‖) : radialMap ρ x = 
   · exact radialMap_zero ρ
   exact radialRescale_of_eq_one (by rw [h, div_self (norm_ne_zero_iff.mpr hx)])
 
+/-- The radial map with the identity profile is the identity. -/
+@[simp]
+theorem radialMap_id : radialMap (id : ℝ → ℝ) = (id : E → E) :=
+  funext fun _ => radialMap_eq_self rfl
+
+/-- A radial map whose profile maps the positive reals injectively into themselves is injective. -/
+theorem radialMap_injective (hm : MapsTo ρ (Ioi 0) (Ioi 0)) (hρ : InjOn ρ (Ioi 0)) :
+    Injective (radialMap (E := E) ρ) :=
+  Function.LeftInverse.injective (g := radialMap (Function.invFunOn ρ (Ioi 0)))
+    (radialMap_radialMap (fun _ hs => hm hs) fun _ hs => hρ.leftInvOn_invFunOn hs)
+
 /-- A radial map whose profile is nonnegative at `0` and increases strictly on the nonnegative reals
 is injective. -/
-theorem radialMap_injective (h0 : 0 ≤ ρ 0) (hρ : StrictMonoOn ρ (Ici 0)) :
-    Injective (radialMap (E := E) ρ) := by
-  have hpos (x : E) (hx : x ≠ 0) : 0 < ρ ‖x‖ :=
-    h0.trans_lt (hρ self_mem_Ici (norm_nonneg x) (norm_pos_iff.mpr hx))
-  have hnorm (x : E) (hx : x ≠ 0) : ‖radialMap ρ x‖ = ρ ‖x‖ := by
-    rw [radialMap_def, norm_smul, Real.norm_of_nonneg (div_nonneg (hpos x hx).le (norm_nonneg x)),
-      div_mul_cancel₀ _ (norm_ne_zero_iff.mpr hx)]
-  have hne (x : E) (hx : x ≠ 0) : radialMap ρ x ≠ 0 :=
-    norm_pos_iff.mp (by rw [hnorm x hx]; exact hpos x hx)
-  intro x y hxy
-  rcases eq_or_ne x 0 with rfl | hx
-  · by_contra h
-    rw [radialMap_zero] at hxy
-    exact hne y (Ne.symm h) hxy.symm
-  rcases eq_or_ne y 0 with rfl | hy
-  · rw [radialMap_zero] at hxy
-    exact absurd hxy (hne x hx)
-  have hn : ‖x‖ = ‖y‖ := hρ.injOn (norm_nonneg x) (norm_nonneg y)
-    (by rw [← hnorm x hx, ← hnorm y hy, hxy])
-  rw [radialMap_def, radialMap_def, hn] at hxy
-  exact smul_right_injective _ (div_pos (hpos y hy) (norm_pos_iff.mpr hy)).ne' hxy
+theorem radialMap_injective_of_strictMonoOn (h0 : 0 ≤ ρ 0) (hρ : StrictMonoOn ρ (Ici 0)) :
+    Injective (radialMap (E := E) ρ) :=
+  radialMap_injective (fun _ hs => h0.trans_lt (hρ self_mem_Ici (mem_Ioi.mp hs).le hs))
+    (hρ.injOn.mono Ioi_subset_Ici_self)
 
-/-- A radial map whose profile is nonpositive at `0`, is continuous on the nonnegative reals and is
-unbounded there is surjective. -/
-theorem radialMap_surjective (h0 : ρ 0 ≤ 0) (hρc : ContinuousOn ρ (Ici 0))
-    (hu : ∀ R, ∃ s, 0 ≤ s ∧ R ≤ ρ s) : Surjective (radialMap (E := E) ρ) := by
+/-- A radial map whose profile takes every positive value on the positive reals is surjective. -/
+theorem radialMap_surjective (h : SurjOn ρ (Ioi 0) (Ioi 0)) :
+    Surjective (radialMap (E := E) ρ) := by
   intro y
   rcases eq_or_ne y 0 with rfl | hy
   · exact ⟨0, radialMap_zero ρ⟩
-  obtain ⟨s, hs, hR⟩ := hu ‖y‖
-  obtain ⟨r, hr, hry⟩ := intermediate_value_Icc hs (hρc.mono Icc_subset_Ici_self)
-    (show ‖y‖ ∈ Icc (ρ 0) (ρ s) from ⟨h0.trans (norm_nonneg _), hR⟩)
   have hy' : 0 < ‖y‖ := norm_pos_iff.mpr hy
-  have hr0 : 0 < r := by
-    rcases hr.1.lt_or_eq with h | h
-    · exact h
-    rw [← h] at hry
-    exact absurd (hry.symm.le.trans h0) hy'.not_ge
+  obtain ⟨r, hr, hry⟩ := h hy'
   refine ⟨(r / ‖y‖) • y, ?_⟩
-  rw [radialMap_div_norm_smul ρ hy hr0, hry, div_self hy'.ne', one_smul]
+  rw [radialMap_div_norm_smul ρ y hr, hry, div_self hy'.ne', one_smul]
+
+/-- A radial map whose profile is nonpositive at `0`, is continuous on the nonnegative reals and is
+unbounded above there is surjective. -/
+theorem radialMap_surjective_of_continuousOn (h0 : ρ 0 ≤ 0) (hρc : ContinuousOn ρ (Ici 0))
+    (hu : ∀ R, ∃ s, 0 ≤ s ∧ R ≤ ρ s) : Surjective (radialMap (E := E) ρ) := by
+  refine radialMap_surjective fun t ht => ?_
+  obtain ⟨s, hs, hR⟩ := hu t
+  obtain ⟨r, hr, hrt⟩ := intermediate_value_Ioc hs (hρc.mono Icc_subset_Ici_self)
+    ⟨h0.trans_lt (mem_Ioi.mp ht), hR⟩
+  exact ⟨r, hr.1, hrt⟩
 
 end TauCeti
 

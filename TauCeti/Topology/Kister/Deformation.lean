@@ -95,7 +95,7 @@ private theorem Stage.image_subset_isotopy {m : ℕ} (S : Stage E m) (g : ZeroEm
   rwa [funext (ZeroEmbedding.toFamily_apply g)] at h
 
 private theorem Stage.isotopy_of_notMem {m : ℕ} (S : Stage E m) (g : ZeroEmbedding E) (t : ℝ)
-    {y : E} (hy : y ∉ g.val '' closedBall 0 (m + 2 : ℕ)) : S.isotopy g t y = y := by
+    {y : E} (hy : y ∉ g.val '' ball 0 (m + 2 : ℕ)) : S.isotopy g t y = y := by
   refine S.isotopySpec.property.2.2.2.1 g t y ?_
   rwa [funext (ZeroEmbedding.toFamily_apply g)]
 
@@ -119,7 +119,8 @@ private def Stage.next {m : ℕ} (S : Stage E m) : Stage E (m + 1) where
     rintro _ ⟨x, hx, rfl⟩
     refine ((S.isotopy g 1).injective.apply_mem_iff_of_eq_self
       (fun _ hy => S.isotopy_of_notMem g 1 hy)
-      (image_mono (closedBall_subset_closedBall (by exact_mod_cast hk))) _).2 ?_
+      (image_mono (ball_subset_closedBall.trans
+        (closedBall_subset_closedBall (by exact_mod_cast hk)))) _).2 ?_
     exact S.good g k (by omega) ⟨x, hx, rfl⟩
 
 private theorem Stage.next_family_apply {m : ℕ} (S : Stage E m) (g : ZeroEmbedding E) (x : E) :
@@ -243,11 +244,19 @@ private theorem range_alpha_one (g : ZeroEmbedding E) : range (alpha g 1) = rang
     rw [alpha_one_eq g (mem_closedBall_zero_iff.mp hx), stages_succ, Stage.next_family_apply]
     exact h
 
-private theorem surjective_alpha (g : ZeroEmbedding E) (hg : Surjective g.val) {t : ℝ}
-    (ht : t ≤ 1) : Surjective (alpha g t) := by
-  rcases ht.lt_or_eq with h | rfl
+private theorem alpha_of_one_le (g : ZeroEmbedding E) {t : ℝ} (ht : 1 ≤ t) :
+    alpha g t = alpha g 1 := by
+  funext x
+  have h (M : ℕ) : 1 - (2 : ℝ)⁻¹ ^ M ≤ 1 := by
+    have : (0 : ℝ) ≤ (2 : ℝ)⁻¹ ^ M := by positivity
+    linarith
+  rw [alpha, alpha, moving_of_le g ((h _).trans ht), moving_of_le g (h _)]
+
+private theorem surjective_alpha (g : ZeroEmbedding E) (hg : Surjective g.val) (t : ℝ) :
+    Surjective (alpha g t) := by
+  rcases lt_or_ge t 1 with h | h
   swap
-  · rw [← range_eq_univ, range_alpha_one, range_eq_univ]
+  · rw [alpha_of_one_le g h, ← range_eq_univ, range_alpha_one, range_eq_univ]
     exact hg
   have hmoving (M : ℕ) : Surjective (moving g t M) := by
     induction M with
@@ -282,7 +291,7 @@ private theorem beta_zero_left (g : ZeroEmbedding E) (x : E) :
 
 omit [FiniteDimensional ℝ E] in
 private theorem beta_one_left (g : ZeroEmbedding E) (x : E) : beta g 1 x = x :=
-  radialMap_eq_self (shrink_one_left g (norm_nonneg x))
+  radialMap_eq_self (shrink_of_one_le g le_rfl (norm_nonneg x))
 
 /-- The limit family `alpha g 1`. -/
 private def final : EmbeddingFamily E (ZeroEmbedding E) :=
@@ -356,7 +365,7 @@ private def alphaHomotopy :
     dsimp only
     rw [Set.Icc.coe_one, alphaMap_apply]
   prop' t g := slice_reparam g (injective_alpha g t) (alpha_zero_right g t)
-    fun hg => surjective_alpha g hg t.property.2
+    fun hg => surjective_alpha g hg t
 
 /-- `reparam` as a map of pairs, the end of the deformation. -/
 private def reparamMap : C(ZeroEmbedding E × E, E) :=
@@ -379,7 +388,7 @@ private def betaHomotopy :
     dsimp only
     rw [Set.Icc.coe_one, reparamMap_apply, beta_one_left]
   prop' t g := slice_reparam g (radialMap_shrink_injective g t) (radialMap_zero _)
-    fun hg => radialMap_shrink_surjective g hg t.property.2
+    fun hg => radialMap_shrink_surjective g hg t
 
 end
 

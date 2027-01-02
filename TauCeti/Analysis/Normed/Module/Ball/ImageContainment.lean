@@ -20,7 +20,7 @@ image of a ball under small perturbations.
 
 * `IsOpen.ball_subset_image_ball`: a ball avoiding the image of the sphere and meeting the image
   of the open ball is contained in the latter.
-* `TauCeti.ball_subset_image_of_dist_lt`: a map close to one covering a ball covers a smaller ball.
+* `IsOpen.ball_subset_image_of_dist_lt`: a map close to one covering a ball covers a smaller ball.
 
 ## References
 
@@ -42,26 +42,22 @@ theorem IsOpen.ball_subset_image_ball {E F : Type*} [PseudoMetricSpace E] [Norme
     (hsphere : ∀ z ∈ sphere x r, k z ∉ ball y δ) : ball y δ ⊆ k '' ball x r :=
   (convex_ball _ _).isPreconnected.subset_image_ball hopen hclosed hmeet hsphere
 
-namespace TauCeti
-
-variable {E F : Type*} [PseudoMetricSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-
 /-- Let `g` be injective on a closed ball and let the image of the open ball under `g` contain the
-ball of radius `δ` about `g y₀`. If `k` is continuous on the closed ball, maps the open ball to an
-open set and is within `δ / 2` of `g` at the centre and on the boundary sphere, then `k` covers the
-ball of radius `δ / 2` about `g y₀`. -/
-theorem ball_subset_image_of_dist_lt [ProperSpace E] {g k : E → F} {y₀ : E} {ε δ : ℝ}
-    (hk : ContinuousOn k (closedBall y₀ ε)) (hg : InjOn g (closedBall y₀ ε))
-    (hopen : IsOpen (k '' ball y₀ ε)) (hcover : ball (g y₀) δ ⊆ g '' ball y₀ ε)
-    (h₀ : dist (k y₀) (g y₀) < δ / 2) (hsphere : ∀ y ∈ sphere y₀ ε, dist (k y) (g y) < δ / 2) :
+ball of radius `δ` about `g y₀`. Suppose that `k` maps the open ball to an open set and the closed
+ball to a closed set, is within `δ / 2` of `g` on the boundary sphere and closer than that at the
+centre. Then `k` covers the ball of radius `δ / 2` about `g y₀`. -/
+theorem IsOpen.ball_subset_image_of_dist_lt {E F : Type*} [PseudoMetricSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {g k : E → F} {y₀ : E} {ε δ : ℝ}
+    (hopen : IsOpen (k '' ball y₀ ε)) (hclosed : IsClosed (k '' closedBall y₀ ε))
+    (hg : InjOn g (closedBall y₀ ε)) (hcover : ball (g y₀) δ ⊆ g '' ball y₀ ε)
+    (h₀ : dist (k y₀) (g y₀) < δ / 2) (hsphere : ∀ y ∈ sphere y₀ ε, dist (k y) (g y) ≤ δ / 2) :
     ball (g y₀) (δ / 2) ⊆ k '' ball y₀ ε := by
   rcases le_or_gt δ 0 with hδ | hδ
   · rw [ball_eq_empty.mpr (by linarith)]
     exact empty_subset _
   obtain ⟨z, hz, -⟩ := hcover (mem_ball_self hδ)
   have hε : 0 < ε := pos_of_mem_ball hz
-  refine hopen.ball_subset_image_ball
-    ((isCompact_closedBall y₀ ε).image_of_continuousOn hk).isClosed
+  refine hopen.ball_subset_image_ball hclosed
     ⟨k y₀, mem_ball.mpr h₀, y₀, mem_ball_self hε, rfl⟩ fun y hy hv => ?_
   have hy' : y ∈ closedBall y₀ ε := sphere_subset_closedBall hy
   have hm : g y ∈ ball (g y₀) δ := by
@@ -74,5 +70,3 @@ theorem ball_subset_image_of_dist_lt [ProperSpace E] {g k : E → F} {y₀ : E} 
   obtain ⟨z, hz, hzy⟩ := hcover hm
   rw [hg (ball_subset_closedBall hz) hy' hzy, mem_ball, mem_sphere.mp hy] at hz
   exact lt_irrefl _ hz
-
-end TauCeti

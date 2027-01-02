@@ -158,19 +158,53 @@ private theorem continuous_stage (m : ℕ) :
     ((continuous_stretch.comp (continuous_fst.prodMk (continuous_snd.max continuous_const))).sub
       ((continuous_radiusAt m).comp continuous_fst))
 
+/-- The weights of the successive stages at time `t`: `1`, then the dyadic ramps. -/
+private def rampWeight (t : ℝ) : ℕ → ℝ
+  | 0 => 1
+  | m + 1 => dyadicRamp m t
+
+private theorem rampWeight_nonneg (t : ℝ) : ∀ m, 0 ≤ rampWeight t m
+  | 0 => zero_le_one
+  | m + 1 => dyadicRamp_nonneg m t
+
+private theorem rampWeight_succ_le (t : ℝ) : ∀ m, rampWeight t (m + 1) ≤ rampWeight t m
+  | 0 => dyadicRamp_le_one 0 t
+  | m + 1 => dyadicRamp_succ_le m t
+
+private theorem sum_rampWeight (t : ℝ) (M : ℕ) :
+    ∑ m ∈ Finset.range M, (rampWeight t m - rampWeight t (m + 1)) + rampWeight t M = 1 := by
+  rw [Finset.sum_range_sub', sub_add_cancel, rampWeight]
+
 /-- The profiles interpolating, at time `t`, between the first `M` stages. -/
-private def interpolate (g : ZeroEmbedding E) (t : ℝ) : ℕ → ℝ → ℝ
-  | 0, s => stretch g s
-  | M + 1, s => interpolate g t M s + dyadicRamp M t * (stage g (M + 1) s - stage g M s)
+private def interpolate (g : ZeroEmbedding E) (t : ℝ) (M : ℕ) (s : ℝ) : ℝ :=
+  stretch g s + ∑ m ∈ Finset.range M, dyadicRamp m t * (stage g (m + 1) s - stage g m s)
 
 omit [FiniteDimensional ℝ E] in
 private theorem interpolate_zero (g : ZeroEmbedding E) (t s : ℝ) :
-    interpolate g t 0 s = stretch g s := (rfl)
+    interpolate g t 0 s = stretch g s := by
+  rw [interpolate, Finset.sum_range_zero, add_zero]
 
 omit [FiniteDimensional ℝ E] in
 private theorem interpolate_succ (g : ZeroEmbedding E) (t : ℝ) (M : ℕ) (s : ℝ) :
     interpolate g t (M + 1) s =
-      interpolate g t M s + dyadicRamp M t * (stage g (M + 1) s - stage g M s) := (rfl)
+      interpolate g t M s + dyadicRamp M t * (stage g (M + 1) s - stage g M s) := by
+  rw [interpolate, interpolate, Finset.sum_range_succ, add_assoc]
+
+omit [FiniteDimensional ℝ E] in
+/-- On the nonnegative reals the interpolation is an average of the stages. -/
+private theorem interpolate_eq_sum_stage (g : ZeroEmbedding E) (t : ℝ) {s : ℝ} (hs : 0 ≤ s)
+    (M : ℕ) : interpolate g t M s =
+      ∑ m ∈ Finset.range M, (rampWeight t m - rampWeight t (m + 1)) * stage g m s +
+        rampWeight t M * stage g M s := by
+  have e (m : ℕ) : dyadicRamp m t * (stage g (m + 1) s - stage g m s) =
+      (rampWeight t (m + 1) * stage g (m + 1) s - rampWeight t m * stage g m s) +
+        (rampWeight t m - rampWeight t (m + 1)) * stage g m s := by
+    rw [show rampWeight t (m + 1) = dyadicRamp m t from rfl]
+    ring
+  rw [interpolate, ← stage_zero g hs, Finset.sum_congr rfl fun m _ => e m,
+    Finset.sum_add_distrib, Finset.sum_range_sub fun m => rampWeight t m * stage g m s,
+    show rampWeight t 0 = 1 from rfl]
+  ring
 
 /-- The homotopy of profiles from `stretch g` at time `0` to, on the nonnegative reals, the identity
 at time `1`. -/
@@ -189,16 +223,11 @@ private theorem interpolate_stable (g : ZeroEmbedding E) (t : ℝ) {s : ℝ} {M 
 omit [FiniteDimensional ℝ E] in
 /-- The profile `shrink g t` at `s` is `stretch g s` plus the increments of the successive stages,
 each weighted by its dyadic ramp at time `t`. -/
-theorem shrink_def (g : ZeroEmbedding E) (t s : ℝ) :
+theorem shrink_eq_stretch_add_sum_range (g : ZeroEmbedding E) (t s : ℝ) :
     shrink g t s = stretch g s + ∑ m ∈ Finset.range ⌈s⌉₊, dyadicRamp m t *
       ((min s (m + 1 : ℕ) + (stretch g (max s (m + 1 : ℕ)) - radiusAt g (m + 1))) -
-        (min s m + (stretch g (max s m) - radiusAt g m))) := by
-  have h (M : ℕ) : interpolate g t M s = stretch g s +
-      ∑ m ∈ Finset.range M, dyadicRamp m t * (stage g (m + 1) s - stage g m s) := by
-    induction M with
-    | zero => rw [interpolate_zero, Finset.sum_range_zero, add_zero]
-    | succ M ih => rw [interpolate_succ, ih, Finset.sum_range_succ, add_assoc]
-  exact h _
+        (min s m + (stretch g (max s m) - radiusAt g m))) :=
+  (rfl)
 
 omit [FiniteDimensional ℝ E] in
 private theorem shrink_eq (g : ZeroEmbedding E) (t : ℝ) {s : ℝ} {M : ℕ} (h : s ≤ M) :
@@ -209,14 +238,9 @@ private theorem continuous_interpolate (M : ℕ) :
     Continuous fun w : ZeroEmbedding E × ℝ × ℝ => interpolate w.1 w.2.1 M w.2.2 := by
   have h2 : Continuous fun w : ZeroEmbedding E × ℝ × ℝ => (w.1, w.2.2) :=
     continuous_fst.prodMk (continuous_snd.comp continuous_snd)
-  induction M with
-  | zero =>
-    simp only [interpolate_zero]
-    exact continuous_stretch.comp h2
-  | succ M ih =>
-    simp only [interpolate_succ]
-    exact ih.add (((continuous_dyadicRamp M).comp (continuous_fst.comp continuous_snd)).mul
-      (((continuous_stage (M + 1)).comp h2).sub ((continuous_stage M).comp h2)))
+  exact (continuous_stretch.comp h2).add (continuous_finsetSum _ fun m _ =>
+    ((continuous_dyadicRamp m).comp (continuous_fst.comp continuous_snd)).mul
+      (((continuous_stage (m + 1)).comp h2).sub ((continuous_stage m).comp h2)))
 
 theorem continuous_shrink :
     Continuous fun w : ZeroEmbedding E × ℝ × ℝ => shrink w.1 w.2.1 w.2.2 :=
@@ -224,36 +248,26 @@ theorem continuous_shrink :
     (fun _ => (continuous_snd.comp continuous_snd).continuousAt.isBoundedUnder_le)
     fun _ w hw => shrink_eq w.1 w.2.1 hw
 
-private theorem interpolate_spec [Nontrivial E] (g : ZeroEmbedding E) (t : ℝ) {s s' : ℝ}
-    (hs : 0 ≤ s) (h : s < s') (M : ℕ) :
-    interpolate g t M s < interpolate g t M s' ∧
-      dyadicRamp M t * (stage g M s' - stage g M s) ≤
-        interpolate g t M s' - interpolate g t M s := by
-  induction M with
-  | zero =>
-    rw [interpolate_zero, interpolate_zero, stage_zero g hs, stage_zero g (hs.trans h.le)]
-    have h₁ := stretch_lt_of_lt g hs h
-    exact ⟨h₁, mul_le_of_le_one_left (sub_nonneg.mpr h₁.le) (dyadicRamp_le_one _ _)⟩
-  | succ M ih =>
-    have hP' := stage_lt_of_lt g (M + 1) h
-    have h₁ : dyadicRamp (M + 1) t * (stage g (M + 1) s' - stage g (M + 1) s) ≤
-        dyadicRamp M t * (stage g (M + 1) s' - stage g (M + 1) s) :=
-      mul_le_mul_of_nonneg_right (dyadicRamp_succ_le M t) (sub_nonneg.mpr hP'.le)
-    have e : interpolate g t (M + 1) s' - interpolate g t (M + 1) s =
-        (interpolate g t M s' - interpolate g t M s -
-            dyadicRamp M t * (stage g M s' - stage g M s)) +
-          dyadicRamp M t * (stage g (M + 1) s' - stage g (M + 1) s) := by
-      simp only [interpolate_succ]
-      ring
-    refine ⟨?_, ?_⟩
-    · rw [← sub_pos, e]
-      rcases (dyadicRamp_nonneg M t).lt_or_eq with hpos | hzero
-      · exact add_pos_of_nonneg_of_pos (sub_nonneg.mpr ih.2) (mul_pos hpos (sub_pos.mpr hP'))
-      · rw [← hzero, zero_mul, zero_mul, sub_zero, add_zero]
-        exact sub_pos.mpr ih.1
-    · rw [e]
-      have := ih.2
-      linarith
+private theorem interpolate_lt_of_lt [Nontrivial E] (g : ZeroEmbedding E) (t : ℝ) {s s' : ℝ}
+    (hs : 0 ≤ s) (h : s < s') (M : ℕ) : interpolate g t M s < interpolate g t M s' := by
+  rw [interpolate_eq_sum_stage g t hs, interpolate_eq_sum_stage g t (hs.trans h.le)]
+  have hlt (m : ℕ) : stage g m s < stage g m s' := stage_lt_of_lt g m h
+  have hw (m : ℕ) : 0 ≤ rampWeight t m - rampWeight t (m + 1) :=
+    sub_nonneg.mpr (rampWeight_succ_le t m)
+  have hle : ∑ m ∈ Finset.range M, (rampWeight t m - rampWeight t (m + 1)) * stage g m s ≤
+      ∑ m ∈ Finset.range M, (rampWeight t m - rampWeight t (m + 1)) * stage g m s' :=
+    Finset.sum_le_sum fun m _ => mul_le_mul_of_nonneg_left (hlt m).le (hw m)
+  rcases (rampWeight_nonneg t M).lt_or_eq with hpos | hzero
+  · exact add_lt_add_of_le_of_lt hle (mul_lt_mul_of_pos_left (hlt M) hpos)
+  -- otherwise some earlier weight is positive
+  have hne : ∑ m ∈ Finset.range M, (rampWeight t m - rampWeight t (m + 1)) ≠ 0 := by
+    have := sum_rampWeight t M
+    rw [← hzero, add_zero] at this
+    exact this ▸ one_ne_zero
+  obtain ⟨m, hm, hm0⟩ := Finset.exists_ne_zero_of_sum_ne_zero hne
+  rw [← hzero, zero_mul, zero_mul, add_zero, add_zero]
+  exact Finset.sum_lt_sum (fun k _ => mul_le_mul_of_nonneg_left (hlt k).le (hw k))
+    ⟨m, hm, mul_lt_mul_of_pos_left (hlt m) ((hw m).lt_of_ne hm0.symm)⟩
 
 omit [FiniteDimensional ℝ E] in
 @[simp]
@@ -265,7 +279,7 @@ theorem shrink_lt_of_lt [Nontrivial E] (g : ZeroEmbedding E) (t : ℝ) {s s' : �
     (h : s < s') : shrink g t s < shrink g t s' := by
   obtain ⟨M, hM⟩ := exists_nat_gt s'
   rw [shrink_eq g t (h.trans hM).le, shrink_eq g t hM.le]
-  exact (interpolate_spec g t hs h M).1
+  exact interpolate_lt_of_lt g t hs h M
 
 omit [FiniteDimensional ℝ E] in
 theorem shrink_zero_right (g : ZeroEmbedding E) (t : ℝ) : shrink g t 0 = 0 := by
@@ -283,42 +297,28 @@ theorem shrink_zero_left (g : ZeroEmbedding E) : shrink g 0 = stretch g := by
   exact h _
 
 omit [FiniteDimensional ℝ E] in
-/-- At time `1` the homotopy of profiles is the identity on the nonnegative reals. -/
+/-- From time `1` on the homotopy of profiles is the identity on the nonnegative reals. -/
 @[simp]
-theorem shrink_one_left (g : ZeroEmbedding E) {s : ℝ} (hs : 0 ≤ s) : shrink g 1 s = s := by
-  have h (M : ℕ) : interpolate g 1 M s = stage g M s := by
-    induction M with
-    | zero => rw [interpolate_zero, stage_zero g hs]
-    | succ M ih =>
-      rw [interpolate_succ, ih, dyadicRamp_one, one_mul, add_sub_cancel]
-  rw [shrink, h, stage_of_le g (Nat.le_ceil s)]
+theorem shrink_of_one_le (g : ZeroEmbedding E) {t s : ℝ} (ht : 1 ≤ t) (hs : 0 ≤ s) :
+    shrink g t s = s := by
+  have h (m : ℕ) : dyadicRamp m t = 1 := dyadicRamp_eq_one (by
+    have : (0 : ℝ) ≤ (2 : ℝ)⁻¹ ^ (m + 1) := by positivity
+    linarith)
+  simp only [shrink, interpolate, h, one_mul]
+  rw [Finset.sum_range_sub fun m => stage g m s, stage_zero g hs, add_sub_cancel,
+    stage_of_le g (Nat.le_ceil s)]
 
 private theorem stretch_sub_le_interpolate (g : ZeroEmbedding E) (t : ℝ) {M : ℕ} {s : ℝ}
     (hs : 0 ≤ s) : stretch g s - radiusAt g M ≤ interpolate g t M s := by
   set L := stretch g s - radiusAt g M
-  have key (k : ℕ) (hk : k ≤ M) : L ≤ interpolate g t k s ∧
-      (1 - dyadicRamp k t) * L + dyadicRamp k t * stage g k s ≤ interpolate g t k s := by
-    induction k with
-    | zero =>
-      have h0 : L ≤ stretch g s := sub_le_self _ (radiusAt_nonneg g M)
-      refine ⟨by rwa [interpolate_zero], ?_⟩
-      rw [interpolate_zero, stage_zero g hs]
-      have := mul_le_mul_of_nonneg_left h0 (sub_nonneg.mpr (dyadicRamp_le_one 0 t))
-      linear_combination this
-    | succ k ih =>
-      obtain ⟨-, h₃⟩ := ih (k.le_succ.trans hk)
-      have hS' : L ≤ stage g (k + 1) s := stretch_sub_le_stage g hk hs
-      have h₄ : (1 - dyadicRamp (k + 1) t) * L + dyadicRamp (k + 1) t * stage g (k + 1) s ≤
-          interpolate g t (k + 1) s := by
-        have : (dyadicRamp k t - dyadicRamp (k + 1) t) * L ≤
-            (dyadicRamp k t - dyadicRamp (k + 1) t) * stage g (k + 1) s :=
-          mul_le_mul_of_nonneg_left hS' (sub_nonneg.mpr (dyadicRamp_succ_le k t))
-        rw [interpolate_succ]
-        linear_combination h₃ + this
-      refine ⟨le_trans ?_ h₄, h₄⟩
-      have := mul_le_mul_of_nonneg_left hS' (dyadicRamp_nonneg (k + 1) t)
-      linear_combination this
-  exact (key M le_rfl).1
+  rw [interpolate_eq_sum_stage g t hs]
+  calc L = ∑ m ∈ Finset.range M, (rampWeight t m - rampWeight t (m + 1)) * L +
+        rampWeight t M * L := by
+        rw [← Finset.sum_mul, ← add_mul, sum_rampWeight, one_mul]
+    _ ≤ _ := add_le_add (Finset.sum_le_sum fun m hm => mul_le_mul_of_nonneg_left
+          (stretch_sub_le_stage g (Finset.mem_range.mp hm).le hs)
+          (sub_nonneg.mpr (rampWeight_succ_le t m)))
+        (mul_le_mul_of_nonneg_left (stretch_sub_le_stage g le_rfl hs) (rampWeight_nonneg t M))
 
 /-- Before the `M`-th ramp starts, the profile `shrink g t` is at least `stretch g` up to the
 constant `radiusAt g M`. -/
@@ -360,17 +360,18 @@ theorem radialMap_shrink_injective (g : ZeroEmbedding E) (t : ℝ) :
     Injective (radialMap (E := E) (shrink g t)) := by
   cases subsingleton_or_nontrivial E
   · exact injective_of_subsingleton _
-  exact radialMap_injective (shrink_zero_right g t).ge fun _ hs _ _ h => shrink_lt_of_lt g t hs h
+  exact radialMap_injective_of_strictMonoOn (shrink_zero_right g t).ge fun _ hs _ _ h =>
+    shrink_lt_of_lt g t hs h
 
-/-- Up to time `1`, the radial map with profile `shrink g t` is surjective if `g` is. -/
-theorem radialMap_shrink_surjective (g : ZeroEmbedding E) (hg : Surjective g.val) {t : ℝ}
-    (ht : t ≤ 1) : Surjective (radialMap (E := E) (shrink g t)) := by
-  rcases ht.lt_or_eq with h | rfl
+/-- The radial map with profile `shrink g t` is surjective if `g` is. -/
+theorem radialMap_shrink_surjective (g : ZeroEmbedding E) (hg : Surjective g.val) (t : ℝ) :
+    Surjective (radialMap (E := E) (shrink g t)) := by
+  rcases lt_or_ge t 1 with h | h
   swap
-  · exact fun y => ⟨y, radialMap_eq_self (shrink_one_left g (norm_nonneg y))⟩
+  · exact fun y => ⟨y, radialMap_eq_self (shrink_of_one_le g h (norm_nonneg y))⟩
   cases subsingleton_or_nontrivial E
   · exact fun y => ⟨y, Subsingleton.elim _ _⟩
-  refine radialMap_surjective (shrink_zero_right g t).le (continuous_shrink.comp
+  refine radialMap_surjective_of_continuousOn (shrink_zero_right g t).le (continuous_shrink.comp
     (continuous_const.prodMk (continuous_const.prodMk continuous_id))).continuousOn fun R => ?_
   obtain ⟨M, hM⟩ := exists_le_one_sub_inv_two_pow h
   obtain ⟨s, hs, hR⟩ := exists_le_stretch g hg (R + radiusAt g M)
@@ -404,7 +405,7 @@ theorem image_stretchFamily_closedBall_subset (g : ZeroEmbedding E) (k : ℕ) :
 theorem stretchFamily_surjective (g : ZeroEmbedding E) (hg : Surjective g.val) :
     Surjective (stretchFamily E g) := by
   rw [funext (stretchFamily_apply g), ← shrink_zero_left]
-  exact radialMap_shrink_surjective g hg zero_le_one
+  exact radialMap_shrink_surjective g hg 0
 
 omit [FiniteDimensional ℝ E] in
 /-- Near the origin the radial map with profile `stretch g` is the dilation by

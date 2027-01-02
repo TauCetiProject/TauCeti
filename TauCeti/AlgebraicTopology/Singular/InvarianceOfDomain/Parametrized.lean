@@ -86,7 +86,8 @@ theorem IsOpen.image_fst_prodMk_of_continuousOn_of_injOn {O : Set (B × E)} (hO 
     (ball_mem_nhds (f (b₀, y₀)) (half_pos hδ))) ?_
   rintro ⟨b, u⟩ ⟨hb, hu⟩
   have hbU' := (hV hb).1
-  obtain ⟨y, hy, hyu⟩ := TauCeti.ball_subset_image_of_dist_lt (hcont b hbU') (hinjb b₀ hbU)
-    (hopen b hbU') hδy ((hV hb).2 y₀ (mem_closedBall_self hε.le))
-    (fun y hy => (hV hb).2 y (sphere_subset_closedBall hy)) hu
+  obtain ⟨y, hy, hyu⟩ := (hopen b hbU').ball_subset_image_of_dist_lt
+    ((isCompact_closedBall y₀ ε).image_of_continuousOn (hcont b hbU')).isClosed (hinjb b₀ hbU) hδy
+    ((hV hb).2 y₀ (mem_closedBall_self hε.le))
+    (fun y hy => ((hV hb).2 y (sphere_subset_closedBall hy)).le) hu
   exact ⟨(b, y), hsub b hbU' y (ball_subset_closedBall hy), Prod.ext rfl hyu⟩

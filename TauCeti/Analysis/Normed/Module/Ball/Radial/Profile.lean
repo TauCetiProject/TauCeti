@@ -63,10 +63,11 @@ theorem radialProfile_of_ge (hbd : b ≤ d) (hr : d ≤ r) : radialProfile a b c
 theorem radialProfile_self (a b d r : ℝ) : radialProfile a b b d r = r := by
   rw [radialProfile_def, sub_self, zero_mul, add_zero]
 
-/-- On `[a, b]` the profile is the affine function from `a` to `c`. -/
-theorem radialProfile_of_mem_left (hab : a ≤ b) (hbd : b < d) (h₁ : a ≤ r) (h₂ : r ≤ b) :
+/-- On `[a, b]` with `a < b` the profile is the affine function taking `a` to `a` and `b` to `c`;
+when `a = b` the interval is the point `a`, which it fixes. -/
+theorem radialProfile_of_mem_left (hbd : b < d) (h₁ : a ≤ r) (h₂ : r ≤ b) :
     radialProfile a b c d r = a + (r - a) * ((c - a) / (b - a)) := by
-  rcases hab.eq_or_lt with rfl | hab
+  rcases (h₁.trans h₂).eq_or_lt with rfl | hab
   · obtain rfl := le_antisymm h₂ h₁
     rw [radialProfile_of_le le_rfl le_rfl, sub_self, zero_mul, add_zero]
   have hb : 0 < b - a := by linarith
@@ -90,7 +91,7 @@ theorem radialProfile_of_mem_right (hab : a < b) (hbd : b < d) (h₁ : b ≤ r) 
   field_simp
   ring
 
-/-- The profile sends `b` to `c`. -/
+/-- The profile sends `b` to `c` if `b ≠ a` and `d ≠ b`. -/
 @[simp]
 theorem radialProfile_apply_knot (hab : b - a ≠ 0) (hbd : d - b ≠ 0) :
     radialProfile a b c d b = c := by
@@ -98,17 +99,21 @@ theorem radialProfile_apply_knot (hab : b - a ≠ 0) (hbd : d - b ≠ 0) :
     add_sub_cancel]
 
 /-- For `a ≤ c`, the profile maps `[a, b]` into `[a, c]`. -/
-theorem radialProfile_mem_Icc_of_mem_left (hab : a ≤ b) (hbd : b < d) (hac : a ≤ c) (h₁ : a ≤ r)
+theorem radialProfile_mem_Icc_of_mem_left (hbd : b < d) (hac : a ≤ c) (h₁ : a ≤ r)
     (h₂ : r ≤ b) : radialProfile a b c d r ∈ Icc a c := by
   have h := lineMap_div_mem_uIcc (a := a) (b := c) (sub_nonneg.2 h₁) (sub_le_sub_right h₂ a)
   rw [uIcc_of_le hac, AffineMap.lineMap_apply_ring'] at h
-  rw [radialProfile_of_mem_left hab hbd h₁ h₂]
+  rw [radialProfile_of_mem_left hbd h₁ h₂]
   convert h using 1
   ring
 
 /-- For `c ≤ d`, the profile maps `[b, d]` into `[c, d]`. -/
-theorem radialProfile_mem_Icc_of_mem_right (hab : a < b) (hbd : b < d) (hcd : c ≤ d)
-    (h₁ : b ≤ r) (h₂ : r ≤ d) : radialProfile a b c d r ∈ Icc c d := by
+theorem radialProfile_mem_Icc_of_mem_right (hab : a < b) (hcd : c ≤ d) (h₁ : b ≤ r)
+    (h₂ : r ≤ d) : radialProfile a b c d r ∈ Icc c d := by
+  rcases (h₁.trans h₂).eq_or_lt with rfl | hbd
+  · obtain rfl := le_antisymm h₂ h₁
+    rw [radialProfile_of_ge le_rfl le_rfl]
+    exact right_mem_Icc.2 hcd
   have h := lineMap_div_mem_uIcc (a := c) (b := d) (sub_nonneg.2 h₁) (sub_le_sub_right h₂ b)
   rw [uIcc_of_le hcd, AffineMap.lineMap_apply_ring'] at h
   rw [radialProfile_of_mem_right hab hbd h₁ h₂]
@@ -127,13 +132,13 @@ theorem radialProfile_radialProfile (hab : a < b) (hbd : b < d) (hac : a < c) (h
   rcases le_total r a with h | h
   · rw [radialProfile_of_le hab.le h, radialProfile_of_le hac.le h]
   rcases le_total r b with h' | h'
-  · obtain ⟨h₁, h₂⟩ := radialProfile_mem_Icc_of_mem_left (c := c) hab.le hbd hac.le h h'
-    rw [radialProfile_of_mem_left hab.le hbd h h'] at h₁ h₂ ⊢
-    rw [radialProfile_of_mem_left hac.le hcd h₁ h₂]
+  · obtain ⟨h₁, h₂⟩ := radialProfile_mem_Icc_of_mem_left (c := c) hbd hac.le h h'
+    rw [radialProfile_of_mem_left hbd h h'] at h₁ h₂ ⊢
+    rw [radialProfile_of_mem_left hcd h₁ h₂]
     field_simp
     ring
   rcases le_total r d with h'' | h''
-  · obtain ⟨h₁, h₂⟩ := radialProfile_mem_Icc_of_mem_right (c := c) hab hbd hcd.le h' h''
+  · obtain ⟨h₁, h₂⟩ := radialProfile_mem_Icc_of_mem_right (c := c) hab hcd.le h' h''
     rw [radialProfile_of_mem_right hab hbd h' h''] at h₁ h₂ ⊢
     rw [radialProfile_of_mem_right hac hcd h₁ h₂]
     field_simp
@@ -146,7 +151,7 @@ theorem radialProfile_le_of_le (hab : a ≤ b) (hbd : b < d) (hac : a ≤ c) (hr
   rcases le_total r a with h | h
   · rw [radialProfile_of_le hab h]
     exact h.trans hac
-  exact (radialProfile_mem_Icc_of_mem_left hab hbd hac h hr).2
+  exact (radialProfile_mem_Icc_of_mem_left hbd hac h hr).2
 
 /-- The profile vanishes at `0` if `0 ≤ a ≤ b`. -/
 @[simp]
@@ -168,7 +173,7 @@ theorem radialProfile_pos (ha : 0 ≤ a) (hab : a ≤ b) (hbd : b ≤ d) (hc : 0
     have e : a + (r - a) * ((c - a) / (b - a)) = (a * (b - r) + c * (r - a)) / (b - a) := by
       field_simp
       ring
-    rw [radialProfile_of_mem_left hab hbd h.le h', e]
+    rw [radialProfile_of_mem_left hbd h.le h', e]
     exact div_pos (add_pos_of_nonneg_of_pos (mul_nonneg ha (sub_nonneg.2 h'))
       (mul_pos hc (sub_pos.2 h))) hba
   · have hm : max 0 (min ((r - a) / (b - a)) ((d - r) / (d - b))) ≤ 1 :=

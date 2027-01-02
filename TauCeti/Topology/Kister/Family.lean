@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain.Parametrized
-public import TauCeti.Topology.Constructions.ClippedProjection
+public import TauCeti.Topology.MetricSpace.ClosedBallImage
 
 /-!
 # Families of self-embeddings of a normed space
@@ -126,6 +126,11 @@ variable {h}
 theorem apply_pull {p : P} {x : E} (hx : h p x ∈ range (e p)) : e p (e.pull h p x) = h p x := by
   rw [pull_def, e.apply_inv hx]
 
+/-- A family read in its own coordinates is the identity. -/
+@[simp]
+theorem pull_self (p : P) (x : E) : e.pull e p x = x := by
+  rw [pull_def, e.inv_apply]
+
 theorem injOn_pull (p : P) : InjOn (e.pull h p) {x | h p x ∈ range (e p)} := fun x hx y hy hxy => by
   have := congrArg (e p) hxy
   rw [e.apply_pull hx, e.apply_pull hy] at this
@@ -173,26 +178,8 @@ namespace EmbeddingFamily
 variable (e : EmbeddingFamily E P)
 
 theorem isClosed_image_closedBall [ProperSpace E] {b : P → ℝ} (hb : Continuous b) :
-    IsClosed {w : P × E | w.2 ∈ e w.1 '' closedBall 0 (b w.1)} := by
-  have heq : {w : P × E | w.2 ∈ e w.1 '' closedBall 0 (b w.1)} =
-      Prod.fst '' {w : (P × E) × E | ‖w.2‖ ≤ b w.1.1 ∧ e w.1.1 w.2 = w.1.2} := by
-    ext ⟨p, y⟩
-    constructor
-    · rintro ⟨x, hx, hxy⟩
-      exact ⟨((p, y), x), ⟨mem_closedBall_zero_iff.mp hx, hxy⟩, rfl⟩
-    · rintro ⟨⟨w, x⟩, ⟨hx, hxy⟩, rfl⟩
-      exact ⟨x, mem_closedBall_zero_iff.mpr hx, hxy⟩
-  rw [heq]
-  have hbc : Continuous fun w : (P × E) × E => b w.1.1 :=
-    hb.comp (continuous_fst.comp continuous_fst)
-  refine IsClosed.isClosed_image_fst_of_locally_subset_isCompact
-    ((isClosed_le continuous_snd.norm hbc).inter (isClosed_eq
-      (e.continuous_uncurry.comp ((continuous_fst.comp continuous_fst).prodMk continuous_snd))
-      (continuous_snd.comp continuous_fst))) fun x => ?_
-  exact ⟨{w : P × E | b w.1 < b x.1 + 1},
-    (isOpen_lt (hb.comp continuous_fst) continuous_const).mem_nhds (lt_add_one _),
-    closedBall 0 (b x.1 + 1), isCompact_closedBall _ _,
-    fun w hw hwx => mem_closedBall_zero_iff.mpr (hw.1.trans (le_of_lt hwx))⟩
+    IsClosed {w : P × E | w.2 ∈ e w.1 '' closedBall 0 (b w.1)} :=
+  isClosed_setOf_mem_image_closedBall e.continuous_uncurry 0 hb
 
 variable [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 

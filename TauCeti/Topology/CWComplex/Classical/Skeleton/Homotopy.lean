@@ -146,13 +146,19 @@ private def stageParam (m : ℕ) : C(I, I) :=
   ⟨fun t ↦ ⟨TauCeti.dyadicRamp m t, TauCeti.dyadicRamp_nonneg m t, TauCeti.dyadicRamp_le_one m t⟩,
     ((TauCeti.continuous_dyadicRamp m).comp continuous_subtypeVal).subtype_mk _⟩
 
+private lemma coe_stageParam (m : ℕ) (t : I) : (stageParam m t : ℝ) = TauCeti.dyadicRamp m t := rfl
+
 private lemma stageParam_of_le {m : ℕ} {t : I} (ht : (t : ℝ) ≤ stageTime m) :
-    stageParam m t = 0 :=
-  Subtype.ext (TauCeti.dyadicRamp_eq_zero ht)
+    stageParam m t = 0 := by
+  refine Subtype.ext ?_
+  rw [coe_stageParam, Set.Icc.coe_zero]
+  exact TauCeti.dyadicRamp_eq_zero (by rwa [stageTime] at ht)
 
 private lemma stageParam_of_ge {m : ℕ} {t : I} (ht : stageTime (m + 1) ≤ t) :
-    stageParam m t = 1 :=
-  Subtype.ext (TauCeti.dyadicRamp_eq_one ht)
+    stageParam m t = 1 := by
+  refine Subtype.ext ?_
+  rw [coe_stageParam, Set.Icc.coe_one]
+  exact TauCeti.dyadicRamp_eq_one (by rwa [stageTime] at ht)
 
 /-- The concatenation of the first `m` homotopies between successive improvements of `f`, the
 `k`-th one run during `[stageTime k, stageTime (k + 1)]`, followed by the constant homotopy at
