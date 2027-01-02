@@ -13,6 +13,9 @@ public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 Additivity of a functor into a functor category can be checked by evaluating at each object.
 Flipping a bifunctor twice keeps the additivity of its slices. The functor sending an object to the
 constant functor on it is additive, and so is the functor sending a diagram to its limit.
+
+Restriction along a functor is additive (Mathlib's instance for `Functor.whiskeringLeft`), which is
+stated here for `Functor.whiskerLeft` itself.
 -/
 
 public section
@@ -47,5 +50,12 @@ instance additive_const {J D : Type*} [Category* J] [Category* D] [Preadditive D
 instance additive_lim {J D : Type*} [Category* J] [Category* D] [Preadditive D]
     [Limits.HasLimitsOfShape J D] : (Limits.lim : (J ⥤ D) ⥤ D).Additive where
   map_add := Limits.limit.hom_ext fun j ↦ by simp
+
+/-- Restriction along a functor preserves sums of natural transformations. -/
+@[simp]
+theorem whiskerLeft_add {B C D : Type*} [Category* B] [Category* C] [Category* D] [Preadditive D]
+    (H : B ⥤ C) {F G : C ⥤ D} (α β : F ⟶ G) :
+    whiskerLeft H (α + β) = whiskerLeft H α + whiskerLeft H β := by
+  simp only [← whiskeringLeft_obj_map, map_add]
 
 end CategoryTheory.Functor

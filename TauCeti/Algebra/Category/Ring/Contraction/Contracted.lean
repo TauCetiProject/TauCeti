@@ -1,0 +1,277 @@
+/-
+Copyright (c) 2027 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Category.Ring.Contraction.Interchange
+import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
+import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Biproducts
+import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+import TauCeti.CategoryTheory.Limits.Shapes.BinaryProducts
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Retract
+
+/-!
+# Contracted functors
+
+Let `F` be a functor from rings to an abelian category. It is *Laurent acyclic* if
+
+`0 → F(R) → F(R[X]) ⊞ F(R[X]) → F(R[T;T⁻¹]) → LF(R) → 0`
+
+is exact for every ring `R`. The first map is the diagonal and the second the difference of the
+charts `X ↦ T` and `X ↦ T⁻¹`. Only exactness at the middle term is a condition: the first map is
+split by evaluation at zero, and `LF` is defined as a cokernel. *Contraction data* for `F` are
+acyclicity and a section of `F(R[T;T⁻¹]) → LF(R)` that is natural in `R`.
+
+Contraction data pass to retracts and to the functor `R ↦ F(R[M])` for an additive monoid `M`.
+Since `NF` is a retract of `R ↦ F(R[X])`, and the section makes `LF` a retract of
+`R ↦ F(R[T;T⁻¹])`, they pass to `NF` and `LF`.
+
+## Main definitions
+
+* `CategoryTheory.Functor.IsLaurentAcyclic`: acyclicity.
+* `TauCeti.ContractionData`: acyclicity with a natural section.
+* `TauCeti.ContractionData.biprod`, `TauCeti.ContractionData.addMonoidAlgebraFunctorComp`,
+  `TauCeti.ContractionData.nilPart`, `TauCeti.ContractionData.contraction`: contraction data for
+  `F ⊞ G`, `R ↦ F(R[M])`, `NF` and `LF`.
+
+## Main results
+
+* `CategoryTheory.Functor.isLaurentAcyclic_iff_isPullback`,
+  `CategoryTheory.Functor.isLaurentAcyclic_iff_forall_isPullback`,
+  `CategoryTheory.Functor.isLaurentAcyclic_iff_forall_exists`: acyclicity as a pullback square of
+  functors, as one at each ring, and in terms of elements.
+
+## References
+
+* C. A. Weibel, *The K-book: An Introduction to Algebraic K-theory*, Grad. Stud. Math. 145 (2013),
+  Chapter III, Definition 4.1.1.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Limits RingCat
+
+universe u v w
+
+variable {A : Type w} [Category.{v} A]
+
+namespace CategoryTheory.Functor
+
+variable [Abelian A]
+
+/-! ### Acyclic functors -/
+
+/-- A functor `F` on rings is **Laurent acyclic** if the sequence
+`F(R) → F(R[X]) ⊞ F(R[X]) → F(R[T;T⁻¹])` is exact for every ring `R`. -/
+def IsLaurentAcyclic (F : RingCat.{u} ⥤ A) : Prop :=
+  F.laurentSequence.Exact
+
+section IsLaurentAcyclic
+
+variable {F G : RingCat.{u} ⥤ A}
+
+/-- The definition of acyclicity. -/
+theorem isLaurentAcyclic_iff : F.IsLaurentAcyclic ↔ F.laurentSequence.Exact :=
+  Iff.rfl
+
+/-- The first map of the Laurent sequence is always a monomorphism. -/
+instance : Mono F.laurentSequence.f :=
+  biprod.mono_lift_of_mono_left F.toPolynomial F.toPolynomial
+
+/-- `F` is acyclic exactly when `F(R)` is the pullback of the two charts. -/
+theorem isLaurentAcyclic_iff_isPullback : F.IsLaurentAcyclic ↔
+    IsPullback F.toPolynomial F.toPolynomial F.polynomialToLaurent F.polynomialToLaurentInv :=
+  ⟨fun h ↦ ⟨F.commSq_toPolynomial, ⟨F.commSq_toPolynomial.isLimitEquivIsLimitKernelFork.symm
+      (isLaurentAcyclic_iff.1 h).fIsKernel⟩⟩,
+    fun h ↦ isLaurentAcyclic_iff.2 h.exact_shortComplex'⟩
+
+/-- Acyclicity can be checked at each ring. -/
+theorem isLaurentAcyclic_iff_forall_isPullback : F.IsLaurentAcyclic ↔ ∀ R : RingCat.{u},
+    IsPullback (F.toPolynomial.app R) (F.toPolynomial.app R) (F.polynomialToLaurent.app R)
+      (F.polynomialToLaurentInv.app R) := by
+  rw [isLaurentAcyclic_iff_isPullback]
+  exact ⟨fun h R ↦ h.app R, .of_forall_isPullback_app⟩
+
+/-- `F` is acyclic exactly when two maps to `F(R[X])` that agree on `F(R[T;T⁻¹])` under the two
+charts are equal and constant. -/
+theorem isLaurentAcyclic_iff_forall_hom : F.IsLaurentAcyclic ↔
+    ∀ ⦃H : RingCat.{u} ⥤ A⦄ (a b : H ⟶ polynomialFunctor ⋙ F),
+      a ≫ F.polynomialToLaurent = b ≫ F.polynomialToLaurentInv →
+        ∃ c : H ⟶ F, c ≫ F.toPolynomial = a ∧ c ≫ F.toPolynomial = b := by
+  rw [isLaurentAcyclic_iff_isPullback]
+  exact ⟨fun h _ a b hab ↦ h.exists_lift a b hab, fun h ↦ .mk' F.commSq_toPolynomial.w
+    (fun _ _ _ h₁ _ ↦ (cancel_mono F.toPolynomial).1 h₁) h⟩
+
+/-- For functors to abelian groups, acyclicity says that two elements of `F(R[X])` with the same
+image in `F(R[T;T⁻¹])` under the two charts come from one element of `F(R)`. -/
+theorem isLaurentAcyclic_iff_forall_exists {F : RingCat.{u} ⥤ AddCommGrpCat.{v}} :
+    F.IsLaurentAcyclic ↔ ∀ (R : RingCat.{u}) (a b : F.obj (polynomialFunctor.obj R)),
+      F.polynomialToLaurent.app R a = F.polynomialToLaurentInv.app R b →
+        ∃ c : F.obj R, F.toPolynomial.app R c = a ∧ F.toPolynomial.app R c = b := by
+  rw [isLaurentAcyclic_iff_forall_isPullback]
+  refine forall_congr' fun R ↦ ?_
+  have w := (F.commSq_toPolynomial_app R).w
+  have h := F.toPolynomial_app_polynomialConstantCoeff_app_apply R
+  rw [← IsPullback.map_iff (forget AddCommGrpCat.{v}) w, Types.isPullback_iff,
+    ← Functor.map_comp, ← Functor.map_comp, w]
+  simp only [TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, and_self, true_and]
+  exact and_iff_right fun x y hxy ↦ by rw [← h x, hxy, h y]
+
+/-- A retract of an acyclic functor is acyclic. -/
+theorem IsLaurentAcyclic.of_retract (hF : F.IsLaurentAcyclic) (h : Retract G F) :
+    G.IsLaurentAcyclic := by
+  rw [isLaurentAcyclic_iff_isPullback] at hF ⊢
+  have hr (H : RingCat.{u} ⥤ RingCat.{u}) : whiskerLeft H h.i ≫ whiskerLeft H h.r = 𝟙 _ := by
+    rw [← whiskerLeft_comp, h.retract, whiskerLeft_id']
+  refine hF.of_retract (hr _) (hr _) h.retract (iP := whiskerLeft _ h.i) (rP := whiskerLeft _ h.r)
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ <;> simp [whiskerLeft_comp_whiskerRight]
+
+/-- A direct sum of two acyclic functors is acyclic. -/
+theorem IsLaurentAcyclic.biprod (hF : F.IsLaurentAcyclic) (hG : G.IsLaurentAcyclic) :
+    (F ⊞ G).IsLaurentAcyclic := by
+  rw [isLaurentAcyclic_iff_isPullback] at hF hG ⊢
+  let e (H : RingCat.{u} ⥤ RingCat.{u}) : (H ⋙ F) ⨯ (H ⋙ G) ≅ H ⋙ (F ⊞ G) :=
+    have := preservesBinaryBiproducts_of_preservesBiproducts ((whiskeringLeft _ _ A).obj H)
+    (biprod.isoProd _ _).symm ≪≫ (((whiskeringLeft _ _ A).obj H).mapBiprod F G).symm
+  refine (hF.prodMap hG).of_iso (biprod.isoProd F G).symm (e _) (e _) (e _) ?_ ?_ ?_ ?_
+  all_goals
+    rw [← cancel_epi (biprod.isoProd _ _).hom]
+    simp only [e, Iso.trans_hom, Iso.symm_hom, Iso.hom_inv_id_assoc, Category.assoc]
+    apply biprod.hom_ext' <;> simp [whiskerLeft_comp_whiskerRight]
+
+/-- If `F` is acyclic, so is `R ↦ F(R[M])`. -/
+theorem IsLaurentAcyclic.addMonoidAlgebraFunctor_comp (hF : F.IsLaurentAcyclic) (M : Type)
+    [AddMonoid M] : (addMonoidAlgebraFunctor M ⋙ F).IsLaurentAcyclic := by
+  rw [isLaurentAcyclic_iff_isPullback] at hF ⊢
+  have h := hF.map ((whiskeringLeft _ _ A).obj (addMonoidAlgebraFunctor M))
+  simp only [whiskeringLeft_obj_obj, whiskeringLeft_obj_map] at h
+  refine h.of_iso (Iso.refl _) (F.addMonoidAlgebraComm M ℕ) (F.addMonoidAlgebraComm M ℕ)
+    (F.addMonoidAlgebraComm M ℤ) (by simp) (by simp) ?_ ?_ <;>
+  exact F.whiskerLeft_whiskerRight_addMonoidAlgebraMap_addMonoidAlgebraComm_hom M _
+
+/-- If `F` is acyclic, so is `NF`. -/
+theorem IsLaurentAcyclic.nilPart (hF : F.IsLaurentAcyclic) :
+    ((TauCeti.nilPart A).obj F).IsLaurentAcyclic :=
+  (hF.addMonoidAlgebraFunctor_comp ℕ).of_retract
+    ⟨F.nilPartι, F.nilPartπ, F.nilPartι_nilPartπ⟩
+
+end IsLaurentAcyclic
+
+end CategoryTheory.Functor
+
+namespace TauCeti
+
+open CategoryTheory.Functor
+
+variable [Abelian A]
+
+/-! ### Contracted functors -/
+
+/-- **Contraction data** for a functor `F` on rings: `F` is acyclic, and the projection
+`F(R[T;T⁻¹]) → LF(R)` has a section natural in `R`. Since the Laurent variable is part of the ring
+`R[T;T⁻¹]`, naturality in the name of the variable is built in. -/
+@[ext]
+structure ContractionData (F : RingCat.{u} ⥤ A) where
+  /-- The functor is acyclic. -/
+  isLaurentAcyclic : F.IsLaurentAcyclic
+  /-- The natural section of `F(R[T;T⁻¹]) → LF(R)`. -/
+  sec : (contraction A).obj F ⟶ laurentPolynomialFunctor ⋙ F
+  /-- The map `sec` is a section of the projection. -/
+  sec_contractionπ : sec ≫ contractionπ F = 𝟙 _ := by cat_disch
+
+namespace ContractionData
+
+attribute [reassoc (attr := simp)] sec_contractionπ
+
+variable {F G : RingCat.{u} ⥤ A}
+
+-- The formulas for `sec` of the constructions below are not `simp` lemmas, because they would
+-- prevent `simp` from using `sec_contractionπ`.
+/-- At each ring, the map `sec` is a section of the projection. -/
+@[reassoc (attr := simp), elementwise (attr := simp)]
+theorem sec_app_contractionπ_app (d : ContractionData F) (R : RingCat.{u}) :
+    dsimp% d.sec.app R ≫ (contractionπ F).app R = 𝟙 _ :=
+  congr_app d.sec_contractionπ R
+
+/-- An acyclic functor with `LF = 0` is contracted. -/
+def ofIsZero (hF : F.IsLaurentAcyclic) (h : IsZero ((contraction A).obj F)) :
+    ContractionData F where
+  isLaurentAcyclic := hF
+  sec := 0
+  sec_contractionπ := h.eq_of_src _ _
+
+theorem ofIsZero_sec (hF : F.IsLaurentAcyclic) (h : IsZero ((contraction A).obj F)) :
+    (ofIsZero hF h).sec = 0 :=
+  (rfl)
+
+/-- A retract of a contracted functor is contracted. -/
+def ofRetract (d : ContractionData F) (h : Retract G F) : ContractionData G where
+  isLaurentAcyclic := d.isLaurentAcyclic.of_retract h
+  sec := (contraction A).map h.i ≫ d.sec ≫ Functor.whiskerLeft _ h.r
+  sec_contractionπ := by
+    rw [Category.assoc, Category.assoc, ← contractionπ_naturality, d.sec_contractionπ_assoc,
+      ← Functor.map_comp, h.retract, CategoryTheory.Functor.map_id]
+
+theorem ofRetract_sec (d : ContractionData F) (h : Retract G F) : (d.ofRetract h).sec =
+    (contraction A).map h.i ≫ d.sec ≫ Functor.whiskerLeft laurentPolynomialFunctor h.r :=
+  (rfl)
+
+/-- The direct sum of two contracted functors is contracted. -/
+def biprod (d : ContractionData F) (e : ContractionData G) : ContractionData (F ⊞ G) where
+  isLaurentAcyclic := d.isLaurentAcyclic.biprod e.isLaurentAcyclic
+  sec := (contraction A).map biprod.fst ≫ d.sec ≫ Functor.whiskerLeft _ biprod.inl +
+    (contraction A).map biprod.snd ≫ e.sec ≫ Functor.whiskerLeft _ biprod.inr
+  sec_contractionπ := by
+    simp only [Preadditive.add_comp, Category.assoc, ← contractionπ_naturality,
+      sec_contractionπ_assoc, ← Functor.map_comp, ← Functor.map_add, biprod.total,
+      CategoryTheory.Functor.map_id]
+
+theorem biprod_sec (d : ContractionData F) (e : ContractionData G) : (d.biprod e).sec =
+    (contraction A).map biprod.fst ≫ d.sec ≫
+        Functor.whiskerLeft laurentPolynomialFunctor biprod.inl +
+      (contraction A).map biprod.snd ≫ e.sec ≫
+        Functor.whiskerLeft laurentPolynomialFunctor biprod.inr :=
+  (rfl)
+
+/-- If `F` is contracted, so is `R ↦ F(R[M])`. -/
+def addMonoidAlgebraFunctorComp (d : ContractionData F) (M : Type) [AddMonoid M] :
+    ContractionData (addMonoidAlgebraFunctor M ⋙ F) where
+  isLaurentAcyclic := d.isLaurentAcyclic.addMonoidAlgebraFunctor_comp M
+  sec := (contractionAddMonoidAlgebraIso F M).hom ≫
+    Functor.whiskerLeft (addMonoidAlgebraFunctor M) d.sec ≫ (F.addMonoidAlgebraComm ℤ M).inv
+  sec_contractionπ := by
+    rw [Category.assoc, Category.assoc,
+      ← whiskerLeft_contractionπ_contractionAddMonoidAlgebraIso_inv,
+      ← Functor.whiskerLeft_comp_assoc, d.sec_contractionπ, Functor.whiskerLeft_id',
+      Category.id_comp, Iso.hom_inv_id]
+
+theorem addMonoidAlgebraFunctorComp_sec (d : ContractionData F) (M : Type) [AddMonoid M] :
+    (d.addMonoidAlgebraFunctorComp M).sec = (contractionAddMonoidAlgebraIso F M).hom ≫
+      Functor.whiskerLeft (addMonoidAlgebraFunctor M) d.sec ≫ (F.addMonoidAlgebraComm ℤ M).inv :=
+  (rfl)
+
+/-- If `F` is contracted, so is `NF`. -/
+def nilPart (d : ContractionData F) : ContractionData ((nilPart A).obj F) :=
+  (d.addMonoidAlgebraFunctorComp ℕ).ofRetract ⟨nilPartι F, nilPartπ F, nilPartι_nilPartπ F⟩
+
+theorem nilPart_sec (d : ContractionData F) : d.nilPart.sec =
+    (TauCeti.contraction A).map (nilPartι F) ≫ (d.addMonoidAlgebraFunctorComp ℕ).sec ≫
+      Functor.whiskerLeft laurentPolynomialFunctor (nilPartπ F) :=
+  ofRetract_sec _ _
+
+/-- If `F` is contracted, so is its contraction `LF`. -/
+def contraction (d : ContractionData F) : ContractionData ((contraction A).obj F) :=
+  (d.addMonoidAlgebraFunctorComp ℤ).ofRetract ⟨d.sec, contractionπ F, d.sec_contractionπ⟩
+
+theorem contraction_sec (d : ContractionData F) : d.contraction.sec =
+    (TauCeti.contraction A).map d.sec ≫ (d.addMonoidAlgebraFunctorComp ℤ).sec ≫
+      Functor.whiskerLeft laurentPolynomialFunctor (contractionπ F) :=
+  ofRetract_sec _ _
+
+end ContractionData
+
+end TauCeti
