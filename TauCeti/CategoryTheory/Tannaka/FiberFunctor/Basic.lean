@@ -13,8 +13,8 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 public import TauCeti.Algebra.Category.FGModuleCat.Basic
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Dualizable
 public import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
-public import TauCeti.CategoryTheory.Monoidal.Braided.Functor
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Faithful
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Groupoid
 import TauCeti.Algebra.Category.ModuleCat.Basic
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 
@@ -34,7 +34,8 @@ transformations. The structure is stated for a braided `C`, as nothing here uses
 ## Properties
 
 * If `C` is rigid, the values of an exact `k`-linear braided functor are dualizable, so they are
-  automatically finite projective (`TauCeti.FiberFunctor.ofExact`).
+  automatically finite projective (`TauCeti.FiberFunctor.ofExact`), and every morphism of fiber
+  functors is an isomorphism (an instance of `CategoryTheory.IsGroupoid`).
 * If `C` is rigid with simple unit and `R` is nonzero, a fiber functor is faithful (an instance),
   so it reflects zero objects and isomorphisms. The unit is simple when `End (𝟙_ C)` is `k`, as in
   the definition of a tensor category (`TauCeti.simple_tensorUnit_of_bijective_algebraMap`).
@@ -161,6 +162,11 @@ instance : (forgetToBraided k C R).Full := (fullyFaithfulForgetToBraided k C R).
 
 instance : (forgetToBraided k C R).Faithful := (fullyFaithfulForgetToBraided k C R).faithful
 
+/-- Every morphism of fiber functors is an isomorphism if this holds for braided functors to
+`R`-modules, in particular if `C` is left or right rigid. -/
+instance [IsGroupoid (BraidedFunctor C (ModuleCat.{u} R))] : IsGroupoid (FiberFunctor k C R) :=
+  isGroupoid_of_reflects_iso (forgetToBraided k C R)
+
 /-! ### The zero ring -/
 
 section Subsingleton
@@ -232,6 +238,9 @@ theorem ofExact_toBraidedFunctor (F : C ⥤ ModuleCat.{u} R) [F.Braided] [F.Line
     [PreservesFiniteLimits F] [PreservesFiniteColimits F] :
     (ofExact k F).toBraidedFunctor = .of F :=
   (rfl)
+
+-- Every morphism of fiber functors on a rigid category is an isomorphism.
+example : IsGroupoid (FiberFunctor k C R) := inferInstance
 
 end Rigid
 

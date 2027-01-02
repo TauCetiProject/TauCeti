@@ -36,7 +36,8 @@ A module bundled in `ModuleCat A` remembers only the action of `A`. `ModuleCat.m
 recovers its `R`-action through the algebra map, for any commutative base ring `R`; Mathlib records
 this for algebras over a field in `ModuleCat.moduleOfAlgebraModule`. For a module that already
 carries a compatible action of the field, the recovered structure is the given one
-(`ModuleCat.moduleOfAlgebraModule_of`).
+(`ModuleCat.moduleOfAlgebraModule_of`). On morphisms of modules over a commutative algebra, the base
+ring acts through the algebra map (`ModuleCat.algebraMap_smul_hom`).
 -/
 
 public section
@@ -68,6 +69,14 @@ theorem moduleOfAlgebraModule_of {k : Type*} [Field k] {A : Type*} [Ring A] [Alg
     (M : Type*) [AddCommGroup M] [Module A M] [i : Module k M] [h : IsScalarTower k A M] :
     moduleOfAlgebraModule (of A M) = i :=
   Module.ext_of_isScalarTower (S := A) _ _ (isScalarTower_of_algebra_moduleCat (of A M)) h
+
+/-- A scalar `c` of `k` acts on the morphisms of modules over a commutative `k`-algebra `S` as its
+image in `S`. -/
+theorem algebraMap_smul_hom {k : Type*} [CommSemiring k] {S : Type u} [CommRing S] [Algebra k S]
+    {N P : ModuleCat.{w} S} (c : k) (g : N ⟶ P) : algebraMap k S c • g = c • g := by
+  ext x
+  simp only [hom_smul, LinearMap.smul_apply]
+  exact IsScalarTower.algebraMap_smul S c (g.hom x)
 
 section HomTransport
 

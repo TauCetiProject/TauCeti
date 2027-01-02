@@ -8,6 +8,8 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.CategoryTheory.Core
+import TauCeti.CategoryTheory.Monoidal.Braided.Adjunction
+import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
 # The category and groupoid of strong braided monoidal functors
@@ -40,7 +42,10 @@ functors on cores) are fully faithful.
 * `TauCeti.BraidedFunctor.id`, `TauCeti.BraidedFunctor.comp`,
   `TauCeti.BraidedFunctor.whiskeringLeft`, and `TauCeti.BraidedFunctor.whiskeringRight`: identity,
   composition, and whiskering of bundled strong braided functors, together with unitors and
-  associators.
+  associators;
+* `TauCeti.BraidedFunctor.fullyFaithfulWhiskeringRight` and
+  `TauCeti.BraidedFunctor.isEquivalence_whiskeringRight`: postcomposition with a fully faithful
+  functor is fully faithful, and postcomposition with an equivalence is an equivalence.
 
 ## References
 
@@ -309,6 +314,40 @@ def rightUnitor (F : BraidedFunctor C D) : F.comp (id D) ≅ F :=
 def associator (F : BraidedFunctor C D) (G : BraidedFunctor D E) (H : BraidedFunctor E E') :
     (F.comp G).comp H ≅ F.comp (G.comp H) :=
   isoMk (Functor.associator F.toFunctor G.toFunctor H.toFunctor)
+
+/-- Postcomposition with a fully faithful strong braided functor is fully faithful. -/
+def fullyFaithfulWhiskeringRight (C : Type u₁) [Category.{v₁} C] [MonoidalCategory C]
+    [BraidedCategory C] (G : BraidedFunctor D E) (hG : G.toFunctor.FullyFaithful) :
+    (whiskeringRight C G).FullyFaithful where
+  preimage {F F'} α :=
+    { hom := (hG.whiskeringRight C).preimage α.hom
+      isMonoidal := by
+        have := hG.faithful
+        have h : Functor.whiskerRight ((hG.whiskeringRight C).preimage α.hom) G.toFunctor =
+            α.hom := (hG.whiskeringRight C).map_preimage α.hom
+        have : NatTrans.IsMonoidal
+            (Functor.whiskerRight ((hG.whiskeringRight C).preimage α.hom) G.toFunctor) :=
+          by rw [h]; exact α.isMonoidal
+        exact .of_whiskerRight _ G.toFunctor }
+  map_preimage α := hom_ext ((hG.whiskeringRight C).map_preimage α.hom)
+  preimage_map α := hom_ext ((hG.whiskeringRight C).preimage_map α.hom)
+
+/-- Postcomposition with a strong braided functor that is an equivalence of categories is an
+equivalence. -/
+instance isEquivalence_whiskeringRight (G : BraidedFunctor D E) [G.toFunctor.IsEquivalence] :
+    (whiskeringRight C G).IsEquivalence where
+  faithful := (fullyFaithfulWhiskeringRight C G (.ofFullyFaithful _)).faithful
+  full := (fullyFaithfulWhiskeringRight C G (.ofFullyFaithful _)).full
+  essSurj := ⟨fun F ↦ by
+    let e := G.toFunctor.asEquivalence
+    let : e.functor.Braided := G.braided
+    let : e.inverse.Braided := e.inverseBraided
+    have : e.IsMonoidal := inferInstanceAs (letI := e.inverseMonoidal; e.IsMonoidal)
+    have : NatTrans.IsMonoidal (Functor.isoWhiskerLeft F.toFunctor e.counitIso).hom :=
+      inferInstanceAs (NatTrans.IsMonoidal (Functor.whiskerLeft F.toFunctor e.counit))
+    exact ⟨F.comp (of e.inverse), ⟨associator F (of e.inverse) (of e.functor) ≪≫
+      isoMk (F := F.comp ((of e.inverse).comp (of e.functor))) (G := F.comp (id E))
+        (Functor.isoWhiskerLeft F.toFunctor e.counitIso) ≪≫ rightUnitor F⟩⟩⟩
 
 end BraidedFunctor
 
