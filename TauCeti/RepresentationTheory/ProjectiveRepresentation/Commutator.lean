@@ -12,9 +12,9 @@ public import Mathlib.Topology.Algebra.PontryaginDual
 # Commutator duality of projective unitary lifts
 
 On a commutative group the scalar commutator of the lift is an alternating
-continuous bicharacter. Its columns are the characters by which conjugation
-acts on the operators of the lift. We single out the case where these columns
-identify the group with its Pontryagin dual.
+continuous bicharacter. Conjugation by the lift multiplies each of its operators
+by the corresponding column, which is a character of the group. We single out
+the case where these columns identify the group with its Pontryagin dual.
 
 Compare Fulsche–Galke, *Quantum harmonic analysis on locally compact abelian
 groups*, (1)–(2), p. 5. We take the character in the first variable.
@@ -50,30 +50,21 @@ theorem commutator_swap (x y : X) : D.commutator y x = (D.commutator x y)⁻¹ :
 @[simp] theorem commutator_one_right (x : X) : D.commutator x 1 = 1 := by
   simp [commutator_def]
 
-/-- The cocycle law makes the commutator multiplicative in the first variable. -/
+/-- The commutator is multiplicative in the first variable. -/
 theorem commutator_mul_left (x y z : X) :
-    D.commutator (x * y) z = D.commutator x z * D.commutator y z := by
-  simp only [commutator_def, div_mul_div_comm, div_eq_div_iff_mul_eq_mul]
-  apply mul_right_cancel (b := D.multiplier x y)
-  have h := D.multiplier_mul_mul x z y
-  rw [mul_comm x z, mul_comm z y] at h
-  calc
-    _ = (D.multiplier (x * y) z * D.multiplier x y) *
-        (D.multiplier z x * D.multiplier z y) := by ac_rfl
-    _ = D.multiplier y z * D.multiplier z x *
-        (D.multiplier z y * D.multiplier x (y * z)) := by
-      rw [D.multiplier_mul_mul]
-      ac_rfl
-    _ = (D.multiplier x z * D.multiplier y z) *
-        (D.multiplier z (x * y) * D.multiplier x y) := by
-      rw [← h, mul_comm (D.multiplier z (x * y)), ← D.multiplier_mul_mul]
-      ac_rfl
-    _ = _ := by ac_rfl
+    D.commutator (x * y) z = D.commutator x z * D.commutator y z :=
+  have := D.isProjectiveRep.isFactorSet
+  Circle.ext <| by
+    simpa [commutator_def] using congr(Units.val $(IsFactorSet.div_swap_mul_left
+      (fun x y => Circle.toUnits (D.multiplier x y)) x y z))
 
+/-- The commutator is multiplicative in the second variable. -/
 theorem commutator_mul_right (x y z : X) :
-    D.commutator x (y * z) = D.commutator x y * D.commutator x z := by
-  rw [D.commutator_swap, D.commutator_mul_left, mul_inv, ← D.commutator_swap,
-    ← D.commutator_swap]
+    D.commutator x (y * z) = D.commutator x y * D.commutator x z :=
+  have := D.isProjectiveRep.isFactorSet
+  Circle.ext <| by
+    simpa [commutator_def] using congr(Units.val $(IsFactorSet.div_swap_mul_right
+      (fun x y => Circle.toUnits (D.multiplier x y)) x y z))
 
 @[fun_prop]
 theorem continuous_commutator : Continuous (Function.uncurry D.commutator) :=
@@ -84,7 +75,8 @@ theorem mul_eq_commutator_smul (x y : X) :
     D x * D y = D.commutator x y • (D y * D x) := by
   rw [D.mul_eq, D.mul_eq y, mul_comm y x, smul_smul, commutator_def, div_mul_cancel]
 
-/-- The column at `y` is the eigencharacter of the lifted operator at `y`. -/
+/-- Conjugation by the lift at `x` multiplies the lifted operator at `y` by the commutator of `x`
+and `y`. When `H` is nonzero, the column at `y` is thus the eigencharacter of that operator. -/
 theorem conjStarAlgAut_toCLM (x y : X) :
     D.conjStarAlgAut x (D y).toCLM = (D.commutator x y : ℂ) • (D y).toCLM := by
   rw [conjStarAlgAut_apply, ← StrongUnitary.toCLM_mul, ← StrongUnitary.toCLM_mul]
@@ -135,6 +127,14 @@ def Duality.equiv {D : ProjectiveUnitaryLift X H} (h : D.Duality) : X ≃ₜ* Po
 @[simp] theorem Duality.equiv_apply {D : ProjectiveUnitaryLift X H} (h : D.Duality)
     (y : X) : h.equiv y = D.commutatorHom y :=
   (rfl)
+
+@[simp] theorem Duality.symm_equiv_commutatorHom {D : ProjectiveUnitaryLift X H} (h : D.Duality)
+    (y : X) : h.equiv.symm (D.commutatorHom y) = y := by
+  rw [← h.equiv_apply, ContinuousMulEquiv.symm_apply_apply]
+
+@[simp] theorem Duality.commutatorHom_symm_equiv {D : ProjectiveUnitaryLift X H} (h : D.Duality)
+    (φ : PontryaginDual X) : D.commutatorHom (h.equiv.symm φ) = φ := by
+  rw [← h.equiv_apply, ContinuousMulEquiv.apply_symm_apply]
 
 /-- Duality can be checked by exhibiting an isomorphism with the given pairing. -/
 theorem duality_iff :

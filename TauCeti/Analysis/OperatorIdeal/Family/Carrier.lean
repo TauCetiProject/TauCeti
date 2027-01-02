@@ -35,6 +35,9 @@ This holds as soon as every gauge is lower semicontinuous for the operator-norm 
 * `TauCeti.OperatorIdealFamily.mul_left_mem_finiteSubmodule`,
   `TauCeti.OperatorIdealFamily.mul_right_mem_finiteSubmodule`: on a single Hilbert space, the
   ideal is a two-sided ideal of the bounded operators.
+* `TauCeti.OperatorIdealFamily.conjStarAlgEquiv_mem_finiteSubmodule_iff`,
+  `TauCeti.OperatorIdealFamily.conjStarAlgAut_mem_finiteSubmodule_iff`: the ideal is invariant
+  under conjugation by an isometric equivalence, in particular by a unitary operator.
 * `TauCeti.OperatorIdealFamily.IsComplete`: every carrier of the family is complete.
 * `TauCeti.OperatorIdealFamily.isComplete_of_lowerSemicontinuous`: a family with lower
   semicontinuous gauges is complete.
@@ -161,6 +164,26 @@ theorem mul_right_mem_finiteSubmodule {Φ : OperatorIdealFamily.{u, v, v} 𝕜} 
     {A : E →L[𝕜] E} (hA : A ∈ (Φ.operatorGauge E E).finiteSubmodule) (R : E →L[𝕜] E) :
     A * R ∈ (Φ.operatorGauge E E).finiteSubmodule :=
   comp_right_mem_finiteSubmodule hA R
+
+/-- Conjugation by a linear isometric equivalence preserves and reflects membership in the ideal
+of a family. -/
+theorem conjStarAlgEquiv_mem_finiteSubmodule_iff (Φ : OperatorIdealFamily.{u, v, v} 𝕜)
+    {E F : Type v} [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
+    [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
+    (e : E ≃ₗᵢ[𝕜] F) {A : E →L[𝕜] E} :
+    e.conjStarAlgEquiv A ∈ (Φ.operatorGauge F F).finiteSubmodule ↔
+      A ∈ (Φ.operatorGauge E E).finiteSubmodule := by
+  simp
+
+/-- Conjugation by a unitary operator preserves and reflects membership in the ideal of a
+family. -/
+theorem conjStarAlgAut_mem_finiteSubmodule_iff (Φ : OperatorIdealFamily.{u, v, v} 𝕜)
+    {E : Type v} [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
+    (U : unitary (E →L[𝕜] E)) {A : E →L[𝕜] E} :
+    Unitary.conjStarAlgAut 𝕜 (E →L[𝕜] E) U A ∈ (Φ.operatorGauge E E).finiteSubmodule ↔
+      A ∈ (Φ.operatorGauge E E).finiteSubmodule := by
+  rw [← Unitary.conjStarAlgEquiv_unitaryLinearIsometryEquiv,
+    conjStarAlgEquiv_mem_finiteSubmodule_iff]
 
 /-! ### Completeness -/
 

@@ -16,12 +16,12 @@ public import Mathlib.Analysis.CStarAlgebra.Spectrum
 
 A parity implements inversion by a unitary involution. Conjugating a bounded
 operator by parity reflects its translates, preserves the order and preserves
-the trace on trace-class operators. Reflection of a function is precomposition
-by inversion.
+the trace on trace-class operators.
 
 Compare Fulsche–Galke, *Quantum harmonic analysis on locally compact abelian
 groups*, Assumption 2 and Example 2.10, p. 9. We take the implementing
-involution as data and derive symmetry of the multiplier on a nonzero space.
+involution as data. For a lift of an abelian group on a nonzero space we derive
+symmetry of the multiplier under inversion.
 -/
 
 public section
@@ -32,6 +32,12 @@ namespace TauCeti.ProjectiveUnitaryLift
 
 variable {G H : Type*} [Group G] [TopologicalSpace G]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+
+/-- On a nonzero space a phase is determined by its product with a fixed unitary. -/
+private theorem circle_smul_left_injective [Nontrivial H] (U : StrongUnitary ℂ H) :
+    Function.Injective fun z : Circle ↦ z • U := fun z w h ↦ by
+  obtain ⟨v, hv⟩ := exists_ne (0 : H)
+  exact Circle.ext <| smul_left_injective ℂ hv <| by simpa using congr($h (U⁻¹ v))
 
 /-- A unitary involution implementing inversion of the lifted family. -/
 @[ext]
@@ -48,14 +54,21 @@ namespace Parity
 variable {D : ProjectiveUnitaryLift G H} (R : D.Parity)
 local notation "B" => H →L[ℂ] H
 
+attribute [simp] Parity.square
+
 @[simp] theorem inv_eq : R.P⁻¹ = R.P :=
   (eq_inv_of_mul_eq_one_left R.square).symm
+
+/-- The implementing unitary is an involution of the Hilbert space. -/
+@[simp] theorem P_apply_P_apply (v : H) : R.P (R.P v) = v := by
+  rw [← StrongUnitary.mul_apply, R.square, StrongUnitary.one_apply]
 
 /-- Parity intertwines the lifts at inverse group elements. -/
 theorem mul_apply (x : G) : R.P * D x = D x⁻¹ * R.P := by
   rw [← R.reflect, mul_assoc _ R.P R.P, R.square, mul_one]
 
-/-- On a nonzero space, parity forces symmetry of the multiplier under inversion. -/
+/-- For a lift of an abelian group on a nonzero space, parity forces symmetry of the multiplier
+under inversion. -/
 theorem multiplier_inv_inv {X : Type*} [CommGroup X] [TopologicalSpace X]
     {D : ProjectiveUnitaryLift X H} [Nontrivial H] (R : D.Parity) (x y : X) :
     D.multiplier x⁻¹ y⁻¹ = D.multiplier x y := by
@@ -64,22 +77,15 @@ theorem multiplier_inv_inv {X : Type*} [CommGroup X] [TopologicalSpace X]
       mul_assoc (D x⁻¹), R.reflect]
   rw [D.mul_eq, D.mul_eq x, mul_smul_comm, smul_mul_assoc] at h
   rw [R.reflect, mul_inv] at h
-  obtain ⟨v, hv⟩ := exists_ne (0 : H)
-  apply Circle.ext
-  apply smul_left_injective ℂ hv
-  simpa using congr($(h) ((D (x⁻¹ * y⁻¹))⁻¹ v))
+  exact circle_smul_left_injective _ h
 
-/-- Rephasing preserves this parity exactly for inversion-invariant phases. -/
+/-- On a nonzero space, rephasing preserves this parity exactly for inversion-invariant phases. -/
 theorem reflect_rephase_iff [ContinuousMul G] [Nontrivial H] (c : G → Circle)
     (hc : Continuous c) (hc₁ : c 1 = 1) :
     (∀ x, R.P * D.rephase c hc hc₁ x * R.P = D.rephase c hc hc₁ x⁻¹) ↔
       ∀ x, c x⁻¹ = c x := by
   simp only [rephase_apply, mul_smul_comm, smul_mul_assoc, R.reflect]
-  refine ⟨fun h x => ?_, fun h x => by rw [h x]⟩
-  obtain ⟨v, hv⟩ := exists_ne (0 : H)
-  apply Circle.ext
-  apply smul_left_injective ℂ hv
-  simpa using congr($(h x) ((D x⁻¹)⁻¹ v)).symm
+  exact ⟨fun h x => (circle_smul_left_injective _ (h x)).symm, fun h x => by rw [h x]⟩
 
 /-- The same unitary implements parity after an even rephasing. -/
 def rephase [ContinuousMul G] (c : G → Circle) (hc : Continuous c) (hc₁ : c 1 = 1)
@@ -139,22 +145,11 @@ open OperatorIdealFamily ContinuousLinearMap
 theorem reflection_mem_traceClass_iff (T : B) :
     R.reflection T ∈ ((traceClass ℂ).operatorGauge H H).finiteSubmodule ↔
       T ∈ ((traceClass ℂ).operatorGauge H H).finiteSubmodule := by
-  have h : ∀ {A : B}, A ∈ ((traceClass ℂ).operatorGauge H H).finiteSubmodule →
-      R.reflection A ∈ ((traceClass ℂ).operatorGauge H H).finiteSubmodule := by
-    intro A hA
-    rw [reflection_apply, mul_assoc]
-    exact comp_comp_mem_traceClass _ hA _
-  exact ⟨fun hT => by simpa only [reflection_reflection] using h hT, h⟩
+  rw [reflection_def, conjStarAlgAut_mem_finiteSubmodule_iff]
 
 /-- Reflection preserves the trace, including its zero value outside the trace class. -/
 @[simp] theorem trace_reflection (T : B) : (R.reflection T).trace = T.trace := by
-  by_cases hT : T ∈ ((traceClass ℂ).operatorGauge H H).finiteSubmodule
-  · have h : T ∘L R.P.toCLM ∈ ((traceClass ℂ).operatorGauge H H).finiteSubmodule := by
-      simpa using comp_comp_mem_traceClass (.id ℂ H) hT R.P.toCLM
-    rw [reflection_apply, mul_assoc, mul_def, mul_def, trace_comp_comm _ h]
-    rw [← mul_def, ← mul_def, mul_assoc, ← StrongUnitary.toCLM_mul, R.square]
-    simp
-  · rw [trace_of_notMem (mt (R.reflection_mem_traceClass_iff T).mp hT), trace_of_notMem hT]
+  rw [reflection_def, Unitary.trace_conjStarAlgAut]
 
 end Parity
 
