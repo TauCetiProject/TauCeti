@@ -86,7 +86,7 @@ namespace TauCeti
 
 namespace SurfaceModel
 
-open Quiver (StronglyConnectedComponent)
+open _root_.Quiver (StronglyConnectedComponent)
 
 variable (S : SurfaceModel.{u, v, w})
 
