@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Functor.OfSequence
+public import TauCeti.Algebra.Homology.HomologicalComplex.SMulDifferential
 public import TauCeti.Algebra.Homology.ModuleCat.HodgeAdicFiltration.Basic
-public import TauCeti.Algebra.Homology.ModuleCat.SMulDifferential
 
-import Mathlib.CategoryTheory.Limits.Constructions.EventuallyConstant
+import TauCeti.CategoryTheory.Limits.Constructions.EventuallyConstant
 
 /-!
 # The colimit of the Hodge-adic filtration along multiplication
@@ -20,10 +20,10 @@ Multiplication by `f` maps step `Fⁱ C` of the Hodge-adic filtration
 
 `F⁰ C ⟶ F¹ C ⟶ F² C ⟶ ⋯`,
 
-with all maps multiplication by `f`: it is the complex `CochainComplex.smulDifferential C f` with the terms of `C`
-and the differential `f d`. In degree `n` the map from `Fⁱ C` to the colimit is division by
-`f ^ (i - n)`, so it is an isomorphism for `i ≥ n`, and the sequence is constant in degree `n` from
-step `n` on.
+with all maps multiplication by `f`: it is the complex `C.smulDifferential f` with the terms of `C`
+and the differential `f d` (`HomologicalComplex.smulDifferential`). In degree `n` the map from `Fⁱ C`
+to the colimit is division by `f ^ (i - n)`, so it is an isomorphism for `i ≥ n`, and the sequence is
+constant in degree `n` from step `n` on.
 
 If `C` is the `q`-de Rham complex of a framed algebra and `f = q - 1`, the colimit is the coordinate
 `q`-Hodge complex before completion.
@@ -49,7 +49,7 @@ If `C` is the `q`-de Rham complex of a framed algebra and `f = q - 1`, the colim
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits HomologicalComplex
 open scoped Pointwise
 
 universe v u
@@ -101,7 +101,8 @@ noncomputable def hodgeAdicFiltrationRescale (i : ℤ) :
   comm' := by
     rintro n _ rfl
     ext x
-    exact (smulDifferential_d_apply f _).trans (smul_d_rescale hC (hodgeAdicFiltration_d_apply_val x))
+    exact (smulDifferential_d_apply f _).trans
+      (smul_d_rescale hC (hodgeAdicFiltration_d_apply_val x))
 
 /-- The map to the colimit sends `f ^ max (i - n) 0 • y` to `f ^ max (n - i) 0 • y`. -/
 lemma hodgeAdicFiltrationRescale_f_apply_eq {i n : ℤ} {x : C.hodgeAdicSubmodule f i n} {y : C.X n}
@@ -141,9 +142,8 @@ lemma hodgeAdicFiltrationMap_comp_rescale {D : CochainComplex (ModuleCat.{v} R) 
   refine (hodgeAdicFiltrationRescale_f_apply_eq hD (y := φ.f n y) ?_).trans ?_
   · refine Eq.trans ?_ (hodgeAdicFiltrationMap_f_apply_val φ x).symm
     rw [← hy, map_smul]
-  · exact ((smulDifferentialMap_f_apply f φ _).trans
-      ((congrArg (φ.f n) (hodgeAdicFiltrationRescale_f_apply_eq hC hy)).trans
-        (map_smul (φ.f n).hom _ y))).symm
+  · rw [← map_smul, ← hodgeAdicFiltrationRescale_f_apply_eq hC hy]
+    exact (ConcreteCategory.congr_hom (smulDifferentialMap_f f φ n) _).symm
 
 /-- In the degrees `n ≤ i`, the map from `Fⁱ C` to the colimit is an isomorphism. -/
 lemma isIso_hodgeAdicFiltrationRescale_f {i n : ℤ} (h : n ≤ i) :
@@ -158,15 +158,15 @@ lemma isIso_hodgeAdicFiltrationRescale_f {i n : ℤ} (h : n ≤ i) :
   have h' := (hodgeAdicFiltrationRescale_f_apply_eq hC hy).symm.trans
     (hx.trans (hodgeAdicFiltrationRescale_f_apply_eq hC hy'))
   rw [hpow, hpow] at h'
-  exact Subtype.ext (hy.symm.trans (h' ▸ hy'))
+  exact Subtype.ext (by rw [← hy, ← hy', h'])
 
 end Rescale
 
 section Colimit
 
 variable (C f) in
-/-- The sequence `F⁰ C ⟶ F¹ C ⟶ F² C ⟶ ⋯` with all maps multiplication by `f`. The
-body is exposed because the lemmas on its maps, and the cocones on it, typecheck only if its objects
+/-- The sequence `F⁰ C ⟶ F¹ C ⟶ F² C ⟶ ⋯` with all maps multiplication by `f`. The body
+is exposed because the lemmas on its maps, and the cocones on it, typecheck only if its objects
 reduce to the steps `Fⁱ C`. -/
 @[expose] noncomputable def hodgeAdicFiltrationSequence :
     ℕ ⥤ CochainComplex (ModuleCat.{v} R) ℤ :=
@@ -202,12 +202,8 @@ noncomputable def isColimitHodgeAdicFiltrationCocone :
     have hiso (i : ℕ) (hi : n.toNat ≤ i) : IsIso (((HomologicalComplex.eval _ _ n).mapCocone
         (hodgeAdicFiltrationCocone hC)).ι.app i) :=
       isIso_hodgeAdicFiltrationRescale_f hC (by lia)
-    have hconst : (C.hodgeAdicFiltrationSequence f ⋙
-        HomologicalComplex.eval _ _ n).IsEventuallyConstantFrom n.toNat := fun j φ ↦ by
-      have := hiso _ le_rfl
-      have := hiso j (leOfHom φ)
-      exact IsIso.of_isIso_fac_right (((HomologicalComplex.eval _ _ n).mapCocone
-        (hodgeAdicFiltrationCocone hC)).w φ)
+    have hconst := Cocone.isEventuallyConstantFrom ((HomologicalComplex.eval _ _ n).mapCocone
+      (hodgeAdicFiltrationCocone hC)) fun j φ ↦ hiso j (leOfHom φ)
     have := hiso _ le_rfl
     exact hconst.isColimitOfIsIso _
 

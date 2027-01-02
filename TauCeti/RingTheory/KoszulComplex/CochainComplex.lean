@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
-public import Mathlib.Algebra.Homology.Embedding.IsSupported
+public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import TauCeti.RingTheory.KoszulComplex.Commuting
 
@@ -47,7 +47,8 @@ that every `g i` annihilates Koszul cohomology, and so does every multiple of `g
   differential.
 * `TauCeti.isSMulRegular_koszulCochainComplex_X`: if `f` is a nonzerodivisor on `M`, it is one on
   every term of `K_M(D)`.
-* `TauCeti.isStrictlySupported_koszulCochainComplex`: `K_M(D)` is concentrated in nonnegative
+* `TauCeti.isStrictlySupported_koszulCochainComplex`,
+  `TauCeti.isStrictlyGE_koszulCochainComplex`: `K_M(D)` is concentrated in nonnegative
   degrees.
 * `TauCeti.exists_koszulCochainsInt_apply_eq` and `TauCeti.exists_smul_eq_koszulCochainsInt_iff`:
   the coefficients of a cochain can be prescribed, and it is a multiple of a scalar exactly when all
@@ -219,6 +220,12 @@ theorem koszulCochainComplex_X_smul_val (r : R) {n : ℤ} (ω : (koszulCochainCo
     Subtype.val (r • ω) = r • Subtype.val ω :=
   rfl
 
+/-- The zero cochain of a term of `K_M(D)` has zero coefficients. -/
+@[simp]
+theorem koszulCochainComplex_X_zero_val {n : ℤ} :
+    Subtype.val (0 : (koszulCochainComplex D hD).X n) = 0 :=
+  rfl
+
 /-- If `f` is a nonzerodivisor on `M`, it is a nonzerodivisor on every term of `K_M(D)`. -/
 theorem isSMulRegular_koszulCochainComplex_X {f : R} (hM : IsSMulRegular M f) (n : ℤ) :
     IsSMulRegular ((koszulCochainComplex D hD).X n) f :=
@@ -234,6 +241,11 @@ instance isStrictlySupported_koszulCochainComplex :
       infer_instance
     rw [koszulCochainComplex_X]
     exact ModuleCat.isZero_of_subsingleton _
+
+/-- The complex `K_M(D)` is concentrated in degrees at least `0`. -/
+instance isStrictlyGE_koszulCochainComplex :
+    CochainComplex.IsStrictlyGE (koszulCochainComplex D hD) 0 :=
+  (CochainComplex.isStrictlySupported_embeddingUpNat_iff_isStrictlyGE_zero _).1 inferInstance
 
 section Map
 
@@ -298,10 +310,8 @@ theorem koszulCochainComplexMap_f_apply_eq_zero_iff {r : R} {f : M →ₗ[R] N}
     {ω : (koszulCochainComplex D hD).X n} :
     (koszulCochainComplexMap (hD' := hD') f hf).f n ω = 0 ↔ ∃ ν, r • ν = ω := by
   refine Iff.trans ?_ exists_smul_eq_koszulCochainsInt_iff.symm
-  rw [← forall_congr' fun J ↦ hker (Subtype.val ω J)]
   refine Subtype.ext_iff.trans ?_
-  rw [koszulCochainComplexMap_f_apply_val]
-  exact funext_iff
+  simp [funext_iff, hker]
 
 end Map
 

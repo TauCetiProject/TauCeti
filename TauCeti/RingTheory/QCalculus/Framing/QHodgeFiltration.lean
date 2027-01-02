@@ -62,29 +62,23 @@ variable {ι : Type w} [LinearOrder ι] {D : Type u} [CommRing D] {E : Type v} [
 
 /-- Step `i` of the **coordinate `q`-Hodge filtration**: the subcomplex of the framed `q`-de Rham
 complex of the cochains whose coefficient on every index set `J` is a multiple of
-`(q - 1) ^ max (i - #J) 0` (`TauCeti.mem_hodgeAdicSubmodule_koszulCochainComplex_iff`). It is an
+`(q - 1) ^ max (i - #J) 0` (`TauCeti.mem_hodgeAdicSubmodule_koszulCochainComplex_iff`). The steps
+`i ≤ 0` are the whole complex (`TauCeti.isIso_hodgeAdicFiltrationι_koszulCochainComplex`). It is an
 abbreviation, so that the API of `CochainComplex.hodgeAdicFiltration` applies to it. -/
 abbrev qHodgeFiltration (i : ℤ) : CochainComplex (ModuleCat.{max w v} D) ℤ :=
   F.koszulComplex.hodgeAdicFiltration (q - 1) i
-
-/-- The steps `i ≤ 0` of the `q`-Hodge filtration are the whole framed `q`-de Rham complex. -/
-theorem isIso_hodgeAdicFiltrationι_koszulComplex {i : ℤ} (hi : i ≤ 0) :
-    IsIso (F.koszulComplex.hodgeAdicFiltrationι (q - 1) i) :=
-  have : F.koszulComplex.IsStrictlyGE 0 :=
-    F.koszulComplex.isStrictlySupported_embeddingUpNat_iff_isStrictlyGE_zero.1 inferInstance
-  isIso_hodgeAdicFiltrationι _ _ 0 hi
 
 section Reduction
 
 variable {J : Ideal D} (hq : q - 1 ∈ J)
 
-/-- **The Hodge filtration in coordinates.** For the Koszul complex of the reduced derivations,
-the Hodge-adic filtration for `q - 1` is the Hodge filtration: step `i` vanishes in the degrees
-`n < i`, and it is everything in the degrees `n ≥ i` by
+/-- **The Hodge filtration in coordinates.** For the Koszul complex of the reduced derivations
+modulo `J` and `a ∈ J`, for instance `a = q - 1`, the Hodge-adic filtration is the Hodge filtration:
+step `i` vanishes in the degrees `n < i`, and it is everything in the degrees `n ≥ i` by
 `CochainComplex.isIso_hodgeAdicFiltrationι_f`. -/
-theorem isStrictlyGE_hodgeAdicFiltration_reducedKoszulComplex (i : ℤ) :
-    ((F.reducedKoszulComplex J hq).hodgeAdicFiltration (q - 1) i).IsStrictlyGE i :=
-  isStrictlyGE_hodgeAdicFiltration fun _ _ ↦ F.sub_one_smul_reducedKoszulComplex_eq_zero hq
+theorem isStrictlyGE_hodgeAdicFiltration_reducedKoszulComplex {a : D} (ha : a ∈ J) (i : ℤ) :
+    ((F.reducedKoszulComplex J hq).hodgeAdicFiltration a i).IsStrictlyGE i :=
+  isStrictlyGE_hodgeAdicFiltration fun _ _ ↦ F.smul_reducedKoszulComplex_eq_zero hq ha
 
 /-- **The `q`-Hodge filtration modulo `q - 1`.** If `q - 1` is a nonzerodivisor on `E`,
 multiplication by `q - 1` and the reduction modulo `q - 1` form a short exact sequence from step

@@ -30,6 +30,8 @@ If `h` is a nonzerodivisor on `M`, the colimit of the steps `F⁰ → F¹ → �
 
 * `TauCeti.mem_hodgeAdicSubmodule_koszulCochainComplex_iff`: the terms of the filtration in
   coefficients.
+* `TauCeti.isIso_hodgeAdicFiltrationι_koszulCochainComplex`: the steps `i ≤ 0` are the whole
+  complex.
 * `TauCeti.koszulHodgeAdicCocone_ι_app_f_val`: the maps to the colimit in coefficients.
 * `TauCeti.isColimitKoszulHodgeAdicCocone`: the cocone is a colimit cocone.
 
@@ -40,7 +42,7 @@ If `h` is a nonzerodivisor on `M`, the colimit of the steps `F⁰ → F¹ → �
 
 public section
 
-open CategoryTheory Limits Finset CochainComplex
+open CategoryTheory Limits Finset CochainComplex HomologicalComplex
 
 universe u v w
 
@@ -61,6 +63,12 @@ theorem mem_hodgeAdicSubmodule_koszulCochainComplex_iff {i n : ℤ}
   · rw [hJ]
   · rw [mem_koszulCochainsInt.1 ω.property J hJ]
     exact iff_of_true ⟨0, smul_zero _⟩ ⟨0, smul_zero _⟩
+
+variable (D hD h) in
+/-- The steps `i ≤ 0` of the Hodge-adic filtration of a Koszul complex are the whole complex. -/
+theorem isIso_hodgeAdicFiltrationι_koszulCochainComplex {i : ℤ} (hi : i ≤ 0) :
+    IsIso ((koszulCochainComplex D hD).hodgeAdicFiltrationι h i) :=
+  isIso_hodgeAdicFiltrationι _ _ 0 hi
 
 variable (hD) {D' : ι → Module.End R M}
   (hD' : Pairwise fun i j ↦ Commute (D' i) (D' j))

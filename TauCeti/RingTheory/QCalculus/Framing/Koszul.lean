@@ -24,7 +24,7 @@ containing `q - 1`, it reduces to the Koszul complex of the derivations `∂_s` 
 
 ## Main results
 
-* `TauCeti.QFraming.sub_one_smul_reducedKoszulComplex_eq_zero`: `q - 1` acts as zero on the Koszul
+* `TauCeti.QFraming.smul_reducedKoszulComplex_eq_zero`: the ideal acts as zero on the Koszul
   complex of the reduced derivations.
 * `TauCeti.QFraming.toReducedKoszulComplex_f_surjective`: the reduction map is surjective in every
   degree.
@@ -79,13 +79,13 @@ theorem toReducedKoszulComplex_f_surjective (n : ℤ) :
     Function.Surjective ((F.toReducedKoszulComplex J hq).f n) :=
   koszulCochainComplexMap_f_surjective _ _ Ideal.Quotient.mk_surjective n
 
-/-- `q - 1` acts as zero on the Koszul complex of the reduced derivations. -/
-theorem sub_one_smul_reducedKoszulComplex_eq_zero {n : ℤ} (ω : (F.reducedKoszulComplex J hq).X n) :
-    (q - 1) • ω = 0 :=
-  koszulCochainsInt_ext fun I _ ↦ by
-    have h : algebraMap D (E ⧸ J.map (algebraMap D E)) (q - 1) = 0 :=
-      Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.mem_map_of_mem _ hq)
-    exact (Algebra.smul_def _ (Subtype.val ω I)).trans (by rw [h, zero_mul])
+/-- The elements of `J` act as zero on the Koszul complex of the reduced derivations. -/
+theorem smul_reducedKoszulComplex_eq_zero {a : D} (ha : a ∈ J) {n : ℤ}
+    (ω : (F.reducedKoszulComplex J hq).X n) : a • ω = 0 := by
+  have h : algebraMap D (E ⧸ J.map (algebraMap D E)) a = 0 :=
+    Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.mem_map_of_mem _ ha)
+  refine koszulCochainsInt_ext fun I _ ↦ ?_
+  simp [Algebra.smul_def, h]
 
 /-- The kernel of the reduction modulo `q - 1` consists of the multiples of `q - 1`. -/
 theorem toReducedKoszulComplex_span_f_apply_eq_zero_iff {n : ℤ} {ω : F.koszulComplex.X n} :

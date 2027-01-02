@@ -155,6 +155,11 @@ lemma hodgeAdicFiltration_d_apply_val {i m n : ℤ} (x : C.hodgeAdicSubmodule f 
     Subtype.val ((C.hodgeAdicFiltration f i).d m n x) = C.d m n x.val :=
   (rfl)
 
+@[simp]
+lemma hodgeAdicFiltration_X_zero_val {i n : ℤ} :
+    Subtype.val (0 : (C.hodgeAdicFiltration f i).X n) = 0 :=
+  (rfl)
+
 /-- The inclusion of `Fⁱ C` into `C`. -/
 noncomputable def hodgeAdicFiltrationι (i : ℤ) : C.hodgeAdicFiltration f i ⟶ C where
   f n := ModuleCat.ofHom (C.hodgeAdicSubmodule f i n).subtype
@@ -359,9 +364,10 @@ zero. -/
 @[reassoc]
 lemma hodgeAdicFiltrationSMul_comp_map_eq_zero (hφ : ∀ n (x : C.X n), φ.f n (f • x) = 0) {i j : ℤ}
     (h : j ≤ i + 1) : C.hodgeAdicFiltrationSMul f h ≫ hodgeAdicFiltrationMap f φ j = 0 := by
-  ext n x : 3
-  exact Subtype.ext ((hodgeAdicFiltrationMap_f_apply_val φ _).trans
-    ((congrArg (φ.f n) (hodgeAdicFiltrationSMul_f_apply_val h x)).trans (hφ n x.val)))
+  have hφ' : f • φ = 0 := by
+    ext n x
+    simpa using hφ n x
+  simp [← cancel_mono (D.hodgeAdicFiltrationι f j), ← Linear.comp_smul, hφ']
 
 /-- **The Hodge-adic filtration deforms the Hodge filtration.** Let `f` be a nonzerodivisor on the
 terms of `C`, and let `φ : C ⟶ D` be surjective in every degree with kernel `f C`. Then
@@ -374,27 +380,27 @@ theorem shortExact_hodgeAdicFiltration (hC : ∀ n, IsSMulRegular (C.X n) f)
     (ShortComplex.mk _ _ (hodgeAdicFiltrationSMul_comp_map_eq_zero φ
       (fun n x ↦ (hker n _).2 ⟨x, rfl⟩) (le_refl (i + 1)))).ShortExact := by
   refine HomologicalComplex.shortExact_of_degreewise_shortExact _ fun n ↦
-    ModuleCat.shortComplex_shortExact _ (fun x ↦ ⟨fun hx ↦ ?_, ?_⟩)
-      (fun x y h ↦ Subtype.ext (hC n ?_)) fun x ↦ ?_
+    ModuleCat.shortComplex_shortExact _
+      (fun (x : C.hodgeAdicSubmodule f (i + 1) n) ↦ ⟨fun hx ↦ ?_, ?_⟩)
+      (fun (x y : C.hodgeAdicSubmodule f i n) h ↦ Subtype.ext (hC n ?_))
+      fun (x : D.hodgeAdicSubmodule f (i + 1) n) ↦ ?_
   · -- `x = f ^ k z` with `k = max (i + 1 - n) 0`, and `x = f y`.
-    obtain ⟨y, hy⟩ := (hker n x.val).1
-      ((hodgeAdicFiltrationMap_f_apply_val φ x).symm.trans (congrArg Subtype.val hx))
-    refine ⟨⟨y, ?_⟩, Subtype.ext ((hodgeAdicFiltrationSMul_f_apply_val le_rfl _).trans hy)⟩
-    rcases le_or_gt n i with hn | hn
-    · obtain ⟨z, hz⟩ := mem_hodgeAdicSubmodule_iff.1 x.property
-      rw [(by lia : (i + 1 - n).toNat = (i - n).toNat + 1), pow_succ', mul_smul, ← hy] at hz
-      exact mem_hodgeAdicSubmodule_iff.2 ⟨z, hC n hz⟩
-    · exact (hodgeAdicSubmodule_eq_top (C := C) hn.le).ge Submodule.mem_top
+    obtain ⟨y, hy⟩ := (hker n x.val).1 (by simpa using congrArg Subtype.val hx)
+    have hmem : y ∈ C.hodgeAdicSubmodule f i n := by
+      rcases le_or_gt n i with hn | hn
+      · obtain ⟨z, hz⟩ := mem_hodgeAdicSubmodule_iff.1 x.property
+        rw [(by lia : (i + 1 - n).toNat = (i - n).toNat + 1), pow_succ', mul_smul, ← hy] at hz
+        exact mem_hodgeAdicSubmodule_iff.2 ⟨z, hC n hz⟩
+      · exact (hodgeAdicSubmodule_eq_top (C := C) hn.le).ge Submodule.mem_top
+    exact ⟨(⟨y, hmem⟩ : C.hodgeAdicSubmodule f i n), Subtype.ext (by simp [hy])⟩
   · rintro ⟨y, rfl⟩
-    exact Subtype.ext ((hodgeAdicFiltrationMap_f_apply_val φ _).trans
-      ((hker n _).2 ⟨y.val, (hodgeAdicFiltrationSMul_f_apply_val le_rfl y).symm⟩))
-  · exact (hodgeAdicFiltrationSMul_f_apply_val le_rfl x).symm.trans
-      ((congrArg Subtype.val h).trans (hodgeAdicFiltrationSMul_f_apply_val le_rfl y))
-  · obtain ⟨x, hx⟩ := x
-    obtain ⟨y, rfl⟩ := mem_hodgeAdicSubmodule_iff.1 hx
+    exact ConcreteCategory.congr_hom (HomologicalComplex.congr_hom
+      (hodgeAdicFiltrationSMul_comp_map_eq_zero φ (fun n x ↦ (hker n _).2 ⟨x, rfl⟩) le_rfl) n) y
+  · simpa using congrArg Subtype.val h
+  · obtain ⟨y, hy⟩ := mem_hodgeAdicSubmodule_iff.1 x.property
     obtain ⟨y, rfl⟩ := hsurj n y
-    exact ⟨⟨_, mem_hodgeAdicSubmodule_iff.2 ⟨y, rfl⟩⟩,
-      Subtype.ext ((hodgeAdicFiltrationMap_f_apply_val φ _).trans (map_smul (φ.f n).hom _ y))⟩
+    exact ⟨(⟨_, mem_hodgeAdicSubmodule_iff.2 ⟨y, rfl⟩⟩ : C.hodgeAdicSubmodule f (i + 1) n),
+      Subtype.ext (by simp [hy])⟩
 
 /-- The short exact sequence `0 ⟶ Fⁱ C ⟶ Fⁱ⁺¹ C ⟶ Fⁱ⁺¹ (C / f) ⟶ 0` for the reduction `C / f`. -/
 theorem shortExact_hodgeAdicFiltration_quotSMulTop (hC : ∀ n, IsSMulRegular (C.X n) f) (i : ℤ) :
