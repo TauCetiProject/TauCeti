@@ -79,13 +79,15 @@ variable [ContinuousConstSMul (ConjAct D) D] [T2Space G]
 
 variable (D) in
 omit [ContinuousConstSMul (ConjAct D) D] [T2Space G] in
-/-- Right differentiation along a central element `X` of the Lie algebra is the action of an element
-`u` of the centre of the enveloping algebra, the image of `X`. -/
+/-- For a central element `X` of the Lie algebra there is an element `u` of the centre of the
+enveloping algebra such that the derivative of `w f` along `X` is `(u * w) f`, for all `w` in the
+centre of the enveloping algebra and all smooth functions `f`. -/
 theorem exists_forall_derivedAction_centralAction_eq {X : GroupLieAlgebra I G}
     (hX : X ∈ LieAlgebra.center ℝ (GroupLieAlgebra I G)) :
     ∃ u : Z, ∀ (w : Z) (f : adelicSmoothFunctions I G D),
       derivedAction I G D (1 ⊗ₜ[ℝ] X) (centralAction ℂ L _ w f) =
         centralAction ℂ L _ (u * w) f := by
+  -- The element `u` is the image of `X`.
   have hu : UniversalEnvelopingAlgebra.ι ℂ ((1 : ℂ) ⊗ₜ[ℝ] X : L) ∈ Z := by
     rw [← UniversalEnvelopingAlgebra.baseChangeRingHom_ι]
     exact UniversalEnvelopingAlgebra.baseChangeRingHom_mem_center (ι_mem_center_of_mem_center hX)

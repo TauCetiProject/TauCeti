@@ -64,7 +64,8 @@ The file also defines the space of measurable functions of moderate growth with 
 * `TauCeti.GroupHeight.integrableOn_univ_prod_rpow_neg`,
   `TauCeti.GroupHeight.HasIntegrableInvPow.exists_integrableOn_univ_prod`: for a height on a product
   `G × G'`, a negative power is integrable on `G × S` with `S` compact, if this holds on `G`.
-* `TauCeti.GroupHeight.exists_forall_norm_integral_mul_le`: an integral of right translates of a
+* `TauCeti.GroupHeight.exists_forall_norm_integral_mul_le`,
+  `TauCeti.GroupHeight.exists_forall_norm_integral_mul_le_of_hasCompactSupport`: an integral of right translates of a
   function that is `O(H ^ N)` is again `O(H ^ N)`, with uniform constants.
 * `TauCeti.GroupHeight.moderateGrowthSubmodule_le_of_hasModerateGrowth`: a measurable function
   of moderate growth relative to `H'` is one relative to `H` if `H'` is polynomially dominated by
@@ -171,6 +172,20 @@ theorem exists_forall_norm_integral_mul_le {Y 𝕜 : Type*} [MeasurableSpace Y] 
       _ = C * A * H x ^ N * (H (a y) ^ k * ‖β y‖) := by ring
   · rw [integral_const_mul]
     ring
+
+omit [MeasurableSpace G] in
+variable (H) in
+/-- **Integrals of translates against a compactly supported function do not raise the growth
+exponent**, with uniform constants. This is the case of `exists_forall_norm_integral_mul_le` in
+which `β` is continuous with compact support and `a` is continuous. -/
+theorem exists_forall_norm_integral_mul_le_of_hasCompactSupport {Y 𝕜 : Type*} [TopologicalSpace Y]
+    [MeasurableSpace Y] [OpensMeasurableSpace Y] {ν : Measure Y} [IsFiniteMeasureOnCompacts ν]
+    [RCLike 𝕜] {β : Y → 𝕜} (hβ : Continuous β) (hβc : HasCompactSupport β) {a : Y → G}
+    (ha : Continuous a) (N : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (f : G → 𝕜) (A : ℝ), (∀ x, ‖f x‖ ≤ A * H x ^ N) →
+      ∀ x, ‖∫ y, β y * f (x * a y) ∂ν‖ ≤ C * A * H x ^ N :=
+  H.exists_forall_norm_integral_mul_le (fun k ↦ (by fun_prop :
+    Continuous fun y ↦ H (a y) ^ k * ‖β y‖).integrable_of_hasCompactSupport hβc.norm.mul_left) N
 
 /-! ### Integrability of the negative powers -/
 

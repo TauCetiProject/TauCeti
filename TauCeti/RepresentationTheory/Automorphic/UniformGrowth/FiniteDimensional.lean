@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.Cuspidal
 import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.Analysis.Normed.Module.FiniteDimension.Equicontinuous
 import TauCeti.Analysis.Normed.Module.Seminorm.WeightedSup
+import TauCeti.MeasureTheory.Group.Height
 import TauCeti.RepresentationTheory.Automorphic.ConvolutionIdentity
 import TauCeti.RepresentationTheory.Automorphic.SmoothForm.KFinite
 import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.Frechet
@@ -52,7 +53,7 @@ given conditions. It is closed in a Fréchet space. Let `p(f) = sup_x ‖f x‖ 
 
 * `TauCeti.UniformGrowthStage.finiteDimensional_of_isClosed`: the criterion for a closed subspace of
   the functions of uniform growth.
-* `TauCeti.adelicSmoothFunctions.toSmooth_mem_cuspForms`: the cuspidal `K`-finite functions in a
+* `TauCeti.UniformGrowthStage.toSmooth_mem_cuspForms`: the cuspidal `K`-finite functions in a
   stage that are killed by an ideal of finite codimension are cusp forms.
 * `TauCeti.adelicSmoothFunctions.finiteDimensional_of_le_cuspForms`: the criterion for a uniformly
   `K`-finite space of cusp forms.
@@ -113,10 +114,12 @@ private theorem exists_seminorm_le_mul_seminorm_one [MeasurableSpace G] [BorelSp
   have := topologicalGroup_of_lieGroup (G := G) I ∞
   have := Manifold.locallyCompact_of_finiteDimensional (M := G) I
   obtain ⟨β, hβ⟩ := exists_lieTestFunction_forall_representation_eq_integral (D := D) μ u α
-  obtain ⟨c, hc, h⟩ := exists_forall_norm_integral_lieTestFunction_mul_le H μ β N
+  obtain ⟨c, hc, h⟩ := H.exists_forall_norm_integral_mul_le_of_hasCompactSupport (ν := μ)
+    β.continuous β.hasCompactSupport (Continuous.prodMk_left (1 : D)) N
   refine ⟨c, hc, fun f hf ↦ (seminorm_le_iff u f).2 fun ⟨x, t⟩ ↦ ?_⟩
   rw [hβ _ _ fun x t ↦ (hf x t).symm]
-  exact h _ _ (fun x ↦ by simpa using norm_representation_le 1 f x) x t
+  simpa using h (toSmooth I H Γ J.toSubgroup N f).val (seminorm 1 f)
+    (fun x ↦ by simpa using norm_representation_le 1 f x) (x, t)
 
 /-- **Growth estimates with a smaller exponent are uniform.** Let `S` be a closed subspace of the
 functions of exponent `N'` on which the seminorm of `1` dominates all the others. If every function
@@ -199,6 +202,22 @@ private theorem exists_isCompact_seminorm_le (hH : ∀ R : ℝ, IsCompact {x | H
         gcongr
         exact le_max_right _ _
 
+/-- A function in a stage that is killed by an ideal of finite codimension, cuspidal and `K`-finite
+is a cusp form. -/
+theorem toSmooth_mem_cuspForms [IsTopologicalGroup G] [IsTopologicalGroup D] {ι : Type*}
+    {U : ι → Subgroup (G × D)} [∀ i, LocallyCompactSpace (U i)]
+    [∀ i, SecondCountableTopology (U i)] [∀ i, T2Space (U i)]
+    [∀ i, DiscreteTopology (Γ.subgroupOf (U i))] [∀ i, CompactSpace (U i ⧸ Γ.subgroupOf (U i))]
+    {K : Subgroup G} {𝔞 : Ideal Z} [Module.Finite ℂ (Z ⧸ 𝔞)] {f : UniformGrowthStage I H Γ J.toSubgroup N}
+    (hf : f ∈ smoothAutomorphicStage I H Γ J.toSubgroup N 𝔞)
+    (hfU : f ∈ cuspidal I H Γ J.toSubgroup N U)
+    (hfK : Representation.IsGFinite ((rightTranslate I G D).comp
+      ((MonoidHom.inl G D).comp K.subtype)) (toSmooth I H Γ J.toSubgroup N f)) :
+    toSmooth I H Γ J.toSubgroup N f ∈ cuspForms I Γ K U H.one_le := by
+  rw [← coe_toLeftInvariant, coe_mem_cuspForms_iff, coe_toLeftInvariant]
+  exact ⟨(isAutomorphicForm_iff_isGFinite (toSmooth_mem_smoothAutomorphicForms hf)).2 hfK,
+    toLeftInvariant_mem_cuspidalFunctions_iff.2 hfU⟩
+
 variable [I.Boundaryless] [IsTopologicalGroup D] (C : Lie.ReductiveCartanDatum I G)
 
 include C in
@@ -274,20 +293,6 @@ local notation "Z" => Subalgebra.center ℂ (_root_.UniversalEnvelopingAlgebra �
 variable [IsTopologicalGroup G] {ι : Type*} {U : ι → Subgroup (G × D)}
   [∀ i, LocallyCompactSpace (U i)] [∀ i, SecondCountableTopology (U i)] [∀ i, T2Space (U i)]
   [∀ i, DiscreteTopology (Γ.subgroupOf (U i))] [∀ i, CompactSpace (U i ⧸ Γ.subgroupOf (U i))]
-
-omit [I.Boundaryless] in
-/-- A function in a stage that is killed by an ideal of finite codimension, cuspidal and `K`-finite
-is a cusp form. -/
-theorem toSmooth_mem_cuspForms {K : Subgroup G} {𝔞 : Ideal Z}
-    [Module.Finite ℂ (Z ⧸ 𝔞)] {f : UniformGrowthStage I H Γ J.toSubgroup N}
-    (hf : f ∈ smoothAutomorphicStage I H Γ J.toSubgroup N 𝔞)
-    (hfU : f ∈ cuspidal I H Γ J.toSubgroup N U)
-    (hfK : Representation.IsGFinite ((rightTranslate I G D).comp
-      ((MonoidHom.inl G D).comp K.subtype)) (toSmooth I H Γ J.toSubgroup N f)) :
-    toSmooth I H Γ J.toSubgroup N f ∈ cuspForms I Γ K U H.one_le := by
-  rw [← coe_toLeftInvariant, coe_mem_cuspForms_iff, coe_toLeftInvariant]
-  exact ⟨(isAutomorphicForm_iff_isGFinite (toSmooth_mem_smoothAutomorphicForms hf)).2 hfK,
-    toLeftInvariant_mem_cuspidalFunctions_iff.2 hfU⟩
 
 include C in
 /-- **Finiteness for cusp forms that grow with one exponent.** Let the sublevel sets of the height

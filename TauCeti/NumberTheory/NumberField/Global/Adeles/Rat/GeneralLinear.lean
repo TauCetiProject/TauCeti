@@ -144,13 +144,12 @@ theorem absDet_pos (x : GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ]) : 0 < absDet m x := 
 /-- The absolute value of the determinant is continuous. -/
 @[fun_prop]
 theorem continuous_absDet : Continuous (absDet m) := by
-  -- On the open subgroup `GLₙ(ℝ) × GLₙ(ℤ̂)` it is the absolute value of a real determinant.
-  have h : ContinuousOn (absDet m) (univ ×ˢ ((integralGL (R := ℤ) ℚ m).range : Set _)) := by
-    refine ContinuousOn.congr (f := fun x ↦ |(x.1 : Matrix m m ℝ).det|) ?_ fun x hx ↦
-      absDet_mk_of_mem_range_integralGL x.1 hx.2
-    exact (continuous_abs.comp (Units.continuous_val.comp continuous_fst).matrix_det).continuousOn
-  exact continuous_of_continuousAt_one _ <| h.continuousAt <|
-    (isOpen_univ.prod (isOpen_range_integralGL (R := ℤ) ℚ m)).mem_nhds ⟨mem_univ _, one_mem _⟩
+  have h₁ : Continuous fun x : GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ] ↦ |((GeneralLinearGroup.det x.1 : ℝˣ) : ℝ)| :=
+    continuous_abs.comp (Units.continuous_val.comp (by fun_prop))
+  have h₂ : Continuous fun x : GL m ℝ × GL m 𝔸ᶠ[ℤ, ℚ] ↦
+      ‖((GeneralLinearGroup.det x.2 : 𝔸ᶠ[ℤ, ℚ]ˣ) : 𝔸ᶠ[ℤ, ℚ])‖ :=
+    FiniteAdeleRing.continuous_norm_units.comp (by fun_prop)
+  exact (h₁.mul h₂).congr fun x ↦ by simp
 
 /-! ### Approximation by rational matrices -/
 

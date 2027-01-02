@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
 
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
 import TauCeti.RingTheory.FractionalIdeal.Norm
 
 /-!
@@ -44,6 +45,7 @@ For a number field `K`, Mathlib computes the norm of the image of a nonzero `x �
   `NumberField.FiniteAdeleRing.absNorm_toFractionalIdeal_eq_inv_norm`.
 * `NumberField.FiniteAdeleRing.norm_eq_one_of_mem_integralUnits`: a finite idele that is a unit at
   every finite place has norm `1`.
+* `NumberField.FiniteAdeleRing.continuous_norm_units`: the norm is continuous on the finite ideles.
 * `NumberField.FiniteAdeleRing.mem_finiteAdelicIdeal_iff_forall_norm_le`: a finite adele `x` lies in
   the adelic extension of the fractional ideal of `t` exactly when `‖x_v‖ ≤ ‖t_v‖` at every finite
   place `v`.
@@ -205,6 +207,17 @@ theorem norm_eq_one_of_mem_integralUnits {t : 𝔸ᶠ[R, K]ˣ} (ht : t ∈ integ
   rw [← inv_inj, ← absNorm_toFractionalIdeal_eq_inv_norm,
     MonoidHom.mem_ker.1 (ker_toFractionalIdeal (R := R) (K := K) ▸ ht)]
   simp
+
+/-- The norm is continuous on the finite ideles. -/
+theorem continuous_norm_units : Continuous fun t : 𝔸ᶠ[R, K]ˣ ↦ ‖(t : 𝔸ᶠ[R, K])‖ := by
+  let φ : 𝔸ᶠ[R, K]ˣ →* ℝ :=
+    { toFun := fun t ↦ ‖(t : 𝔸ᶠ[R, K])‖
+      map_one' := by simp
+      map_mul' := fun s t ↦ by simp }
+  -- It is constant on the open subgroup of the ideles that are units at every place.
+  refine continuous_of_continuousAt_one φ <| (continuousAt_const (y := (1 : ℝ))).congr ?_
+  filter_upwards [(TauCeti.isOpen_integralUnits R K).mem_nhds (one_mem _)] with t ht
+  exact (norm_eq_one_of_mem_integralUnits ht).symm
 
 /-- **The product formula.** Let `R` be a Dedekind domain of characteristic zero that is finitely
 generated over `ℤ` as a module, for instance the ring of integers of a number field. The norm of the
