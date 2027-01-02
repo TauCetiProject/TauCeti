@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Process.FiniteVariation
 public import TauCeti.Probability.Process.IntegrableSup
+public import TauCeti.Probability.Process.IntegrableVariation
 import TauCeti.Probability.Process.FiniteVariation.Localization
 import TauCeti.Probability.Process.SupremumProcess
 import TauCeti.Topology.EMetricSpace.BoundedVariation.LeftApproximation
@@ -24,7 +25,7 @@ finite measure.
 
 The variation controls the supremum because `‖X_t‖ ≤ ‖X_⊥‖ + Var(X)`. The initial value need not be
 integrable, since it can be localized: stop at time `⊥` where `‖X_⊥‖ > n`, and outside an event of
-`𝓕 ⊥` of finite measure.
+`𝓕 ⊥` of finite measure. If the initial value is integrable, no condition on the measure is needed.
 
 Conversely, let `σ` be the first time at which the variation of the path of `X` reaches a level `r`.
 Strictly before `σ` the variation is less than `r`, and the increment of the path at `σ` is at most
@@ -37,12 +38,12 @@ For the levels `r = n` these times form a localizing sequence
 finite integral where the supremum has, once one also localizes on events of `𝓕 ⊥` of finite
 measure.
 
-Apart from σ-finiteness at time `⊥`, the filtration is arbitrary. The time set is a linear order
-with a least element and a second-countable order topology. It is conditionally complete, except in
-the direction from the variation to the supremum. It can have gaps and a greatest element. The
-processes take values in a normed group. In the direction from the variation to the supremum, the
-open sets of times are measurable. The running supremum is then jointly measurable because the paths
-are right-continuous.
+Apart from σ-finiteness at time `⊥`, where it is assumed, the filtration is arbitrary. The time set
+is a linear order with a least element and a second-countable order topology. It is conditionally
+complete, except in the direction from the variation to the supremum. It can have gaps and a
+greatest element. The processes take values in a normed group. In the direction from the variation
+to the supremum, the open sets of times are measurable. The running supremum is then jointly
+measurable because the paths are right-continuous.
 
 ## Main statements
 
@@ -50,6 +51,9 @@ are right-continuous.
   supremum gives a locally integrable variation.
 * `TauCeti.HasStronglyMeasurableSupProcess.hasIntegrableSup_of_lintegral_eVariationOn_lt_top`: an
   initial value and a variation with finite integrals give an integrable supremum.
+* `TauCeti.HasLocallyIntegrableVariation.hasLocallyIntegrableSup`: locally integrable variation
+  (`TauCeti.HasLocallyIntegrableVariation`) and an integrable initial value give a locally
+  integrable supremum.
 * `MeasureTheory.StronglyAdapted.hasLocallyIntegrableSup_iff_locally_lintegral_eVariationOn_lt_top`:
   locally integrable supremum and locally integrable variation are equivalent.
 
@@ -99,6 +103,28 @@ theorem TauCeti.HasStronglyMeasurableSupProcess.hasIntegrableSup_of_lintegral_eV
         have hm : Measurable fun ω ↦ ‖X ⊥ ω‖ₑ := by simpa using hX.measurable_biSup ⊥
         rw [lintegral_add_left hm]
         exact ENNReal.add_lt_top.2 ⟨h0, hv t⟩
+
+/-- Let `X` be a strongly adapted process with right-continuous paths and an integrable initial
+value. If `X` has locally integrable variation, then it has locally integrable supremum. No
+condition on the measure or the filtration is needed. -/
+theorem TauCeti.HasLocallyIntegrableVariation.hasLocallyIntegrableSup
+    [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+    [MeasurableSpace ι] [OpensMeasurableSpace ι] {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ι mΩ}
+    {P : Measure Ω} [NormedAddCommGroup E] {X : ι → Ω → E}
+    (hv : HasLocallyIntegrableVariation X 𝓕 P) (hX : StronglyAdapted 𝓕 X)
+    (hc : ∀ ω, IsRightContinuous (X · ω)) (h0 : Integrable (X ⊥) P) :
+    HasLocallyIntegrableSup X 𝓕 P := by
+  obtain ⟨τ, hτ, hvar⟩ := hasLocallyIntegrableVariation_iff.1 hv
+  refine hasLocallyIntegrableSup_iff.2 (locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩)
+  have hsup : HasStronglyMeasurableSupProcess (stopIndicator (τ n) X) :=
+    hasStronglyMeasurableSupProcess_iff.2 <| (hX.stopIndicator hc
+      (hτ.isStoppingTime n)).stronglyMeasurable_uncurry_biSup_eNorm_le_of_isRightContinuous
+        fun ω ↦ (hc ω).stopIndicator
+  refine hsup.hasIntegrableSup_of_lintegral_eVariationOn_lt_top ?_ fun t ↦
+    (lintegral_mono fun ω ↦ eVariationOn.mono _ (subset_univ _)).trans_lt
+      (hvar n).lintegral_eVariationOn_lt_top
+  rw [stopIndicator_bot]
+  exact h0.hasFiniteIntegral.mono (.of_forall fun ω ↦ norm_indicator_le_norm_self _ _)
 
 namespace MeasureTheory.StronglyAdapted
 

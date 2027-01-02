@@ -34,17 +34,26 @@ Doléans measures are for real processes and a finite measure.
 * `MeasureTheory.IsStronglyPredictable.compensator_indist_sub_bot`: a predictable process `A` of
   finite and locally integrable variation has compensator `A - A ⊥`.
 * `MeasureTheory.StronglyAdapted.compensator_indist_predictablePart`: in discrete time, the
-  compensator of an adapted integrable process is the predictable part of its Doob decomposition.
-* `ProbabilityTheory.compensator_const_smul`, `ProbabilityTheory.compensator_neg`,
-  `ProbabilityTheory.compensator_add_isLocalMartingale`,
-  `ProbabilityTheory.IsPredictableCompensator.compensator_add`: the chosen compensator commutes with
-  linear operations and ignores local martingales.
-* `MeasureTheory.StronglyAdapted.compensator_indist_of_trim_doleansMeasureOfMono_eq`: a predictable
-  nondecreasing process, almost surely zero at `⊥`, with the Doléans measure of `A` on predictable
-  sets is its compensator.
-* `MeasureTheory.IsStronglyPredictable.indist_of_trim_doleansMeasureOfMono_eq`: predictable
-  nondecreasing processes, almost surely zero at `⊥`, with the same Doléans measure on predictable
-  sets are indistinguishable.
+  compensator of an adapted process with integrable increments is the predictable part of its Doob
+  decomposition.
+* `ProbabilityTheory.compensator_const_smul`, `ProbabilityTheory.compensator_neg`: the chosen
+  compensator commutes with scalar multiples and negation, whether or not a compensator exists.
+* `ProbabilityTheory.compensator_add_isLocalMartingale`: adding a local martingale to a process
+  does not change its chosen compensator.
+* `ProbabilityTheory.IsPredictableCompensator.compensator_add`,
+  `ProbabilityTheory.IsPredictableCompensator.compensator_sub`,
+  `ProbabilityTheory.IsPredictableCompensator.compensator_continuousLinearMap_comp`: for processes
+  which have compensators, the chosen compensator commutes with sums, differences and continuous
+  linear maps.
+* `MeasureTheory.StronglyAdapted.compensator_indist_of_trim_doleansMeasureOfMono_eq`: let `A` be
+  adapted, with nondecreasing right-continuous paths and locally integrable variation, and let `C`
+  be predictable, with nondecreasing right-continuous paths and almost surely zero at `⊥`. If their
+  Doléans measures agree on the predictable σ-algebra, then `compensator A 𝓕 P` is
+  indistinguishable from `C`.
+* `MeasureTheory.IsStronglyPredictable.indist_of_trim_doleansMeasureOfMono_eq`: let `C` and `D` be
+  predictable, with nondecreasing right-continuous paths and almost surely equal at `⊥`, and let `C`
+  have locally integrable variation. If their Doléans measures agree on the predictable σ-algebra,
+  then `C` and `D` are indistinguishable.
 
 ## Provenance
 
@@ -140,13 +149,27 @@ theorem _root_.MeasureTheory.IsStronglyPredictable.compensator_indist_sub_bot
     compensator A 𝓕 P ≡ᵐ[P] (A - fun _ ↦ A ⊥) :=
   (hA.isPredictableCompensator_sub_bot hA_fv hA_int).compensator_indist
 
-/-- In discrete time, the compensator of an adapted integrable process is the predictable part of
-its Doob decomposition. -/
+/-- In discrete time, the compensator of an adapted process with integrable increments is the
+predictable part of its Doob decomposition. -/
 theorem _root_.MeasureTheory.StronglyAdapted.compensator_indist_predictablePart
     {𝓕 : Filtration ℕ mΩ} [SigmaFiniteFiltration P 𝓕] {A : ℕ → Ω → E}
-    (hA : StronglyAdapted 𝓕 A) (hA_int : ∀ n, Integrable (A n) P) :
-    compensator A 𝓕 P ≡ᵐ[P] predictablePart A 𝓕 P :=
-  (hA.isPredictableCompensator_predictablePart hA_int).compensator_indist
+    (hA : StronglyAdapted 𝓕 A) (hA_int : ∀ n, Integrable (A (n + 1) - A n) P) :
+    compensator A 𝓕 P ≡ᵐ[P] predictablePart A 𝓕 P := by
+  -- Apply the compensator theorem to `A - A 0`, which has the same predictable part as `A`.
+  have hB : StronglyAdapted 𝓕 (A - fun _ ↦ A 0) := fun n ↦
+    (hA n).sub ((hA 0).mono (𝓕.mono n.zero_le))
+  have hB_int (n : ℕ) : Integrable ((A - fun _ ↦ A 0 : ℕ → Ω → E) n) P := by
+    rw [show (A - fun _ ↦ A 0 : ℕ → Ω → E) n = ∑ k ∈ Finset.range n, (A (k + 1) - A k) from
+      (Finset.sum_range_sub A n).symm]
+    exact integrable_finsetSum' _ fun k _ ↦ hA_int k
+  have hBA : predictablePart (A - fun _ ↦ A 0) 𝓕 P = predictablePart A 𝓕 P := by
+    ext1 n
+    simp only [predictablePart, Pi.sub_apply, sub_sub_sub_cancel_right]
+  -- Then add back the constant local martingale `A 0`.
+  have h := (hB.isPredictableCompensator_predictablePart hB_int).add_isLocalMartingale
+    (isLocalMartingale_const_of_stronglyMeasurable (hA 0))
+  rw [sub_add_cancel, hBA] at h
+  exact h.compensator_indist
 
 /-! ### Linear operations -/
 
@@ -235,24 +258,31 @@ theorem _root_.MeasureTheory.StronglyAdapted.compensator_indist_of_trim_doleansM
   simp [hω t, h0]
 
 /-- Let `C` and `D` be predictable processes with nondecreasing right-continuous paths which are
-almost surely zero at `⊥`, and let `C` have locally integrable variation. If the Doléans measures of
-`C` and `D` agree on the predictable σ-algebra, then `C` and `D` are indistinguishable. -/
+almost surely equal at `⊥`, and let `C` have locally integrable variation. If the Doléans measures
+of `C` and `D` agree on the predictable σ-algebra, then `C` and `D` are indistinguishable. -/
 theorem _root_.MeasureTheory.IsStronglyPredictable.indist_of_trim_doleansMeasureOfMono_eq
     (hC : IsStronglyPredictable 𝓕 C) (hC_mono : ∀ ω, Monotone (C · ω))
-    (hC_rc : ∀ ω, IsRightContinuous (C · ω)) (hC_bot : C ⊥ =ᵐ[P] 0)
-    (hC_int : HasLocallyIntegrableVariation C 𝓕 P) (hD : IsStronglyPredictable 𝓕 D)
-    (hD_mono : ∀ ω, Monotone (D · ω)) (hD_rc : ∀ ω, IsRightContinuous (D · ω))
-    (hD_bot : D ⊥ =ᵐ[P] 0)
+    (hC_rc : ∀ ω, IsRightContinuous (C · ω)) (hC_int : HasLocallyIntegrableVariation C 𝓕 P)
+    (hD : IsStronglyPredictable 𝓕 D) (hD_mono : ∀ ω, Monotone (D · ω))
+    (hD_rc : ∀ ω, IsRightContinuous (D · ω)) (h_bot : C ⊥ =ᵐ[P] D ⊥)
     (h : (P.doleansMeasureOfMono C).trim 𝓕.predictable_le_prod
       = (P.doleansMeasureOfMono D).trim 𝓕.predictable_le_prod) :
     C ≡ᵐ[P] D := by
-  -- The compensator of `C` is both `D` and `C - C ⊥`.
+  -- The compensator of `C` is both `C - C ⊥` and `D - D ⊥`.
   have hC_adapted : StronglyAdapted 𝓕 C := hC.stronglyMeasurable_apply
-  filter_upwards [hC_adapted.compensator_indist_of_trim_doleansMeasureOfMono_eq hC_mono hC_rc
-      hC_int hD hD_mono hD_rc hD_bot h,
-    hC.compensator_indist_sub_bot (hasFiniteVariation_of_monotone hC_mono hC_rc) hC_int, hC_bot]
-    with ω hCD hCC h0 t
-  simp [← hCD t, hCC t, h0]
+  have hCD : compensator C 𝓕 P ≡ᵐ[P] (D - fun _ ↦ D ⊥) :=
+    hC_adapted.compensator_indist_of_trim_doleansMeasureOfMono_eq hC_mono hC_rc hC_int
+      (hD.sub (isStronglyPredictable_const_bot (hD.stronglyMeasurable_apply ⊥)))
+      (fun ω _ _ hst ↦ sub_le_sub_right (hD_mono ω hst) _)
+      ((hasFiniteVariation_of_monotone hD_mono hD_rc).sub_const (D ⊥)).isRightContinuous
+      (.of_eq (sub_self _)) (h.trans (by
+        simp only [← Measure.doleansMeasureOfMono_sub_const P D (D ⊥), Pi.sub_def]))
+  filter_upwards [hCD,
+    hC.compensator_indist_sub_bot (hasFiniteVariation_of_monotone hC_mono hC_rc) hC_int, h_bot]
+    with ω hD' hC' h0 t
+  have ht := (hC' t).symm.trans (hD' t)
+  simp only [Pi.sub_apply, h0] at ht
+  exact sub_left_inj.1 ht
 
 end Doleans
 

@@ -13,8 +13,6 @@ public import TauCeti.Probability.Process.IntegrableVariation
 import TauCeti.Probability.Martingale.DoobMeyer.Discrete
 import TauCeti.Probability.Martingale.Local.Stability
 import TauCeti.Probability.Process.IntegrableSup.Variation
-import TauCeti.Probability.Process.LocalProperty
-import TauCeti.Probability.Process.SupremumProcess
 
 /-!
 # Compensators
@@ -154,21 +152,9 @@ theorem locally_integrable (hC : IsPredictableCompensator A C 𝓕 P) :
 is needed, since a compensator vanishes at `⊥`. -/
 theorem hasLocallyIntegrableSup [SecondCountableTopology ι] [MeasurableSpace ι]
     [OpensMeasurableSpace ι] (hC : IsPredictableCompensator A C 𝓕 P) :
-    HasLocallyIntegrableSup C 𝓕 P := by
-  have hrc := hC.hasFiniteVariation.isRightContinuous
-  obtain ⟨τ, hτ, hvar⟩ := hasLocallyIntegrableVariation_iff.1 hC.hasLocallyIntegrableVariation
-  refine hasLocallyIntegrableSup_iff.2 (locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩)
-  have hsup : HasStronglyMeasurableSupProcess (stopIndicator (τ n) C) :=
-    hasStronglyMeasurableSupProcess_iff.2 <| (hC.stronglyAdapted.stopIndicator hrc
-      (hτ.isStoppingTime n)).stronglyMeasurable_uncurry_biSup_eNorm_le_of_isRightContinuous
-        fun ω ↦ (hrc ω).stopIndicator
-  refine hsup.hasIntegrableSup_of_lintegral_eVariationOn_lt_top ?_ fun t ↦
-    (lintegral_mono fun ω ↦ eVariationOn.mono _ (subset_univ _)).trans_lt
-      (hvar n).lintegral_eVariationOn_lt_top
-  have h0 : stopIndicator (τ n) C ⊥ = 0 := by
-    rw [stopIndicator_bot, hC.bot_eq_zero, Set.indicator_zero']
-  rw [h0]
-  exact hasFiniteIntegral_zero _ _
+    HasLocallyIntegrableSup C 𝓕 P :=
+  hC.hasLocallyIntegrableVariation.hasLocallyIntegrableSup hC.stronglyAdapted
+    hC.hasFiniteVariation.isRightContinuous (by simp [hC.bot_eq_zero])
 
 end IsPredictableCompensator
 
