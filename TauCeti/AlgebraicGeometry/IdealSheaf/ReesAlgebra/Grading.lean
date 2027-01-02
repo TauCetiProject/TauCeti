@@ -43,21 +43,35 @@ private def coeffLinearMap (n : ℕ) :
   (A n).subtype ∘ₗ DirectSum.component Γ(X, U) ℕ (fun i ↦ ↥(A i)) n ∘ₗ
     (I.reesModuleSheafSectionsEquiv M hU).toLinearMap
 
+private theorem coeffLinearMap_apply (n : ℕ) (s : Γ(P, U)) :
+    I.coeffLinearMap M hU n s = (I.reesModuleSheafSectionsEquiv M hU s n : Γ(M, U)) := by
+  rw [coeffLinearMap, LinearMap.comp_apply, Submodule.subtype_apply]
+  -- The inner composite takes preimage sections, definitionally Γ(P, U).
+  rewrite (transparency := default) [LinearMap.comp_apply]
+  rw [← DirectSum.apply_eq_component]
+
+private theorem coeffLinearMap_naturality (n : ℕ) (j : V ⟶ U) (s : Γ(P, U)) :
+    I.coeffLinearMap M hV n ((P).presheaf.map j.op s) =
+      M.presheaf.map j.op (I.coeffLinearMap M hU n s) := by
+  rw [coeffLinearMap_apply, coeffLinearMap_apply]
+  exact I.reesModuleSheafSectionsEquiv_naturality M hU hV j s n
+
 /-- The degree-`n` coefficient of a section of the direct image of the Rees module sheaf. -/
 def reesModuleCoeff (n : ℕ) : P ⟶ M :=
   TauCeti.SheafOfModules.homOfIsBasis X.isBasis_range_affineOpens
     (fun U ↦ I.coeffLinearMap M U.property n)
-    (fun {U V} j s ↦ I.reesModuleSheafSectionsEquiv_naturality M V.property U.property j s n)
+    (fun {U V} j ↦ I.coeffLinearMap_naturality M V.property U.property n j)
 
 /-- On affine opens the coefficient morphism is projection onto the indicated summand
 followed by inclusion. -/
 theorem reesModuleCoeff_app (n : ℕ) (s : Γ(P, U)) :
     (I.reesModuleCoeff M n).app U s =
       (I.reesModuleSheafSectionsEquiv M hU s n : Γ(M, U)) :=
-  TauCeti.SheafOfModules.homOfIsBasis_app (M := P) (N := M) X.isBasis_range_affineOpens
+  -- Modules.Hom.app U is the underlying sheaf morphism's .val.app (op U) on sections.
+  (TauCeti.SheafOfModules.homOfIsBasis_app (M := P) (N := M) X.isBasis_range_affineOpens
     (fun W ↦ I.coeffLinearMap M W.property n)
-    (fun {W Z} j t ↦ I.reesModuleSheafSectionsEquiv_naturality M Z.property W.property j t n)
-    ⟨U, hU⟩ s
+    (fun {W Z} j ↦ I.coeffLinearMap_naturality M Z.property W.property n j)
+    ⟨U, hU⟩ s).trans (I.coeffLinearMap_apply M hU n s)
 
 /-- A homogeneous section of degree `n` has just its given coefficient in that degree. -/
 @[simp↓]
@@ -169,10 +183,9 @@ theorem reesModuleCoeff_app_reesModuleProj_app (n k : ℕ) (s : Γ(P, U)) :
 /-- A morphism into the direct image of the Rees module sheaf is determined by its
 homogeneous coefficients. -/
 theorem reesModuleCoeff_ext {N : X.Modules} {f g : N ⟶ P}
-    (h : ∀ n, f ≫ I.reesModuleCoeff M n = g ≫ I.reesModuleCoeff M n) : f = g := by
-  refine TauCeti.SheafOfModules.hom_ext_of_isBasis X.isBasis_range_affineOpens fun U s ↦ ?_
-  exact I.reesModuleCoeff_app_ext M (fun n ↦ Modules.Hom.app_app_eq_of_comp_eq (U := U.val)
-    (h n) s)
+    (h : ∀ n, f ≫ I.reesModuleCoeff M n = g ≫ I.reesModuleCoeff M n) : f = g :=
+  Modules.hom_ext _ _ fun U ↦ ConcreteCategory.hom_ext _ _ fun s ↦
+    I.reesModuleCoeff_app_ext M fun n ↦ Modules.Hom.app_app_eq_of_comp_eq (U := U) (h n) s
 
 /-- The homogeneous projections are pairwise orthogonal idempotents. -/
 @[reassoc (attr := simp)]
