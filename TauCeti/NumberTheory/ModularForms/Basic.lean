@@ -67,7 +67,9 @@ AINTLIB `LeanModularForms` project
 
 * `Matrix.SpecialLinearGroup.slash_mapGL_inv_apply_smul`: the slash by `s⁻¹ ∈ SL(2, ℝ)`, read
   at `s • τ`, is `denom s τ ^ k * f τ`.
-* `MDifferentiableAt.slash`: the slash preserves holomorphy at a point.
+* `MDifferentiableAt.slash` and `TauCeti.mdifferentiableAt_smul_of_slash`: for
+  `g : GL (Fin 2) ℝ`, holomorphy of `f` at `g • z` gives holomorphy of `f ∣[k] g` at `z`,
+  and conversely.
 * `ModularForm.slash_comp_ofComplex_eventuallyEq`: for `det g > 0`, read through
   `UpperHalfPlane.ofComplex`, the slash `f ∣[k] g` is locally the automorphy factor times
   `f ∘ ofComplex` composed with the Möbius transformation.
@@ -464,6 +466,17 @@ theorem _root_.MDifferentiableAt.slash {f : ℍ → ℂ} {g : GL (Fin 2) ℝ} {�
       simpa using hg
     · rwa [← mul_smul, ← mul_assoc, ← sq, J_sq, one_mul]
   · exact mdifferentiableAt_slash_of_det_pos k hg hf
+
+/-- Holomorphy of a slash at a point gives holomorphy of the original function at the
+transformed point, by applying the inverse slash. -/
+theorem TauCeti.mdifferentiableAt_smul_of_slash {k : ℤ} {F : ℍ → ℂ}
+    {g : GL (Fin 2) ℝ} {z : ℍ}
+    (hF : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (F ∣[k] g) z) :
+    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) F (g • z) := by
+  have hinv : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) ((F ∣[k] g) ∣[k] g⁻¹) (g • z) := by
+    apply MDifferentiableAt.slash
+    simpa only [inv_smul_smul] using hF
+  simpa only [← SlashAction.slash_mul, mul_inv_cancel, SlashAction.slash_one] using hinv
 
 /-- **The slash read through `ofComplex`**: near each point of `ℍ`, `(f ∣[k] g) ∘ ofComplex` is the
 product of the automorphy factor `|det g|^(k - 1) (cw + d)^(-k)` and `f ∘ ofComplex` composed with
@@ -896,5 +909,19 @@ theorem eq_zero_of_eq_const [Subgroup.IsFiniteRelIndex Γ 𝒮ℒ]
   obtain ⟨γ, hγ, hc⟩ := exists_mem_lowerLeft_ne_zero (Γ := Γ)
   exact eq_zero_of_eq_const_of_weight_ne_zero hf hk hγ.1
     (Subgroup.HasDetOne.det_eq hγ.2) hc
+
+end TauCeti.ModularForm
+
+namespace TauCeti.ModularForm
+
+/-- Pointwise sums preserve local scalar covariance of a common weight. -/
+theorem add_slash_eqOn_of_slash_eqOn {u : ℤ} {F G : ℍ → ℂ} {g : GL (Fin 2) ℝ}
+    {U : Set ℍ} (hF : Set.EqOn (F ∣[u] g) F U)
+    (hG : Set.EqOn (G ∣[u] g) G U) :
+    Set.EqOn ((F + G) ∣[u] g) (F + G) U := by
+  intro z hz
+  rw [SlashAction.add_slash]
+  simp only [Pi.add_apply]
+  rw [hF hz, hG hz]
 
 end TauCeti.ModularForm
