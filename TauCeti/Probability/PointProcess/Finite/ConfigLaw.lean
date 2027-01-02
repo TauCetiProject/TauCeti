@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Measure.Weighted
 public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
 
 /-!
@@ -16,6 +17,7 @@ and is zero when `Z = ∞`, or when `Z = 0` and `h` is a.e. measurable.
 
 ## Main statements
 
+* `TauCeti.configLaw_eq_weighted`: the law as the weighted measure `MeasureTheory.Measure.weighted`.
 * `TauCeti.configLaw_apply`: evaluation on null-measurable events.
 * `TauCeti.lintegral_configLaw`: integration for an a.e. measurable density.
 * `TauCeti.isProbabilityMeasure_configLaw`: normalisation when `0 < Z < ∞`.
@@ -49,6 +51,12 @@ theorem configLaw_def (μ : Measure S) (W : Set S) (h : Finset S → ℝ≥0) :
     configLaw μ W h = (poissonConfigLaw μ W).withDensity
       fun x => (h x : ℝ≥0∞) / ∫⁻ y, h y ∂poissonConfigLaw μ W :=
   (rfl)
+
+/-- For an a.e. measurable density, `configLaw μ W h` is the Poisson law weighted by `h`. -/
+theorem configLaw_eq_weighted (hh : AEMeasurable h (poissonConfigLaw μ W)) :
+    configLaw μ W h = (poissonConfigLaw μ W).weighted h := by
+  rw [configLaw_def, Measure.weighted_eq_withDensity _ hh]
+  exact congrArg _ (funext fun x ↦ by rw [div_eq_mul_inv, mul_comm])
 
 /-- The mass that `configLaw μ W h` gives a null-measurable set `s` is the integral of `h` over `s`
 divided by the normalising constant, when that constant is not `0`. -/
