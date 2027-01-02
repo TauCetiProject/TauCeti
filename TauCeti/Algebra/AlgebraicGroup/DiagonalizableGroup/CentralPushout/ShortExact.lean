@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Inclusion
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Smooth
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Extension
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
@@ -36,6 +37,8 @@ Gee to define the C-group.
 
 * `TauCeti.DiagonalizableGroup.CentralPushout.isShortExact_toDiagonalizable_inl`: the extension.
 * `TauCeti.DiagonalizableGroup.CentralPushout.finiteType`: the quotient is of finite type.
+* `TauCeti.DiagonalizableGroup.CentralPushout.smooth_of_range_eq_ker`: the quotient is smooth if `G`
+  and `D(Z)` are.
 * `TauCeti.DiagonalizableGroup.CentralPushout.smooth`: in characteristic zero, it is smooth.
 * `TauCeti.DiagonalizableGroup.CentralPushout.reductive`: the quotient is reductive.
 * `TauCeti.DiagonalizableGroup.CentralPushout.reductive_toMultiplicativeZMod`: the case
@@ -100,6 +103,16 @@ instance finiteType [Algebra.FiniteType k H] [IsMulFG Y] :
     .trans ‹_› (.baseChange H)
   CommHopfAlgCat.finiteType_of_injective (K := .of k (H ⊗[k] MonoidAlgebra k Y))
     (_root_.CommHopfAlgCat.ofHom (ι hε hp)) (ι_injective hε hp)
+
+/-- **If `G` and `D(Z) = D(Y) / D(X)` are smooth, then so is `(G × D(Y)) / D(X)`**, in every
+characteristic. -/
+theorem smooth_of_range_eq_ker [Algebra.Smooth k H] [Algebra.Smooth k (MonoidAlgebra k Z)]
+    (hj : Function.Injective j) (hjp : j.range = p.ker) :
+    Algebra.Smooth k (centralPushout hε hp) :=
+  have h := isShortExact_toDiagonalizable_inl hε hp hj hjp
+  CommHopfAlgCat.algebraSmooth_of_algebraSmooth_quotient_kernelHopfIdeal _ h.faithfullyFlat
+    ((_root_.CommHopfAlgCat.smooth_iff_algebraSmooth_quotient_kernelHopfIdeal _
+      h.faithfullyFlat).mp (h.smooth_iff_algebraSmooth.mpr ‹_›))
 
 /-- In characteristic zero, `(G × D(Y)) / D(X)` is smooth if `G` is of finite type and `Y` is
 finitely generated. -/

@@ -13,6 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.OfReflections
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Centralizer
+import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Extension
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Adjoint
 import TauCeti.FieldTheory.IsAlgClosed.Units
 
@@ -279,6 +280,7 @@ theorem mapDomain_pushoutTorusMap {A : Type*} [CommRing A] [Algebra k A]
   CentralPushout.mapDomain_ofFiberProduct ..
 
 /-- **The character `[(g, z)] ↦ z²` of `E`** restricts to the character `(0, 1)` of the torus. -/
+@[simp]
 theorem pushoutTorusMap_comp_toDiagonalizable :
     (N.pushoutTorusMap hμ hε).comp (CentralPushout.toDiagonalizable hε
         (toMultiplicativeZMod_surjective 2) (toMultiplicativeZMod_comp_powMonoidHom 2)) =
