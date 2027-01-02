@@ -121,7 +121,7 @@ theorem HasGoodModel.map_eq_self_of_mem_inertiaSubgroup (h : A.HasGoodModel 𝒪
   have hτ := restrictNormal_mem_lowerRamificationGroup_zero M hσ
   rw [Points.map_map_val_eq_map_val_map_restrictNormal, ← hτ_def] at hP ⊢
   have hQ : n • Points.map τ.toAlgHom Q = n • Q :=
-    Points.map_injective M.val (by rw [map_zsmul, map_zsmul]; exact hP)
+    Points.map_injective M.val M.val.injective (by rw [map_zsmul, map_zsmul]; exact hP)
   -- the map `𝒪[F] → 𝒪[M]` is the restriction of `F → M` by definition
   have : IsScalarTower 𝒪[F] 𝒪[M] M := .of_algebraMap_eq fun _ ↦ rfl
   have hn' : IsUnit (n : 𝒪[F]) :=
@@ -158,7 +158,7 @@ theorem HasGoodModel.smul_eq_self_of_mem_separableClosureInertiaSubgroup
     (A.pointCoeffEquiv F).injective (by rw [map_zsmul, map_zsmul]; exact hP)
   have hP' := congrArg (Points.map j) hP₀
   rw [map_zsmul, map_zsmul, hj] at hP'
-  refine congrArg _ (Points.map_injective j ?_)
+  refine congrArg _ (Points.map_injective j j.injective ?_)
   rw [hj]
   exact h.map_eq_self_of_mem_inertiaSubgroup hn hσ hP'
 

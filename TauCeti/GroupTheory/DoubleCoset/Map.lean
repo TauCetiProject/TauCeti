@@ -26,7 +26,8 @@ image, `DoubleCoset.map_mem_doubleCoset` transports membership when the left and
 map into target sets,
 `DoubleCoset.mem_doubleCoset_image_iff` transports membership along an injective multiplicative
 map, `DoubleCoset.map_mem_doubleCoset_map_iff` does so along a homomorphism whose kernel lies in the
-left subgroup, and `DoubleCoset.image_doubleCoset_subgroupOf` and
+left subgroup, `DoubleCoset.map_mem_doubleCoset_map_iff_exists_mem_ker` describes the preimage of a
+double coset along any homomorphism, and `DoubleCoset.image_doubleCoset_subgroupOf` and
 `DoubleCoset.mem_doubleCoset_subgroupOf_iff` specialize these to double cosets
 of restricted subgroups `H.subgroupOf E` and `K.subgroupOf E`. The equivalence
 `DoubleCoset.leftCosetsEquivOfComap` transports the space of left cosets inside a double coset
@@ -296,6 +297,29 @@ theorem quotientMap_injective (hH : H'.comap φ = H) (hK : K.map φ = K') :
     refine DoubleCoset.eq.2 ⟨y * b⁻¹ * x⁻¹, ?_, b, hb, by group⟩
     rw [Subgroup.mem_comap, map_mul, map_mul, hy]
     simpa [mul_assoc] using ha
+
+/-- The map induced by `φ` is injective when `φ` has a left inverse `ψ` that carries `H'` into `H`
+and `K'` into `K`. -/
+theorem quotientMap_injective_of_leftInverse {ψ : G' →* G} (hψφ : Function.LeftInverse ψ φ)
+    (hH : H ≤ H'.comap φ) (hK : K ≤ K'.comap φ) (hH' : H' ≤ H.comap ψ) (hK' : K' ≤ K.comap ψ) :
+    Function.Injective (quotientMap φ hH hK) := by
+  have hid : ψ.comp φ = MonoidHom.id G := MonoidHom.ext hψφ
+  refine Function.LeftInverse.injective (g := quotientMap ψ hH' hK') fun q ↦ ?_
+  have h := congrFun (quotientMap_comp hH hK hH' hK') q
+  simpa only [hid, quotientMap_id, id_eq, Function.comp_apply] using h.symm
+
+variable (H K) in
+/-- The preimage under `φ` of the double coset of `φ a` for the images of `H` and `K` is the union
+of the double cosets `H (z * a) K` over `z` in the kernel of `φ`. -/
+theorem map_mem_doubleCoset_map_iff_exists_mem_ker {a x : G} :
+    φ x ∈ doubleCoset (φ a) (H.map φ : Set G') (K.map φ) ↔
+      ∃ z ∈ φ.ker, x ∈ doubleCoset (z * a) (H : Set G) K := by
+  simp only [mem_doubleCoset]
+  constructor
+  · rintro ⟨_, ⟨h, hh, rfl⟩, _, ⟨k, hk, rfl⟩, hx⟩
+    exact ⟨h⁻¹ * x * k⁻¹ * a⁻¹, by simp [MonoidHom.mem_ker, hx, mul_assoc], h, hh, k, hk, by group⟩
+  · rintro ⟨z, hz, h, hh, k, hk, rfl⟩
+    exact ⟨_, ⟨h, hh, rfl⟩, _, ⟨k, hk, rfl⟩, by simp [MonoidHom.mem_ker.1 hz]⟩
 
 /-- A homomorphism whose kernel lies in `H` reflects membership in double cosets: `φ x` lies in the
 double coset of `φ a` for the images of `H` and `K` exactly when `x` lies in `HaK`. -/

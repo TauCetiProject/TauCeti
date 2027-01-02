@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Perm.Cycle.Concrete
-import TauCeti.Data.List.Rotate
+import TauCeti.Data.List.Rotate.Basic
 import TauCeti.GroupTheory.Perm.Cycle.Factors
 
 /-!

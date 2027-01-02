@@ -7,9 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Equivariant
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Coefficient
-import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Torsion
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Criteria
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
 
 /-!
 # Equivariantly isogenous actions
@@ -156,24 +154,14 @@ theorem equivariantlyIsogenous_iff_exists_isIsogeny {ιA : E →ₐ[ℚ] End0 A}
     {ιB : E →ₐ[ℚ] End0 B} :
     EquivariantlyIsogenous ιA ιB ↔ ∃ f : A ⟶ B, IsIsogeny f ∧ IsEquivariant (ofHom ℚ f) ιA ιB := by
   refine ⟨fun ⟨f, g, hfg, hgf, hf⟩ ↦ ?_, fun ⟨f, hf, h⟩ ↦ hf.equivariantlyIsogenous h⟩
-  -- Clear the denominators of `f` and of its rational inverse `g`.
-  obtain ⟨m, f₀, hm, hf₀⟩ := exists_zsmul_eq_ofHom f
-  obtain ⟨m', g₀, hm', hg₀⟩ := exists_zsmul_eq_ofHom g
-  have hcomp {X Y : AbelianVariety K} {u : CoefficientHom ℚ X Y} {v : CoefficientHom ℚ Y X}
-      {k l : ℤ} {u₀ : X ⟶ Y} {v₀ : Y ⟶ X} (huv : comp u v = id ℚ X) (hu : k • u = ofHom ℚ u₀)
-      (hv : l • v = ofHom ℚ v₀) : u₀ ≫ v₀ = mulBy X (k * l) := by
-    refine ofHom_injective ?_
-    rw [← comp_ofHom, ← hu, ← hv, ofHom_mulBy, map_zsmul, map_zsmul, LinearMap.smul_apply, huv,
-      smul_smul, mul_comm]
-  -- `f₀` composes with `g₀` on both sides to multiplication by `m * m'`, which is an isogeny.
-  have h₁ := isIsogeny_mulBy A (mul_ne_zero hm hm')
-  have h₂ := isIsogeny_mulBy B (mul_ne_zero hm hm')
-  rw [← hcomp hfg hf₀ hg₀] at h₁
-  rw [mul_comm, ← hcomp hgf hg₀ hf₀] at h₂
-  refine ⟨f₀, ?_, ?_⟩
-  · rcases le_total B.dim A.dim with hle | hle
-    · exact ((isIsogeny_comp_iff f₀ g₀ hle).mp h₁).1
-    · exact ((isIsogeny_comp_iff g₀ f₀ hle).mp h₂).2
+  -- Clear the denominators of the rational isomorphism `f`.
+  obtain ⟨n, f₀, hn, hf₀⟩ := exists_zsmul_eq_ofHom f
+  let φ : (⟨A⟩ : WithCoefficients ℚ K) ⟶ ⟨B⟩ := (WithCoefficients.homLinearEquiv _ _).symm f
+  have : IsIso φ := ⟨(WithCoefficients.homLinearEquiv _ _).symm g,
+    by rw [WithCoefficients.homLinearEquiv_symm_comp, hfg, WithCoefficients.homLinearEquiv_symm_id],
+    by rw [WithCoefficients.homLinearEquiv_symm_comp, hgf, WithCoefficients.homLinearEquiv_symm_id]⟩
+  refine ⟨f₀, (WithCoefficients.isIso_iff_isIsogeny_of_zsmul_eq_ofHom (φ := φ) hn ?_).mp this, ?_⟩
+  · rw [LinearEquiv.apply_symm_apply, hf₀]
   · rw [← hf₀, ← Int.cast_smul_eq_zsmul ℚ]
     exact hf.smul _
 

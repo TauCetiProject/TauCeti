@@ -21,7 +21,8 @@ raising the integrability exponent from `p` to `s`. This file records the expone
 one step of the resulting iteration towards Morrey's condition: if `p ≤ n` and `(k + 1) p > n`,
 some admissible `s` satisfies `k s > n`. For `p < n` the critical exponent `1/s = 1/p - 1/n` is
 such a witness, and for `p = n` so is `2 n`. This is the exponent arithmetic only, not an
-embedding theorem.
+embedding theorem. Conversely, every `0 < α < 1` is the Morrey exponent `1 - n/q` of an exponent
+`q > n`, namely `q = n / (1 - α)`.
 
 The same arithmetic is also recorded for exponents in `ℝ≥0∞`, the form used by the Sobolev
 embeddings of exact exponent `1/q + r/n = 1/p` for Sobolev sections of vector bundles, which
@@ -37,6 +38,7 @@ require `q < ∞`:
 ## Main declarations
 
 * `TauCeti.exists_le_and_inv_sub_inv_le_and_lt_mul`: one step of the exponent iteration.
+* `TauCeti.exists_lt_and_one_sub_div_eq`: every exponent in `(0, 1)` is a Morrey exponent `1 - n/q`.
 * `TauCeti.exists_ne_top_and_inv_add_inv_eq_and_lt_mul`,
   `TauCeti.exists_le_and_ne_top_and_inv_add_inv_eq_and_lt_mul`: one step of the iteration with
   the critical exponent, in `ℝ≥0∞`.
@@ -101,6 +103,15 @@ theorem exists_le_and_inv_sub_inv_le_and_lt_mul {k : ℕ} {p n : ℝ≥0} (hpn :
     · rw [← NNReal.coe_lt_coe]
       push_cast
       nlinarith
+
+/-- **Exponents below `1`.** For `0 < α < 1` and `N > 0`, some `q > N` has Morrey exponent
+`1 - N / q` equal to `α`, namely `q = N / (1 - α)`. -/
+theorem exists_lt_and_one_sub_div_eq {α N : ℝ≥0} (hα₀ : 0 < α) (hα₁ : α < 1) (hN : 0 < N) :
+    ∃ q : ℝ≥0, N < q ∧ 1 - N / q = α := by
+  have hα : 0 < 1 - α := tsub_pos_of_lt hα₁
+  refine ⟨N / (1 - α), (lt_div_iff₀ hα).2
+    (mul_lt_of_lt_one_right hN (tsub_lt_self one_pos hα₀)), ?_⟩
+  rw [div_div_cancel₀ hN.ne', tsub_tsub_cancel_of_le hα₁.le]
 
 /-! ### Exponents in `ℝ≥0∞` -/
 

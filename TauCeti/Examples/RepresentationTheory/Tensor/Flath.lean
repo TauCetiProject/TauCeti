@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Matrix
-public import TauCeti.NumberTheory.HeckeRing.Commensurated
 public import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
-public import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Tensor.Restricted.Flath
-public import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
 # Examples for Flath's theorem
@@ -44,13 +41,13 @@ example : Nonempty (τ.Equiv (restrictedTensor (fun i ↦ (localFactor τ i).toR
     (localFactorRef τ) (eventually_forall_mem_toRepresentation_localFactor_apply_ref_eq_self τ))) :=
   ⟨(localTensorEquiv τ (fun i ↦ isOpen_integralGL_integer (F i) (Fin n))
     (fun i ↦ isCompact_iff_compactSpace.2 (compactSpace_integralGL_integer (F i) (Fin n)))
-    (fun _ ↦ hasUnitProOrder_of_algebra ℚ) (.of_forall fun _ ↦ inferInstance)).symm⟩
+    (fun _ ↦ hasUnitProOrder_of_algebra ℚ)).symm⟩
 
 -- The local factors are irreducible.
 example (i : ι) : (localFactor τ i).toRepresentation.IsIrreducible :=
   isIrreducible_localFactor τ (fun i ↦ isOpen_integralGL_integer (F i) (Fin n))
     (fun i ↦ isCompact_iff_compactSpace.2 (compactSpace_integralGL_integer (F i) (Fin n)))
-    (fun _ ↦ hasUnitProOrder_of_algebra ℚ) (.of_forall fun _ ↦ inferInstance) i
+    (fun _ ↦ hasUnitProOrder_of_algebra ℚ) i
 
 -- Almost all local factors are unramified.
 example : ∀ᶠ i in cofinite, Module.finrank k (invariants
@@ -58,7 +55,7 @@ example : ∀ᶠ i in cofinite, Module.finrank k (invariants
   eventually_finrank_invariants_localFactor_eq_one τ
     (fun i ↦ isOpen_integralGL_integer (F i) (Fin n))
     (fun i ↦ isCompact_iff_compactSpace.2 (compactSpace_integralGL_integer (F i) (Fin n)))
-    (fun _ ↦ hasUnitProOrder_of_algebra ℚ) (.of_forall fun _ ↦ inferInstance)
+    (fun _ ↦ hasUnitProOrder_of_algebra ℚ)
 
 end GeneralLinear
 

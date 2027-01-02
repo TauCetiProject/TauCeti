@@ -59,8 +59,9 @@ fields of characteristic not two live in
   identification of the isometries of a quadratic form with the isometries of its polar bilinear
   form. At the level of groups this is
   `TauCeti.QuadraticMap.orthogonalGroup_eq_isometryGroup_polarBilin`: `O(Q)` is the isometry group
-  `LinearMap.isometryGroup` of `Q.polarBilin`, so the bilinear-form API applies to it. Its
-  determinant-one counterpart is
+  `LinearMap.isometryGroup` of `Q.polarBilin`, so the bilinear-form API applies to it. The inclusion
+  `TauCeti.QuadraticMap.orthogonalGroup_le_isometryGroup_polarBilin` holds without a hypothesis on
+  `2`. The determinant-one counterpart is
   `TauCeti.QuadraticMap.specialOrthogonalGroupEquivSpecialIsometryGroupPolarBilin`.
 * `TauCeti.QuadraticMap.orthogonalGroup.coe_mul_apply` and
   `TauCeti.QuadraticMap.orthogonalGroup.inv_apply_eq_of_apply_eq`: the group operations of
@@ -352,6 +353,13 @@ end Polar
 section PolarBilin
 
 variable {R : Type u} {M : Type v} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- An orthogonal map preserves the polar form: `O(Q)` lies in its isometry group. Equality needs a
+hypothesis on `2` (`orthogonalGroup_eq_isometryGroup_polarBilin`). -/
+theorem orthogonalGroup_le_isometryGroup_polarBilin (Q : QuadraticForm R M) :
+    orthogonalGroup Q ≤ LinearMap.isometryGroup Q.polarBilin :=
+  fun _ hf ↦ LinearMap.mem_isometryGroup_iff.mpr fun x y ↦ by
+    simpa using polar_apply_of_mem_orthogonalGroup hf x y
 
 /-- The orthogonal group of a quadratic form is the isometry group of its polar bilinear form, as
 soon as `2` is a regular scalar: `orthogonalGroup Q` and `LinearMap.isometryGroup

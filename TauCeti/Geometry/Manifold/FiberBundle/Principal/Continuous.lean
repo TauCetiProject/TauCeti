@@ -22,6 +22,9 @@ therefore apply to topological principal bundles by taking `n = 0`.
 
 * `TauCeti.PrincipalBundle.Equiv.ofContMDiff`: a `C^n` equivariant isomorphism of principal bundles
   is an equivalence of topological principal bundles.
+* `TauCeti.PrincipalBundle.Equiv.contMDiff_fiberwiseMap_symm`,
+  `TauCeti.PrincipalBundle.Equiv.contMDiff_fiberwiseMap_trans`: inverses and composites of `C^n`
+  equivalences of principal bundles are `C^n`.
 * `TauCeti.PrincipalBundle.nonempty_equiv_iff_exists_contMDiff_zero`: two principal bundles are
   equivalent exactly when there is a `C^0` equivariant isomorphism between them.
 -/
@@ -68,6 +71,39 @@ theorem Equiv.ofContMDiff_toEquiv {n : ℕ∞ω} [LieGroup IG n G] (φ : ∀ b, 
     (h : ContMDiff (IB.prod IG) (IB.prod IG) n (fiberwiseMap (F := G) (F' := G) fun b ↦ φ b)) :
     (Equiv.ofContMDiff φ hφ h).toEquiv = φ :=
   (rfl)
+
+variable {IB IG} in
+/-- **The inverse of a `C^n` equivalence of principal bundles is `C^n`.** -/
+theorem Equiv.contMDiff_fiberwiseMap_symm {n : ℕ∞ω} [LieGroup IG n G]
+    (φ : PrincipalBundle.Equiv G P Q)
+    (hφ : ContMDiff (IB.prod IG) (IB.prod IG) n
+      (fiberwiseMap (F := G) (F' := G) fun b ↦ φ.toEquiv b)) :
+    ContMDiff (IB.prod IG) (IB.prod IG) n
+      (fiberwiseMap (F := G) (F' := G) fun b ↦ φ.symm.toEquiv b) :=
+  contMDiff_symm_of_equivariant (fun b ↦ φ.toEquiv b) (fun b g p ↦ φ.map_smul b p g) hφ
+
+variable {IB IG} in
+omit [PrincipalBundle G P] in
+/-- The identity equivalence of a principal bundle is `C^n`. -/
+theorem Equiv.contMDiff_fiberwiseMap_refl {n : ℕ∞ω} :
+    ContMDiff (IB.prod IG) (IB.prod IG) n
+      (fiberwiseMap (F := G) (F' := G) fun b ↦ (Equiv.refl G P).toEquiv b) :=
+  ManifoldTotalSpace.contMDiff_fiberwiseMap_refl
+
+variable {IB IG} in
+omit [PrincipalBundle G P] [PrincipalBundle G Q] in
+/-- The composite of two `C^n` equivalences of principal bundles is `C^n`. -/
+theorem Equiv.contMDiff_fiberwiseMap_trans {n : ℕ∞ω}
+    {R : B → Type*} [TopologicalSpace (TotalSpace G R)] [∀ b, TopologicalSpace (R b)]
+    [FiberBundle G R] [∀ b, MulAction Gᵐᵒᵖ (R b)]
+    (φ : PrincipalBundle.Equiv G P Q) (ψ : PrincipalBundle.Equiv G Q R)
+    (hφ : ContMDiff (IB.prod IG) (IB.prod IG) n
+      (fiberwiseMap (F := G) (F' := G) fun b ↦ φ.toEquiv b))
+    (hψ : ContMDiff (IB.prod IG) (IB.prod IG) n
+      (fiberwiseMap (F := G) (F' := G) fun b ↦ ψ.toEquiv b)) :
+    ContMDiff (IB.prod IG) (IB.prod IG) n
+      (fiberwiseMap (F := G) (F' := G) fun b ↦ (φ.trans ψ).toEquiv b) :=
+  hψ.fiberwiseMap_comp hφ
 
 /-- **Equivalences of topological principal bundles are the `C^0` equivariant isomorphisms.** Two
 principal bundles are equivalent exactly when there is an equivariant isomorphism over the base

@@ -43,6 +43,9 @@ on `J.Fiber` is `J` on `V`, so this average is `(g + J^* g) / 2`.
 
 * `TauCeti.Bundle.ContinuousComplexStructure.isContMDiffRiemannianBundle_fiber`: `J.Fiber` is a
   `C^n` Riemannian bundle when `V` is one and `J` is `C^n`.
+* `TauCeti.Bundle.ContinuousComplexStructure.contMDiff_totalSpace_fiberIsometryOfIntertwines`: a
+  `C^n` family of real linear isometries that intertwine two `C^n` complex structures gives a `C^n`
+  family of complex linear isometries.
 -/
 
 public section
@@ -86,5 +89,31 @@ theorem isContMDiffRiemannianBundle_fiber [IsContMDiffRiemannianBundle IB n F V]
     ext u v
     simp [g]
   exact ⟨⟨J.riemannianMetric.inner, hg ▸ g.contMDiff, J.inner_eq_riemannianMetric_inner⟩⟩
+
+/-- If `J` and `K` are `C^n` and the real linear isometries `L b : V b → W (f b)` are `C^n` on total
+spaces, then so are the complex linear isometries `J.fiberIsometryOfIntertwines K L hL`. -/
+theorem contMDiff_totalSpace_fiberIsometryOfIntertwines
+    (hJ : ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
+      (fun b ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b) b (J b)))
+    {EB' HB' B' : Type*} [NormedAddCommGroup EB'] [NormedSpace ℝ EB'] [TopologicalSpace HB']
+    {IB' : ModelWithCorners ℝ EB' HB'} [TopologicalSpace B'] [ChartedSpace HB' B']
+    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
+    {W : B' → Type*} [∀ b, NormedAddCommGroup (W b)] [∀ b, InnerProductSpace ℝ (W b)]
+    [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
+    (G' : Type*) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
+    [Fact (finrank ℝ F' = 2 * finrank ℂ G')] {K : ContinuousComplexStructure F' W}
+    (hK : ContMDiff IB' (IB'.prod 𝓘(ℝ, F' →L[ℝ] F')) n
+      (fun b ↦ TotalSpace.mk' (F' →L[ℝ] F') (E := fun b ↦ W b →L[ℝ] W b) b (K b)))
+    {f : B → B'} (L : ∀ b, V b →ₗᵢ[ℝ] W (f b)) (hL : ∀ b v, L b (J b v) = K (f b) (L b v))
+    (hc : ContMDiff (IB.prod 𝓘(ℝ, F)) (IB'.prod 𝓘(ℝ, F')) n
+      fun p : TotalSpace F V ↦ TotalSpace.mk' F' (f p.proj) (L p.proj p.snd)) :
+    ContMDiff (IB.prod 𝓘(ℝ, G)) (IB'.prod 𝓘(ℝ, G')) n fun p : TotalSpace G J.Fiber ↦
+      TotalSpace.mk' G' (f p.proj) (J.fiberIsometryOfIntertwines K L hL p.proj p.snd) :=
+  -- `hL` and `hc` are read for the maps `(L b).toContinuousLinearMap`, which apply as `L b` by
+  -- definition.
+  (J.contMDiff_totalSpace_fiberMapOfIntertwines G hJ G' hK
+    (L := fun b ↦ (L b).toContinuousLinearMap) hL hc).congr fun p ↦
+      congrArg (TotalSpace.mk' G' (f p.proj))
+        (J.fiberIsometryOfIntertwines_apply K L hL p.proj p.snd)
 
 end TauCeti.Bundle.ContinuousComplexStructure
