@@ -32,16 +32,18 @@ is empty.
 The coordinate algebra has `n² h` generators, one for each Witt coordinate of each entry, and the
 `N` relations `det₀ = ⋯ = det_{N-1} = 0`; inverting `det_N` takes one more of each. Since its
 dimension is at most `n² h - N` (`TauCeti.AffineGrassmannian.ringKrullDim_detLocusModel_le`), it is
-a complete intersection, so it satisfies Serre's condition `(S₂)`. For `n ≥ 1`, at a prime where the
-reduction of the universal matrix has corank at most one, some entry of its adjugate is invertible,
-so the locus is smooth there, and its local ring is regular. For `n = 0` the locus is empty or
-`N = 0`, and then it is smooth everywhere. The primes of corank `c ≥ 2` have codimension at least
-`c (c - 1) ≥ 2`. So `(R₁)` holds too, and the locus is normal by Serre's criterion.
+a complete intersection, so it satisfies Serre's condition `(S₂)`. By base change from `𝔽_p` it is a
+relative complete intersection over any base ring of characteristic `p`. For `n ≥ 1`, at a prime
+where the reduction of the universal matrix has corank at most one, some entry of its adjugate is
+invertible, so the locus is smooth there, and its local ring is regular. For `n = 0` the locus is
+empty or `N = 0`, and then it is smooth everywhere. The primes of corank `c ≥ 2` have codimension at
+least `c (c - 1) ≥ 2`. So `(R₁)` holds too, and the locus is normal by Serre's criterion.
 
 ## Main results
 
 * `TauCeti.AffineGrassmannian.isStandardSyntomicOfRelativeDimension_detLocusModel`: the coordinate
-  algebra is a global complete intersection of relative dimension `n² h - N`.
+  algebra is a relative global complete intersection of relative dimension `n² h - N`, over any base
+  ring of characteristic `p`.
 * `TauCeti.AffineGrassmannian.ringKrullDim_detLocusModel`: if it is nontrivial, its Krull dimension
   is `n² h - N`.
 * `TauCeti.AffineGrassmannian.isCohenMacaulay_detLocusModel`: it is Cohen–Macaulay.
@@ -128,12 +130,8 @@ theorem isRegularLocalRing_localization_detLocusModel (q : Ideal (DetLocusModel 
 
 end Regular
 
-variable [Field k] [CharP k p]
-
-/-- **The truncated determinant locus is a complete intersection.** Over a field of characteristic
-`p`, the coordinate algebra of the truncated determinant locus is a global complete intersection of
-relative dimension `n² h - N`. It is the zero ring if `n = 0` and `N ≥ 1`. -/
-theorem isStandardSyntomicOfRelativeDimension_detLocusModel :
+/-- The complete intersection theorem over a field. -/
+private theorem isStandardSyntomicOfRelativeDimension_detLocusModel_of_field [Field k] [CharP k p] :
     Algebra.IsStandardSyntomicOfRelativeDimension (Fintype.card ι ^ 2 * h - N) k
       (DetLocusModel p k ι hNh) := by
   cases subsingleton_or_nontrivial (DetLocusModel p k ι hNh)
@@ -144,6 +142,19 @@ theorem isStandardSyntomicOfRelativeDimension_detLocusModel :
       (ringKrullDim_detLocusModel_le p k ι hNh)
   simp [← sq]
   omega
+
+/-- **The truncated determinant locus is a complete intersection.** Over a commutative ring of
+characteristic `p`, the coordinate algebra of the truncated determinant locus is a relative global
+complete intersection of relative dimension `n² h - N`; in particular it is flat. It is the zero
+ring if `n = 0` and `N ≥ 1`. -/
+theorem isStandardSyntomicOfRelativeDimension_detLocusModel [CommRing k] [CharP k p] :
+    Algebra.IsStandardSyntomicOfRelativeDimension (Fintype.card ι ^ 2 * h - N) k
+      (DetLocusModel p k ι hNh) :=
+  let := ZMod.algebra k p
+  have := isStandardSyntomicOfRelativeDimension_detLocusModel_of_field p (ZMod p) ι hNh
+  .of_algEquiv (detLocusModelBaseChangeEquiv p k ι hNh (ZMod p))
+
+variable [Field k] [CharP k p]
 
 /-- Over a field of characteristic `p`, the truncated determinant locus has dimension `n² h - N`, if
 it is nonempty. -/
@@ -165,7 +176,7 @@ private theorem card_le_rank_add_one_of_height_le_one (q : Ideal (DetLocusModel 
     [q.IsPrime] (hq : q.height ≤ 1) :
     Fintype.card ι ≤ (detLocusResidueMatrix p k ι hNh q).rank + 1 := by
   by_contra! hr
-  have htrdeg := toNat_trdeg_residueField_add_le p k ι hNh q
+  have htrdeg := toNat_trdeg_residueField_add_le_detLocusModel p k ι hNh q
   have := isStandardSyntomicOfRelativeDimension_detLocusModel p k ι hNh
   have hheight := (Algebra.IsStandardSyntomicOfRelativeDimension.isPureDimensional_primeSpectrum
     (Fintype.card ι ^ 2 * h - N) k

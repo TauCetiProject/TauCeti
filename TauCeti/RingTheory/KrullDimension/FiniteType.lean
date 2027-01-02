@@ -119,6 +119,8 @@ irreducible components `V(q)` through `p`, and each of these satisfies the dimen
 * `TauCeti.height_eq_ringKrullDim_of_isMaximal`: every maximal ideal of a finitely generated
   algebra `A` with irreducible spectrum over `k` has height `dim A`.
 * `Ideal.ringKrullDim_quotient_eq_toNat_trdeg_residueField`: `dim (A ⧸ p) = trdeg_k κ(p)`.
+* `Ideal.height_map_quotientMk_add_ringKrullDim_quotient_of_finiteType`:
+  `ht (p ⧸ q) + dim (A ⧸ p) = dim (A ⧸ q)` for primes `q ≤ p`.
 * `TauCeti.IsPureDimensional.height_add_ringKrullDim_quotient` and
   `TauCeti.IsPureDimensional.height_add_toNat_trdeg_residueField`: if `Spec A` is pure of dimension
   `d`, then `ht p + dim (A ⧸ p) = ht p + trdeg_k κ(p) = d` for every prime `p`.
@@ -627,9 +629,9 @@ theorem _root_.Ideal.ringKrullDim_quotient_eq_toNat_trdeg_residueField {A : Type
 
 /-- For a prime `p` of a finitely generated algebra `A` over a field and a prime `q ≤ p`, the
 dimension formula in the domain `A ⧸ q` reads `ht (p ⧸ q) + dim (A ⧸ p) = dim (A ⧸ q)`. -/
-private theorem height_map_quotientMk_add_ringKrullDim_quotient (k : Type*) [Field k]
-    {A : Type*} [CommRing A] [Algebra k A] [Algebra.FiniteType k A] {p q : Ideal A} [p.IsPrime]
-    [q.IsPrime] (hqp : q ≤ p) :
+theorem _root_.Ideal.height_map_quotientMk_add_ringKrullDim_quotient_of_finiteType (k : Type*)
+    [Field k] {A : Type*} [CommRing A] [Algebra k A] [Algebra.FiniteType k A] {p q : Ideal A}
+    [p.IsPrime] [q.IsPrime] (hqp : q ≤ p) :
     (p.map (Ideal.Quotient.mk q)).height + ringKrullDim (A ⧸ p) = ringKrullDim (A ⧸ q) := by
   have : (p.map (Ideal.Quotient.mk q)).IsPrime := Ideal.isPrime_map_quotientMk_of_isPrime hqp
   rw [← Ideal.height_add_ringKrullDim_quotient_of_finiteType k (p.map (Ideal.Quotient.mk q)),
@@ -646,7 +648,7 @@ theorem IsPureDimensional.height_add_ringKrullDim_quotient {A : Type*} [CommRing
   -- Use the formula in the domain `A ⧸ Q`, for a minimal prime `Q ≤ p` with `ht (p / Q) = ht p`.
   obtain ⟨Q, hQ, hQp, hht⟩ := p.exists_mem_minimalPrimes_height_map_quotientMk_eq
   have := hQ.1.1
-  rw [← hht, height_map_quotientMk_add_ringKrullDim_quotient k hQp,
+  rw [← hht, Ideal.height_map_quotientMk_add_ringKrullDim_quotient_of_finiteType k hQp,
     isPureDimensional_primeSpectrum_iff.1 hA Q hQ]
 
 /-- Let `A` be a finitely generated algebra over a field `k` whose spectrum is pure of dimension
@@ -693,7 +695,7 @@ theorem _root_.PrimeSpectrum.topologicalKrullDimAt_eq_height_add_ringKrullDim_qu
   · -- Each component `V(q)` through `p` has dimension
     -- `ht (p ⧸ q) + dim (A ⧸ p) ≤ ht p + dim (A ⧸ p)`.
     have := hq'.1.1
-    rw [← height_map_quotientMk_add_ringKrullDim_quotient k hqp]
+    rw [← Ideal.height_map_quotientMk_add_ringKrullDim_quotient_of_finiteType k hqp]
     gcongr
     exact_mod_cast Ideal.height_map_quotientMk_le hqp
   · -- Some component `V(q)` through `p` has `ht (p ⧸ q) = ht p`, and its nonempty open part
@@ -702,7 +704,7 @@ theorem _root_.PrimeSpectrum.topologicalKrullDimAt_eq_height_add_ringKrullDim_qu
     have := hq'.1.1
     have hV : IsIrreducible (zeroLocus (q : Set A)) :=
       (isIrreducible_zeroLocus_iff q).2 (by rwa [this.radical])
-    rw [← hht, height_map_quotientMk_add_ringKrullDim_quotient k hqp,
+    rw [← hht, Ideal.height_map_quotientMk_add_ringKrullDim_quotient_of_finiteType k hqp,
       ← Ideal.topologicalKrullDim_zeroLocus,
       ← topologicalKrullDim_inter_eq_of_finiteType k hV (isClosed_zeroLocus _) U.property.1
         ⟨p, (mem_zeroLocus _ _).2 hqp, U.property.2⟩]

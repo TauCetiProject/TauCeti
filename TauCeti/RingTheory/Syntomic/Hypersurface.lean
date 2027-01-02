@@ -84,10 +84,10 @@ theorem quotient_span_singleton_of_map_ne_zero {g : MvPolynomial (Fin (n + 1)) R
   exact ringKrullDim_le_of_field n p.ResidueField _
 
 variable (n R) in
-/-- The zero algebra is standard syntomic of every relative dimension `n`: it is the quotient of
-`R[x₀, …, xₙ]` by the equation `1 = 0`. -/
+/-- The zero algebra is standard syntomic of every relative dimension `n`. -/
 theorem of_subsingleton (S : Type*) [CommRing S] [Algebra R S] [Subsingleton S] :
     IsStandardSyntomicOfRelativeDimension n R S := by
+  -- It is the quotient of `R[x₀, …, xₙ]` by the equation `1 = 0`.
   have := quotient_span_singleton_of_map_ne_zero (n := n) (R := R) (g := 1) (by simp)
   have : Subsingleton (MvPolynomial (Fin (n + 1)) R ⧸ Ideal.span {(1 : MvPolynomial _ R)}) :=
     Ideal.Quotient.subsingleton_iff.2 Ideal.span_singleton_one

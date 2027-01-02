@@ -66,7 +66,7 @@ theorem exists_map_eq_of_exists_isUnit_adjugate_apply {p : ℕ} [Fact p.Prime] {
     rwa [← Matrix.map_apply (f := TruncatedWittVector.map h f), ← RingHom.mapMatrix_apply,
       RingHom.map_adjugate, RingHom.mapMatrix_apply, hL]
   obtain ⟨c, hc⟩ := hadj.exists_left_inv
-  obtain ⟨y, z, hyz, hy, hz⟩ := L.det.exists_add_eq_of_coeff N
+  obtain ⟨y, z, hyz, hy, hz⟩ := L.det.exists_add_eq_and_coeff_eq_ite N
   have hdet' : (L + single j i (-y * c)).det = z := by
     rw [det_add_single, mul_assoc, hc, ← hyz]
     ring

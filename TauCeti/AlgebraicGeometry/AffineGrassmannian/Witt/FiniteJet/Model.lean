@@ -42,6 +42,8 @@ perfect the models need not describe the locus of matrices with determinant `p ^
   coordinate algebras over `k` of the two loci, which are finitely presented.
 * `TauCeti.AffineGrassmannian.detLocusModelAlgHomEquiv`: the points of `DetLocusModel` in an
   arbitrary `k`-algebra, with the universal matrix `TauCeti.AffineGrassmannian.detLocusMatrix`.
+* `TauCeti.AffineGrassmannian.detLocusModelBaseChangeEquiv`: the formation of `DetLocusModel`
+  commutes with base change.
 * `TauCeti.AffineGrassmannian.detLocusModelEquiv`,
   `TauCeti.AffineGrassmannian.stabilizerModelEquiv`: their points in perfect `k`-algebras of
   characteristic `p`.
@@ -69,7 +71,7 @@ perfect the models need not describe the locus of matrices with determinant `p ^
 public section
 
 open Matrix MvPolynomial TruncatedWittVector
-open scoped TruncatedWittVector
+open scoped TruncatedWittVector TensorProduct
 
 namespace TauCeti.AffineGrassmannian
 
@@ -191,10 +193,11 @@ theorem isUnit_coeff_det_detLocusMatrix :
   rw [detLocusMatrix]
   exact (detLocusModelAlgHomEquiv p k ι hNh _ (AlgHom.id k _)).property.2
 
-/-- The truncated determinant locus over a nontrivial ring is nonempty for matrices of nonzero size:
-it contains a diagonal matrix with entries `V^N(1), 1, …, 1`. -/
-theorem nontrivial_detLocusModel [Nontrivial k] [Nonempty ι] :
+/-- The truncated determinant locus over a nontrivial ring is nonempty for matrices of nonzero
+size. -/
+instance nontrivial_detLocusModel [Nontrivial k] [Nonempty ι] :
     Nontrivial (DetLocusModel p k ι hNh) := by
+  -- It contains a diagonal matrix with entries `V^N(1), 1, …, 1`.
   obtain ⟨i⟩ := ‹Nonempty ι›
   let x : TruncatedWittVector p h k := WittVector.truncate h (WittVector.verschiebung^[N] 1)
   have hx : (diagonal (Function.update 1 i x)).det = x := by
@@ -217,6 +220,51 @@ theorem le_card_sq_mul_of_nontrivial_detLocusModel [Nontrivial (DetLocusModel p 
     obtain ⟨h, rfl⟩ := Nat.exists_eq_add_one.mpr (hN.trans hNh)
     simpa using coeff_det_detLocusMatrix_of_lt p k ι hNh (m := 0) hN
   · exact hNh.le.trans (Nat.le_mul_of_pos_left h (pow_pos Fintype.card_pos 2))
+
+section BaseChange
+
+variable (R : Type*) [CommRing R] [Algebra R k]
+
+/-- The coordinate algebra of the truncated determinant locus commutes with base change: for an
+`R`-algebra `k`, the base change to `k` of the coordinate algebra over `R` is the one over `k`. -/
+noncomputable def detLocusModelBaseChangeEquiv :
+    k ⊗[R] DetLocusModel p R ι hNh ≃ₐ[k] DetLocusModel p k ι hNh :=
+  .ofAlgHom
+    (Algebra.TensorProduct.lift (Algebra.ofId k _)
+      ((detLocusModelAlgHomEquiv p R ι hNh _).symm
+        (detLocusModelAlgHomEquiv p k ι hNh _ (AlgHom.id k _))) fun _ _ ↦ .all _ _)
+    ((detLocusModelAlgHomEquiv p k ι hNh _).symm
+      (detLocusModelAlgHomEquiv p R ι hNh _ Algebra.TensorProduct.includeRight))
+    ((detLocusModelAlgHomEquiv p k ι hNh _).injective <| Subtype.ext <| by ext; simp)
+    (Algebra.TensorProduct.ext_ring <|
+      (detLocusModelAlgHomEquiv p R ι hNh _).injective <| Subtype.ext <| by ext; simp)
+
+/-- The base change equivalence sends the variables to the variables. -/
+@[simp]
+theorem detLocusModelBaseChangeEquiv_tmul_X (a : k) (i j : ι) (m : Fin h) :
+    detLocusModelBaseChangeEquiv p k ι hNh R (a ⊗ₜ
+      algebraMap (_ ⧸ detLocusIdeal p R ι N h) _ (Ideal.Quotient.mk _ (X ((i, j), m)))) =
+        a • algebraMap (_ ⧸ detLocusIdeal p k ι N h) _ (Ideal.Quotient.mk _ (X ((i, j), m))) := by
+  simp [detLocusModelBaseChangeEquiv, Algebra.ofId_apply, Algebra.smul_def]
+
+/-- The inverse of the base change equivalence sends the variables to the variables. -/
+@[simp]
+theorem detLocusModelBaseChangeEquiv_symm_apply_X (i j : ι) (m : Fin h) :
+    (detLocusModelBaseChangeEquiv p k ι hNh R).symm
+      (algebraMap (_ ⧸ detLocusIdeal p k ι N h) _ (Ideal.Quotient.mk _ (X ((i, j), m)))) =
+        1 ⊗ₜ algebraMap (_ ⧸ detLocusIdeal p R ι N h) _ (Ideal.Quotient.mk _ (X ((i, j), m))) := by
+  simp [detLocusModelBaseChangeEquiv]
+
+/-- The base change equivalence takes the universal matrix over `R` to the one over `k`. -/
+theorem detLocusMatrix_map_baseChangeEquiv :
+    (detLocusMatrix p R ι hNh).map (TruncatedWittVector.map h
+      ((detLocusModelBaseChangeEquiv p k ι hNh R : _ →+* _).comp
+        (Algebra.TensorProduct.includeRight : _ →ₐ[R] k ⊗[R] _).toRingHom)) =
+      detLocusMatrix p k ι hNh := by
+  ext
+  simp
+
+end BaseChange
 
 end AlgHom
 

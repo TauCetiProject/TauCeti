@@ -148,7 +148,7 @@ theorem wittVector_truncate_out {n : ℕ} (x : TruncatedWittVector p n A) :
 
 /-- A truncated Witt vector is the sum of the vector of its first `N` coordinates and the vector of
 its remaining coordinates, each extended by zero. -/
-theorem exists_add_eq_of_coeff {n : ℕ} (x : TruncatedWittVector p n A) (N : ℕ) :
+theorem exists_add_eq_and_coeff_eq_ite {n : ℕ} (x : TruncatedWittVector p n A) (N : ℕ) :
     ∃ y z : TruncatedWittVector p n A, y + z = x ∧
       (∀ i, y.coeff i = if (i : ℕ) < N then x.coeff i else 0) ∧
       ∀ i, z.coeff i = if (i : ℕ) < N then 0 else x.coeff i := by

@@ -73,7 +73,7 @@ theorem det_submatrix_id_symm_eq_sum [Fintype n] [DecidableEq n] (A : Matrix m n
   simp [Equiv.trans_assoc]
 
 /-- Reindexing the rows and the columns of a square matrix along two bijections `r` and `c` changes
-its determinant by a unit, namely the sign of the permutation `r ∘ c⁻¹`. -/
+its determinant by a unit. -/
 theorem associated_det_submatrix_equiv_equiv [Fintype n] [DecidableEq n] (A : Matrix m m R)
     (r c : n ≃ m) : Associated (A.submatrix r c).det A.det := by
   have h : A.submatrix r c = A.reindex r.symm c.symm := by simp
