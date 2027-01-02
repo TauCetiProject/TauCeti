@@ -51,6 +51,11 @@ theorem nerveHomeomorph_apply (n : ℕ) (F : ComposableArrows (Codiscrete X) n) 
 theorem nerveHomeomorph_symm_obj (n : ℕ) (x : Fin (n + 1) → X) (i : Fin (n + 1)) :
     (((nerveHomeomorph X n).symm x).obj i).as = x i := (rfl)
 
+/-- Two strings of arrows in a pair groupoid agree once their vertices do. -/
+theorem composableArrows_ext {n : ℕ} {F H : ComposableArrows (Codiscrete X) n}
+    (h : ∀ i, (F.obj i).as = (H.obj i).as) : F = H :=
+  (nerveHomeomorph X n).injective (funext h)
+
 /-- Simplicial restriction reindexes the vertices of a string along the simplex map. -/
 theorem nerveHomeomorph_map_apply {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌)
     (F : (topologicalNerve (Codiscrete X)) _⦋n⦌) (i : Fin (m + 1)) :
