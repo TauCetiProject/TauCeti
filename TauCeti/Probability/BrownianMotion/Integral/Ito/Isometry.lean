@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
 public import TauCeti.Probability.BrownianMotion.Integral.Simple
+import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
 import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.MeasureTheory.Function.L2Space
@@ -527,6 +528,40 @@ theorem integral_sub_sq (hW : IsFilteredPreBrownianReal ℱ W P)
   exact heq.trans (integral_congr_ae
     ((indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure_prod H s t).mono fun _ hp ↦
       congrArg (· ^ 2) hp))
+
+/-- The mean square of the stochastic integral of `g (X) - g x₀` is of second order in time. -/
+theorem lintegral_eNorm_sq_le_of_sub_const {E : Type*} [SeminormedAddGroup E]
+    {X : ℝ≥0 → Ω → E} {g : E → ℝ} {x₀ : E} {L T : ℝ≥0}
+    {N : ℝ≥0 → Ω → ℝ} (hN : IsItoIntegral ℱ P W (fun t ω ↦ H t ω - g x₀) N)
+    (hW : IsFilteredPreBrownianReal ℱ W P) (hgL : ∀ x, |g x - g x₀| ≤ L * ‖x - x₀‖)
+    (hH : ∀ᵐ q ∂(timeMeasure T).prod P, g (X q.1 q.2) = H q.1 q.2) {C : ℝ≥0}
+    (hC : ∀ t ≤ T, ∫⁻ ω, (⨆ s ≤ t, ‖X s ω - x₀‖ₑ) ^ 2 ∂P ≤ C * t) {t : ℝ≥0} (ht : t ≤ T) :
+    ∫⁻ ω, ‖N t ω‖ₑ ^ 2 ∂P ≤ (L ^ 2 * C : ℝ≥0) * (t : ℝ≥0∞) ^ 2 := by
+  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
+  refine (hN.lintegral_eNorm_sq_le hW t).trans (lintegral_timeMeasure_prod_le (k := 1)
+    (f := fun s ω ↦ ‖H s ω - g x₀‖ₑ ^ 2) ?_)
+  filter_upwards [ae_mem_Ioc_timeMeasure t,
+    Measure.ae_ae_of_ae_prod (ae_mono (Measure.prod_mono (timeMeasure_mono ht) le_rfl) hH)]
+    with s hs hHs
+  calc ∫⁻ ω, ‖H s ω - g x₀‖ₑ ^ 2 ∂P
+      ≤ ∫⁻ ω, (L : ℝ≥0∞) ^ 2 * (⨆ r ≤ s, ‖X r ω - x₀‖ₑ) ^ 2 ∂P := by
+        refine lintegral_mono_ae (hHs.mono fun ω hω ↦ ?_)
+        rw [← hω, ← mul_pow]
+        gcongr
+        calc ‖g (X s ω) - g x₀‖ₑ ≤ L * ‖X s ω - x₀‖ₑ := by
+              apply (enorm_le_coe_mul_enorm_iff _ _ _).2
+              rw [Real.norm_eq_abs]
+              exact hgL (X s ω)
+          _ ≤ _ := by
+              gcongr
+              exact le_iSup₂ (f := fun r (_ : r ≤ s) ↦ ‖X r ω - x₀‖ₑ) s le_rfl
+    _ ≤ (L : ℝ≥0∞) ^ 2 * (C * s) := by
+        rw [lintegral_const_mul' _ _ (by finiteness)]
+        gcongr
+        exact hC s (hs.2.trans ht)
+    _ = _ := by
+        push_cast
+        ring
 
 end IsItoIntegral
 

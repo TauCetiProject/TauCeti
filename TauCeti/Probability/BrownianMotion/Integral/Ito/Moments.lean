@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
 import TauCeti.Analysis.Normed.Group.ENorm
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Integral.Prod.Norm
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
 import TauCeti.Probability.Martingale.Local.BurkholderDavisGundy
 import TauCeti.Probability.Process.Gronwall
@@ -123,31 +124,6 @@ theorem lintegral_iSup_eNorm_rpow_le_lintegral_prod (hI : IsItoIntegral ℱ P W 
   simpa only [timeMeasure_univ, ← ENNReal.rpow_natCast_mul, Nat.cast_ofNat,
     mul_div_cancel₀ p (two_ne_zero' ℝ)] using h
 
-/-- The `p`-th moment of an integrand of linear growth in terms of the moments of the running
-maximum. -/
-private theorem lintegral_prod_rpow_le_of_le_add_mul_iSup [IsProbabilityMeasure P] (hp : 1 ≤ p)
-    {T a L : ℝ≥0}
-    (hH : ∀ᵐ q ∂(timeMeasure T).prod P, ‖H q.1 q.2‖ₑ ≤ a + L * ⨆ r ≤ q.1, ‖I r q.2‖ₑ) :
-    ∫⁻ q, ‖H q.1 q.2‖ₑ ^ p ∂(timeMeasure T).prod P ≤
-      2 ^ (p - 1) * ((a : ℝ≥0∞) ^ p * T + (L : ℝ≥0∞) ^ p *
-        ∫⁻ s, ∫⁻ ω, (⨆ r ≤ s, ‖I r ω‖ₑ) ^ p ∂P ∂timeMeasure T) := by
-  have hp0 : 0 ≤ p := by linarith
-  have h2 : (2 : ℝ≥0∞) ^ (p - 1) ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg (by linarith) (by simp)
-  have hL : (L : ℝ≥0∞) ^ p ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hp0 ENNReal.coe_ne_top
-  calc ∫⁻ q, ‖H q.1 q.2‖ₑ ^ p ∂(timeMeasure T).prod P
-      ≤ ∫⁻ q, 2 ^ (p - 1) * ((a : ℝ≥0∞) ^ p +
-          (L : ℝ≥0∞) ^ p * (⨆ r ≤ q.1, ‖I r q.2‖ₑ) ^ p) ∂(timeMeasure T).prod P := by
-        refine lintegral_mono_ae ?_
-        filter_upwards [hH] with q hq
-        rw [← ENNReal.mul_rpow_of_nonneg _ _ hp0]
-        exact (ENNReal.rpow_le_rpow hq hp0).trans (ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ hp)
-    _ ≤ ∫⁻ s, ∫⁻ ω, 2 ^ (p - 1) * ((a : ℝ≥0∞) ^ p +
-          (L : ℝ≥0∞) ^ p * (⨆ r ≤ s, ‖I r ω‖ₑ) ^ p) ∂P ∂timeMeasure T := lintegral_prod_le _
-    _ = _ := by
-        simp only [lintegral_const_mul' _ _ h2, lintegral_const_mul' _ _ hL,
-          lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one,
-          timeMeasure_univ]
-
 /-- The bound for integrands of linear growth when the moment of the running maximum is finite. -/
 private theorem lintegral_iSup_eNorm_rpow_le_of_ne_top (hI : IsItoIntegral ℱ P W H I)
     (hW : IsFilteredPreBrownianReal ℱ W P) (hp : 2 ≤ p) {T a L : ℝ≥0}
@@ -177,8 +153,10 @@ private theorem lintegral_iSup_eNorm_rpow_le_of_ne_top (hI : IsItoIntegral ℱ P
           ((a : ℝ≥0∞) ^ p * T + (L : ℝ≥0∞) ^ p * ∫⁻ s, φ s ∂timeMeasure t))) := by
           gcongr
           · linarith
-          · refine (lintegral_prod_rpow_le_of_le_add_mul_iSup (by linarith)
+          · refine (lintegral_prod_rpow_le_of_le_add_mul (p := p) (μ := timeMeasure t)
+              (f := fun q ↦ ‖H q.1 q.2‖ₑ) (g := fun s ω ↦ ⨆ r ≤ s, ‖I r ω‖ₑ) (by linarith)
               (ae_mono (Measure.prod_mono (timeMeasure_mono ht) le_rfl) hH)).trans ?_
+            rw [measure_univ, mul_one, timeMeasure_univ]
             gcongr
       _ = _ := by
           simp only [k, ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ hp0,

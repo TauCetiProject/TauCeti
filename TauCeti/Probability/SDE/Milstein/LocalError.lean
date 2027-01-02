@@ -104,38 +104,6 @@ private theorem exists_lintegral_iSup_sub_pow_le
     refine le_trans (by simpa using h₄) (mul_le_mul_left ?_ _)
     exact_mod_cast le_max_right C₂ C₄
 
-/-- The mean square of the stochastic integral of `g (X) - g x₀` is of second order in time. -/
-private theorem lintegral_sub_mul_sq_le (hW : IsFilteredPreBrownianReal ℱ W P)
-    {N : ℝ≥0 → Ω → ℝ} (hN : IsItoIntegral ℱ P W (fun t ω ↦ H t ω - g x₀) N)
-    (hgL : ∀ x, |g x - g x₀| ≤ L * |x - x₀|)
-    (hH : ∀ᵐ q ∂(timeMeasure T).prod P, g (X q.1 q.2) = H q.1 q.2) {C : ℝ≥0}
-    (hC : ∀ t ≤ T, ∫⁻ ω, (⨆ s ≤ t, ‖X s ω - x₀‖ₑ) ^ 2 ∂P ≤ C * t) {t : ℝ≥0} (ht : t ≤ T) :
-    ∫⁻ ω, ‖N t ω‖ₑ ^ 2 ∂P ≤ (L ^ 2 * C : ℝ≥0) * (t : ℝ≥0∞) ^ 2 := by
-  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
-  refine (hN.lintegral_eNorm_sq_le hW t).trans (lintegral_timeMeasure_prod_le (k := 1)
-    (f := fun s ω ↦ ‖H s ω - g x₀‖ₑ ^ 2) ?_)
-  filter_upwards [ae_mem_Ioc_timeMeasure t,
-    Measure.ae_ae_of_ae_prod (ae_mono (Measure.prod_mono (timeMeasure_mono ht) le_rfl) hH)]
-    with s hs hHs
-  calc ∫⁻ ω, ‖H s ω - g x₀‖ₑ ^ 2 ∂P
-      ≤ ∫⁻ ω, (L : ℝ≥0∞) ^ 2 * (⨆ r ≤ s, ‖X r ω - x₀‖ₑ) ^ 2 ∂P := by
-        refine lintegral_mono_ae (hHs.mono fun ω hω ↦ ?_)
-        rw [← hω, ← mul_pow]
-        gcongr
-        calc ‖g (X s ω) - g x₀‖ₑ ≤ L * ‖X s ω - x₀‖ₑ := by
-              apply (enorm_le_coe_mul_enorm_iff _ _ _).2
-              simpa only [Real.norm_eq_abs] using hgL (X s ω)
-          _ ≤ _ := by
-              gcongr
-              exact le_iSup₂ (f := fun r (_ : r ≤ s) ↦ ‖X r ω - x₀‖ₑ) s le_rfl
-    _ ≤ (L : ℝ≥0∞) ^ 2 * (C * s) := by
-        rw [lintegral_const_mul' _ _ (by finiteness)]
-        gcongr
-        exact hC s (hs.2.trans ht)
-    _ = _ := by
-        push_cast
-        ring
-
 /-- The pointwise estimate of the remainder of the integrand: `G` is the Taylor remainder of `g`
 plus `d` times the drift and the stochastic integral `N` of `g (X) - g x₀`. -/
 private theorem eNorm_sq_le_of_eq {G z D n : ℝ} {S : ℝ≥0∞} {M a s : ℝ≥0} (hs : s ≤ T)
@@ -237,33 +205,8 @@ private theorem exists_lintegral_integrand_sq_le {M : ℝ≥0}
           K₃ * ((L ^ 2 * C : ℝ≥0) * (s : ℝ≥0∞) ^ 2) := by
         gcongr
         · exact (hC s hs.2).2
-        · exact lintegral_sub_mul_sq_le hW hN hgL hH (fun t ht ↦ (hC t ht).1) hs.2
-    _ = _ := by
-        push_cast
-        ring
-
-/-- The mean square of the drift remainder `∫₀ᵗ (f (X) - f x₀) ds` is of third order in time. -/
-private theorem lintegral_drift_sub_sq_le (hfL : ∀ x, |f x - f x₀| ≤ L * |x - x₀|) {C : ℝ≥0}
-    {t : ℝ≥0} (hC : ∫⁻ ω, (⨆ s ≤ t, ‖X s ω - x₀‖ₑ) ^ 2 ∂P ≤ C * t) :
-    ∫⁻ ω, ‖∫ s, (f (X s ω) - f x₀) ∂timeMeasure t‖ₑ ^ 2 ∂P ≤
-      (L ^ 2 * C : ℝ≥0) * (t : ℝ≥0∞) ^ 3 := by
-  calc ∫⁻ ω, ‖∫ s, (f (X s ω) - f x₀) ∂timeMeasure t‖ₑ ^ 2 ∂P
-      ≤ ∫⁻ ω, ((t : ℝ≥0∞) * L) ^ 2 * (⨆ s ≤ t, ‖X s ω - x₀‖ₑ) ^ 2 ∂P := by
-        refine lintegral_mono fun ω ↦ ?_
-        rw [← mul_pow]
-        gcongr
-        calc ‖∫ s, (f (X s ω) - f x₀) ∂timeMeasure t‖ₑ
-            ≤ ∫⁻ s, ‖f (X s ω) - f x₀‖ₑ ∂timeMeasure t := eNorm_integral_le_lintegral_eNorm _
-          _ ≤ ∫⁻ _, L * (⨆ s ≤ t, ‖X s ω - x₀‖ₑ) ∂timeMeasure t := by
-              refine lintegral_mono_ae ((ae_mem_Ioc_timeMeasure t).mono fun s hs ↦ ?_)
-              refine le_trans ?_ (mul_le_mul_right
-                (le_iSup₂ (f := fun r (_ : r ≤ t) ↦ ‖X r ω - x₀‖ₑ) s hs.2) _)
-              apply (enorm_le_coe_mul_enorm_iff _ _ _).2
-              simpa only [Real.norm_eq_abs] using hfL (X s ω)
-          _ = _ := by rw [lintegral_const, timeMeasure_univ]; ring
-    _ ≤ ((t : ℝ≥0∞) * L) ^ 2 * (C * t) := by
-        rw [lintegral_const_mul' _ _ (by finiteness)]
-        gcongr
+        · exact hN.lintegral_eNorm_sq_le_of_sub_const hW hgL hH
+            (fun t ht ↦ (hC t ht).1) hs.2
     _ = _ := by
         push_cast
         ring
@@ -312,7 +255,8 @@ private theorem exists_lintegral_sq_le_of_isStronglyPredictable (hf : Measurable
         have hint := integrable_comp_timeMeasure_of_eq_integral_add (a := ‖f x₀‖₊)
           (L := L) (c := x₀) hf (fun y ↦ by
             simpa only [coe_nnNorm, Real.norm_eq_abs] using
-              norm_le_add_mul_norm_sub (u := f) (hfL y) (le_refl ‖f x₀‖)) hIω.continuousOn
+              norm_le_add_mul_norm_sub (u := f) (hfL y) (le_refl ‖f x₀‖))
+          ((hIω.memLp_timeMeasure 1 h).integrable le_rfl)
               fun t ht ↦ hω t (ht.trans hh)
         rw [integral_sub hint (integrable_const _), hω h hh, integral_const, Measure.real,
           timeMeasure_univ, ENNReal.coe_toReal, smul_eq_mul]
@@ -324,7 +268,7 @@ private theorem exists_lintegral_sq_le_of_isStronglyPredictable (hf : Measurable
         rw [lintegral_const_mul' _ _ (by simp), lintegral_add_right' _
           ((hR.aestronglyMeasurable hV.adapted h).eNorm.pow_const 2)]
         gcongr
-        exact lintegral_drift_sub_sq_le hfL (hC h hh).1
+        exact lintegral_eNorm_integral_sub_sq_le_timeMeasure hfL (hC h hh).1
     _ = _ := by
         push_cast
         ring

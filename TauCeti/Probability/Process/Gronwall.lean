@@ -18,7 +18,7 @@ one is for monotone functions and applies to second moments of stochastic integr
 are for a single path of a process with an absolutely continuous part, and do not assume finiteness.
 
 The final result gives Bochner integrability of a measurable drift of linear growth along a
-solution path with continuous forcing, allowing the drift integral to be split.
+solution path with integrable forcing, allowing the drift integral to be split.
 
 ## Main results
 
@@ -29,7 +29,7 @@ solution path with continuous forcing, allowing the drift integral to be split.
 * `TauCeti.Probability.eNorm_le_mul_iSup_eNorm_timeMeasure`: under the same assumptions on `[0, T]`,
   `‖z t‖ ≤ (1 + exp (L T) L T) sup_(s ≤ T) ‖j s‖ + exp (L T) a T` for all `t ≤ T`.
 * `TauCeti.Probability.integrable_comp_timeMeasure_of_eq_integral_add`: a measurable drift
-  of linear growth is integrable along a solution path with continuous forcing.
+  of linear growth is integrable along a solution path with integrable forcing.
 
 ## References
 
@@ -170,44 +170,42 @@ theorem eNorm_le_mul_iSup_eNorm_timeMeasure {E : Type*} [NormedAddCommGroup E] [
         exact hM ht
     _ = _ := by ring
 
-/-- A solution path `x t = x₀ + ∫₀ᵗ f (x s) ds + j t` with continuous `j` and a measurable drift
+/-- A solution path `x t = x₀ + ∫₀ᵗ f (x s) ds + j t` with integrable `j` and a measurable drift
 coefficient of linear growth has an integrable drift. -/
 theorem integrable_comp_timeMeasure_of_eq_integral_add {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
     [SecondCountableTopology E] {f : E → E} {x j : ℝ≥0 → E} {x₀ c : E}
     {a L T : ℝ≥0} (hf : Measurable f)
-    (hgrow : ∀ y, ‖f y‖ ≤ a + L * ‖y - c‖) (hj : ContinuousOn j (Iic T))
+    (hgrow : ∀ y, ‖f y‖ ≤ a + L * ‖y - c‖) (hj : Integrable j (timeMeasure T))
     (hx : ∀ t ≤ T, x t = x₀ + (∫ s, f (x s) ∂timeMeasure t) + j t) :
     Integrable (fun s ↦ f (x s)) (timeMeasure T) := by
   -- The path is measurable, because every cumulative integral is.
   have hF := measurable_integral_timeMeasure fun s ↦ f (x s)
-  have hjm : AEMeasurable j (timeMeasure T) := by
-    rw [timeMeasure_eq_nnvolume_restrict]
-    exact (hj.mono Ioc_subset_Iic_self).aemeasurable measurableSet_Ioc
   have hxm : AEMeasurable x (timeMeasure T) :=
-    ((hF.const_add x₀).aemeasurable.add hjm).congr
+    ((hF.const_add x₀).aemeasurable.add hj.aemeasurable).congr
       ((ae_mem_Ioc_timeMeasure T).mono fun t ht ↦ (hx t ht.2).symm)
-  -- By Grönwall's inequality it is bounded.
+  -- Grönwall bounds the displacement by the shifted forcing plus a finite constant.
   let k := fun t ↦ x₀ - c + j t
-  have hk : ContinuousOn k (Iic T) := continuousOn_const.add hj
-  obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ≥0)) (b := T)).exists_bound_of_continuousOn
-    (hk.mono Icc_subset_Iic_self)
-  have hsup : ⨆ s ≤ T, ‖k s‖ₑ ≤ ENNReal.ofReal M := iSup₂_le fun s hs ↦ by
-    rw [← ofReal_norm]
-    exact ENNReal.ofReal_le_ofReal (hM s ⟨zero_le, hs⟩)
-  have hb (t : ℝ≥0) (ht : t ≤ T) := eNorm_le_mul_iSup_eNorm_timeMeasure (j := k)
-    (z := fun s ↦ x s - c) (β := fun s ↦ f (x s)) (fun s hs ↦ by dsimp [k]; rw [hx s hs]; abel)
-    (.of_forall fun s ↦ hgrow (x s)) ht
-  set B := (1 + ENNReal.ofReal (Real.exp (L * T)) * (L * T)) * (⨆ s ≤ T, ‖k s‖ₑ) +
-    ENNReal.ofReal (Real.exp (L * T)) * (a * T)
+  have hk : Integrable k (timeMeasure T) := (integrable_const _).add hj
+  let B := ENNReal.ofReal (Real.exp (L * T)) * (a * T + L * ∫⁻ s, ‖k s‖ₑ ∂timeMeasure T)
   have hB : B ≠ ∞ := by
-    have := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hsup
+    have := hk.hasFiniteIntegral.ne
+    unfold B
     finiteness
-  refine .of_bound (hf.comp_aemeasurable hxm).aestronglyMeasurable (a + L * B.toReal) ?_
+  refine Integrable.mono' ((integrable_const (a : ℝ)).add
+    ((hk.norm.add (integrable_const B.toReal)).const_mul (L : ℝ)))
+    (hf.comp_aemeasurable hxm).aestronglyMeasurable ?_
   filter_upwards [ae_mem_Ioc_timeMeasure T] with t ht
-  refine (hgrow (x t)).trans ?_
-  gcongr
-  rw [← toReal_eNorm]
-  exact ENNReal.toReal_mono hB (hb t ht.2)
+  have hb := eNorm_le_add_mul_lintegral_timeMeasure (j := k) (t := t)
+    (z := fun s ↦ x s - c) (β := fun s ↦ f (x s))
+    (fun s hs ↦ by dsimp [k]; rw [hx s (hs.trans ht.2)]; abel)
+    (.of_forall fun s ↦ hgrow (x s))
+  have hle : ‖x t - c‖ₑ ≤ ‖k t‖ₑ + B := by
+    refine hb.trans ?_
+    unfold B
+    gcongr <;> first | exact ht.2 | exact timeMeasure_mono ht.2
+  have h := ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨eNorm_ne_top, hB⟩) hle
+  rw [ENNReal.toReal_add eNorm_ne_top hB, toReal_eNorm, toReal_eNorm] at h
+  exact (hgrow (x t)).trans (add_le_add le_rfl (mul_le_mul_of_nonneg_left h L.coe_nonneg))
 
 end TauCeti.Probability
