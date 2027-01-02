@@ -82,6 +82,9 @@ object stabilizes after finitely many pages to the corresponding graded piece of
 * `HomologicalComplex₂.isIso_rowFiltrationSpectralSequencePageXToEInfty_of_isZero`,
   `HomologicalComplex₂.isIso_rowFiltration_abutmentFiltrationι_of_isZero`: degeneration when a
   page vanishes in the rows `≥ s` along one total degree.
+* `HomologicalComplex₂.isZero_total_homology_of_isZero_rowFiltration_page`,
+  `HomologicalComplex₂.isZero_total_homology_of_isZero_columnFiltration_page`: the homology of the
+  total complex vanishes in a degree along which a page vanishes.
 
 ## References
 
@@ -910,6 +913,36 @@ lemma isIso_rowFiltration_abutmentFiltrationι_of_isZero (r : ℤ) (hr : 2 ≤ r
       simpa using
         K.isZero_rowFiltrationSpectralObject_EInfty_of_isZero r hr (n - s', s')
           (h s' (by simpa using h₁)))
+
+/-- If a page `r ≥ 2` of the spectral sequence of the row filtration vanishes in total degree `n`,
+then so does the homology of the total complex. The term at `(-k - 2q, q)` comes from the homology
+in degree `k` of the row `q`. -/
+theorem isZero_total_homology_of_isZero_rowFiltration_page (r : ℤ) (hr : 2 ≤ r) (n : ℕ)
+    (h : ∀ q k : ℕ, q + k = n →
+      IsZero ((K.rowFiltrationSpectralSequence.page r).X (-(k : ℤ) - 2 * q, q))) :
+    IsZero ((K.total (down ℕ)).homology n) := by
+  -- The piece `F_0` of the filtration of the abutment, which is zero, is everything.
+  have := K.isIso_rowFiltration_abutmentFiltrationι_of_isZero r hr 0 (-n) fun q hq ↦ by
+    lift q to ℕ using hq
+    by_cases hqn : q ≤ n
+    · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hqn
+      convert h q k rfl using 3
+      push_cast
+      ring
+    · exact K.isZero_rowFiltrationSpectralSequence_page_X r hr _ _ (Or.inr (by omega))
+  exact ((K.isZero_rowFiltration_abutmentFiltration 0 le_rfl (-n)).of_iso
+    (asIso (K.rowFiltrationSpectralObject.abutmentFiltrationι 0 (-n))).symm).of_iso
+      (K.rowFiltrationAbutmentIso n).symm
+
+/-- If a page `r ≥ 2` of the spectral sequence of the column filtration vanishes in total degree
+`n`, then so does the homology of the total complex. The term at `(-k - 2p, p)` comes from the
+homology in degree `k` of the column `p`. -/
+theorem isZero_total_homology_of_isZero_columnFiltration_page (r : ℤ) (hr : 2 ≤ r) (n : ℕ)
+    (h : ∀ p k : ℕ, p + k = n →
+      IsZero ((K.columnFiltrationSpectralSequence.page r).X (-(k : ℤ) - 2 * p, p))) :
+    IsZero ((K.total (down ℕ)).homology n) :=
+  (K.flip.isZero_total_homology_of_isZero_rowFiltration_page r hr n h).of_iso
+    (HomologicalComplex.homologyMapIso (K.totalFlipIso (down ℕ)) n).symm
 
 end Abelian
 

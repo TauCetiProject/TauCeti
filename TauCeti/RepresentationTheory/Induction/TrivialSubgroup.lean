@@ -58,6 +58,7 @@ The constructions follow `ClassFieldTheory/Cohomology/IndCoind/Finite.lean` and
   norm `x ↦ ∑ g, g φ(g⁻¹ x)`.
 * `Rep.indBotIsoCoindBot`: for a finite group, `indBot k G X ≅ coindBot k G X`.
 * `Rep.indBotIsoLeftRegular`: `indBot k G k ≅ k[G]`.
+* `Rep.tensorIndBotIso`: `A ⊗ Ind_⊥^G X ≅ Ind_⊥^G (X ⊗ A)`, for a representation `A` of `G`.
 * `Rep.leftRegularIsoCoindBot`: for a finite group, `k[G] ≅ coindBot k G k`.
 * `Rep.resCoindBotIso`, `Rep.resIndBotIso`: restrictions to a subgroup, again coinduced,
   respectively induced, from the trivial subgroup.
@@ -580,6 +581,56 @@ theorem indBotEquivFinsupp_indBotIsoLeftRegular_inv_hom_apply (v : leftRegular k
     ((indBotIsoLeftRegular : indBot k G k ≅ leftRegular k G).inv.hom v) g⁻¹
   rw [hom_inv_apply, inv_inv] at h
   exact h.symm
+
+open MonoidalCategory TensorProduct in
+/-- The tensor product of a representation `A` of `G` with a representation induced from the trivial
+subgroup is induced from the trivial subgroup: `A ⊗ Ind_⊥^G X ≅ Ind_⊥^G (X ⊗ A)`, where `X ⊗ A` is
+the tensor product of the underlying modules. -/
+def tensorIndBotIso (A : Rep k G) (X : Type u) [AddCommGroup X] [Module k X] :
+    A ⊗ indBot k G X ≅ indBot k G (X ⊗[k] A.V) :=
+  β_ _ _ ≪≫
+    (TauCeti.indProjection (⊥ : Subgroup G).subtype (trivial k (⊥ : Subgroup G) X) A).symm ≪≫
+    (indFunctor k (⊥ : Subgroup G).subtype).mapIso (resBotIsoTrivial (trivial k G X ⊗ A))
+
+open TensorProduct in
+/-- The isomorphism `A ⊗ Ind_⊥^G X ≅ Ind_⊥^G (X ⊗ A)` on generators:
+`a ⊗ ⟦g ⊗ x⟧ ↦ ⟦g ⊗ (x ⊗ g a)⟧`. -/
+@[simp↓]
+theorem tensorIndBotIso_hom_hom_apply (A : Rep k G) (X : Type u) [AddCommGroup X] [Module k X]
+    (a : A) (g : G) (x : X) :
+    (tensorIndBotIso A X).hom.hom (a ⊗ₜ[k]
+        IndV.mk (⊥ : Subgroup G).subtype (Representation.trivial k (⊥ : Subgroup G) X) g x) =
+      IndV.mk (⊥ : Subgroup G).subtype
+        (Representation.trivial k (⊥ : Subgroup G) (X ⊗[k] A.V)) g (x ⊗ₜ[k] A.ρ g a) := by
+  have h : (BraidedCategory.braiding A (indBot k G X)).hom.hom (a ⊗ₜ[k]
+        IndV.mk (⊥ : Subgroup G).subtype (Representation.trivial k (⊥ : Subgroup G) X) g x) =
+      IndV.mk (⊥ : Subgroup G).subtype (Representation.trivial k (⊥ : Subgroup G) X) g x ⊗ₜ[k]
+        a := by
+    rw [hom_braiding]
+    exact TensorProduct.comm_tmul ..
+  rw [tensorIndBotIso, Iso.trans_hom, Iso.trans_hom, hom_comp, hom_comp,
+    IntertwiningMap.comp_apply, IntertwiningMap.comp_apply, h, Iso.symm_hom,
+    TauCeti.indProjection_inv_hom_apply]
+  -- `resBotIsoTrivial` is applied to the tensor product `X ⊗ A` of representations of `G`, whose
+  -- restriction to the trivial subgroup is by definition that of the restrictions.
+  exact (indMap_hom_mk (⊥ : Subgroup G).subtype
+    (resBotIsoTrivial (MonoidalCategoryStruct.tensorObj (trivial k G X) A)).hom g _).trans
+      (congrArg _ (resBotIsoTrivial_hom_hom_apply _ _))
+
+open TensorProduct in
+/-- The inverse of the isomorphism `A ⊗ Ind_⊥^G X ≅ Ind_⊥^G (X ⊗ A)` on generators:
+`⟦g ⊗ (x ⊗ a)⟧ ↦ g⁻¹ a ⊗ ⟦g ⊗ x⟧`. -/
+@[simp↓]
+theorem tensorIndBotIso_inv_hom_apply (A : Rep k G) (X : Type u) [AddCommGroup X] [Module k X]
+    (g : G) (x : X) (a : A) :
+    (tensorIndBotIso A X).inv.hom (IndV.mk (⊥ : Subgroup G).subtype
+        (Representation.trivial k (⊥ : Subgroup G) (X ⊗[k] A.V)) g (x ⊗ₜ[k] a)) =
+      A.ρ g⁻¹ a ⊗ₜ[k]
+        IndV.mk (⊥ : Subgroup G).subtype (Representation.trivial k (⊥ : Subgroup G) X) g x := by
+  have h := tensorIndBotIso_hom_hom_apply A X (A.ρ g⁻¹ a) g x
+  rw [A.ρ.self_inv_apply] at h
+  rw [← h]
+  exact inv_hom_apply _ _ (tensorIndBotIso A X) _
 
 end Induction
 
