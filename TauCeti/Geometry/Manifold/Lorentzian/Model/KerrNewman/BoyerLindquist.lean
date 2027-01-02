@@ -99,6 +99,14 @@ theorem knadsMetric_congr {y : EuclideanSpace ℝ (Fin 4)} (h1 : x 1 = y 1) (h2 
   ext v w
   simp only [knadsMetric_apply, knadsAlpha_apply, knadsBeta_apply, h1, h2]
 
+variable (M a e Λ x) in
+/-- Pairing with `∂_r` is `(ρ²/Δ_r) dr`. -/
+@[simp]
+theorem knadsMetric_single_one_apply (w : EuclideanSpace ℝ (Fin 4)) :
+    knadsMetric M a e Λ x (EuclideanSpace.single 1 1) w =
+      knadsRhoSq a (x 1) (x 2) / knadsDeltaR M a e Λ (x 1) * w 1 := by
+  simp [knadsMetric_apply]
+
 /-- The Boyer–Lindquist metric is symmetric. -/
 theorem isSymm_toBilinForm_knadsMetric : (knadsMetric M a e Λ x).toBilinForm.IsSymm := by
   refine ⟨fun v w ↦ ?_⟩
@@ -151,6 +159,14 @@ theorem kerrStarChart_neg_kerrStarChart (T P : ℝ → ℝ) (x : EuclideanSpace 
 theorem kerrStarChart_kerrStarChart_neg (T P : ℝ → ℝ) (x : EuclideanSpace ℝ (Fin 4)) :
     kerrStarChart T P (kerrStarChart (-T) (-P) x) = x := by
   simpa only [neg_neg] using kerrStarChart_neg_kerrStarChart (-T) (-P) x
+
+/-- The change of coordinates is of class `C^k` where `T` and `P` are. -/
+theorem contDiffOn_kerrStarChart {T P : ℝ → ℝ} {k : ℕ∞ω} {s : Set (EuclideanSpace ℝ (Fin 4))}
+    {t : Set ℝ} (hT : ContDiffOn ℝ k T t) (hP : ContDiffOn ℝ k P t) (hst : ∀ x ∈ s, x 1 ∈ t) :
+    ContDiffOn ℝ k (kerrStarChart T P) s := by
+  have h1 : ContDiffOn ℝ k (fun x : EuclideanSpace ℝ (Fin 4) ↦ x 1) s := by fun_prop
+  exact contDiffOn_id.add (((hT.comp h1 hst).smul contDiffOn_const).add
+    ((hP.comp h1 hst).smul contDiffOn_const))
 
 /-- The derivative of the change of coordinates is `v ↦ v + dr(v) (T' ∂_t + P' ∂_φ)`. -/
 theorem hasFDerivAt_kerrStarChart {T P : ℝ → ℝ} {T' P' : ℝ} (hT : HasDerivAt T T' (x 1))

@@ -148,8 +148,10 @@ segment from `x + a • e` to `x + b • e`, the function grows by `(b - a) • 
 ## Constancy from a vanishing derivative
 
 A function on a preconnected subset of `ℝ` whose derivative within the set vanishes is constant
-there (`IsPreconnected.eq_of_hasDerivWithinAt_zero`). A function `𝕜 → G`, `𝕜 = ℝ` or `𝕜 = ℂ`,
-with zero derivative at every point is constant (`TauCeti.is_const_of_hasDerivAt_zero`).
+there (`IsPreconnected.eq_of_hasDerivWithinAt_zero`), so two functions with the same derivative
+within the set differ by a constant (`IsPreconnected.exists_eqOn_add_of_hasDerivWithinAt`). A
+function `𝕜 → G`, `𝕜 = ℝ` or `𝕜 = ℂ`, with zero derivative at every point is constant
+(`TauCeti.is_const_of_hasDerivAt_zero`).
 
 ## Derivatives bounded away from zero
 
@@ -866,6 +868,18 @@ theorem eq_of_hasDerivWithinAt_zero (hs : IsPreconnected s)
   have h := (Real.convex_iff_isPreconnected.2 hs).norm_image_sub_le_of_norm_hasDerivWithin_le
     hf (C := 0) (fun _ _ ↦ by simp) ha hb
   simpa [sub_eq_zero, eq_comm] using h
+
+/-- Two functions with the same derivative within a preconnected subset of `ℝ` differ by a constant
+there. Unlike in Mathlib's `IsOpen.exists_eq_add_of_deriv_eq`, the set need not be open. -/
+theorem exists_eqOn_add_of_hasDerivWithinAt {g f' : ℝ → G} (hs : IsPreconnected s)
+    (hf : ∀ t ∈ s, HasDerivWithinAt f (f' t) s t) (hg : ∀ t ∈ s, HasDerivWithinAt g (f' t) s t) :
+    ∃ c, EqOn f (g · + c) s := by
+  rcases s.eq_empty_or_nonempty with rfl | ⟨b, hb⟩
+  · exact ⟨0, eqOn_empty _ _⟩
+  refine ⟨f b - g b, fun t ht ↦ ?_⟩
+  have h := hs.eq_of_hasDerivWithinAt_zero (f := f - g)
+    (fun t ht ↦ by simpa using (hf t ht).sub (hg t ht)) ht hb
+  exact sub_eq_iff_eq_add'.mp h
 
 end IsPreconnected
 

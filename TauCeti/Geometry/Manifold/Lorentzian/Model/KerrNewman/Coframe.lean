@@ -111,10 +111,22 @@ theorem knadsDeltaR_zero_rotation {r : ℝ} (hr : r ≠ 0) (M e Λ : ℝ) :
   field_simp
   ring
 
+/-- For `Λ = 0` the function `Δ_r` is the quadratic `r² - 2Mr + a² + e²`. -/
+theorem knadsDeltaR_zero_cosmological (M a e r : ℝ) :
+    knadsDeltaR M a e 0 r = r ^ 2 - 2 * M * r + a ^ 2 + e ^ 2 := by
+  rw [knadsDeltaR, knadsXi_zero_right]
+  ring
+
 /-- The function `ρ²` is nonnegative. -/
 theorem knadsRhoSq_nonneg (a r θ : ℝ) : 0 ≤ knadsRhoSq a r θ := by
   rw [knadsRhoSq]
   positivity
+
+/-- The function `ρ²` vanishes exactly where `r` and `a cos θ` do: for `a ≠ 0`, on the ring
+`r = 0`, `cos θ = 0`, and for `a = 0`, at `r = 0`. -/
+theorem knadsRhoSq_eq_zero_iff {a r θ : ℝ} : knadsRhoSq a r θ = 0 ↔ r = 0 ∧ a * cos θ = 0 := by
+  rw [knadsRhoSq, ← mul_pow, add_eq_zero_iff_of_nonneg_left (sq_nonneg _) (sq_nonneg _),
+    sq_eq_zero_iff, sq_eq_zero_iff]
 
 /-- The function `Δ_θ` is the average of `1` and `Ξ` with weights `sin² θ` and `cos² θ`. -/
 theorem knadsDeltaTheta_eq (a Λ θ : ℝ) :

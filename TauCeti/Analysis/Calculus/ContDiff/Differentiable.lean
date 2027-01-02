@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import TauCeti.Analysis.Calculus.ContDiff.DifferentialEquation
 
 /-!
 # Differentiability of `C^n` maps
@@ -23,6 +24,10 @@ at `x₀`, then `f - f' x₀` is `ε`-Lipschitz near `x₀` for every `ε > 0`, 
 `f' x - f' x₀` at every nearby point `x` has norm at most `ε`. Over `ℝ` or `ℂ`, a `C¹` map is
 strictly differentiable everywhere (`ContDiffAt.hasStrictFDerivAt`), so for these fields the two
 notions agree.
+
+A function of one variable with a prescribed `C^n` derivative within a set is `C^(n+1)` there, for
+any set: `contDiffOn_succ_iff_derivWithin` in Mathlib asks for unique differentiability, because it
+speaks about `derivWithin`.
 
 ## Main declarations
 
@@ -48,6 +53,8 @@ notions agree.
   strict derivative at `x` is continuous at `x`.
 * `TauCeti.contDiff_one_of_forall_hasStrictFDerivAt`: a map that is strictly differentiable at
   every point is `C¹`.
+* `TauCeti.contDiffOn_succ_of_hasDerivWithinAt`: a function of one variable with a `C^n` derivative
+  within a set is `C^(n+1)` there.
 -/
 
 public section
@@ -162,6 +169,17 @@ theorem contDiff_one_of_forall_hasStrictFDerivAt {f' : E → E →L[𝕜] F}
   contDiff_one_iff_hasFDerivAt.2 ⟨f', continuous_iff_continuousAt.2 fun x ↦
     (hf x).continuousAt_of_eventually_hasFDerivAt
       (Filter.Eventually.of_forall fun y ↦ (hf y).hasFDerivAt), fun x ↦ (hf x).hasFDerivAt⟩
+
+/-- A function of one variable whose derivative within a set `t` is `C^n` on `t` is `C^(n+1)` on
+`t`. The set is arbitrary, and `n` may be infinite. -/
+theorem contDiffOn_succ_of_hasDerivWithinAt {n : ℕ∞} {f f' : 𝕜 → F} {t : Set 𝕜}
+    (hf : ∀ x ∈ t, HasDerivWithinAt f (f' x) t x) (hf' : ContDiffOn 𝕜 n f' t) :
+    ContDiffOn 𝕜 (n + 1) f t :=
+  contDiffOn_succ_of_hasFDerivWithinAt_comp (S := Prod.fst ⁻¹' t)
+    (V := fun p ↦ ContinuousLinearMap.toSpanSingleton 𝕜 (f' p.1))
+    ((ContinuousLinearMap.toSpanSingletonCLE (𝕜 := 𝕜)).contDiff.comp_contDiffOn
+      (hf'.comp contDiffOn_fst fun _ hp ↦ hp))
+    (fun _ hx ↦ hx) fun x hx ↦ (hf x hx).hasFDerivWithinAt
 
 end TauCeti
 
