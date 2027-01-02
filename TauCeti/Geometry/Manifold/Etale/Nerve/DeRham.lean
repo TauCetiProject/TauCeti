@@ -26,9 +26,10 @@ complex of the objects (`TauCeti.Quiver.invariantSubcomplex`). Since `N_0` is th
 objects, they map to the column `p = 0`, where they are killed by the horizontal differential. This
 gives a cochain map from the invariant forms to the total complex.
 
-**Theorem.** If `C` is proper, this map is a quasi-isomorphism: the cohomology of the invariant
-forms, which is the de Rham cohomology of the orbifold presented by `C`, is the cohomology of the
-total complex of the de Rham bicomplex of the nerve.
+**Theorem.** If `C` is proper, with σ-compact finite-dimensional objects and Hausdorff arrows, this
+map is a quasi-isomorphism: the cohomology of the invariant forms, which is the de Rham cohomology
+of the orbifold presented by `C`, is the cohomology of the total complex of the de Rham bicomplex
+of the nerve.
 
 Indeed each row `0 → Ω^q(C)^{inv} → Ω^q(N_0) → Ω^q(N_1) → ⋯` is exact. In degree zero this is the
 definition of invariance (`TauCeti.etaleNerve.faceSum_zero_eq_zero_iff`), and in positive degrees a
@@ -48,7 +49,7 @@ on its nerve lie in one category of modules.
 * `TauCeti.etaleNerve.quasiIso_totalCoaugmentation`: the map from the invariant forms to the total
   complex is a quasi-isomorphism, for a groupoid with a smooth cutoff function.
 * `TauCeti.etaleNerve.quasiIso_totalCoaugmentation_of_isProperMap`: the same for a proper étale
-  groupoid with σ-compact objects.
+  groupoid with σ-compact finite-dimensional objects and Hausdorff arrows.
 * `TauCeti.etaleNerve.invariantCohomologyEquiv`: the resulting isomorphism in cohomology.
 
 ## References
@@ -88,7 +89,8 @@ def invariantCoaugmentation :
     (Quiver.invariantSubcomplex I J hs.contMDiff ht.contMDiff).complex ⟶
       (simplicialDeRhamComplex (etaleNerve I C hs ht)).X 0 :=
   (Quiver.invariantSubcomplex I J hs.contMDiff ht.contMDiff).ι ≫
-    deRhamComplex.map (zeroDiffeomorph hs ht) (zeroDiffeomorph hs ht).contMDiff
+    deRhamComplex.map (zeroDiffeomorph hs ht) (zeroDiffeomorph hs ht).contMDiff ≫
+      (simplicialDeRhamComplex.XIso (etaleNerve I C hs ht) 0).inv
 
 /-- The coaugmentation sends an invariant form to its pullback to the strings of no arrows. -/
 theorem invariantCoaugmentation_f_inv_apply (q : ℕ)
@@ -96,24 +98,23 @@ theorem invariantCoaugmentation_f_inv_apply (q : ℕ)
     (invariantCoaugmentation hs ht).f q
         (((Quiver.invariantSubcomplex I J hs.contMDiff ht.contMDiff).complexXIso q).inv η) =
       (simplicialDeRhamComplexXIso (etaleNerve I C hs ht) 0 q).inv
-        (SmoothForm.mpullback (zeroDiffeomorph hs ht) (zeroDiffeomorph hs ht).contMDiff η.val) :=
-  (congrArg ((deRhamComplex.map (zeroDiffeomorph hs ht)
-    (zeroDiffeomorph hs ht).contMDiff).f q).hom (DeRhamSubcomplex.ι_f_inv_apply _ q η)).trans
-      (deRhamComplex.map_f_inv_apply _ _ q η.val)
+        (SmoothForm.mpullback (zeroDiffeomorph hs ht) (zeroDiffeomorph hs ht).contMDiff η.val) := by
+  rw [invariantCoaugmentation, HomologicalComplex.comp_f, HomologicalComplex.comp_f,
+    ModuleCat.comp_apply, ModuleCat.comp_apply, DeRhamSubcomplex.ι_f_inv_apply,
+    deRhamComplex.map_f_inv_apply, simplicialDeRhamComplexXIso_inv, ModuleCat.comp_apply]
 
 /-- Invariant forms are killed by the horizontal differential of the de Rham bicomplex of the
 nerve. -/
 theorem invariantCoaugmentation_comp_d :
     invariantCoaugmentation hs ht ≫ (simplicialDeRhamComplex (etaleNerve I C hs ht)).d 0 1 = 0 := by
+  let e := (Quiver.invariantSubcomplex I J hs.contMDiff ht.contMDiff).complexXIso
   ext q x
-  obtain ⟨η, rfl⟩ := ((Quiver.invariantSubcomplex I J hs.contMDiff
-    ht.contMDiff).complexXIso q).toLinearEquiv.symm.surjective x
-  have h := (faceSum_zero_eq_zero_iff hs ht).2
-    ⟨η.val, Quiver.invariantSubcomplex_forms.le η.property, rfl⟩
-  have h' := simplicialDeRhamComplex_d_f_inv_apply (etaleNerve I C hs ht) 0 q
-    (SmoothForm.mpullback (zeroDiffeomorph hs ht) (zeroDiffeomorph hs ht).contMDiff η.val)
-  rw [h, map_zero, ← invariantCoaugmentation_f_inv_apply] at h'
-  exact h'
+  obtain ⟨η, rfl⟩ : ∃ η, (e q).inv η = x := ⟨(e q).hom x, Iso.hom_inv_id_apply _ _⟩
+  rw [HomologicalComplex.comp_f, ModuleCat.comp_apply, invariantCoaugmentation_f_inv_apply,
+    (simplicialDeRhamComplex_d_f_inv_apply_eq_zero_iff _ 0 q _).2
+      ((faceSum_zero_eq_zero_iff hs ht).2
+        ⟨η.val, Quiver.invariantSubcomplex_forms.le η.property, rfl⟩),
+    HomologicalComplex.zero_f, ModuleCat.hom_zero, LinearMap.zero_apply]
 
 variable [FiniteDimensional ℝ E] [T2Space (Quiver.Total C)] {c : C^∞⟮I, C; ℝ⟯}
 
@@ -127,14 +128,14 @@ theorem exactAt_row_succ (hc : Quiver.IsCutoff c) (q p : ℕ) :
   rw [HomologicalComplex.exactAt_iff' _ p (p + 1) (p + 2) (by simp) (by simp),
     ShortComplex.moduleCat_exact_iff]
   intro x hx
-  obtain ⟨φ, rfl⟩ := (simplicialDeRhamComplexXIso X (p + 1) q).toLinearEquiv.symm.surjective x
-  have hφ : SmoothForm.faceSum X (p + 1) φ = 0 :=
-    (simplicialDeRhamComplexXIso X (p + 2) q).toLinearEquiv.symm.map_eq_zero_iff.1
-      ((simplicialDeRhamComplex_d_f_inv_apply X (p + 1) q φ).symm.trans hx)
+  obtain ⟨φ, rfl⟩ : ∃ φ, (simplicialDeRhamComplexXIso X (p + 1) q).inv φ = x :=
+    ⟨_, Iso.hom_inv_id_apply _ _⟩
+  simp only [HomologicalComplex.shortComplexFunctor'_obj_g,
+    HomologicalComplex.shortComplexFunctor'_obj_f, Functor.mapHomologicalComplex_obj_d,
+    HomologicalComplex.eval_map] at hx ⊢
+  have hφ := (simplicialDeRhamComplex_d_f_inv_apply_eq_zero_iff X (p + 1) q φ).1 hx
   refine ⟨(simplicialDeRhamComplexXIso X p q).inv (cutoffPrepend hs ht hc p φ), ?_⟩
-  refine (simplicialDeRhamComplex_d_f_inv_apply X p q _).trans ?_
-  rw [faceSum_cutoffPrepend_of_faceSum_eq_zero hs ht hc hφ]
-  rfl
+  rw [simplicialDeRhamComplex_d_f_inv_apply, faceSum_cutoffPrepend_of_faceSum_eq_zero hs ht hc hφ]
 
 /-- **The coaugmented rows are exact.** For an étale groupoid with a smooth cutoff function, the
 sequence `0 → Ω^q(C)^{inv} → Ω^q(N_0) → Ω^q(N_1) → ⋯` is exact for every `q`. -/
@@ -150,19 +151,20 @@ theorem quasiIso_rowCoaugmentation (hc : Quiver.IsCutoff c) (q : ℕ) :
     simp only [HomologicalComplex₂.rowCoaugmentation_f_zero]
     constructor
     · intro x hx
-      obtain ⟨φ, rfl⟩ := (simplicialDeRhamComplexXIso X 0 q).toLinearEquiv.symm.surjective x
-      have hφ : SmoothForm.faceSum X 0 φ = 0 :=
-        (simplicialDeRhamComplexXIso X 1 q).toLinearEquiv.symm.map_eq_zero_iff.1
-          ((simplicialDeRhamComplex_d_f_inv_apply X 0 q φ).symm.trans hx)
-      obtain ⟨η, hη, rfl⟩ := (faceSum_zero_eq_zero_iff hs ht).1 hφ
+      obtain ⟨φ, rfl⟩ : ∃ φ, (simplicialDeRhamComplexXIso X 0 q).inv φ = x :=
+        ⟨_, Iso.hom_inv_id_apply _ _⟩
+      simp only [Functor.mapHomologicalComplex_obj_d, HomologicalComplex.eval_map] at hx ⊢
+      obtain ⟨η, hη, rfl⟩ := (faceSum_zero_eq_zero_iff hs ht).1
+        ((simplicialDeRhamComplex_d_f_inv_apply_eq_zero_iff X 0 q φ).1 hx)
       exact ⟨(S.complexXIso q).inv ⟨η, Quiver.invariantSubcomplex_forms.ge hη⟩,
         invariantCoaugmentation_f_inv_apply hs ht q _⟩
     · intro x y hxy
-      obtain ⟨η, rfl⟩ := (S.complexXIso q).toLinearEquiv.symm.surjective x
-      obtain ⟨ζ, rfl⟩ := (S.complexXIso q).toLinearEquiv.symm.surjective y
+      obtain ⟨η, rfl⟩ : ∃ η, (S.complexXIso q).inv η = x := ⟨_, Iso.hom_inv_id_apply _ _⟩
+      obtain ⟨ζ, rfl⟩ : ∃ ζ, (S.complexXIso q).inv ζ = y := ⟨_, Iso.hom_inv_id_apply _ _⟩
       have h := (invariantCoaugmentation_f_inv_apply hs ht q η).symm.trans
         (hxy.trans (invariantCoaugmentation_f_inv_apply hs ht q ζ))
-      have h' := (simplicialDeRhamComplexXIso X 0 q).toLinearEquiv.symm.injective h
+      have h' := congrArg (simplicialDeRhamComplexXIso X 0 q).hom h
+      rw [Iso.inv_hom_id_apply, Iso.inv_hom_id_apply] at h'
       exact congrArg _ (Subtype.ext (Function.LeftInverse.injective
         (SmoothForm.mpullback_symm_mpullback (zeroDiffeomorph hs ht)) h'))
   · exact (quasiIsoAt_iff_exactAt _ _ (CochainComplex.exactAt_succ_single_obj _ _)).2
@@ -189,8 +191,9 @@ theorem quasiIso_totalCoaugmentation_of_isProperMap [SigmaCompactSpace C]
   exact quasiIso_totalCoaugmentation hs ht (c := ⟨c, hcs⟩) hc
 
 /-- **Cohomology of invariant forms and of the nerve.** For a proper étale groupoid with σ-compact
-objects, the cohomology of the invariant forms on the objects is isomorphic to the cohomology of the
-total complex of the de Rham bicomplex of the nerve. -/
+finite-dimensional objects and Hausdorff arrows, the cohomology of the invariant forms on the
+objects is isomorphic to the cohomology of the total complex of the de Rham bicomplex of the nerve.
+-/
 def invariantCohomologyEquiv [SigmaCompactSpace C]
     (hp : IsProperMap fun a : Quiver.Total C ↦ (a.left, a.right)) (k : ℕ) :
     (Quiver.invariantSubcomplex I J hs.contMDiff ht.contMDiff).cohomology k ≃ₗ[ℝ]

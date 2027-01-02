@@ -62,11 +62,10 @@ theorem continuous_cutoffPrepend {c : C → k} (hcs : Continuous c)
       IsCompact (Quiver.Total.right ⁻¹' K ∩ Quiver.Total.left ⁻¹' tsupport c) :=
     IsTopologicalGroupoid.isCompact_preimage_right_inter_preimage_left_iff.2 (hc hK)
   have hsum := hp.continuous_finsum_mem_preimage_singleton hw
-    (fun K hK ↦ (ComposableArrows.isCompact_preimage_δ₀_inter hs.continuous
+    (fun K hK ↦ (ComposableArrows.isCompact_preimage_δ₀_inter_tsupport_comp_left hs.continuous
       IsTopologicalGroupoid.continuous_unit hcomp ht.continuous hcinv hK).of_isClosed_subset
         ((hK.isClosed.preimage hp.continuous).inter (isClosed_tsupport _))
-        (inter_subset_inter_right _ ((tsupport_smul_subset_left _ _).trans
-          (tsupport_comp_subset_preimage c hsource))))
+        (inter_subset_inter_right _ (tsupport_smul_subset_left _ _)))
   convert hsum using 1
   funext σ
   rw [cutoffPrepend_apply, ComposableArrows.finsum_mem_preimage_δ₀_singleton]

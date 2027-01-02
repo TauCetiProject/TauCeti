@@ -77,14 +77,28 @@ finitely many of its points lie in the support of `φ`, and is zero otherwise. -
 def fiberSum (p : M → M') (φ : RoughForm I M F k) : RoughForm I' M' F k := fun y ↦
   ∑ᶠ x ∈ p ⁻¹' {y}, pushValue I I' p φ x
 
+private theorem pushValue_eq (φ : RoughForm I M F k) (x : M) :
+    pushValue I I' p φ x =
+      ContinuousAlternatingMap.compContinuousLinearMapₗ (mfderiv I I' p x).inverse (φ x) :=
+  (rfl)
+
+private theorem pushValue_add (φ ψ : RoughForm I M F k) (x : M) :
+    pushValue I I' p (φ + ψ) x = pushValue I I' p φ x + pushValue I I' p ψ x := by
+  rw [pushValue_eq, pushValue_eq, pushValue_eq, Pi.add_apply]
+  exact map_add _ _ _
+
+private theorem pushValue_smul (c : ℝ) (φ : RoughForm I M F k) (x : M) :
+    pushValue I I' p (c • φ) x = c • pushValue I I' p φ x := by
+  rw [pushValue_eq, pushValue_eq, Pi.smul_apply]
+  exact map_smul _ _ _
+
 private theorem support_pushValue_subset (φ : RoughForm I M F k) :
     support (pushValue I I' p φ) ⊆ support (M := E [⋀^Fin k]→L[ℝ] F) φ := by
   intro x hx h
   refine hx ?_
   have h' : φ x = 0 := h
-  rw [pushValue, h']
-  -- The zero form composed with a linear map is zero by definition.
-  rfl
+  rw [pushValue_eq, h']
+  exact map_zero _
 
 /-- The value of a fibre sum on tangent vectors, when finitely many points of the fibre lie in the
 support of the form. -/
@@ -100,9 +114,9 @@ theorem fiberSum_apply {φ : RoughForm I M F k} {y : M'}
 theorem fiberSum_add {φ ψ : RoughForm I M F k} {y : M'}
     (hφ : (p ⁻¹' {y} ∩ support (M := E [⋀^Fin k]→L[ℝ] F) φ).Finite)
     (hψ : (p ⁻¹' {y} ∩ support (M := E [⋀^Fin k]→L[ℝ] F) ψ).Finite) :
-    fiberSum I I' p (φ + ψ) y = fiberSum I I' p φ y + fiberSum I I' p ψ y :=
-  -- Carrying a value to the tangent space at `y` is additive by definition.
-  finsum_mem_add_distrib' (f := pushValue I I' p φ) (g := pushValue I I' p ψ)
+    fiberSum I I' p (φ + ψ) y = fiberSum I I' p φ y + fiberSum I I' p ψ y := by
+  simp only [fiberSum, pushValue_add]
+  exact finsum_mem_add_distrib'
     (hφ.subset (inter_subset_inter_right _ (support_pushValue_subset φ)))
     (hψ.subset (inter_subset_inter_right _ (support_pushValue_subset ψ)))
 
@@ -111,10 +125,11 @@ theorem fiberSum_const_smul (c : ℝ) (φ : RoughForm I M F k) :
     fiberSum I I' p (c • φ) = c • fiberSum I I' p φ := by
   funext y
   have h : c • ∑ᶠ x : p ⁻¹' {y}, pushValue I I' p φ x =
-      ∑ᶠ x : p ⁻¹' {y}, c • pushValue I I' p φ x := smul_finsum _ _
+      ∑ᶠ x : p ⁻¹' {y}, pushValue I I' p (c • φ) x := by
+    simp only [pushValue_smul]
+    exact smul_finsum _ _
   rw [finsum_set_coe_eq_finsum_mem (f := pushValue I I' p φ),
-    finsum_set_coe_eq_finsum_mem (f := fun x ↦ c • pushValue I I' p φ x)] at h
-  -- Carrying a value to the tangent space at `y` is linear by definition.
+    finsum_set_coe_eq_finsum_mem (f := pushValue I I' p (c • φ))] at h
   exact h.symm
 
 /-- **Projection formula for fibre sums.** The fibre sum of the product of a function `w` with a
@@ -161,7 +176,8 @@ theorem mpullback_fiberSum {φ : RoughForm I M F k}
         (p ⁻¹' {g y} ∩ support (M := E [⋀^Fin k]→L[ℝ] F) φ) := by
       refine fun x hx ↦ ⟨(hbij y).mapsTo hx.1, fun h ↦ hx.2 ?_⟩
       have h' : φ (g' x) = 0 := h
-      exact ContinuousAlternatingMap.ext fun v ↦ (mpullback_apply g' φ x v).trans (by rw [h']; rfl)
+      exact ContinuousAlternatingMap.ext fun v ↦ (mpullback_apply g' φ x v).trans
+        (by rw [h', zero_apply]; exact (zero_apply (F := E₁ [⋀^Fin k]→L[ℝ] F) v).symm)
     exact Finite.of_injOn hmaps ((hbij y).injOn.mono inter_subset_left) (hφ (g y))
   ext v
   rw [fiberSum_apply hfin, mpullback_apply, fiberSum_apply (hφ (g y))]

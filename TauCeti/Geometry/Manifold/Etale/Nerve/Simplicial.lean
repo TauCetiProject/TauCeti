@@ -32,6 +32,8 @@ So the nerve is a simplicial object in the category of `C^r` manifolds with a fi
   `CategoryTheory.ComposableArrows.isLocalDiffeomorph_whiskerLeft`: vertices, composite arrows and
   reindexings are local diffeomorphisms.
 * `TauCeti.etaleNerve`: the nerve as a simplicial manifold.
+* `TauCeti.etaleNerve.zeroDiffeomorph`: the manifold of strings of no arrows is the manifold of
+  objects.
 
 ## References
 
@@ -162,6 +164,22 @@ theorem map_apply {Δ Δ' : SimplexCategoryᵒᵖ} (f : Δ ⟶ Δ') (F : Composa
 theorem δ_apply {n : ℕ} (i : Fin (n + 2)) (F : ComposableArrows C (n + 1)) :
     (etaleNerve I C hs ht).δ i F = (nerve C).δ i F := rfl
 
+/-- The face of the étale nerve deleting the first vertex deletes the first arrow. -/
+theorem δ_zero_apply {n : ℕ} (F : ComposableArrows C (n + 1)) :
+    (etaleNerve I C hs ht).δ 0 F = F.δ₀ := by
+  rw [δ_apply, nerve.δ₀_eq]
+
+/-- The face of the étale nerve deleting the first vertex, as a function, deletes the first arrow.
+-/
+theorem coe_δ_zero {n : ℕ} :
+    ⇑((etaleNerve I C hs ht).δ (0 : Fin (n + 2))) = fun F : ComposableArrows C (n + 1) ↦ F.δ₀ :=
+  funext (δ_zero_apply I hs ht)
+
+/-- The faces of the étale nerve, as functions, are those of the nerve. -/
+theorem coe_δ {n : ℕ} (i : Fin (n + 2)) :
+    ⇑((etaleNerve I C hs ht).δ i) = fun F : ComposableArrows C (n + 1) ↦ (nerve C).δ i F :=
+  funext (δ_apply I hs ht i)
+
 /-- The simplicial space underlying the étale nerve is the topological nerve. -/
 theorem comp_forget₂ :
     etaleNerve I C hs ht ⋙ forget₂ (ModelWithCorners.MfldCat I r) TopCat = topologicalNerve C :=
@@ -186,6 +204,44 @@ theorem isLocalDiffeomorph_totalArrow (Δ : SimplexCategoryᵒᵖ) (i j : Fin (�
       (fun F : (etaleNerve I C hs ht).obj Δ ↦
         (F : ComposableArrows C Δ.unop.len).totalArrow i j hij) :=
   ComposableArrows.isLocalDiffeomorph_totalArrow hs ht _ i j hij
+
+variable {I} in
+/-- The manifold of strings of no arrows is diffeomorphic to the manifold of objects, by taking the
+only vertex. -/
+def zeroDiffeomorph : (etaleNerve I C hs ht) _⦋0⦌ ≃ₘ^r⟮I, I⟯ C where
+  toFun σ := (σ : ComposableArrows C 0).left
+  invFun := ComposableArrows.mk₀
+  left_inv _ := ComposableArrows.ext₀ rfl
+  right_inv _ := rfl
+  contMDiff_toFun := (isLocalDiffeomorph_obj I hs ht (op ⦋0⦌) 0).contMDiff
+  contMDiff_invFun := by
+    let e := ComposableArrows.zeroHomeomorph hs.contMDiff.continuous
+      IsTopologicalGroupoid.continuous_unit
+    have he : (e.symm : C → ComposableArrows C 0) = ComposableArrows.mk₀ :=
+      funext (ComposableArrows.zeroHomeomorph_symm_apply hs.contMDiff.continuous
+        IsTopologicalGroupoid.continuous_unit)
+    have hcont : Continuous (ComposableArrows.mk₀ : C → ComposableArrows C 0) :=
+      he ▸ e.continuous_symm
+    -- Taking the vertex is a local diffeomorphism with section `mk₀`.
+    exact fun x ↦ (IsLocalDiffeomorphAt.of_comp_left
+      (M := C) (N := (etaleNerve I C hs ht) _⦋0⦌) (e := ComposableArrows.mk₀)
+      ((Diffeomorph.refl I C r).isLocalDiffeomorph x)
+      (isLocalDiffeomorph_obj I hs ht (op ⦋0⦌) 0 (ComposableArrows.mk₀ x))
+      hcont.continuousAt).contMDiffAt
+
+variable {I} in
+/-- The diffeomorphism from strings of no arrows to the objects takes the only vertex. -/
+@[simp]
+theorem zeroDiffeomorph_apply (σ : ComposableArrows C 0) : zeroDiffeomorph hs ht σ = σ.left :=
+  (rfl)
+
+variable {I} in
+/-- The inverse of the diffeomorphism from strings of no arrows to the objects sends an object to
+the string of no arrows at it. -/
+@[simp]
+theorem zeroDiffeomorph_symm_apply (x : C) :
+    (zeroDiffeomorph hs ht).symm x = ComposableArrows.mk₀ x :=
+  (rfl)
 
 instance [T2Space (Quiver.Total C)] (Δ : SimplexCategoryᵒᵖ) :
     T2Space ((etaleNerve I C hs ht).obj Δ) :=
