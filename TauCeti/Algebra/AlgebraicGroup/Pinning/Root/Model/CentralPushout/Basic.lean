@@ -71,7 +71,7 @@ subgroup do not need a field: they are given over a ring with connected spectrum
 * `TauCeti.SplitMaximalTorus.RootModel.exists_conjugatesBy_extendCoroot_flip_reflection`: the
   reflections of `E` are conjugations by rational points.
 * `TauCeti.SplitMaximalTorus.RootModel.isBorel_pushoutBorel`: `pushoutBorel` is a Borel subgroup of
-  `E`.
+  `E`, if `G'` is reductive and `μ₂ → G'` is the restriction of a cocharacter of `T`.
 
 ## References
 
@@ -436,7 +436,8 @@ variable [Finite ι]
 
 /-- **The Borel subgroup of `E = (G' × 𝔾ₘ) / μ₂`.** It is the parabolic subgroup of the cocharacter
 of `G' → E` given by the sum `2ρ` of the positive roots of `P`. Over a field of characteristic zero
-it is a Borel subgroup if `G'` is reductive (`isBorel_pushoutBorel`). -/
+it is a Borel subgroup if `G'` is reductive and `ε` is the restriction to `μ₂` of a cocharacter of
+`T` (`isBorel_pushoutBorel`). -/
 def pushoutBorel :
     HopfIdeal k (centralPushout hε (toMultiplicativeZMod_surjective 2)) :=
   parabolicDefiningHopfIdeal ((N.cocharacter (twoWeylVector P b)).comp
@@ -572,7 +573,8 @@ theorem isPositiveRoot_pushoutBorel_iff (i : ι) :
   omega
 
 include hμ hH in
-/-- The Borel subgroup of `E` is a Borel subgroup. -/
+/-- If `G'` is reductive and `ε` is the restriction to `μ₂` of a cocharacter `μ` of `T`, then
+`pushoutBorel` is a Borel subgroup of `E`. -/
 theorem isBorel_pushoutBorel : (N.pushoutBorel hε).IsBorel k := by
   have := hH.geometricallyConnected.connectedSpace
   -- The integers `dᵢ` exist because the restriction of `μ` to `μ₂` is central.

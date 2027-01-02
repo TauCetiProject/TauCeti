@@ -39,11 +39,14 @@ Over a field, it is reductive if `G` and `D(Z)` are. This applies to the quotien
 ## Main results
 
 * `TauCeti.DiagonalizableGroup.CentralPushout.isShortExact_toDiagonalizable_inl`: the extension.
-* `TauCeti.DiagonalizableGroup.CentralPushout.finiteType`: the quotient is of finite type.
+* `TauCeti.DiagonalizableGroup.CentralPushout.finiteType`: the quotient is of finite type if `G` is
+  and `Y` is finitely generated.
 * `TauCeti.DiagonalizableGroup.CentralPushout.smooth_of_range_eq_ker`: the quotient is smooth if `G`
   and `D(Z)` are.
-* `TauCeti.DiagonalizableGroup.CentralPushout.smooth`: in characteristic zero, it is smooth.
-* `TauCeti.DiagonalizableGroup.CentralPushout.reductive`: the quotient is reductive.
+* `TauCeti.DiagonalizableGroup.CentralPushout.smooth`: in characteristic zero, the quotient is
+  smooth if `G` is of finite type and `Y` is finitely generated.
+* `TauCeti.DiagonalizableGroup.CentralPushout.reductive`: over a field, the quotient is reductive if
+  `G` and `D(Z)` are.
 * `TauCeti.DiagonalizableGroup.CentralPushout.reductive_toMultiplicativeZMod`: the case
   `(G × 𝔾ₘ) / μₙ`.
 

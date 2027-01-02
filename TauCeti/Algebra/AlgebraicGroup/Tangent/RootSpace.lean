@@ -221,8 +221,8 @@ theorem adjointWeightSpace_mapDomainBialgHom_comp_of_injective {N : Type*} [Comm
     (π : H →ₐc[R] MonoidAlgebra R M) {q : M →* N} (hq : Function.Injective q) (m : M) :
     adjointWeightSpace ((MonoidAlgebra.mapDomainBialgHom R q).comp π) (q m) =
       adjointWeightSpace π m := by
-  rw [adjointWeightSpace_mapDomainBialgHom_comp, ← Set.image_singleton,
-    Set.preimage_image_eq _ hq, iSup_singleton]
+  simp only [adjointWeightSpace, BialgHom.comp_toCoalgHom]
+  exact DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp_of_injective _ π.toCoalgHom hq m
 
 /-- A tangent vector `x` has weight `α` exactly when the adjoint action of the universal point of
 `D(M)` on `R[M]`-valued derivations multiplies the derivation of `x` by the group-algebra basis
