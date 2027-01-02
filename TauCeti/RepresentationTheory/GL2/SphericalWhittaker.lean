@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Whittaker.Spherical
-import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.NumberTheory.LucasSequence.Specializations
 
 /-!
 # The spherical Whittaker function of `GL₂`
@@ -23,10 +23,13 @@ the Whittaker function `W_v(g) = ℓ (ρ g v)` on the matrices `diag(ϖ^m, 1)`:
 
 where `h_m(α, β) = ∑_{i ≤ m} α^i β^{m-i}` is the complete homogeneous symmetric polynomial of degree
 `m` in two variables. It satisfies `h₀ = 1`, `h₁ = α + β` and
-`h_{m+2} = (α + β) h_{m+1} - α β h_m` (`TauCeti.geom_sum₂_add_two`), it is symmetric
-(`geom_sum₂_comm`), and `h_m(α, α) = (m + 1) α^m` (`geom_sum₂_self`); its generating function is
-`((1 - α Y)(1 - β Y))⁻¹` (`PowerSeries.mk_geom_sum₂_mul_one_sub_C_mul_X_add_C_mul_X_sq`,
-`TauCeti.hasSum_geom_sum₂_mul_pow`). No case distinction `α ≠ β` is needed, and `α` and `β` need
+`h_{m+2} = (α + β) h_{m+1} - α β h_m`, since `h_m = U_{m+1}(α + β, α β)` is a value of the Lucas
+sequence (`TauCeti.lucasU_add_mul_succ`, `TauCeti.lucasU_add_two`), it is symmetric
+(`geom_sum₂_comm`), and `h_m(α, α) = (m + 1) α^m` (`geom_sum₂_self`). Its generating function is
+`((1 - α Y)(1 - β Y))⁻¹`: formally, since `h_m` is the value of the Dickson polynomial of the
+second kind at `α + β` with parameter `α β` (`Polynomial.dickson_two_eval_add`,
+`Polynomial.mk_dickson_two_eval_mul_one_sub_add_eq_one`), and analytically by
+`TauCeti.hasSum_geom_sum₂_mul_pow`. No case distinction `α ≠ β` is needed, and `α` and `β` need
 not be units.
 
 The proof reads the Hecke eigenvalues off the right cosets of the two double cosets: on the diagonal
@@ -40,9 +43,9 @@ the recurrence, without Schur polynomials.
 
 The results are also stated intrinsically, for functions `W` on `GL₂(K)` with `W(u g) = ψ(x) W(g)`
 for `u = !![1, x; 0, 1]`: these are the vectors of the representation coinduced from the character
-`ψ` of the upper unitriangular group, with evaluation at `1` as Whittaker functional. A function of
-this kind that is right invariant under `K₀` and an eigenfunction of `T₁` and `T₂` is determined by
-its value `W(1)`.
+`ψ` of the upper unitriangular group, with evaluation at `1` as Whittaker functional
+(`Representation.coindWhittakerFunctional`). A function of this kind that is right invariant under
+`K₀` and an eigenfunction of `T₁` and `T₂` is determined by its value `W(1)`.
 
 ## Main results
 
@@ -50,9 +53,9 @@ its value `W(1)`.
   `m < 0`.
 * `Representation.whittakerMap_apply_diagonal_pow_one`:
   `W_v(diag(ϖ^m, 1)) = q^{-m/2} h_m(α, β) ℓ(v)` for `m ≥ 0`.
-* `Representation.coind_apply_diagonal_pow_one`: the same for a Whittaker function `W` that is
-  spherical with the same Hecke eigenvalues, with `W(1)` in place of `ℓ(v)`.
-* `Representation.coind_eq_of_apply_one_eq`: such a function is determined by `W(1)`.
+* `Representation.coind_apply_diagonal_pow_one_of_spherical`: the same for a Whittaker function `W`
+  that is spherical with the same Hecke eigenvalues, with `W(1)` in place of `ℓ(v)`.
+* `Representation.coind_eq_of_apply_one_eq_of_spherical`: such a function is determined by `W(1)`.
 
 ## References
 
@@ -77,10 +80,6 @@ private theorem fun_zpow_eq_vecCons (l : Fin 2 → ℤ) : (fun i ↦ π ^ l i) =
   ext i
   fin_cases i <;> rfl
 
-private theorem antitone_vecCons_iff {a b : ℤ} : Antitone ![a, b] ↔ b ≤ a := by
-  rw [Fin.antitone_iff_succ_le]
-  simp [Fin.forall_fin_one]
-
 /-- The solution of the recurrence of the diagonal values of a spherical Whittaker function of
 `GL₂`: if `f(0) = c`, `s (α + β) f(0) = s² f(1)` and
 `s (α + β) f(m + 1) = s² f(m + 2) + α β f(m)`, then `s^m f(m) = h_m(α, β) c` with
@@ -89,21 +88,17 @@ private theorem pow_mul_eq_geom_sum₂_mul {s : kˣ} {α β c : k} {f : ℕ → 
     (h1 : (s : k) * (α + β) * f 0 = (s : k) ^ 2 * f (0 + 1))
     (hrec : ∀ m, (s : k) * (α + β) * f (m + 1) = (s : k) ^ 2 * f (m + 2) + α * β * f m) (m : ℕ) :
     (s : k) ^ m * f m = (∑ i ∈ range (m + 1), α ^ i * β ^ (m - i)) * c := by
-  let h (m : ℕ) : k := ∑ i ∈ range (m + 1), α ^ i * β ^ (m - i)
-  suffices key : (s : k) ^ m * f m = h m * c ∧ (s : k) ^ (m + 1) * f (m + 1) = h (m + 1) * c from
-    key.1
-  induction m with
-  | zero =>
-    refine ⟨by simp [h, h0], (Units.mul_right_inj s).1 ?_⟩
-    have e : h (0 + 1) = α + β := by simp [h, sum_range_succ, add_comm]
-    rw [e, ← h0]
-    linear_combination -h1
-  | succ m ih =>
-    refine ⟨ih.2, (Units.mul_right_inj s).1 ?_⟩
-    have hh : h (m + 1 + 1) = (α + β) * h (m + 1) - α * β * h m := geom_sum₂_add_two α β m
-    rw [hh]
-    linear_combination (-(s : k) ^ (m + 1)) * hrec m + (α + β) * (s : k) * ih.2 -
-      α * β * (s : k) * ih.1
+  have hu (n : ℕ) : (s : k) ^ (n + 2) * f (n + 2) =
+      (α + β) * ((s : k) ^ (n + 1) * f (n + 1)) - α * β * ((s : k) ^ n * f n) := by
+    linear_combination (-(s : k) ^ n) * hrec n
+  have hu₁ : (s : k) ^ (0 + 1) * f (0 + 1) = (α + β) * c :=
+    (Units.mul_right_inj s).1 (by linear_combination -h1 + (s : k) * (α + β) * h0)
+  rcases m with _ | m
+  · simp [h0]
+  · have h := eq_mul_lucasU_succ_sub_of_linearRec₂ (u := fun m ↦ (s : k) ^ m * f m) hu m
+    rw [hu₁, pow_zero, one_mul, h0] at h
+    rw [h, ← lucasU_add_mul_succ, lucasU_add_two]
+    ring
 
 /-! ### The diagonal values -/
 
@@ -117,7 +112,7 @@ theorem whittakerMap_apply_diagonal_vecCons_zpow_eq_zero [NoZeroDivisors k]
     (hv : v ∈ weightSpace (ρ.comp (integralGL R K (Fin 2)).subtype) 1) {a b : ℤ} (hab : a < b) :
     (whittakerMap ℓ v).val (GeneralLinearGroup.diagonal ![π ^ a, π ^ b]) = 0 := by
   have h := whittakerMap_apply_diagonal_zpow_eq_zero (n := 1) hπ hψ ℓ hv (l := ![a, b])
-    (by rw [antitone_vecCons_iff]; omega)
+    (by simp; omega)
   rwa [fun_zpow_eq_vecCons] at h
 
 /-- `W_v(diag(ϖ^m, 1)) = 0` for `m < 0`, if `v` is fixed by `GL₂(R)` and `ψ` is nontrivial on
@@ -145,7 +140,7 @@ theorem whittakerMap_doubleCosetOperator_minusculeDiag_one_apply_diagonal_vecCon
           (whittakerMap ℓ v).val (GeneralLinearGroup.diagonal ![π ^ (a + 1), π ^ b]) +
         (whittakerMap ℓ v).val (GeneralLinearGroup.diagonal ![π ^ a, π ^ (b + 1)]) := by
   have h := whittakerMap_doubleCosetOperator_minusculeDiag_apply_diagonal_zpow (n := 1) hϖ hπ hψ
-    ℓ hv (l := ![a, b]) (antitone_vecCons_iff.2 hab) (j := 1) (by norm_num)
+    ℓ hv (l := ![a, b]) (by simpa using hab) (j := 1) (by norm_num)
   have h₀ : #((univ : Finset (Fin 2)).inversions fun i ↦ decide (i ∈ ({0} : Finset (Fin 2)))) =
       1 := by
     rw [card_eq_one]
@@ -174,7 +169,7 @@ theorem whittakerMap_doubleCosetOperator_minusculeDiag_two_apply_diagonal_vecCon
         (GeneralLinearGroup.diagonal ![π ^ a, π ^ b]) =
       (whittakerMap ℓ v).val (GeneralLinearGroup.diagonal ![π ^ (a + 1), π ^ (b + 1)]) := by
   have h := whittakerMap_doubleCosetOperator_minusculeDiag_apply_diagonal_zpow (n := 1) hϖ hπ hψ
-    ℓ hv (l := ![a, b]) (antitone_vecCons_iff.2 hab) (j := 2) le_rfl
+    ℓ hv (l := ![a, b]) (by simpa using hab) (j := 2) le_rfl
   have h₀ : #((univ : Finset (Fin 2)).inversions fun i ↦ decide (i ∈ (univ : Finset (Fin 2)))) =
       0 := by
     rw [card_eq_zero]
@@ -258,26 +253,6 @@ end Diagonal
 
 section Coind
 
-variable (ψ) in
-/-- Evaluation at `1`, as a Whittaker functional on the space of Whittaker functions. -/
-private noncomputable def evalOne :
-    ((ofLinearCharacter (adjacentChar ψ 1)).coind
-      (upperUnitriangularGroup (Fin 2) K).subtype).whittakerFunctionals ψ :=
-  (whittakerFunctionalsEquiv _ ψ).symm (IntertwiningMap.id _)
-
-private theorem whittakerMap_evalOne
-    (W : coindV (upperUnitriangularGroup (Fin 2) K).subtype
-      (ofLinearCharacter (adjacentChar ψ 1))) :
-    whittakerMap (evalOne ψ) W = W := by
-  rw [← whittakerFunctionalsEquiv_apply, evalOne, LinearEquiv.apply_symm_apply,
-    IntertwiningMap.id_apply]
-
-private theorem evalOne_apply
-    (W : coindV (upperUnitriangularGroup (Fin 2) K).subtype
-      (ofLinearCharacter (adjacentChar ψ 1))) :
-    (evalOne ψ : Dual k _) W = W 1 := by
-  rw [evalOne, coe_whittakerFunctionalsEquiv_symm_apply, IntertwiningMap.id_apply]
-
 variable [IsDomain R] [IsDiscreteValuationRing R] [NoZeroDivisors k]
 
 /-- **The spherical Whittaker function of `GL₂`, intrinsically.** Let `ψ` be trivial on `R` and not
@@ -287,7 +262,7 @@ Let `s² = q` be the size of the residue field, and suppose that `T₁ = [K₀ d
 `W` by `s (α + β)` and `T₂ = [K₀ diag(ϖ, ϖ) K₀]` by `α β`. Then for `m ≥ 0`,
 
 `W(diag(ϖ^m, 1)) = s^{-m} h_m(α, β) W(1)`, with `h_m(α, β) = ∑_{i ≤ m} α^i β^{m-i}`. -/
-theorem coind_apply_diagonal_pow_one (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
+theorem coind_apply_diagonal_pow_one_of_spherical (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (hψ : ∀ x : R, ψ (algebraMap R K x) = 1)
     (hψ' : ∃ x : R, ψ ((π : K)⁻¹ * algebraMap R K x) ≠ 1)
     {W : coindV (upperUnitriangularGroup (Fin 2) K).subtype (ofLinearCharacter (adjacentChar ψ 1))}
@@ -303,15 +278,16 @@ theorem coind_apply_diagonal_pow_one (hϖ : Irreducible ϖ) (hπ : algebraMap R 
     (m : ℕ) :
     W (GeneralLinearGroup.diagonal ![π ^ m, 1]) =
       (((s ^ m)⁻¹ : kˣ) : k) * (∑ i ∈ range (m + 1), α ^ i * β ^ (m - i)) * W 1 := by
-  have h := whittakerMap_apply_diagonal_pow_one hϖ hπ hψ hψ' (evalOne ψ) hW hs hT₁ hT₂ m
-  rwa [whittakerMap_evalOne, evalOne_apply] at h
+  have h := whittakerMap_apply_diagonal_pow_one hϖ hπ hψ hψ' (coindWhittakerFunctional ψ) hW hs hT₁
+    hT₂ m
+  rwa [whittakerMap_coindWhittakerFunctional, coindWhittakerFunctional_apply] at h
 
 /-- **Uniqueness of the spherical Whittaker function of `GL₂`.** Let `ψ` be trivial on `R` and not
 on `ϖ⁻¹ R`. Two Whittaker functions for `ψ` that are right invariant under `K₀ = GL₂(R)` and
 eigenfunctions of `T₁ = [K₀ diag(ϖ, 1) K₀]` and `T₂ = [K₀ diag(ϖ, ϖ) K₀]` with the same eigenvalues
 are equal as soon as they agree at `1`. -/
-theorem coind_eq_of_apply_one_eq [Finite (ResidueField R)] [IsFractionRing R K] (hϖ : Irreducible ϖ)
-    (hπ : algebraMap R K ϖ = π)
+theorem coind_eq_of_apply_one_eq_of_spherical [Finite (ResidueField R)] [IsFractionRing R K]
+    (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (hψ : ∀ x : R, ψ (algebraMap R K x) = 1)
     (hψ' : ∃ x : R, ψ ((π : K)⁻¹ * algebraMap R K x) ≠ 1)
     {W W' : coindV (upperUnitriangularGroup (Fin 2) K).subtype
@@ -344,9 +320,10 @@ theorem coind_eq_of_apply_one_eq [Finite (ResidueField R)] [IsFractionRing R K] 
         one_smul, one_apply_eq_self]
     · exact ⟨c₁, by rw [map_sub, hT₁, hT₁', smul_sub]⟩
     · exact ⟨c₂, by rw [map_sub, hT₂, hT₂', smul_sub]⟩
-  have h := whittakerMap_apply_eq_zero_of_apply_eq_zero (n := 1) hϖ hπ hψ hψ' (evalOne ψ) hd hT
-    (by rw [evalOne_apply, Submodule.coe_sub, Pi.sub_apply, h1, sub_self])
-  rwa [whittakerMap_evalOne, sub_eq_zero] at h
+  have h := whittakerMap_apply_eq_zero_of_apply_eq_zero (n := 1) hϖ hπ hψ hψ'
+    (coindWhittakerFunctional ψ) hd hT
+    (by rw [coindWhittakerFunctional_apply, Submodule.coe_sub, Pi.sub_apply, h1, sub_self])
+  rwa [whittakerMap_coindWhittakerFunctional, sub_eq_zero] at h
 
 end Coind
 
