@@ -24,8 +24,9 @@ import TauCeti.MeasureTheory.Group.Arithmetic
 `(0, ∞)` with density `t⁻¹`. It is the image of Lebesgue measure under `Real.exp`
 (`TauCeti.map_volume_exp`, and `TauCeti.lintegral_multHaar_eq_lintegral_exp` for lower
 integrals and `TauCeti.eLpNorm_comp_log_multHaar` for `Lᵖ` seminorms) and under `u ↦ e ^ (-u)`
-(`TauCeti.map_volume_exp_neg`, `TauCeti.measurePreserving_exp_neg`), and `t ↦ -log t` carries it
-back to Lebesgue measure (`TauCeti.measurePreserving_neg_log`); in particular `Real.exp` is
+(`TauCeti.map_volume_exp_neg`, `TauCeti.measurePreserving_exp_neg`), and `Real.log` and
+`t ↦ -log t` carry it back to Lebesgue measure (`TauCeti.map_multHaar_log`,
+`TauCeti.measurePreserving_neg_log`); in particular `Real.exp` is
 quasi-measure-preserving from Lebesgue measure to Lebesgue measure on `(0, ∞)`
 (`TauCeti.quasiMeasurePreserving_exp`). It is invariant
 under every dilation `t ↦ c t` with `c > 0` (`TauCeti.map_multHaar_mul_left`,
@@ -168,6 +169,11 @@ theorem map_volume_exp : volume.map Real.exp = multHaar := by
   refine setLIntegral_congr_fun (Real.measurable_exp hs) fun u _ ↦ ?_
   rw [abs_of_pos (Real.exp_pos u), ← ENNReal.ofReal_mul (Real.exp_pos u).le,
     mul_inv_cancel₀ (Real.exp_ne_zero u), ENNReal.ofReal_one]
+
+/-- The logarithm carries `dt / t` back to Lebesgue measure; it inverts the exponential
+(`TauCeti.map_volume_exp`) on `(0, ∞)`. -/
+theorem map_multHaar_log : multHaar.map Real.log = volume := by
+  rw [← map_volume_exp, map_map Real.measurable_log Real.measurable_exp, Real.log_comp_exp, map_id]
 
 /-- `dt / t` is also the image of Lebesgue measure under `u ↦ e ^ (-u)`, since Lebesgue measure is
 invariant under `u ↦ -u`. -/

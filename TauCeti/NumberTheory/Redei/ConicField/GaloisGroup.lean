@@ -38,6 +38,10 @@ isomorphism. In characteristic not two with `a`, `b` not squares, it determines 
   from a given subfield. By
   `TauCeti.IsConicFieldOf.exists_apply_eq_and_adjoin_eq_top`, an embedding of the conic field can be
   made to send `√a` to a given square root of `a`.
+* `TauCeti.IsConicFieldOf.exists_mem_adjoin_simple_sq_eq_mul`: an element of `K(√a)` with a square
+  root in `F` outside `K(√a, √b)` is `x + y √a` times a square of `K(√a)`, up to the factor `b`.
+* `TauCeti.IsConicFieldOf.not_commute`: for `a`, `b` nonzero and `2 ≠ 0` in `K`, an automorphism
+  negating `√a` does not commute with one that fixes `√a` and negates `√b`.
 * `TauCeti.IsConicFieldOf.isSplittingField`: for `a` not a square and `y ≠ 0` (for example `b` not a
   square, by `TauCeti.IsConicFieldOf.y_ne_zero`), `F` is the splitting field of
   `X⁴ - 2x X² + b z²`, whose roots are the square roots of `x + y √a` and of `x - y √a`.
@@ -183,6 +187,98 @@ theorem exists_apply_eq_and_adjoin_eq_top {Ω : Type*} [Field Ω] [Algebra K Ω]
     · exact ⟨-sa', by rw [map_neg, h1, neg_neg], by rw [neg_sq, hsa']⟩
   obtain ⟨r, hr, htop⟩ := h.exists_sq_eq_and_adjoin_eq_top ha hsa₀ hsb
   exact ⟨sa₀, sb, r, hi, hsa₀, hsb, hr, htop⟩
+
+/-- **Square roots of elements of `K(√a)` in a conic field.** In characteristic not two, let `a`
+not be a square, let `F` be a conic field of `(a, b)` at `(x, y, z)`, and let `sa`, `sb ∈ F` be
+square roots of `a`, `b`. If `w ∈ F` has `w² ∈ K(sa)` and `w ∉ K(sa, sb)`, then `w²` is
+`x + y sa` times `g²` or times `b g²`, for some `g ∈ K(sa)`. -/
+theorem exists_mem_adjoin_simple_sq_eq_mul [NeZero (2 : K)] (h : IsConicFieldOf a b x y z F)
+    (ha : ¬IsSquare a) {sa sb w : F} (hsa : sa ^ 2 = algebraMap K F a)
+    (hsb : sb ^ 2 = algebraMap K F b) (hw2 : w ^ 2 ∈ K⟮sa⟯) (hw : w ∉ adjoin K {sa, sb}) :
+    ∃ g ∈ K⟮sa⟯, w ^ 2 = g ^ 2 * (algebraMap K F x + algebraMap K F y * sa) ∨
+      w ^ 2 = algebraMap K F b * g ^ 2 * (algebraMap K F x + algebraMap K F y * sa) := by
+  have : NeZero (2 : F) :=
+    NeZero.nat_of_injective (n := 2) (f := algebraMap K F) (algebraMap K F).injective
+  obtain ⟨r, hr, htop⟩ := h.exists_sq_eq_and_adjoin_eq_top ha hsa hsb
+  have hsaE : sa ∈ adjoin K {sa, sb} := subset_adjoin K _ (by simp)
+  have hβ : algebraMap K F x + algebraMap K F y * sa ∈ K⟮sa⟯ :=
+    add_mem (IntermediateField.algebraMap_mem _ _)
+      (mul_mem (IntermediateField.algebraMap_mem _ _) (mem_adjoin_simple_self K sa))
+  have hr2 : r ^ 2 ∈ adjoin K {sa, sb} := hr ▸ adjoin_simple_le_iff.mpr hsaE hβ
+  -- The conic field is `K(√a, √b)(r)`, and `r ∉ K(√a, √b)` as `w ∉ K(√a, √b)`.
+  have hwmem : w ∈ adjoin K {sa, sb} ⊔ K⟮r⟯ := by
+    rw [← adjoin_union, Set.insert_union, Set.singleton_union, htop]
+    exact mem_top
+  have hrE : r ∉ adjoin K {sa, sb} := fun hrE ↦
+    hw (by rwa [sup_eq_left.mpr (adjoin_simple_le_iff.mpr hrE)] at hwmem)
+  -- So `w = e₁ + e₂ r` with `e₁`, `e₂ ∈ K(√a, √b)`, and `e₁ e₂ = 0` as `w² ∈ K(√a, √b)`.
+  obtain ⟨e₁, e₂, he₁, he₂, rfl⟩ :=
+    TauCeti.IntermediateField.exists_add_mul_of_mem_sup_adjoin_sq hr2 hwmem
+  rcases mul_eq_zero.mp ((add_mul_sq_mem_iff_mul_eq_zero hr2 hrE he₁ he₂).mp
+    (adjoin_simple_le_iff.mpr hsaE hw2)) with rfl | rfl
+  swap
+  · exact absurd (by simpa using he₁) hw
+  rw [zero_add] at hw2 ⊢
+  -- Now `w = e₂ r`, and `e₂² = w² / (x + y √a)` lies in `K(√a)`.
+  have hβ0 : algebraMap K F x + algebraMap K F y * sa ≠ 0 := fun h0 ↦ hrE (by
+    rw [(pow_eq_zero_iff two_ne_zero).mp (hr.trans h0)]
+    exact zero_mem _)
+  have he₂sq : e₂ ^ 2 ∈ K⟮sa⟯ := by
+    rw [← mul_div_cancel_right₀ (e₂ ^ 2) hβ0, ← hr, ← mul_pow]
+    exact div_mem hw2 (hr ▸ hβ)
+  rw [Set.insert_eq, adjoin_union] at he₂
+  by_cases hsbK : sb ∈ K⟮sa⟯
+  · rw [sup_eq_left.mpr (adjoin_simple_le_iff.mpr hsbK)] at he₂
+    exact ⟨e₂, he₂, .inl (by rw [mul_pow, hr])⟩
+  have hsb2 : sb ^ 2 ∈ K⟮sa⟯ := hsb ▸ IntermediateField.algebraMap_mem _ _
+  obtain ⟨p, q, hp, hq, rfl⟩ :=
+    TauCeti.IntermediateField.exists_add_mul_of_mem_sup_adjoin_sq hsb2 he₂
+  rcases mul_eq_zero.mp ((add_mul_sq_mem_iff_mul_eq_zero hsb2 hsbK hp hq).mp he₂sq) with rfl | rfl
+  · exact ⟨q, hq, .inr (by rw [zero_add, mul_pow, mul_pow, hsb, hr]; ring)⟩
+  · exact ⟨p, hp, .inl (by rw [zero_mul, add_zero, mul_pow, hr])⟩
+
+/-! ### Automorphisms that do not commute -/
+
+/-- **Noncommuting automorphisms of a conic field.** In characteristic not two, let `a` and `b` be
+nonzero and let `√a`, `√b` be square roots of them in a conic field of `(a, b)`. An automorphism
+that negates `√a` does not commute with one that fixes `√a` and negates `√b`. -/
+theorem not_commute [NeZero (2 : K)] (h : IsConicFieldOf a b x y z F) (ha : a ≠ 0) (hb : b ≠ 0)
+    {sa sb : F} (hsa : sa ^ 2 = algebraMap K F a) (hsb : sb ^ 2 = algebraMap K F b)
+    {σ φ : F ≃ₐ[K] F} (hσ : σ sa = -sa) (hφa : φ sa = sa) (hφb : φ sb = -sb) :
+    ¬Commute σ φ := by
+  have : NeZero (2 : F) :=
+    NeZero.nat_of_injective (n := 2) (f := algebraMap K F) (algebraMap K F).injective
+  have hne {s : F} {c : K} (hc : c ≠ 0) (hs : s ^ 2 = algebraMap K F c) : s ≠ 0 :=
+    pow_ne_zero_iff two_ne_zero |>.mp (hs ▸ (_root_.map_ne_zero _).mpr hc)
+  have hself {s : F} (hs : s = -s) : s = 0 :=
+    (mul_eq_zero.mp (by linear_combination hs : (2 : F) * s = 0)).resolve_left two_ne_zero
+  have hns : ¬IsSquare a := by
+    rintro ⟨c, rfl⟩
+    refine hne ha hsa (hself ?_)
+    rcases sq_eq_sq_iff_eq_or_eq_neg.mp (hsa.trans (by rw [map_mul, sq]) :
+      sa ^ 2 = algebraMap K F c ^ 2) with rfl | rfl <;> simpa using hσ
+  have hz := h.z_ne_zero hns
+  obtain ⟨r, hr, -⟩ := h.exists_sq_eq_and_adjoin_eq_top hns hsa hsb
+  obtain ⟨r', hr', hrr'⟩ :=
+    exists_sq_eq_sub_and_mul_eq hsa hsb (isConicFieldOf_iff.mp h).2.1 hr (.inl hns)
+  have hmul : r * r' ≠ 0 := hrr' ▸ mul_ne_zero ((_root_.map_ne_zero _).mpr hz) (hne hb hsb)
+  -- `φ` negates `r r' = z √b`, and it sends `r` to `± r`, while `σ` sends `r` to `± r'`.
+  have hφrr : φ r * φ r' = -(r * r') := by
+    rw [← map_mul, hrr']
+    simp [hφb]
+  have hφr : φ r = r ∨ φ r = -r := sq_eq_sq_iff_eq_or_eq_neg.mp (by
+    rw [← map_pow, hr]
+    simp [hφa])
+  have hσr : σ r = r' ∨ σ r = -r' := sq_eq_sq_iff_eq_or_eq_neg.mp (by
+    rw [← map_pow, hr, hr']
+    simp [hσ, sub_eq_add_neg])
+  intro hcomm
+  have hfix : σ (φ r) = φ (σ r) := DFunLike.congr_fun hcomm.eq r
+  refine hmul (hself ?_)
+  rw [← hφrr]
+  rcases hφr with h1 | h1 <;> rcases hσr with h2 | h2 <;>
+    simp only [h1, h2, map_neg, neg_neg, neg_inj] at hfix ⊢ <;>
+    first | linear_combination r * hfix | linear_combination -r * hfix
 
 /-! ### The splitting field of a quartic -/
 

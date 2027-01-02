@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Functor.Category
+public import Mathlib.CategoryTheory.Functor.ReflectsIso.Basic
 
 /-!
 # Algebras for pointed and coalgebras for copointed endofunctors
@@ -15,8 +16,8 @@ retraction of the pointing `η`. Dually, a coalgebra for a copointed endofunctor
 structure map which is a section of `ε`. No monad or comonad multiplication is assumed.
 
 The forgetful functors to the base category are `PointedEndofunctor.Algebra.forget` and
-`CopointedEndofunctor.Coalgebra.forget`. The identity structures at the end of each section give
-concrete objects.
+`CopointedEndofunctor.Coalgebra.forget`; they are faithful and reflect isomorphisms. The identity
+structures at the end of each section give concrete objects.
 -/
 
 public section
@@ -76,11 +77,38 @@ lemma comp_f {A B D : PointedEndofunctor.Algebra R η} (f : A ⟶ B) (g : B ⟶ 
     (f ≫ g).f = f.f ≫ g.f :=
   rfl
 
+/-- An isomorphism of underlying objects that commutes with the structure maps is an isomorphism
+of algebras for a pointed endofunctor. -/
+def isoMk {A B : PointedEndofunctor.Algebra R η} (e : A.obj ≅ B.obj)
+    (h : R.map e.hom ≫ B.str = A.str ≫ e.hom := by cat_disch) : A ≅ B where
+  hom := { f := e.hom, comm := h }
+  inv := { f := e.inv, comm := by simp [← cancel_mono e.hom, ← h, ← R.map_comp_assoc] }
+
+/-- The forward morphism of `isoMk e h` has underlying morphism `e.hom`. -/
+@[simp]
+lemma isoMk_hom_f {A B : PointedEndofunctor.Algebra R η} (e : A.obj ≅ B.obj)
+    (h : R.map e.hom ≫ B.str = A.str ≫ e.hom) : (isoMk e h).hom.f = e.hom :=
+  (rfl)
+
+/-- The inverse morphism of `isoMk e h` has underlying morphism `e.inv`. -/
+@[simp]
+lemma isoMk_inv_f {A B : PointedEndofunctor.Algebra R η} (e : A.obj ≅ B.obj)
+    (h : R.map e.hom ≫ B.str = A.str ≫ e.hom) : (isoMk e h).inv.f = e.inv :=
+  (rfl)
+
 /-- The forgetful functor from algebras for a pointed endofunctor to the base category. -/
 @[expose, simps]
 def forget (R : C ⥤ C) (η : 𝟭 C ⟶ R) : PointedEndofunctor.Algebra R η ⥤ C where
   obj A := A.obj
   map f := f.f
+
+/-- A morphism of algebras for a pointed endofunctor is determined by its underlying morphism. -/
+instance forget_faithful : (forget R η).Faithful where
+  map_injective h := hom_ext h
+
+/-- A morphism of algebras for a pointed endofunctor is invertible if its underlying morphism is. -/
+instance forget_reflects_iso : (forget R η).ReflectsIsomorphisms where
+  reflects f (_ : IsIso f.f) := (isoMk (asIso f.f) f.comm).isIso_hom
 
 /-- Every object carries the identity algebra for the identity pointed endofunctor. -/
 @[expose]
@@ -148,11 +176,40 @@ lemma comp_f {A B D : CopointedEndofunctor.Coalgebra L ε} (f : A ⟶ B) (g : B 
     (f ≫ g).f = f.f ≫ g.f :=
   rfl
 
+/-- An isomorphism of underlying objects that commutes with the structure maps is an isomorphism
+of coalgebras for a copointed endofunctor. -/
+def isoMk {A B : CopointedEndofunctor.Coalgebra L ε} (e : A.obj ≅ B.obj)
+    (h : A.str ≫ L.map e.hom = e.hom ≫ B.str := by cat_disch) : A ≅ B where
+  hom := { f := e.hom, comm := h }
+  inv := { f := e.inv, comm := by simp [← cancel_epi e.hom, ← reassoc_of% h, ← L.map_comp] }
+
+/-- The forward morphism of `isoMk e h` has underlying morphism `e.hom`. -/
+@[simp]
+lemma isoMk_hom_f {A B : CopointedEndofunctor.Coalgebra L ε} (e : A.obj ≅ B.obj)
+    (h : A.str ≫ L.map e.hom = e.hom ≫ B.str) : (isoMk e h).hom.f = e.hom :=
+  (rfl)
+
+/-- The inverse morphism of `isoMk e h` has underlying morphism `e.inv`. -/
+@[simp]
+lemma isoMk_inv_f {A B : CopointedEndofunctor.Coalgebra L ε} (e : A.obj ≅ B.obj)
+    (h : A.str ≫ L.map e.hom = e.hom ≫ B.str) : (isoMk e h).inv.f = e.inv :=
+  (rfl)
+
 /-- The forgetful functor from coalgebras for a copointed endofunctor to the base category. -/
 @[expose, simps]
 def forget (L : C ⥤ C) (ε : L ⟶ 𝟭 C) : CopointedEndofunctor.Coalgebra L ε ⥤ C where
   obj A := A.obj
   map f := f.f
+
+/-- A morphism of coalgebras for a copointed endofunctor is determined by its underlying
+morphism. -/
+instance forget_faithful : (forget L ε).Faithful where
+  map_injective h := hom_ext h
+
+/-- A morphism of coalgebras for a copointed endofunctor is invertible if its underlying morphism
+is. -/
+instance forget_reflects_iso : (forget L ε).ReflectsIsomorphisms where
+  reflects f (_ : IsIso f.f) := (isoMk (asIso f.f) f.comm).isIso_hom
 
 /-- Every object carries the identity coalgebra for the identity copointed endofunctor. -/
 @[expose]
