@@ -44,7 +44,8 @@ with the single descent `0`.
   version for a single shape (`Nat.Partition.sum_perm_rsk_fst_eq_descentSet_inv_descentSet`).
 * `TauCeti.card_perm_descentSet_pair`: the number of permutations with `Des(σ⁻¹) = S` and
   `Des(σ) = T`, with its version for a single shape
-  (`TauCeti.card_perm_rsk_fst_eq_descentSet_pair`), its transposed form
+  (`TauCeti.card_perm_rsk_fst_eq_descentSet_pair`) and for the shapes with a given property
+  (`Nat.card_perm_wordShape_descentSet_pair`), its transposed form
   (`TauCeti.card_perm_descentSet_pair_sdiff`) and the count by one descent set
   (`TauCeti.card_perm_descentSet_eq`).
 * `TauCeti.sum_perm_pow_maj_inv_mul_pow_maj`: the double Eulerian identity.
@@ -57,6 +58,12 @@ with the single descent `0`.
   Proposition 10.6.
 * A. M. Garsia and I. Gessel, *Permutation statistics and partitions*, Advances in Mathematics 31
   (1979), for the joint distribution of the major indices.
+* C. Defant, AxiomMath/EnumerativeCombinatorics,
+  https://github.com/AxiomMath/EnumerativeCombinatorics, commit
+  21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0. In
+  `EnumerativeCombinatorics/YoungTableau/Schensted.lean`,
+  `EnumerativeCombinatorics.sum_filter_rskShape_eq_sum_partition`, for a sum of any function of the
+  two descent sets, is the model for `Nat.card_perm_wordShape_descentSet_pair`.
 -/
 
 public section
@@ -152,6 +159,24 @@ theorem card_perm_rsk_fst_eq_descentSet_pair {n : ℕ} (μ : n.Partition) (S T :
   simp only [standardDescentCount_def, card_filter, sum_mul_sum, ite_and, ite_mul,
     one_mul, zero_mul, Finset.sum_ite_irrel, sum_const_zero]
 
+/-- **Pairs of descent sets, for the shapes with a given property**: the permutations of `Fin n`
+whose insertion tableau has a shape with the property `p` and for which `Des(σ⁻¹) = S` and
+`Des(σ) = T` number `∑ d_μ(S) d_μ(T)`, summed over the partitions `μ` of `n` whose diagram has the
+property `p`, where `d_μ(S)` is the number of standard Young tableaux of shape `μ` with descent
+set `S`. -/
+theorem _root_.Nat.card_perm_wordShape_descentSet_pair (n : ℕ) (p : YoungDiagram → Prop)
+    [DecidablePred p] (S T : Finset ℕ) :
+    #{σ : Equiv.Perm (Fin n) |
+        p (List.ofFn σ).wordShape ∧ descentSet ⇑σ⁻¹ = S ∧ descentSet σ = T} =
+      ∑ μ : n.Partition with p (YoungDiagram.ofPartition μ),
+        standardDescentCount (YoungDiagram.ofPartition μ) S *
+          standardDescentCount (YoungDiagram.ofPartition μ) T := by
+  have h := sum_card_fiberwise_eq_card_filter
+    {σ : Equiv.Perm (Fin n) | descentSet ⇑σ⁻¹ = S ∧ descentSet σ = T}
+    {μ | p (YoungDiagram.ofPartition μ)} fun σ => (rsk n σ).1
+  simpa [filter_filter, and_comm (a := p _), and_comm (a := (rsk n _).1 = _),
+    ← card_perm_rsk_fst_eq_descentSet_pair] using h.symm
+
 /-- **Pairs of descent sets**: the number of permutations `σ` of `Fin n` with `Des(σ⁻¹) = S` and
 `Des(σ) = T` is the sum over the partitions `μ` of `n` of the number of standard Young tableaux of
 shape `μ` with descent set `S` times the number with descent set `T`. -/
@@ -159,9 +184,7 @@ theorem card_perm_descentSet_pair (n : ℕ) (S T : Finset ℕ) :
     #{σ : Equiv.Perm (Fin n) | descentSet ⇑σ⁻¹ = S ∧ descentSet σ = T} =
       ∑ μ : n.Partition, standardDescentCount (YoungDiagram.ofPartition μ) S *
         standardDescentCount (YoungDiagram.ofPartition μ) T := by
-  simp only [← card_perm_rsk_fst_eq_descentSet_pair, and_comm (a := (rsk n _).1 = _),
-    ← filter_filter]
-  exact card_eq_sum_card_fiberwise fun _ _ => mem_univ _
+  simpa using Nat.card_perm_wordShape_descentSet_pair n (fun _ => True) S T
 
 /-- **The transposed form of the count of pairs of descent sets**: for `T ⊆ {0, …, n - 2}`, the
 number of permutations `σ` of `Fin n` with `Des(σ⁻¹) = S` whose descent set is the complement of `T`
