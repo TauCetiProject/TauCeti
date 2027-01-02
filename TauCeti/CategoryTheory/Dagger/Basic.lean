@@ -312,6 +312,14 @@ theorem eq_comp_dagger_of_comp_eq {u : Y ⟶ Z} {v : Y ⟶ X} {w : Z ⟶ X}
     (hw : w ≫ dagger w = 𝟙 Z) (h : u ≫ w = v) : u = v ≫ dagger w := by
   rw [← h, Category.assoc, hw, Category.comp_id]
 
+/-- Let `a` be a coisometry, `dagger a ≫ a = 𝟙`, and let `t = a ≫ s` factor through `a`. If
+`dagger t ≫ a = a`, then `a ≫ dagger a = t`. In operator notation: if `a a† = 1`, `t = s a` and
+`a t† = a`, then `a† a = t`. -/
+theorem self_comp_dagger_eq_of_coisometry {a : X ⟶ Y} {t : X ⟶ X} (ha : dagger a ≫ a = 𝟙 Y)
+    {s : Y ⟶ X} (hs : a ≫ s = t) (ht : dagger t ≫ a = a) : a ≫ dagger a = t := by
+  have h : dagger s = a := by simpa [← hs, ha] using ht
+  rw [← hs, ← h, dagger_dagger]
+
 /-- Isometries `v : Y ⟶ X` and `w : Z ⟶ X` with the same range projection
 `dagger v ≫ v = dagger w ≫ w` differ by the unitary `v ≫ dagger w`; by
 `TauCeti.eq_comp_dagger_of_comp_eq` it is the only arrow `u` with `u ≫ w = v`. -/
