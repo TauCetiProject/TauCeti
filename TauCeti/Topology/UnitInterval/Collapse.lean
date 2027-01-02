@@ -90,10 +90,8 @@ theorem _root_.IsClosed.exists_collapsing_gaps {A : Set unitInterval} (hA : IsCl
     obtain ⟨w, rfl⟩ := hq.surjective z
     by_cases hwA : w ∈ A
     · exact ⟨w, hwA, rfl⟩
-    obtain ⟨s, hs, t, ht, -, -, hw, hst⟩ := hA.exists_gap_of_mem_Icc h0 h1 w.property
-    have hsw : s < w := hw.1.lt_of_ne fun h ↦ hwA (h ▸ hs)
-    refine ⟨s, hs, (hqi s w hsw).2 ⟨⟨(s, t), hs, ht, hsw.trans_le hw.2, ?_⟩, le_rfl, hw.2⟩⟩
-    exact eq_empty_iff_forall_notMem.2 fun z hz ↦ (hst z hz.2).elim hz.1.1.not_ge hz.1.2.not_ge
+    obtain ⟨s, hs, t, ht, hw, hst⟩ := hA.exists_gap_of_mem_Icc_of_notMem h0 h1 w.property hwA
+    exact ⟨s, hs, (hqi s w hw.1).2 ⟨⟨(s, t), hs, ht, hw.1.trans hw.2, hst⟩, le_rfl, hw.2.le⟩⟩
   · rintro ⟨⟨⟨u, v⟩, hu, hv, huv, h⟩, hus, htv⟩
     exact subset_empty_iff.1 <| (inter_subset_inter_left _ (Ioo_subset_Ioo hus htv)).trans h.subset
 

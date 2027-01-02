@@ -36,6 +36,11 @@ used; in particular `f` need not be continuous.
 * `TauCeti.exists_isClosed_forall_eq_iff`: the maximal loop cancellation theorem.
 * `TauCeti.pairwiseDisjoint_Icc_of_forall_eq_iff`: the closed intervals that are cut out are
   pairwise disjoint.
+* `Set.InjOn.eq_univ_of_forall_eq`: an injective map has no loops to cut out.
+
+In general `A` is not unique. For example, `Iic a ∪ {⊤}` is as in the theorem if `f` is injective on
+`Iic a` and `f a = f ⊤`, see `Set.InjOn.eq_iff_Ioo_inter_Iic_union_singleton_top_eq_empty` in
+`TauCeti.Order.Interval.Set.Injective`, which also has the dual statement.
 
 ## References
 
@@ -141,3 +146,20 @@ theorem pairwiseDisjoint_Icc_of_forall_eq_iff {α X : Type*} [LinearOrder α] {f
     rfl
 
 end TauCeti
+
+namespace Set.InjOn
+
+/-- An injective map has no loops to cut out: if `A` is a closed set containing both ends, `f` is
+injective on `A`, and `f` takes equal values at any two points of `A` with no point of `A` strictly
+between them, then `A` is everything. -/
+theorem eq_univ_of_forall_eq {α X : Type*} [CompleteLinearOrder α] [TopologicalSpace α]
+    [OrderTopology α] {f : α → X} {A : Set α} (hf : InjOn f A) (hA : IsClosed A) (hbot : ⊥ ∈ A)
+    (htop : ⊤ ∈ A) (hloop : ∀ s ∈ A, ∀ t ∈ A, s < t → Ioo s t ∩ A = ∅ → f s = f t) :
+    A = univ := by
+  refine eq_univ_of_forall fun x ↦ by_contra fun hxA ↦ ?_
+  obtain ⟨l, hl, r, hr, hx, hgap⟩ :=
+    hA.exists_gap_of_mem_Icc_of_notMem hbot htop ⟨bot_le, le_top⟩ hxA
+  have hlr := hx.1.trans hx.2
+  exact hlr.ne (hf hl hr (hloop l hl r hr hlr hgap))
+
+end Set.InjOn
