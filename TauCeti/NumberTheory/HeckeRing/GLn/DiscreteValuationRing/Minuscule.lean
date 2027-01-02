@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.PositiveMonoid
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
@@ -53,6 +54,8 @@ orbit-stabilizer theorem is the number of `(n - j)`-dimensional subspaces of `k�
 
 ## Main results
 
+* `HeckeRing.GLn.fundamentalCocharacter_id_eq_minusculeDiag`: the matrices `η_1, …, η_{n-1}` are the
+  fundamental cocharacters of `GL_n`.
 * `HeckeRing.GLn.map_mem_conjAct_minusculeDiag_iff`: the integral points of `η_j GL_n(R) η_j⁻¹`.
 * `HeckeRing.GLn.relIndex_conjAct_minusculeDiag`: `[K : K ∩ η_j K η_j⁻¹]` is the index of the
   stabilizer of `S_j` in `GL_n(k)`.
@@ -110,6 +113,14 @@ theorem minusculeDiag_def (π : Kˣ) (n j : ℕ) :
     minusculeDiag π n j = GeneralLinearGroup.diagonal fun i : Fin n ↦ if (i : ℕ) <
         j then π else 1 :=
   (rfl)
+
+/-- For the blocks of size one, the `j`-th fundamental cocharacter of `GL_{n+1}` is the matrix
+`η_{j+1}`. -/
+theorem fundamentalCocharacter_id_eq_minusculeDiag {n : ℕ} (π : Kˣ) (j : Fin n) :
+    fundamentalCocharacter id π j = minusculeDiag π (n + 1) (j + 1) := by
+  rw [fundamentalCocharacter, blockCocharacter_def, minusculeDiag_def]
+  refine congrArg GeneralLinearGroup.diagonal (funext fun i ↦ ?_)
+  by_cases hi : (i : ℕ) < j + 1 <;> simp [hi, Fin.lt_def]
 
 /-- The entries of `diag(π^{(i)}, 1^{(n - i)})⁻¹ M diag(π'^{(j)}, 1^{(n - j)})`: the rows `a < i`
 are divided by `π` and the columns `b < j` multiplied by `π'`. For `π' = π` and `i = j` this is

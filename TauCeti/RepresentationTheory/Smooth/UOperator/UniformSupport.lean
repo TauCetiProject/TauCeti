@@ -105,10 +105,8 @@ theorem invariantsUOperator_eq_zero_of_notMem [Fintype κ]
       (Finset.dvd_prod_of_mem (fun j ↦ t j ^ m j) (Finset.mem_univ i))
     rw [hq, map_mul, map_pow, invariantsUOperator_pow_mul _ _ _ (t := s (t i)) (g := s q) fun n ↦
       hsplit _ (.inr ⟨i, rfl⟩) _ ⟨t i ^ n * q, by simp⟩, hc, zero_mul]
-  -- `U_g` is the product of the operators of the four factors
-  rw [invariantsUOperator_mul _ _ _ fun c hc ↦ ⟨1, c, by simp, by simp, hR y hy c hc⟩, mul_assoc x,
-    invariantsUOperator_mul _ _ _ fun c hc ↦ ⟨c, 1, by simp, hK₀ x hx c hc, by simp⟩,
-    invariantsUOperator_mul _ _ _ (hsplit d (.inl hd) _ ⟨_, rfl⟩), h0, mul_zero, mul_zero, zero_mul]
+  rw [ρ.invariantsUOperator_mul_mul_mul K hK (hK₀ x hx) (hsplit d (.inl hd) _ ⟨_, rfl⟩) (hR y hy),
+    h0, mul_zero, zero_mul]
 
 end Ring
 
