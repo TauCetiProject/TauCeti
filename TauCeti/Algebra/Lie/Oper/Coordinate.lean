@@ -491,7 +491,7 @@ theorem operCoordinatesChange_add_C_mul (φ : FormalCoordinate R) (q w : ν → 
       t.operCoordinatesChange hρ p φ q j + HahnSeries.C c *
         (t.operCoordinatesChange hρ p φ w j - t.operCoordinatesChange hρ p φ 0 j) := by
   let _ : Invertible (2 : R) :=
-    invertibleTwoOfRingHom (algebraMap K R)
+    invertibleMapOfNat (algebraMap K R) 2
   have hc : (LaurentSeries.substAlgEquivRestrictScalars K φ).toAlgHom (HahnSeries.C c) =
       HahnSeries.C c := by
     simp

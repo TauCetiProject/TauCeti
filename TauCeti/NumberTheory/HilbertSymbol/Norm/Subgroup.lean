@@ -181,7 +181,8 @@ subgroup `⊤`: every unit is a norm from the split quadratic algebra `R[√a]`.
 theorem quadraticNormSubgroup_eq_top_of_isSquare [Invertible (2 : R)] {a : Rˣ} (ha : IsSquare a) :
     quadraticNormSubgroup (a : R) = ⊤ := by
   refine eq_top_iff.mpr fun b _ ↦ ?_
-  obtain ⟨x, y, h⟩ := IsSquare.exists_eq_sq_sub_mul_sq (Units.isSquare_coe_iff.mpr ha) a.isUnit b
+  obtain ⟨x, y, h⟩ := IsSquare.exists_eq_sq_sub_mul_sq (Units.isSquare_coe_iff.mpr ha) a.isUnit
+    (isUnit_of_invertible (2 : R)) b
   exact (mem_quadraticNormSubgroup_iff_exists_norm_eq _ _).mpr
     ⟨⟨x, y⟩, by rw [QuadraticAlgebra.norm_def, h]; ring⟩
 

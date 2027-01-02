@@ -55,7 +55,7 @@ theorem isModeBracket_completedOperPoisson :
         (4 • OreExtension.monomial 1 (MvPolynomial.X ((), 0)) +
           2 • OreExtension.monomial 0 (MvPolynomial.X ((), 1)) - OreExtension.monomial 3 1) := by
       simp [← OreExtension.C_mul_X_pow_eq_monomial]
-    have h2 := two_mul_map_invOf_two (algebraMap R (LaurentCoordinateAlgebra Unit R))
+    have h2 := ofNat_mul_map_invOf_ofNat (algebraMap R (LaurentCoordinateAlgebra Unit R)) 2
     rw [completedOperPoisson_coord_coord, operPoisson_X_X, hH,
       show -1 - m + n + 2 = n - m + 1 by ring, show -1 - m + n + 4 = n - m + 3 by ring]
     simp only [map_add, map_sub, map_smul, map_nsmul, add_smul, sub_smul, smul_assoc,

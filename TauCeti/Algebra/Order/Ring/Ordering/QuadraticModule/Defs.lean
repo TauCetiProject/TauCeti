@@ -76,9 +76,8 @@ end CommSemiring
 whole ring, since `a = ((a + 1) / 2) ^ 2 - ((a - 1) / 2) ^ 2` for every `a`. -/
 theorem IsQuadraticModule.eq_univ_of_neg_one_mem {A : Type*} [CommRing A] {Q : Set A}
     (hQ : IsQuadraticModule Q) (h2 : IsUnit (2 : A)) (h : -1 ∈ Q) : Q = Set.univ := by
-  let := h2.invertible
   refine Set.eq_univ_of_forall fun a ↦ ?_
-  obtain ⟨x, y, rfl⟩ := IsSquare.exists_eq_sq_sub_mul_sq IsSquare.one isUnit_one a
+  obtain ⟨x, y, rfl⟩ := IsSquare.exists_eq_sq_sub_mul_sq IsSquare.one isUnit_one h2 a
   simpa only [mul_one, mul_neg_one, one_mul, sq, sub_eq_add_neg] using
     hQ.add_mem (hQ.mul_self_mul_mem x hQ.one_mem) (hQ.mul_self_mul_mem y h)
 

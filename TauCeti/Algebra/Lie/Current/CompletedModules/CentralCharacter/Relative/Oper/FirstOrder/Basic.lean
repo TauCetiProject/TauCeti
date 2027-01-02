@@ -268,7 +268,7 @@ theorem firstOrderCharacter_eq {D : continuousDerivationLieAlgebra K Û}
     (restrictCenter K Û D).firstOrderCharacter ε DualNumber.eps_mul_eps
       (operCentralCharacter h hs p) = operCentralCharacter h hs p' := by
   obtain ⟨ξ, hD, hf⟩ := hD
-  let : Invertible (2 : K[ε]) := invertibleTwoOfRingHom (algebraMap K K[ε])
+  let : Invertible (2 : K[ε]) := invertibleMapOfNat (algebraMap K K[ε]) 2
   rw [firstOrderCharacter_operCentralCharacter_of_mkQ_eq h hs ε _ p hD,
     eq_add_of_gauge_eq_infinitesimalOperLoop hf, HahnSeries.C_eps_mul K, algebraMap_smul,
     ← mapAlgHom_fstHom_valueAt, ← _root_.map_smul (HahnSeries.mapAlgHom (fstHom K K K))]

@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.Basic
 public import TauCeti.CategoryTheory.Monoidal.Tor.Basic
 public import TauCeti.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.DividedDifference
+import TauCeti.Algebra.Ring.Invertible
 
 /-!
 # Invariants of `Tor'` over the polynomial invariants
@@ -101,7 +102,7 @@ theorem invariants_mapRepresentation_Tor'_symmetricAlgebraOverInvariants
     (((Tor' (ModuleCat.{max u v} ρ.symmetricAlgebraInvariants) (n + 1)).obj N).mapRepresentation
       ρ.symmetricAlgebraOverInvariants).invariants = ⊥ := by
   let : Invertible (Fintype.card G : ρ.symmetricAlgebraInvariants) :=
-    (Invertible.map (algebraMap R ρ.symmetricAlgebraInvariants) _).copy _ (map_natCast _ _).symm
+    TauCeti.invertibleMapNatCast (algebraMap R ρ.symmetricAlgebraInvariants) (Fintype.card G)
   rw [Functor.invariants_mapRepresentation, LinearMap.range_eq_bot]
   have h := (isZero_Tor'_succ_tensorUnit N n).of_iso
     (((Tor' _ (n + 1)).obj N).mapIso ρ.invariantsSymmetricAlgebraOverInvariantsIso)

@@ -112,7 +112,7 @@ theorem _root_.IsSl2Triple.completedOperPoisson_residueFunctional (a : R⸨X⸩)
     (t.continuous_operFunctionLieDeriv p a) fun ⟨⟩ j ↦ ?_
   ext N : 1
   let _ : Invertible (2 : Stage Unit R N) :=
-    invertibleTwoOfRingHom (algebraMap R (Stage Unit R N))
+    invertibleMapOfNat (algebraMap R (Stage Unit R N)) 2
   have hq : genericTuple Unit R N = fun _ ↦ genericTuple Unit R N () := funext fun ⟨⟩ ↦ rfl
   have h₁ := eval_completedOperPoisson_coord (q := genericTuple Unit R N ())
     (residueFunctional () a) j

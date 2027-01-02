@@ -111,7 +111,7 @@ theorem finrank_skewAdjointMatricesSubmodule_le_choose_two [NeZero (2 : K)] {C :
     (hC : Cᵀ = C) (hCu : IsUnit C) :
     finrank K (skewAdjointMatricesSubmodule C) ≤ (Fintype.card n).choose 2 := by
   let _ : LinearOrder n := LinearOrder.lift' _ (Fintype.equivFin n).injective
-  have h2 := (NeZero.ne (2 : K)).isUnit.eq_zero_of_add_self_eq_zero
+  have h2 : ∀ x : K, x + x = 0 → x = 0 := (NeZero.ne (2 : K)).isUnit.eq_zero_of_add_self_eq_zero
   -- Left multiplication by `C` lands in the skew-symmetric matrices.
   have hskew : ∀ X ∈ skewAdjointMatricesSubmodule C, (C * X)ᵀ = -(C * X) := by
     intro X hX

@@ -266,8 +266,7 @@ value of `{H_a, q_j}` at `q` is the coefficient of `X ^ j` in `δ_a q`. -/
 theorem aeval_operPoisson_operFunctional_X (a : R[T;T⁻¹]) (q : S⸨X⸩) (j : ℤ) :
     aeval q.coeff (operPoisson R (operFunctional R a) (X j)) =
       (operLieDeriv (HahnSeries.mapRingHom (algebraMap R S) a.toLaurentSeries) q).coeff j := by
-  have h2 : algebraMap R S ⅟(2 : R) = ⅟(2 : S) :=
-    (invOf_eq_right_inv (two_mul_map_invOf_two (algebraMap R S))).symm
+  have h2 : algebraMap R S ⅟(2 : R) = ⅟(2 : S) := map_invOf_ofNat (algebraMap R S) 2
   induction a using LaurentPolynomial.induction_on' with
   | add a b ha hb =>
     simp only [map_add, _root_.add_apply, ha, hb, operLieDeriv_add, HahnSeries.coeff_add]

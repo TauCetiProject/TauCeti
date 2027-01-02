@@ -131,7 +131,7 @@ theorem completedOperPoisson_residueFunctional_residueFunctional (a b : R⸨X⸩
               (-1)) := by
   ext N : 1
   let _ : Invertible (2 : Stage Unit R N) :=
-    invertibleTwoOfRingHom (algebraMap R (Stage Unit R N))
+    invertibleMapOfNat (algebraMap R (Stage Unit R N)) 2
   -- `g` extends the scalars of Laurent series from `R` to the stage.
   let g := HahnSeries.mapAlgHom (Γ := ℤ) (Algebra.ofId R (Stage Unit R N))
   have hgD (x : R⸨X⸩) : g (relativeLaurentSeriesDerivation R R x) =

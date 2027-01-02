@@ -206,7 +206,7 @@ theorem operCoordinatesLieDeriv_commutator (a b : B) (q : ν → B) :
       map_sub, Derivation.leibniz, smul_eq_mul]
     ring
   · let := invertibleOfNonzero h2
-    let : Invertible (2 : B) := invertibleTwoOfRingHom (algebraMap K B)
+    let : Invertible (2 : B) := invertibleMapOfNat (algebraMap K B) 2
     exact t.operCoordinatesLieDeriv_commutator_of_invertible p δ a b q
 
 /-- **The formula in homogeneous coordinates.** If `p j` is an eigenvector of `ad (h / 2)` with
@@ -248,7 +248,7 @@ theorem operCoordinatesChange_infinitesimal {ε : R} (hε : ε ^ 2 = 0) {a : R�
       q j + HahnSeries.C ε *
         t.operCoordinatesLieDeriv p (relativeLaurentSeriesDerivation K R) (a : R⸨X⸩) q j := by
   let _ : Invertible (2 : R) :=
-    invertibleTwoOfRingHom (algebraMap K R)
+    invertibleMapOfNat (algebraMap K R) 2
   refine p.sum_tmul_coe_injective (A := R⸨X⸩) ?_
   simp only [TensorProduct.add_tmul, Finset.sum_add_distrib, ← smul_eq_mul (_ : R⸨X⸩),
     ← TensorProduct.smul_tmul' (_ : R⸨X⸩), ← Finset.smul_sum, sum_operCoordinatesChange_tmul,
@@ -265,7 +265,7 @@ theorem operCoordinatesChange_operCoordinatesLieDeriv_sub (φ : FormalCoordinate
       t.operCoordinatesLieDeriv p (relativeLaurentSeriesDerivation K R)
         (LaurentSeries.substFormEquiv (-1) φ a) (t.operCoordinatesChange hρ p φ q) := by
   let _ : Invertible (2 : R) :=
-    invertibleTwoOfRingHom (algebraMap K R)
+    invertibleMapOfNat (algebraMap K R) 2
   refine p.sum_tmul_coe_injective (A := R⸨X⸩) ?_
   have h := t.smul_gradedPullback_operLieDeriv hρ
     (δ := relativeLaurentSeriesDerivation K R) (δ' := relativeLaurentSeriesDerivation K R)

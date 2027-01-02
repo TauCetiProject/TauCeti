@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Invertible.Basic
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Algebra.Module.Defs
+import TauCeti.Algebra.Ring.Invertible
 
 /-!
 # Elements equal to their own negative when `2` is invertible
@@ -33,10 +34,8 @@ namespace TauCeti
 /-- If `2` is invertible in the scalars, an element of a module equal to its own negative is
 zero. -/
 theorem eq_zero_of_eq_neg_of_invertible_two {R M : Type*} [Semiring R] [Invertible (2 : R)]
-    [AddCommGroup M] [Module R M] {x : M} (h : x = -x) : x = 0 := by
-  have h2 : x + x = 0 := (congrArg (x + ·) h).trans (add_neg_cancel x)
-  calc x = (⅟2 * 2 : R) • x := by rw [invOf_mul_self, one_smul]
-    _ = 0 := by rw [mul_smul, two_smul, h2, smul_zero]
+    [AddCommGroup M] [Module R M] {x : M} (h : x = -x) : x = 0 :=
+  (isUnit_of_invertible (2 : R)).eq_zero_of_add_self_eq_zero x (add_eq_zero_iff_eq_neg.mpr h)
 
 /-- If `(-1) ^ n • v = v` for nonzero `v` and a unit scalar `2`, then `n` is even. -/
 theorem even_of_neg_one_pow_smul_eq_self {R N : Type*} [Ring R] [AddCommGroup N] [Module R N]
@@ -44,10 +43,7 @@ theorem even_of_neg_one_pow_smul_eq_self {R N : Type*} [Ring R] [AddCommGroup N]
     (h : (-1 : R) ^ n • v = v) : Even n := by
   rcases Nat.even_or_odd n with hn | hn
   · exact hn
-  · exfalso
-    obtain ⟨hinv⟩ := h2.nonempty_invertible
-    let := hinv
-    exact hv (eq_zero_of_eq_neg_of_invertible_two (R := R)
-      (by simpa [hn.neg_one_pow] using h.symm))
+  · exact absurd (h2.eq_zero_of_add_self_eq_zero v
+      (add_eq_zero_iff_eq_neg.mpr (by simpa [hn.neg_one_pow] using h.symm))) hv
 
 end TauCeti

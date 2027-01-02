@@ -24,7 +24,7 @@ variable {n K : Type*} [Fintype n] [DecidableEq n] [Semiring K] [Invertible (2 :
 
 /-- `2` is invertible in the ring of square matrices over a semiring in which `2` is invertible. -/
 instance instInvertibleTwo : Invertible (2 : Matrix n n K) :=
-  TauCeti.invertibleTwoOfRingHom (scalar n)
+  TauCeti.invertibleMapOfNat (scalar n) 2
 
 /-- Multiplying a square matrix by the inverse of `2` in the matrix ring is the scalar action of the
 inverse of `2` in the coefficients. -/

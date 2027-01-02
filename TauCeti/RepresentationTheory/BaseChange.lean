@@ -15,6 +15,7 @@ public import TauCeti.RepresentationTheory.PermutationModule
 public import TauCeti.RepresentationTheory.QuotSMulTop
 public import TauCeti.RepresentationTheory.RestrictScalars
 import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.Algebra.Ring.Invertible
 import TauCeti.GroupTheory.GroupAction.Closure
 -- Non-public: flat extension of vectors cut out by finitely many linear maps
 -- (`TensorProduct.mem_range_lTensor_subtype_of_forall_lTensor_eq_zero`) is used only in the proof
@@ -630,7 +631,7 @@ theorem averageMap_baseChange (ρ : Representation R G V) :
     (baseChange A ρ).averageMap = ρ.averageMap.baseChange A := by
   -- The inverse of `#G` in `A` is the image of its inverse in `R`.
   have hinv : (⅟(Fintype.card G : A)) = algebraMap R A ⅟(Fintype.card G : R) :=
-    invOf_eq_right_inv <| by rw [← map_natCast (algebraMap R A), ← map_mul, mul_invOf_self, map_one]
+    (TauCeti.map_invOf_natCast (algebraMap R A) (Fintype.card G)).symm
   simp only [averageMap, GroupAlgebra.average, MonoidAlgebra.of_apply]
   rw [map_smul, map_smul, map_sum, map_sum]
   simp only [asAlgebraHom_single_one, baseChange_apply, LinearMap.baseChange_smul, hinv,

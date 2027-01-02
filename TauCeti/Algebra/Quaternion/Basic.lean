@@ -69,7 +69,7 @@ variable {R : Type*} [CommRing R] {c₁ c₂ c₃ : R}
 
 /-- `2` is invertible in a quaternion algebra whenever `2` is invertible in the base ring. -/
 instance instInvertibleTwo [Invertible (2 : R)] : Invertible (2 : ℍ[R,c₁,c₂,c₃]) :=
-  TauCeti.invertibleTwoOfRingHom (algebraMap R ℍ[R,c₁,c₂,c₃])
+  TauCeti.invertibleMapOfNat (algebraMap R ℍ[R,c₁,c₂,c₃]) 2
 
 /-- The basis `1, i, j, k` of `ℍ[R,c₁,c₂,c₃]` as a quadruple of quaternions. -/
 theorem coe_basisOneIJK :
