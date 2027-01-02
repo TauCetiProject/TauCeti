@@ -38,6 +38,9 @@ Translation invariance and vanishing for constants assume a probability measure.
 
 The covariance identity, positivity, compactness, diagonal sum and trace norm need no separability.
 
+* `HilbertBasis.countable_of_centeredCovariance_apply_eq_smul`: for `μ : Measure H` and
+  `X = id`, a Hilbert basis in which `centeredCovariance μ id` is diagonal with positive entries
+  is countable.
 * `TauCeti.inner_centeredCovariance`: the covariance identity, and positivity
   (`TauCeti.isPositive_centeredCovariance`).
 * `TauCeti.inner_centeredCovariance_eq_covarianceBilin`: the bilinear form of `C` is Mathlib's
@@ -90,6 +93,34 @@ theorem centeredCovariance_def (X : Ω → H) :
 without any moment assumption. -/
 theorem isPositive_centeredCovariance (X : Ω → H) : (centeredCovariance μ X).IsPositive :=
   isPositive_covarianceOperator
+
+/-- A Hilbert basis is countable if the centered covariance operator of some measure is diagonal in
+it with positive entries, since the sum of the entries is at most the second centered moment. -/
+theorem _root_.HilbertBasis.countable_of_centeredCovariance_apply_eq_smul {μ : Measure H}
+    {ι : Type*}
+    (b : HilbertBasis ι ℝ H) {a : ι → ℝ} (ha : ∀ i, 0 < a i)
+    (h : ∀ i, centeredCovariance μ id (b i) = a i • b i) : Countable ι := by
+  rw [centeredCovariance_def] at h
+  set κ := μ.map fun x ↦ id x - ∫ y, id y ∂μ
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i₀⟩⟩
+  · infer_instance
+  have hκ : MemLp id 2 κ := of_not_not fun hn ↦
+    smul_ne_zero (ha i₀).ne' (b.orthonormal.ne_zero i₀) <| by
+      rw [← h i₀, covarianceOperator_of_not_memLp hn]
+      rfl
+  have hint (i : ι) : Integrable (fun x ↦ ⟪b i, x⟫ ^ 2) κ := (hκ.const_inner (b i)).integrable_sq
+  have hai (i : ι) : a i = ∫ x, ⟪b i, x⟫ ^ 2 ∂κ := by
+    have h' := covarianceOperator_inner hκ (b i) (b i)
+    simpa [h i, inner_smul_left, b.orthonormal.1 i, ← sq] using h'
+  have hsum : Summable a := by
+    refine summable_of_sum_le (c := ∫ x, ‖x‖ ^ 2 ∂κ) (fun i ↦ (ha i).le) fun s ↦ ?_
+    simp_rw [hai]
+    rw [← integral_finsetSum s fun i _ ↦ hint i]
+    refine integral_mono (integrable_finsetSum s fun i _ ↦ hint i)
+      (hκ.integrable_norm_pow two_ne_zero) fun x ↦ ?_
+    simpa using b.orthonormal.sum_inner_products_le x (s := s)
+  have hsupp := hsum.countable_support
+  rwa [Function.support_eq_univ fun i ↦ (ha i).ne', Set.countable_univ_iff] at hsupp
 
 /-- The centered covariance operator of `X` under the law of `Y` is that of `X ∘ Y`. In particular
 the covariance of a random element is that of its law:
