@@ -200,6 +200,18 @@ theorem unitsMap_norm_fundamentalCharacter {F' : Type*} [Field F'] [_root_.Finit
     (n := fundamentalCharacterLevel (ι.comp (algebraMap F F')))
     (FiniteField.card_sub_one_dvd_card_sub_one F F')
 
+/-- Raising the fundamental character to the finite-field norm exponent gives the fundamental
+character for the restricted residue embedding, read in the larger field. -/
+theorem fundamentalCharacter_pow_div {F' : Type*} [Field F'] [_root_.Finite F'] [Algebra F F']
+    (ι : F' →+* 𝓀[Unramified K])
+    (x : inertiaSubgroup K ⧸ (wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K)) :
+    fundamentalCharacter ι x ^ ((Nat.card F' - 1) / (Nat.card F - 1)) =
+      Units.map (algebraMap F F') (fundamentalCharacter (ι.comp (algebraMap F F')) x) := by
+  rw [← unitsMap_norm_fundamentalCharacter]
+  apply Units.ext
+  simpa only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_pow_eq_pow_val] using
+    (FiniteField.algebraMap_norm_eq_pow (K := F) (x := (fundamentalCharacter ι x : F'))).symm
+
 /-- Precomposing the residue embedding by a coefficient endomorphism changes the character
 by the inverse action of that endomorphism on units. -/
 theorem unitsMap_fundamentalCharacter_comp (ι : F →+* 𝓀[Unramified K]) (φ : F →+* F)
@@ -245,6 +257,14 @@ residue embedding. -/
       Units.map j (fundamentalCharacter ι x) := by
   rw [fundamentalCharacterTeichmuller_apply, unitsMap_residue_teichmullerUnits]
 
+/-- The reduction of the Teichmüller character is the fundamental character read in the residue
+field along the coefficient residue embedding, as characters. -/
+@[simp] theorem unitsMap_residue_comp_fundamentalCharacterTeichmuller
+    (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R) :
+    (Units.map (residue R : R →* ResidueField R)).comp (fundamentalCharacterTeichmuller ι j) =
+      (Units.map (j : F →* ResidueField R)).comp (fundamentalCharacter ι) :=
+  MonoidHom.ext (unitsMap_residue_fundamentalCharacterTeichmuller ι j)
+
 /-- A local homomorphism of coefficient rings carries the Teichmüller character to the one
 for the induced coefficient residue embedding. -/
 @[simp] theorem unitsMap_fundamentalCharacterTeichmuller
@@ -274,15 +294,8 @@ theorem fundamentalCharacterTeichmuller_pow_div {F' : Type*} [Field F'] [_root_.
     (x : inertiaSubgroup K ⧸ (wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K)) :
     fundamentalCharacterTeichmuller ι j x ^ ((Nat.card F' - 1) / (Nat.card F - 1)) =
       fundamentalCharacterTeichmuller (ι.comp (algebraMap F F')) (j.comp (algebraMap F F')) x := by
-  have hnorm (u : F'ˣ) :
-      Units.map (algebraMap F F') (Units.map (Algebra.norm F (S := F')) u) =
-        u ^ ((Nat.card F' - 1) / (Nat.card F - 1)) := by
-    apply Units.ext
-    simpa only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_pow_eq_pow_val] using
-      FiniteField.algebraMap_norm_eq_pow (K := F) (x := (u : F'))
   rw [fundamentalCharacterTeichmuller_apply, fundamentalCharacterTeichmuller_apply,
-    RingHom.teichmullerUnits_comp_apply, ← ι.unitsMap_norm_fundamentalCharacter,
-    hnorm, map_pow]
+    RingHom.teichmullerUnits_comp_apply, ← fundamentalCharacter_pow_div, map_pow]
 
 /-- Simultaneously precomposing both residue embeddings with a coefficient endomorphism
 leaves the Teichmüller character unchanged. -/

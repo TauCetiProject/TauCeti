@@ -7,7 +7,9 @@ module
 
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Rep.Basic
+public import Mathlib.Topology.Defs.Basic
 public import TauCeti.RepresentationTheory.Coinvariants
+import Mathlib.Topology.Basic
 import TauCeti.Algebra.Exact.Pi
 import TauCeti.RepresentationTheory.Rep.TensorShortExact
 
@@ -22,10 +24,11 @@ products are the case of interest, as in the unit part `∏_v ∏_{w ∣ v} 𝒪
 a Galois extension of number fields, which is a product of representations of the Galois group
 indexed by the places `v` outside `S`.
 
-The invariants, the norm and, for a finite monoid, the coinvariant kernel of the product are
-computed factor by factor. The last of these uses the finiteness of `G`: an element of the
-coinvariant kernel is a sum `∑ g, (ρ g (y g) - y g)` with one term for each `g`, and such sums can
-be chosen in every factor at once.
+The kernel of the product is the intersection of the kernels of the factors, so a finite product
+of representations with open kernel has open kernel. The invariants, the norm and, for a finite
+monoid, the coinvariant kernel of the product are computed factor by factor. The last of these uses
+the finiteness of `G`: an element of the coinvariant kernel is a sum `∑ g, (ρ g (y g) - y g)` with
+one term for each `g`, and such sums can be chosen in every factor at once.
 
 ## Main definitions
 
@@ -38,6 +41,9 @@ be chosen in every factor at once.
 
 ## Main results
 
+* `Representation.ker_pi`: the kernel of the product is the intersection of the kernels.
+* `Representation.isOpen_ker_pi`: a finite product of representations with open kernel has open
+  kernel.
 * `Representation.mem_invariants_pi_iff`: an element of the product is invariant exactly when
   every component is.
 * `Representation.invariants_pi`: the invariants of the product are the product of the
@@ -80,6 +86,28 @@ theorem pi_comp {H : Type*} [Monoid H] (f : H →* G) : (pi ρ).comp f = pi fun 
   MonoidHom.ext fun _ ↦ LinearMap.ext fun _ ↦ funext fun _ ↦ by simp
 
 end Monoid
+
+section Group
+
+variable [Group G] (ρ : ∀ i, Representation k G (V i))
+
+/-- The kernel of a product of representations is the intersection of the kernels of the
+factors. -/
+@[simp]
+theorem ker_pi : (pi ρ).ker = ⨅ i, (ρ i).ker := by
+  classical
+  ext g
+  simp only [MonoidHom.mem_ker, Subgroup.mem_iInf]
+  refine ⟨fun h i ↦ LinearMap.ext fun v ↦ ?_, fun h ↦ by ext; simp [h]⟩
+  simpa using congrFun (LinearMap.congr_fun h (Pi.single i v)) i
+
+/-- A finite product of representations with open kernel has open kernel. -/
+theorem isOpen_ker_pi [Finite ι] [TopologicalSpace G]
+    (hρ : ∀ i, IsOpen ((ρ i).ker : Set G)) : IsOpen ((pi ρ).ker : Set G) := by
+  rw [ker_pi, Subgroup.coe_iInf]
+  exact isOpen_iInter_of_finite hρ
+
+end Group
 
 /-- The norm of a product of representations of a finite group acts factor by factor. -/
 @[simp]
