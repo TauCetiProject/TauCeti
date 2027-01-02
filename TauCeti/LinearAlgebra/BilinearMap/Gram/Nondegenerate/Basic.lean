@@ -5,18 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import TauCeti.LinearAlgebra.BilinearMap.Gram.Determinant
-import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 
 /-!
 # Gram determinants and nondegenerate subspaces
 
-Over an integral domain, the Gram determinant of a finite family for a bilinear form `B` is nonzero
-exactly when the family is linearly independent and `B` is nondegenerate on its span
-(`LinearMap.BilinForm.gramDet_ne_zero_iff`). For an inner product the second condition is automatic,
-but an indefinite form can be degenerate on a subspace, and the Gram determinant of a pair can be
-negative, as on the planes that contain a timelike direction of a Lorentzian form.
+Over a commutative ring, the Gram determinant of a finite family for a bilinear form `B` is a
+non-zero-divisor exactly when the family is linearly independent and `B` is nondegenerate on its
+span (`LinearMap.BilinForm.gramDet_mem_nonZeroDivisors_iff`). Over an integral domain this means
+that it is nonzero (`LinearMap.BilinForm.gramDet_ne_zero_iff`). For an inner product the second
+condition is automatic, but an indefinite form can be degenerate on a subspace, and the Gram
+determinant of a pair can be negative, as on the planes that contain a timelike direction of a
+Lorentzian form.
 
 For a pair, the Gram determinant is `B(u, u) B(v, v) - B(u, v) B(v, u)`
 (`LinearMap.BilinForm.gramDet_pair`). It is the denominator of the sectional curvature of a
@@ -25,8 +28,14 @@ are two linearly independent vectors.
 
 ## Main results
 
-* `LinearMap.BilinForm.gramDet_ne_zero_iff`: the meaning of a nonzero Gram determinant.
+* `LinearMap.BilinForm.gramDet_mem_nonZeroDivisors_iff`,
+  `LinearMap.BilinForm.gramDet_ne_zero_iff`: the meaning of a Gram determinant that is a
+  non-zero-divisor, or nonzero over an integral domain.
 * `LinearMap.BilinForm.gramDet_pair_ne_zero_iff`: the same for a pair and the plane it spans.
+* `LinearMap.BilinForm.gramDet_mem_nonZeroDivisors_of_anisotropic`,
+  `LinearMap.BilinForm.gramDet_ne_zero_of_anisotropic`: for an anisotropic form, such as a positive
+  definite one, the Gram determinants of linearly independent families are non-zero-divisors, and
+  hence nonzero over a nontrivial ring.
 * `LinearMap.BilinForm.exists_gramDet_pair_ne_zero`: existence of nondegenerate planes.
 
 ## References
@@ -43,22 +52,44 @@ namespace LinearMap.BilinForm
 
 section Family
 
-variable {R M ι : Type*} [CommRing R] [IsDomain R] [AddCommGroup M] [Module R M] [Fintype ι]
-  [DecidableEq ι] {B : LinearMap.BilinForm R M}
+variable {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Fintype ι] [DecidableEq ι]
+  {B : LinearMap.BilinForm R M}
 
-/-- The Gram determinant of a finite family is nonzero exactly when the family is linearly
-independent and the form is nondegenerate on its span. -/
-theorem gramDet_ne_zero_iff {v : ι → M} :
-    B.gramDet v ≠ 0 ↔
+/-- The Gram determinant of a finite family is a non-zero-divisor exactly when the family is
+linearly independent and the form is nondegenerate on its span. -/
+theorem gramDet_mem_nonZeroDivisors_iff {v : ι → M} :
+    B.gramDet v ∈ nonZeroDivisors R ↔
       LinearIndependent R v ∧ (B.restrict (span R (Set.range v))).Nondegenerate := by
   have key (hli : LinearIndependent R v) :
-      (B.restrict (span R (Set.range v))).Nondegenerate ↔ B.gramDet v ≠ 0 := by
-    rw [nondegenerate_iff_det_ne_zero (Basis.span hli), ← gramDet_eq_det_toMatrix, gramDet_def,
-      gramDet_def]
-    simp [Basis.span_apply]
+      (B.restrict (span R (Set.range v))).Nondegenerate ↔ B.gramDet v ∈ nonZeroDivisors R := by
+    rw [← nondegenerate_toMatrix_iff (Basis.span hli), Matrix.nondegenerate_iff_nonsingular,
+      Matrix.nonsingular_iff_det_mem_nonZeroDivisors, ← gramDet_eq_det_toMatrix]
+    simp [gramDet_def, Basis.span_apply]
   refine ⟨fun h ↦ ?_, fun h ↦ (key h.1).1 h.2⟩
-  have hli : LinearIndependent R v := B.linearIndependent_of_det_ne_zero (by rwa [← gramDet_def])
+  have hli := B.linearIndependent_of_det_mem_nonZeroDivisors (v := v) (fun _ _ ↦ by simp)
+    (gramDet_def B v ▸ h)
   exact ⟨hli, (key hli).2 h⟩
+
+/-- Over an integral domain, the Gram determinant of a finite family is nonzero exactly when the
+family is linearly independent and the form is nondegenerate on its span. -/
+theorem gramDet_ne_zero_iff [IsDomain R] {v : ι → M} :
+    B.gramDet v ≠ 0 ↔
+      LinearIndependent R v ∧ (B.restrict (span R (Set.range v))).Nondegenerate := by
+  rw [← mem_nonZeroDivisors_iff_ne_zero, gramDet_mem_nonZeroDivisors_iff]
+
+/-- **Gram determinants for an anisotropic form**: if `B x x ≠ 0` for all `x ≠ 0`, for instance if
+`B` is positive definite, then the Gram determinant of a linearly independent family is a
+non-zero-divisor. -/
+theorem gramDet_mem_nonZeroDivisors_of_anisotropic (hB : B.toQuadraticMap.Anisotropic) {v : ι → M}
+    (hv : LinearIndependent R v) : B.gramDet v ∈ nonZeroDivisors R :=
+  gramDet_mem_nonZeroDivisors_iff.2 ⟨hv, nondegenerate_of_anisotropic _
+    (B.anisotropic_toQuadraticMap_restrict hB _)⟩
+
+/-- Over a nontrivial ring, the Gram determinant of a linearly independent family for an anisotropic
+form is nonzero. -/
+theorem gramDet_ne_zero_of_anisotropic [Nontrivial R] (hB : B.toQuadraticMap.Anisotropic)
+    {v : ι → M} (hv : LinearIndependent R v) : B.gramDet v ≠ 0 :=
+  nonZeroDivisors.ne_zero (gramDet_mem_nonZeroDivisors_of_anisotropic hB hv)
 
 end Family
 

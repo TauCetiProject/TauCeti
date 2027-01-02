@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 public import Mathlib.RingTheory.Smooth.StandardSmoothCotangent
+import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Restriction
 import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
@@ -38,6 +39,8 @@ When `X` is smooth of relative dimension one over `Spec R`, as a smooth curve ov
   dimension `n` over an arbitrary base `S`, and
   `AlgebraicGeometry.Scheme.Hom.isVectorBundleOfRank_relativeDifferentials`: `Ω_{X/S}` is then a
   vector bundle of rank `n`;
+* `CategoryTheory.IsPullback.rank_relativeDifferentialsBundle`: the rank of `Ω_{X/S}` is preserved
+  by base change;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials`: the
   sheaf `Ω_{X/R}` over `Spec R` as a finite locally free sheaf of constant rank `n`, and
   `AlgebraicGeometry.Scheme.Hom.isVectorBundleOfRank_pullback_relativeDifferentials`: the rank of
@@ -118,6 +121,19 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.rank_relativeDifferentialsBundle_app
         ((Scheme.Modules.restrictFunctorIsoPullback hV.fromSpec).app
           f.relativeDifferentials).symm ≪≫ f.relativeDifferentialsRestrictFromSpecIso hU hV e ≪≫ i),
     FiniteLocallyFreeSheaf.rank_free_apply, hι]
+
+/-- The rank of the relative differentials of a smooth morphism is preserved by base change: for a
+cartesian square with sides `g' : X' ⟶ X` and `f' : X' ⟶ S'`, the rank of `Ω_{X'/S'}` at `x'` is the
+rank of `Ω_{X/S}` at `g' x'`. -/
+theorem _root_.CategoryTheory.IsPullback.rank_relativeDifferentialsBundle
+    {X S X' S' : Scheme.{u}} {f : X ⟶ S} {f' : X' ⟶ S'} {g' : X' ⟶ X} {g : S' ⟶ S}
+    (H : IsPullback g' f' f g) [Smooth f] [Smooth f'] (x' : X') :
+    f'.relativeDifferentialsBundle.rank x' = f.relativeDifferentialsBundle.rank (g' x') := by
+  rw [← FiniteLocallyFreeSheaf.rank_pullback_apply]
+  refine DFunLike.congr_fun (FiniteLocallyFreeSheaf.rank_eq_of_iso ?_) x'
+  exact eqToIso f'.relativeDifferentialsBundle_obj ≪≫ H.relativeDifferentialsBaseChangeIso.symm ≪≫
+    eqToIso ((FiniteLocallyFreeSheaf.pullback_obj_obj _ _).trans
+      (congrArg _ f.relativeDifferentialsBundle_obj)).symm
 
 /-- For a morphism `f : X ⟶ S` smooth of relative dimension `n`, over an arbitrary base `S`, the
 module `Ω_{X/S}` is a vector bundle of rank `n`. -/

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.LinearAlgebra.Determinant
@@ -16,6 +17,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Group.Even
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.Prod
@@ -94,8 +96,12 @@ coordinates `A ⊗[R] (n → R) ≃ (n → A)`.
   `∑ₖ Wᵢₖ eₖ`.
 * `Matrix.isAlt_toBilin'_iff`: alternation is skew-symmetry and a zero diagonal over any
   commutative ring.
+* `Matrix.isAlt_toBilin'_units_smul_iff`: scaling a matrix by a unit preserves alternation of its
+  form.
 * `Matrix.isAlt_toBilin'_one_iff`: for `R` nontrivial, the standard form on `n → R` is alternating
   exactly when `n` is empty.
+* `Matrix.equivalent_toBilin'_iff_exists_mul_mul_transpose_eq`: the forms of two matrices are
+  isometric exactly when the matrices are congruent by an invertible matrix.
 * `Matrix.toBilin_apply_basis`, `Matrix.toBilin_one_apply`, `Matrix.nondegenerate_toBilin_one`,
   `Matrix.toBilin_one_apply_self_nonneg`: evaluation on basis vectors, coordinate dot-product
   formula, nondegeneracy, and diagonal nonnegativity for the identity-matrix form in a finite basis.
@@ -194,6 +200,13 @@ theorem Matrix.baseChange_toBilin'_apply {R A n : Type*} [CommSemiring R] [CommS
         map_smul, map_smul, LinearMap.smul_apply, ← RingHom.map_toBilin'_apply,
         LinearMap.BilinForm.baseChange_tmul, Algebra.smul_def, smul_eq_mul, smul_eq_mul]
       ring
+
+/-- The flip of the bilinear form of a matrix is the bilinear form of its transpose. -/
+theorem Matrix.flip_toBilin' {R n : Type*} [CommSemiring R] [Fintype n] [DecidableEq n]
+    (A : Matrix n n R) : (toBilin' A).flip = toBilin' A.transpose :=
+  LinearMap.BilinForm.toMatrix'.injective <| by
+    ext i j
+    simp [LinearMap.BilinForm.toMatrix'_apply, toBilin'_single]
 
 namespace LinearMap.BilinForm
 
@@ -312,6 +325,13 @@ theorem isAlt_toBilin'_transpose_mul_mul {J : Type*} [DecidableEq J] [Fintype J]
   intro x
   rw [LinearMap.BilinForm.comp_apply, hΛ.self_eq_zero]
 
+/-- Scaling a matrix by a unit does not change whether its bilinear form is alternating; the matrix
+case of `LinearMap.BilinForm.isAlt_units_smul_iff`. -/
+@[simp]
+theorem isAlt_toBilin'_units_smul_iff (u : Rˣ) (Λ : Matrix I I R) :
+    (u • Λ).toBilin'.IsAlt ↔ Λ.toBilin'.IsAlt := by
+  rw [Units.smul_def, map_smul, ← Units.smul_def, LinearMap.BilinForm.isAlt_units_smul_iff]
+
 /-- Every diagonal entry of an alternating matrix form is zero, over any commutative semiring. -/
 theorem apply_self_eq_zero_of_isAlt_toBilin' {Λ : Matrix I I R}
     (hΛ : Λ.toBilin'.IsAlt) (i : I) : Λ i i = 0 := by
@@ -363,6 +383,50 @@ theorem isAlt_toBilin'_iff (Λ : Matrix I I R) :
     simp [hd]
 
 end BilinearAlternationRing
+
+section Congruence
+
+variable {R n : Type*} [CommSemiring R] [Fintype n] [DecidableEq n]
+
+/-- **Isometric matrix forms are congruent matrices.** The forms `xᵀ A y` and `xᵀ A' y` on `n → R`
+are isometric exactly when `g A gᵀ = A'` for an invertible matrix `g`. An isometry from the form of
+`A'` to that of `A` with matrix `Q` gives `Qᵀ A Q = A'`, so `g = Qᵀ`; conversely `g` gives the
+isometry `x ↦ gᵀ x`. -/
+theorem equivalent_toBilin'_iff_exists_mul_mul_transpose_eq {A A' : Matrix n n R} :
+    (toBilin' A).Equivalent (toBilin' A') ↔
+      ∃ g : GL n R, (g : Matrix n n R) * A * (g : Matrix n n R)ᵀ = A' := by
+  constructor
+  · rintro ⟨e⟩
+    set P := LinearMap.toMatrix' (e.toLinearEquiv : (n → R) →ₗ[R] n → R)
+    set Q := LinearMap.toMatrix' (e.toLinearEquiv.symm : (n → R) →ₗ[R] n → R)
+    have hPQ : Pᵀ * Qᵀ = 1 := by
+      rw [← transpose_mul, ← LinearMap.toMatrix'_comp]
+      simp
+    have hQP : Qᵀ * Pᵀ = 1 := by
+      rw [← transpose_mul, ← LinearMap.toMatrix'_comp]
+      simp
+    have hc : (toBilin' A).comp (e.toLinearEquiv.symm : (n → R) →ₗ[R] n → R)
+        e.toLinearEquiv.symm = toBilin' A' := LinearMap.ext₂ fun x y ↦ by
+      rw [LinearMap.BilinForm.comp_apply, LinearEquiv.coe_toLinearMap, ← e.map_app,
+        ← LinearMap.BilinForm.IsometryEquiv.coe_toLinearEquiv, LinearEquiv.apply_symm_apply,
+        LinearEquiv.apply_symm_apply]
+    have h := congrArg LinearMap.BilinForm.toMatrix' hc
+    rw [LinearMap.BilinForm.toMatrix'_comp, LinearMap.BilinForm.toMatrix'_toBilin',
+      LinearMap.BilinForm.toMatrix'_toBilin'] at h
+    exact ⟨⟨Qᵀ, Pᵀ, hQP, hPQ⟩, by rwa [Units.val_mk, transpose_transpose]⟩
+  · rintro ⟨g, rfl⟩
+    have hT {a b : GL n R} (h : a * b = 1) : (b : Matrix n n R)ᵀ * (a : Matrix n n R)ᵀ = 1 := by
+      rw [← transpose_mul, ← Units.val_mul, h, Units.val_one, transpose_one]
+    let f : (n → R) ≃ₗ[R] n → R := toLin'OfInv (hT (mul_inv_cancel g)) (hT (inv_mul_cancel g))
+    have hfg : (f : (n → R) →ₗ[R] n → R) = (g : Matrix n n R)ᵀ.mulVecLin :=
+      LinearMap.ext fun v ↦ funext fun i ↦ by
+        rw [LinearEquiv.coe_toLinearMap, toLin'OfInv_apply, mulVecLin_apply]
+    have hf : (toBilin' A).comp (f : (n → R) →ₗ[R] n → R) f =
+        toBilin' ((g : Matrix n n R) * A * (g : Matrix n n R)ᵀ) := by
+      rw [hfg, toBilin'_comp, transpose_transpose]
+    exact ⟨hf ▸ LinearMap.BilinForm.isometryEquivOfCompLinearEquiv (toBilin' A) f⟩
+
+end Congruence
 
 end Matrix
 

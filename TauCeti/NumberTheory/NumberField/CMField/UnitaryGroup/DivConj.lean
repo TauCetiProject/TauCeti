@@ -9,11 +9,11 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Scalar
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Scalar
 
 /-!
@@ -68,6 +68,13 @@ variable (E ι) in
 noncomputable def scalarFiniteIdeleDivConj :
     (FiniteAdeleRing (𝓞 E) E)ˣ →* finiteAdelicUnitaryGroup E ι :=
   (scalar E ι).comp (unitarySubgroupUnitsEquiv.toMonoidHom.comp (finiteIdeleDivConj E))
+
+/-- `scalarFiniteIdeleDivConj E ι y` is the element `scalar E ι z` of `G_f`, for the norm-one
+finite adele `z = y / star y`. -/
+theorem scalarFiniteIdeleDivConj_apply (y : (FiniteAdeleRing (𝓞 E) E)ˣ) :
+    scalarFiniteIdeleDivConj E ι y =
+      scalar E ι (unitarySubgroupUnitsEquiv (finiteIdeleDivConj E y)) :=
+  (rfl)
 
 /-- `scalarFiniteIdeleDivConj E ι y` is the scalar `y / star y`. -/
 @[simp]

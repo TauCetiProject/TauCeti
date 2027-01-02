@@ -8,12 +8,11 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.LoopLimit
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Monotone.Orbit
 public import TauCeti.Geometry.Symplectic.Floer.Cap.PantsGlue
+public import TauCeti.Geometry.Symplectic.Floer.Continuation.Index
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.ModuliSpace
 public import TauCeti.Topology.Homotopy.CylinderLoops
 import TauCeti.Algebra.BigOperators.Fin
-import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.Cylinder.Basic
-import TauCeti.Geometry.Symplectic.Floer.CylinderAction.CapClass
 
 /-!
 # The class, the index and the energy of a Floer trajectory
@@ -21,8 +20,10 @@ import TauCeti.Geometry.Symplectic.Floer.CylinderAction.CapClass
 Let `(M, σ)` be a closed symplectic manifold, `H` a smooth Hamiltonian of period one and `u` a Floer
 trajectory from `x₀` to `x₁`. The **class** `A` of `u` relative to cap classes `κ₀`, `κ₁` of its
 ends is the class of the period group by which `κ₀` differs from the cap of `x₀` obtained by
-following `κ₁` along `u` (`TauCeti.SmoothTwoForm.IsFloerTrajectory.cylinderClass`). The **index** of
-`u` is
+following `κ₁` along `u`. A Floer trajectory is a continuation cylinder for data which do not depend
+on `s`, and this is its class as such
+(`TauCeti.SmoothTwoForm.IsFiniteEnergyContinuationCylinder.cylinderClass`), whose laws it shares;
+so do its loops and its energy identity. The **index** of `u` is
 
 `μ(x₁, κ₁) - μ(x₀, κ₀) + 2 c₁(A)`,
 
@@ -52,8 +53,6 @@ cap classes either.
 
 ## Main definitions
 
-* `TauCeti.SmoothTwoForm.IsFloerTrajectory.cylinderClass`: the class of a Floer trajectory in the
-  period group.
 * `TauCeti.SmoothTwoForm.IsFloerTrajectory.index`: the index of a Floer trajectory.
 * `TauCeti.SmoothTwoForm.FloerModuliSpace.cylinderClass`,
   `TauCeti.SmoothTwoForm.FloerModuliSpace.index`: the class and the index of a point of the moduli
@@ -64,11 +63,9 @@ cap classes either.
 * `TauCeti.SmoothTwoForm.IsFloerTrajectory.hasLoopLimit_atTop`,
   `TauCeti.SmoothTwoForm.IsFloerTrajectory.hasLoopLimit_atBot`: the loops of a Floer trajectory
   converge to its ends in `C¹`.
-* `TauCeti.SmoothTwoForm.IsFloerTrajectory.cylinderClass_sub_cylinderClass`,
-  `TauCeti.SmoothTwoForm.FloerModuliSpace.cylinderClass_sub_cylinderClass`: the recapping law of the
-  class, for two choices of cap classes of the ends.
-* `TauCeti.SmoothTwoForm.IsFloerTrajectory.cylinderClass_vadd_vadd`,
-  `TauCeti.SmoothTwoForm.FloerModuliSpace.cylinderClass_vadd_vadd`: the recapping law for the action
+* `TauCeti.SmoothTwoForm.FloerModuliSpace.cylinderClass_sub_cylinderClass`: the recapping law of
+  the class, for two choices of cap classes of the ends.
+* `TauCeti.SmoothTwoForm.FloerModuliSpace.cylinderClass_vadd_vadd`: the recapping law for the action
   of the period group.
 * `TauCeti.SmoothTwoForm.IsFloerTrajectory.index_eq_index`,
   `TauCeti.SmoothTwoForm.FloerModuliSpace.index_eq_index`: the index does not depend on the cap
@@ -76,6 +73,8 @@ cap classes either.
 * `TauCeti.SmoothTwoForm.IsFloerTrajectory.index_comp_add`,
   `TauCeti.SmoothTwoForm.FloerModuliSpace.index_mk`: translations preserve the index, so the
   trajectories which represent a point of the moduli space have the same index.
+* `TauCeti.SmoothTwoForm.FloerModuliSpace.index_eq_sub_of_subsingleton`: on a trivial period group
+  the index is the difference of the gradings of the ends.
 * `TauCeti.SmoothTwoForm.IsFloerTrajectory.index_comp_snd`: a stationary trajectory has index `0`.
 * `setIntegral_floerEnergyDensity_eq_action_sub_action_add_area` in the namespace
   `TauCeti.SmoothTwoForm.IsFloerTrajectory`: the energy of a Floer trajectory at cap classes of its
@@ -127,63 +126,16 @@ include hω hH hHper hJ hJper hJt
 
 /-- The loops of a Floer trajectory converge to `x₁` in `C¹` as `s → ∞`. -/
 theorem hasLoopLimit_atTop (hu : IsFloerTrajectory ω H J x₀ x₁ u) : HasLoopLimit I u x₁ :=
-  .of_mem_periodicSolutions (a := 0) (hω.contMDiff_hamiltonianVectorField_uncurry le_rfl hH)
-    (hu.right_mem_periodicSolutions hω hH hHper hJ hJper hJt) hu.contMDiff_one.contMDiffOn
-    fun t ↦ by simpa using hu.tendsto_tangentBundle_mfderiv_atTop hω hH hHper hJ hJper hJt t (0, 1)
+  hu.toIsFiniteEnergyContinuationCylinder.hasLoopLimit_atTop
+    (isContinuationData_comp_snd hω hH hHper hJ hJper hJt)
 
 /-- The loops of a Floer trajectory converge to `x₀` in `C¹` as `s → -∞`. -/
 theorem hasLoopLimit_atBot (hu : IsFloerTrajectory ω H J x₀ x₁ u) :
-    HasLoopLimit I (fun z ↦ u (-z.1, z.2)) x₀ := by
-  refine .of_mem_periodicSolutions (a := 0)
-    (hω.contMDiff_hamiltonianVectorField_uncurry le_rfl hH)
-    (hu.left_mem_periodicSolutions hω hH hHper hJ hJper hJt)
-    (hu.contMDiff_one.comp (contDiff_neg.prodMap contDiff_id).contMDiff).contMDiffOn fun t ↦ ?_
-  have h := (hu.tendsto_tangentBundle_mfderiv_atBot hω hH hHper hJ hJper hJt t (0, 1)).comp
-    (tendsto_neg_atTop_atBot.prodMap tendsto_id)
-  simp only [one_smul] at h
-  refine h.congr fun z ↦ congrArg (Bundle.TotalSpace.mk _) ?_
-  rw [TauCeti.mfderiv_comp_prodMap_neg_id_apply u z (0, 1)]
-  simp [Prod.map]
+    HasLoopLimit I (fun z ↦ u (-z.1, z.2)) x₀ :=
+  hu.toIsFiniteEnergyContinuationCylinder.hasLoopLimit_atBot
+    (isContinuationData_comp_snd hω hH hHper hJ hJper hJt)
 
 end LoopLimit
-
-section Loops
-
-variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
-  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] {σ : SmoothTwoForm I M} {H : ℝ → M → ℝ}
-  {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-  {x₀ x₁ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
-  {u : ℝ × ℝ → M}
-
-/-- The loops of a Floer trajectory converge, as maps of the unit interval, to the loop of the orbit
-`x₁` as `s → ∞`. -/
-theorem tendsto_cylinderLoops_atTop (hu : IsFloerTrajectory σ H J x₀.val x₁.val u) :
-    Tendsto (cylinderLoops u hu.contMDiff_one.continuous) atTop
-      (𝓝 (orbitLoop x₁).toContinuousMap) :=
-  tendsto_cylinderLoops_of_forall_tendsto _ fun t ↦ by
-    rw [Path.coe_toContinuousMap, orbitLoop_apply]
-    exact (hu.tendsto_atTop t).comp (tendsto_id.prodMap (continuous_subtypeVal.tendsto t))
-
-/-- The loops of a Floer trajectory converge, as maps of the unit interval, to the loop of the orbit
-`x₀` as `s → -∞`. -/
-theorem tendsto_cylinderLoops_atBot (hu : IsFloerTrajectory σ H J x₀.val x₁.val u) :
-    Tendsto (cylinderLoops u hu.contMDiff_one.continuous) atBot
-      (𝓝 (orbitLoop x₀).toContinuousMap) :=
-  tendsto_cylinderLoops_of_forall_tendsto _ fun t ↦ by
-    rw [Path.coe_toContinuousMap, orbitLoop_apply]
-    exact (hu.tendsto_atBot t).comp (tendsto_id.prodMap (continuous_subtypeVal.tendsto t))
-
-/-- The free homotopy of loops from `x₁` to `x₀` swept out by a Floer trajectory
-(`TauCeti.cylinderLoopHomotopy`). -/
-abbrev loopHomotopy (hu : IsFloerTrajectory σ H J x₀.val x₁.val u) :
-    ContinuousMap.HomotopyWith (orbitLoop x₁).toContinuousMap (orbitLoop x₀).toContinuousMap
-      fun g ↦ g 0 = g 1 :=
-  cylinderLoopHomotopy hu.contMDiff_one.continuous
-    (apply_mk_zero_eq_apply_mk_one fun z ↦ hu.apply_add_one z.1 z.2)
-    hu.tendsto_cylinderLoops_atBot hu.tendsto_cylinderLoops_atTop
-
-end Loops
 
 section Class
 
@@ -198,39 +150,6 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   {x₀ x₁ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
   {u : ℝ × ℝ → M}
 
-/-- **The class of a Floer trajectory** from `x₀` to `x₁` relative to cap classes `κ₀` and `κ₁` of
-its ends: the class of the period group by which `κ₀` differs from the cap class of `x₀` obtained by
-following `κ₁` along the trajectory. It is `TauCeti.Floer.cylinderClass` for this gluing map
-(`TauCeti.SmoothTwoForm.IsFloerTrajectory.cylinderClass_eq_cylinderClass`). -/
-def cylinderClass (hu : IsFloerTrajectory σ H J x₀.val x₁.val u) (κ₀ : OrbitCapClass a c x₀)
-    (κ₁ : OrbitCapClass a c x₁) : SphericalPeriodGroup a c :=
-  κ₀ -ᵥ OrbitCapClass.transportAlong hu.loopHomotopy κ₁
-
-/-- The defining equation of `TauCeti.SmoothTwoForm.IsFloerTrajectory.cylinderClass`. -/
-theorem cylinderClass_def (hu : IsFloerTrajectory σ H J x₀.val x₁.val u)
-    (κ₀ : OrbitCapClass a c x₀) (κ₁ : OrbitCapClass a c x₁) :
-    hu.cylinderClass κ₀ κ₁ = κ₀ -ᵥ OrbitCapClass.transportAlong hu.loopHomotopy κ₁ :=
-  (rfl)
-
-/-- The class of a Floer trajectory vanishes exactly when following `κ₁` along it gives `κ₀`. -/
-@[simp]
-theorem cylinderClass_eq_zero_iff (hu : IsFloerTrajectory σ H J x₀.val x₁.val u)
-    {κ₀ : OrbitCapClass a c x₀} {κ₁ : OrbitCapClass a c x₁} :
-    hu.cylinderClass κ₀ κ₁ = 0 ↔ κ₀ = OrbitCapClass.transportAlong hu.loopHomotopy κ₁ := by
-  rw [cylinderClass_def, OrbitCapClass.vsub_def, neg_eq_zero, SphericalCapClass.vsub_eq_zero_iff_eq,
-    OrbitCapClass.toSphericalCapClass.injective.eq_iff]
-
-/-- **The recapping law.** The classes of a Floer trajectory relative to two choices of cap classes
-of its ends differ by the class by which the caps of `x₀` differ, minus that by which the caps of
-`x₁` differ. This needs no path-connectedness; for the action of the period group on the cap classes
-see `TauCeti.SmoothTwoForm.IsFloerTrajectory.cylinderClass_vadd_vadd`. -/
-theorem cylinderClass_sub_cylinderClass (hu : IsFloerTrajectory σ H J x₀.val x₁.val u)
-    (κ₀ κ₀' : OrbitCapClass a c x₀) (κ₁ κ₁' : OrbitCapClass a c x₁) :
-    hu.cylinderClass κ₀ κ₁ - hu.cylinderClass κ₀' κ₁' = (κ₀ -ᵥ κ₀') - (κ₁ -ᵥ κ₁') := by
-  rw [cylinderClass_def, cylinderClass_def, sub_eq_sub_iff_add_eq_add,
-    ← OrbitCapClass.transportAlong_vsub_transportAlong hu.loopHomotopy κ₁ κ₁',
-    OrbitCapClass.vsub_add_vsub_cancel, OrbitCapClass.vsub_add_vsub_cancel]
-
 /-- **Translations along `s` preserve the class** of a Floer trajectory. -/
 @[simp]
 theorem cylinderClass_comp_add (hu : IsFloerTrajectory σ H J x₀.val x₁.val u) (s : ℝ)
@@ -242,7 +161,8 @@ theorem cylinderClass_comp_add (hu : IsFloerTrajectory σ H J x₀.val x₁.val 
         OrbitCapClass.transportAlong hu.loopHomotopy κ₁ := by
     subst hvu
     exact OrbitCapClass.transportAlong_cylinderLoopHomotopy_comp_add _ _ _ _ s κ₁
-  rw [cylinderClass_def, cylinderClass_def,
+  rw [IsFiniteEnergyContinuationCylinder.cylinderClass_def,
+    IsFiniteEnergyContinuationCylinder.cylinderClass_def,
     h (hu.comp_add s) (funext fun z ↦ congrArg u (Prod.ext rfl (by simp)))]
 
 /-- **The class of a stationary trajectory** relative to cap classes `κ` and `κ'` of its ends is
@@ -253,12 +173,14 @@ theorem cylinderClass_comp_snd
     {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
     (hu : IsFloerTrajectory σ H J x.val x.val fun z ↦ x.val z.2) (κ κ' : OrbitCapClass a c x) :
     hu.cylinderClass κ κ' = κ -ᵥ κ' := by
-  rw [cylinderClass_def, loopHomotopy,
+  rw [IsFiniteEnergyContinuationCylinder.cylinderClass_def,
+    IsFiniteEnergyContinuationCylinder.loopHomotopy,
     OrbitCapClass.transportAlong_cylinderLoopHomotopy_eq_self _ _ _ _ fun _ _ ↦ rfl]
 
 /-- The **class of a point of the moduli space** of Floer trajectories from `x₀` to `x₁`, relative
-to cap classes of the ends: the class `TauCeti.SmoothTwoForm.IsFloerTrajectory.cylinderClass` of any
-trajectory which represents the point. Translations preserve this class. -/
+to cap classes of the ends: the class
+`TauCeti.SmoothTwoForm.IsFiniteEnergyContinuationCylinder.cylinderClass` of any trajectory which
+represents the point. Translations preserve this class. -/
 def _root_.TauCeti.SmoothTwoForm.FloerModuliSpace.cylinderClass (κ₀ : OrbitCapClass a c x₀)
     (κ₁ : OrbitCapClass a c x₁) :
     FloerModuliSpace σ H J x₀.val x₁.val → SphericalPeriodGroup a c :=
@@ -302,15 +224,7 @@ theorem cylinderClass_eq_cylinderClass (hu : IsFloerTrajectory σ H J x₀.val x
     (κ₀ : OrbitCapClass a c x₀) (κ₁ : OrbitCapClass a c x₁) :
     hu.cylinderClass κ₀ κ₁ =
       Floer.cylinderClass (OrbitCapClass.transportAlong hu.loopHomotopy) κ₁ κ₀ := by
-  rw [cylinderClass_def, Floer.cylinderClass_def]
-
-/-- **The recapping law** for the action of the period group. Recapping the ends by classes `B₀` and
-`B₁` of the period group changes the class of a Floer trajectory by `B₀ - B₁`. -/
-@[simp]
-theorem cylinderClass_vadd_vadd (hu : IsFloerTrajectory σ H J x₀.val x₁.val u)
-    (B₀ B₁ : SphericalPeriodGroup a c) (κ₀ : OrbitCapClass a c x₀) (κ₁ : OrbitCapClass a c x₁) :
-    hu.cylinderClass (B₀ +ᵥ κ₀) (B₁ +ᵥ κ₁) = hu.cylinderClass κ₀ κ₁ + B₀ - B₁ := by
-  rw [add_sub_assoc, ← sub_eq_iff_eq_add', cylinderClass_sub_cylinderClass, vadd_vsub, vadd_vsub]
+  rw [IsFiniteEnergyContinuationCylinder.cylinderClass_def, Floer.cylinderClass_def]
 
 /-- **The recapping law** for the action of the period group and points of the moduli space of Floer
 trajectories. -/
@@ -321,7 +235,8 @@ theorem _root_.TauCeti.SmoothTwoForm.FloerModuliSpace.cylinderClass_vadd_vadd
     FloerModuliSpace.cylinderClass (B₀ +ᵥ κ₀) (B₁ +ᵥ κ₁) q =
       FloerModuliSpace.cylinderClass κ₀ κ₁ q + B₀ - B₁ := by
   induction q using Quotient.inductionOn with
-  | h f => simp only [FloerModuliSpace.cylinderClass_mk, IsFloerTrajectory.cylinderClass_vadd_vadd]
+  | h f => simp only [FloerModuliSpace.cylinderClass_mk,
+    IsFiniteEnergyContinuationCylinder.cylinderClass_vadd_vadd]
 
 end Class
 
@@ -347,14 +262,13 @@ variable (hσ : σ.IsSymplectic)
 
 /-- The **index** `μ(x₁, κ₁) - μ(x₀, κ₀) + 2 c₁(A)` of a Floer trajectory from `x₀` to `x₁`, read
 at cap classes of its ends, where `A` is the class of the trajectory
-(`TauCeti.SmoothTwoForm.IsFloerTrajectory.cylinderClass`). For nondegenerate orbits it is the index
-of the linearized Floer operator along the trajectory
+(`TauCeti.SmoothTwoForm.IsFiniteEnergyContinuationCylinder.cylinderClass`): its index as a
+continuation cylinder (`TauCeti.SmoothTwoForm.IsFiniteEnergyContinuationCylinder.index`). For
+nondegenerate orbits it is the index of the linearized Floer operator along the trajectory
 (`TauCeti.Floer.IsUnitaryCylinderFrame.index_jetOperator_floerFrameConformalJetCoeff`). -/
 def index (hu : IsFloerTrajectory σ H J x₀.val x₁.val u) (κ₀ : OrbitCapClass a c x₀)
     (κ₁ : OrbitCapClass a c x₁) : ℤ :=
-  CappedOrbit.hamiltonianGrading hσ hc hH ⟨x₁, κ₁⟩ -
-    CappedOrbit.hamiltonianGrading hσ hc hH ⟨x₀, κ₀⟩ +
-    2 * PeriodGroup.chern _ _ (hu.cylinderClass κ₀ κ₁)
+  hu.toIsFiniteEnergyContinuationCylinder.index hσ hc hH hH κ₀ κ₁
 
 /-- The defining equation of `TauCeti.SmoothTwoForm.IsFloerTrajectory.index`. -/
 theorem index_def (hu : IsFloerTrajectory σ H J x₀.val x₁.val u) (κ₀ : OrbitCapClass a c x₀)
@@ -362,27 +276,21 @@ theorem index_def (hu : IsFloerTrajectory σ H J x₀.val x₁.val u) (κ₀ : O
     hu.index hσ hc hH κ₀ κ₁ = CappedOrbit.hamiltonianGrading hσ hc hH ⟨x₁, κ₁⟩ -
       CappedOrbit.hamiltonianGrading hσ hc hH ⟨x₀, κ₀⟩ +
       2 * PeriodGroup.chern _ _ (hu.cylinderClass κ₀ κ₁) :=
-  (rfl)
+  hu.toIsFiniteEnergyContinuationCylinder.index_def hσ hc hH hH κ₀ κ₁
 
 /-- **The index does not depend on the cap classes.** Recapping an end changes its grading by twice
 the first Chern number of the sphere glued in, and the class `A` accordingly. -/
 theorem index_eq_index (hu : IsFloerTrajectory σ H J x₀.val x₁.val u)
     (κ₀ κ₀' : OrbitCapClass a c x₀) (κ₁ κ₁' : OrbitCapClass a c x₁) :
-    hu.index hσ hc hH κ₀ κ₁ = hu.index hσ hc hH κ₀' κ₁' := by
-  -- The two classes differ by those of the changes of caps.
-  have hA := congrArg (PeriodGroup.chern _ _) (hu.cylinderClass_sub_cylinderClass κ₀ κ₀' κ₁ κ₁')
-  rw [map_sub, map_sub] at hA
-  rw [index_def, index_def]
-  linear_combination 2 * hA -
-    CappedOrbit.hamiltonianGrading_sub_hamiltonianGrading hσ hc hH κ₀ κ₀' +
-    CappedOrbit.hamiltonianGrading_sub_hamiltonianGrading hσ hc hH κ₁ κ₁'
+    hu.index hσ hc hH κ₀ κ₁ = hu.index hσ hc hH κ₀' κ₁' :=
+  hu.toIsFiniteEnergyContinuationCylinder.index_eq_index hσ hc hH hH κ₀ κ₀' κ₁ κ₁'
 
 /-- **Translations along `s` preserve the index** of a Floer trajectory. -/
 @[simp]
 theorem index_comp_add (hu : IsFloerTrajectory σ H J x₀.val x₁.val u) (s : ℝ)
     (κ₀ : OrbitCapClass a c x₀) (κ₁ : OrbitCapClass a c x₁) :
     (hu.comp_add s).index hσ hc hH κ₀ κ₁ = hu.index hσ hc hH κ₀ κ₁ := by
-  rw [index_def, index_def, cylinderClass_comp_add]
+  rw [index_def hσ hc hH (hu.comp_add s), index_def hσ hc hH hu, cylinderClass_comp_add hu]
 
 /-- **A stationary trajectory has index `0`**, whatever the cap classes of its ends: the trajectory
 `u(s, t) = x(t)` of `TauCeti.SmoothTwoForm.isFloerTrajectory_comp_snd` follows every cap class of
@@ -392,7 +300,7 @@ theorem index_comp_snd
     {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
     (hu : IsFloerTrajectory σ H J x.val x.val fun z ↦ x.val z.2) (κ κ' : OrbitCapClass a c x) :
     hu.index hσ hc hH κ κ' = 0 := by
-  rw [hu.index_eq_index hσ hc hH κ κ κ' κ, index_def, cylinderClass_comp_snd,
+  rw [hu.index_eq_index hσ hc hH κ κ κ' κ, index_def hσ hc hH hu, cylinderClass_comp_snd hu,
     OrbitCapClass.vsub_self, map_zero, mul_zero, add_zero, sub_self]
 
 /-- The **index of a point of the moduli space** of Floer trajectories from `x₀` to `x₁`, read at
@@ -414,6 +322,18 @@ theorem _root_.TauCeti.SmoothTwoForm.FloerModuliSpace.index_def (κ₀ : OrbitCa
       2 * PeriodGroup.chern _ _ (FloerModuliSpace.cylinderClass κ₀ κ₁ q) :=
   (rfl)
 
+/-- **On a trivial period group the index is the difference of the gradings** of the ends. The
+period group is trivial when the area and the first Chern number of every sphere vanish
+(`TauCeti.Floer.SphericalPeriodGroup.subsingleton_iff`), as in a symplectically aspherical
+manifold. -/
+theorem _root_.TauCeti.SmoothTwoForm.FloerModuliSpace.index_eq_sub_of_subsingleton
+    [Subsingleton (SphericalPeriodGroup a c)] (κ₀ : OrbitCapClass a c x₀)
+    (κ₁ : OrbitCapClass a c x₁) (q : FloerModuliSpace σ H J x₀.val x₁.val) :
+    FloerModuliSpace.index hσ hc hH κ₀ κ₁ q = CappedOrbit.hamiltonianGrading hσ hc hH ⟨x₁, κ₁⟩ -
+      CappedOrbit.hamiltonianGrading hσ hc hH ⟨x₀, κ₀⟩ := by
+  rw [FloerModuliSpace.index_def, Subsingleton.elim (FloerModuliSpace.cylinderClass κ₀ κ₁ q) 0,
+    map_zero, mul_zero, add_zero]
+
 /-- The index of the point of the moduli space represented by a Floer trajectory is the index of the
 trajectory. -/
 @[simp]
@@ -422,7 +342,7 @@ theorem _root_.TauCeti.SmoothTwoForm.FloerModuliSpace.index_mk
     (κ₁ : OrbitCapClass a c x₁) :
     FloerModuliSpace.index hσ hc hH κ₀ κ₁ (Quotient.mk _ f) =
       (mem_floerTrajectorySpace.1 f.property).index hσ hc hH κ₀ κ₁ :=
-  (rfl)
+  ((mem_floerTrajectorySpace.1 f.property).index_def hσ hc hH κ₀ κ₁).symm
 
 /-- **The index of a point of the moduli space does not depend on the cap classes** of the ends. -/
 theorem _root_.TauCeti.SmoothTwoForm.FloerModuliSpace.index_eq_index
@@ -439,7 +359,7 @@ theorem even_index_sub (hu : IsFloerTrajectory σ H J x₀.val x₁.val u) (κ�
     (κ₁ : OrbitCapClass a c x₁) :
     Even (hu.index hσ hc hH κ₀ κ₁ - (CappedOrbit.hamiltonianGrading hσ hc hH ⟨x₁, κ₁⟩ -
       CappedOrbit.hamiltonianGrading hσ hc hH ⟨x₀, κ₀⟩)) := by
-  rw [index_def, add_sub_cancel_left]
+  rw [index_def hσ hc hH hu, add_sub_cancel_left]
   exact even_two_mul _
 
 section Energy
@@ -461,31 +381,12 @@ theorem setIntegral_floerEnergyDensity_eq_action_sub_action_add_area
       CappedOrbit.hamiltonianAction hσ ha hH ⟨x₁, κ₁⟩ -
         CappedOrbit.hamiltonianAction hσ ha hH ⟨x₀, κ₀⟩ +
         PeriodGroup.area _ _ (hu.cylinderClass κ₀ κ₁) := by
-  have hω := hσ.isNondegenerate
-  have hX := hω.contMDiff_hamiltonianVectorField_uncurry le_rfl hH
-  have hae : ((univ : Set ℝ) ×ˢ Ico (0 : ℝ) 1 : Set (ℝ × ℝ)) =ᵐ[volume] univ ×ˢ Icc 0 1 :=
-    Measure.set_prod_ae_eq .rfl Ico_ae_eq_Icc
+  -- The data do not depend on `s`, so their curvature vanishes.
   have hcurv : (fun z ↦ σ.hamiltonianCurvature (fun _ _ ↦ 0) (fun w ↦ H w.2) z (u z)) =
       fun _ ↦ 0 := funext fun z ↦ σ.hamiltonianCurvature_cylindrical H z (u z)
-  have hE := hω.integral_floerEnergyDensity_eq_action_sub_action_of_hasLoopLimit (c₀ := 0)
-    (hσ := hσ₁) (hdσ := hdσ) (a := a) (c := c) (H₀ := H) (H₁ := H)
-    (Ks := fun _ _ ↦ 0) (Kt := fun w ↦ H w.2) contMDiff_const
-    ((hH.comp (contDiff_snd.contMDiff.prodMap contMDiff_id)).of_le (by simp))
-    (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (hu.contMDiff hω hH hJ) (fun z ↦ hu.apply_add_one z.1 z.2)
-    (fun _ ↦ rfl) (hu.integrableOn.congr_set_ae hae.symm)
-    (by rw [hcurv]; exact integrableOn_zero) hu.tendsto_cylinderLoops_atBot
-    hu.tendsto_cylinderLoops_atTop (hu.hasLoopLimit_atBot hω hH hHper hJ hJper hJt)
-    (hu.hasLoopLimit_atTop hω hH hHper hJ hJper hJt) (ha _) (ha _)
-    (exists_isSmoothBasedCap_orbitLoop hX x₀) (exists_isSmoothBasedCap_orbitLoop hX x₁)
-    (OrbitCapClass.toSphericalCapClass κ₀) (OrbitCapClass.toSphericalCapClass κ₁)
-  -- Classes of the period group act on orbit cap classes with the opposite sign.
-  have hA : hu.cylinderClass κ₀ κ₁ =
-      SphericalCapClass.transportAlong hu.loopHomotopy (OrbitCapClass.toSphericalCapClass κ₁) -ᵥ
-        OrbitCapClass.toSphericalCapClass κ₀ := by
-    rw [cylinderClass_def, OrbitCapClass.vsub_def, OrbitCapClass.toSphericalCapClass_transportAlong,
-      SphericalCapClass.neg_vsub_eq_vsub_rev]
-  rw [setIntegral_congr_set hae, hE, ← hA, hcurv]
-  simp only [CappedOrbit.action_def, integral_zero, sub_zero]
+  rw [hu.setIntegral_floerEnergyDensity_eq_action_sub_action_add_area_sub hσ ha
+      (isContinuationData_comp_snd hσ.isNondegenerate hH hHper hJ hJper hJt) κ₀ κ₁, hcurv,
+    integral_zero, sub_zero]
 
 /-- **The strict action inequality along a Floer trajectory which depends on `s`.** For cap classes
 `κ₀` and `κ₁` of the ends of the trajectory, `𝒜_H(x₀, κ₀) < 𝒜_H(x₁, κ₁) + σ(A)`, where `A` is its

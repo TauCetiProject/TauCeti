@@ -18,7 +18,9 @@ public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 This file defines the predicate that an endomorphism preserves a bilinear form and provides its
 elementary API, including the bridge to Mathlib's bundled isometric maps and the fact that a right
 inverse of an isometry is its adjoint
-(`TauCeti.BilinForm.IsIsometry.isAdjointPair_of_mul_eq_one`). The underlying linear equivalence
+(`TauCeti.BilinForm.IsIsometry.isAdjointPair_of_mul_eq_one`). An isometric endomorphism of a finite
+module is bijective when the Gram map `M → M^*` of the form is
+(`TauCeti.BilinForm.IsIsometry.bijective_of_bijective`). The underlying linear equivalence
 determines an isometric equivalence
 (`LinearMap.BilinForm.IsometryEquiv.toLinearEquiv_injective`).
 It also records that
@@ -40,6 +42,8 @@ and preserve reflexivity and positive definiteness
 Isometric bilinear forms have isometric associated quadratic maps
 (`LinearMap.BilinForm.Equivalent.toQuadraticMap`); for symmetric forms the converse holds when `2`
 is a non-zero-divisor (`LinearMap.BilinForm.IsSymm.equivalent_iff_toQuadraticMap_equivalent`).
+For a symmetric form `B` and a map `f` preserving it, `2 B(x - f x, x) = B(x - f x, x - f x)`
+(`LinearMap.IsOrthogonal.two_mul_apply_sub_self`).
 The isometry group and the determinant, base-change, and orthogonal-complement API for
 endomorphisms are developed in `TauCeti.LinearAlgebra.BilinearForm.Isometry`.
 -/
@@ -107,6 +111,21 @@ theorem isAdjointPair_of_mul_eq_one (hf : IsIsometry B f) (h : f * g = 1) :
     LinearMap.IsAdjointPair B B f g := fun x y ↦ by
   have hy : f (g y) = y := by simpa using congr($h y)
   rw [← hf.apply x (g y), hy]
+
+/-- An isometric endomorphism `f` of a finite module, for a bilinear form `B` with bijective Gram
+map `M → M^*`, is bijective: it has the left inverse `B⁻¹ fᵀ B`, a surjective endomorphism of `M`.
+The scalars may have zero divisors and need only satisfy the Orzech property, as every commutative
+ring does. Over a domain, for a finite free module, it is enough that `B` is left-separating, see
+`TauCeti.BilinForm.IsIsometry.bijective`. -/
+theorem bijective_of_bijective [OrzechProperty R] [Module.Finite R M] (hf : IsIsometry B f)
+    (hB : Function.Bijective B) : Function.Bijective f := by
+  let e : M ≃ₗ[R] Module.Dual R M := .ofBijective B hB
+  let h : M →ₗ[R] M := e.symm.toLinearMap ∘ₗ f.dualMap ∘ₗ e.toLinearMap
+  have hinv : Function.LeftInverse h f := fun x ↦ e.injective <| LinearMap.ext fun y ↦ by
+    simp [h, e, hf.apply x y]
+  -- The left inverse is surjective, hence bijective.
+  have hbij := OrzechProperty.bijective_of_surjective_endomorphism h hinv.surjective
+  exact ⟨hinv.injective, (hinv.rightInverse_of_injective hbij.1).surjective⟩
 
 end IsIsometry
 
@@ -352,3 +371,17 @@ theorem IsSymm.equivalent_iff_toQuadraticMap_equivalent
     _ = B x y := by rw [← add_assoc, (mul_left_mem_nonZeroDivisors_eq_zero_iff h2).mp hd, zero_add]
 
 end LinearMap.BilinForm
+
+namespace LinearMap.IsOrthogonal
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : LinearMap.BilinForm R M}
+  {f : M → M}
+
+/-- For a symmetric bilinear form `B` and a map `f` preserving it,
+`2 B(x - f x, x) = B(x - f x, x - f x)`. No linearity of `f` is needed. -/
+theorem two_mul_apply_sub_self (hB : B.IsSymm) (hf : B.IsOrthogonal f) (x : M) :
+    2 * B (x - f x) x = B (x - f x) (x - f x) := by
+  simp only [map_sub, LinearMap.sub_apply, hf x x, hB.eq x (f x)]
+  ring
+
+end LinearMap.IsOrthogonal

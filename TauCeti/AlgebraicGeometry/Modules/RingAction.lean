@@ -29,6 +29,8 @@ direct summand of `M`. The action of `R` pulls back along every morphism of sche
 * `AlgebraicGeometry.Scheme.Modules.tensorToEnd act`: the action of `Γ(S, ⊤) ⊗[ℤ] R` on `M`.
 * `AlgebraicGeometry.Scheme.Modules.sectionsTensorAction act U`: the action of `Γ(S, U) ⊗[ℤ] R` on
   the sections of `M` over an open `U`, and `sectionsTensorModule act U`, the module structure.
+* `AlgebraicGeometry.Scheme.Modules.sectionsTensorLinearEquiv`: the isomorphism of sections over `U`
+  induced by an equivariant isomorphism, as a `Γ(S, U) ⊗[ℤ] R`-linear equivalence.
 * `AlgebraicGeometry.Scheme.Modules.pullbackAction act f`: the action of `R` on `f^* M`.
 * `AlgebraicGeometry.Scheme.Modules.ActsThrough act χ f`: on the image of `f : N ⟶ M`, the ring `R`
   acts through the ring homomorphism `χ : R →+* Γ(S, ⊤)`.
@@ -169,6 +171,37 @@ theorem isScalarTower_sectionsTensorModule [Ring R] (act : R →+* End M) (U : S
   ⟨fun s t m ↦ by
     rw [sectionsTensorModule_smul, sectionsTensorModule_smul, _root_.map_smul,
       LinearMap.smul_apply]⟩
+
+/-- An `R`-equivariant isomorphism `e : M ≅ N` induces an isomorphism of the sections over `U` that
+is linear over `Γ(S, U) ⊗[ℤ] R`. -/
+def sectionsTensorLinearEquiv [Ring R] {N : S.Modules} {act : R →+* End M}
+    {actN : R →+* End N} (e : M ≅ N)
+    (he : ∀ a, (act a).asHom ≫ e.hom = e.hom ≫ (actN a).asHom) (U : S.Opens) :
+    letI := sectionsTensorModule act U
+    letI := sectionsTensorModule actN U
+    Γ(M, U) ≃ₗ[Γ(S, U) ⊗[ℤ] R] Γ(N, U) :=
+  letI := sectionsTensorModule act U
+  letI := sectionsTensorModule actN U
+  (sectionsLinearEquiv e U).toAddEquiv.toLinearEquiv fun t m ↦ by
+    simpa [sectionsTensorModule_smul] using app_sectionsTensorAction_of_comm he U t m
+
+@[simp]
+theorem sectionsTensorLinearEquiv_apply [Ring R] {N : S.Modules} {act : R →+* End M}
+    {actN : R →+* End N} (e : M ≅ N)
+    (he : ∀ a, (act a).asHom ≫ e.hom = e.hom ≫ (actN a).asHom) (U : S.Opens) (m : Γ(M, U)) :
+    letI := sectionsTensorModule act U
+    letI := sectionsTensorModule actN U
+    sectionsTensorLinearEquiv e he U m = e.hom.app U m :=
+  sectionsLinearEquiv_apply e U m
+
+@[simp]
+theorem sectionsTensorLinearEquiv_symm_apply [Ring R] {N : S.Modules} {act : R →+* End M}
+    {actN : R →+* End N} (e : M ≅ N)
+    (he : ∀ a, (act a).asHom ≫ e.hom = e.hom ≫ (actN a).asHom) (U : S.Opens) (n : Γ(N, U)) :
+    letI := sectionsTensorModule act U
+    letI := sectionsTensorModule actN U
+    (sectionsTensorLinearEquiv e he U).symm n = e.inv.app U n :=
+  sectionsLinearEquiv_symm_apply e U n
 
 /-! ### Pullback of actions -/
 

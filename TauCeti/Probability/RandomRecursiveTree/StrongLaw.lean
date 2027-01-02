@@ -7,10 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import TauCeti.Probability.RandomRecursiveTree.Growth
-import Mathlib.Analysis.PSeries
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import TauCeti.MeasureTheory.Constructions.Cylinder.Integrable
-import TauCeti.Probability.StochasticApproximation.Noise
+import TauCeti.Probability.Martingale.Difference.StrongLaw
 
 /-!
 # A strong law for the increments of a random recursive tree
@@ -98,16 +97,12 @@ theorem FollowsGrowth.ae_tendsto_sum_sub_sum_chance_mul_div [IsFiniteMeasure μ]
   have hint (m : ℕ) : Integrable ((f m - A m) ^ 2) μ :=
     DependsOn.integrable (Δ := Set.Iio (m + 1))
       (fun g h hgh ↦ by simp only [Pi.pow_apply, hwdep m hgh]) (Set.finite_Iio _)
-  have key := ae_tendsto_zero_noise (P := μ) (ℱ := prefixFiltration)
-    (α := fun t _ ↦ ((t : ℝ) + 1)⁻¹) (w := fun m ↦ f m - A m) (B := fun _ _ ↦ (C + C) ^ 2)
-    (W := fun n h ↦ (∑ m ∈ range n, (f m h - A m h)) / n)
-    (fun _ ↦ measurable_const) (fun _ _ ↦ by positivity)
+  refine ae_tendsto_sum_range_div_of_condExp_eq_zero (ℱ := prefixFiltration)
+    (w := fun m ↦ f m - A m) (B := fun _ _ ↦ (C + C) ^ 2)
     (fun m ↦ (hwdep m).measurable_cylinderEvents (Set.finite_Iio _))
     (fun m ↦ MemLp.of_bound ((hwdep m).integrable (Set.finite_Iio _)).aestronglyMeasurable (C + C)
       (hbound m))
     (fun m ↦ ?_) (fun m ↦ ?_) (.of_forall fun _ ↦ ⟨(C + C) ^ 2, by simp⟩)
-    (.of_forall fun _ ↦ ?_) (.of_forall fun _ ↦ ?_) (fun n h ↦ ?_)
-  · exact key
   · have hAint : Integrable (A m) μ := (hAdep m).integrable (Set.finite_Iio m)
     have hself : μ[A m | cylinderEvents (Set.Iio m)] = A m :=
       condExp_of_stronglyMeasurable cylinderEvents_le_pi
@@ -120,15 +115,6 @@ theorem FollowsGrowth.ae_tendsto_sum_sub_sum_chance_mul_div [IsFiniteMeasure μ]
       exact sq_le_sq' (abs_le.mp hh).1 (abs_le.mp hh).2
     refine (condExp_mono (hint m) (integrable_const _) hle).trans_eq ?_
     rw [condExp_const (prefixFiltration.le m)]
-  · exact fun hs ↦ Real.not_summable_natCast_inv
-      ((summable_nat_add_iff 1).mp (by simpa using hs))
-  · simpa using (summable_nat_add_iff 1).mpr (Real.summable_nat_pow_inv.mpr one_lt_two)
-  · rcases eq_or_ne n 0 with rfl | hn
-    · simp
-    · rw [sum_range_succ, Pi.sub_apply]
-      push_cast
-      field_simp
-      ring
 
 end History
 

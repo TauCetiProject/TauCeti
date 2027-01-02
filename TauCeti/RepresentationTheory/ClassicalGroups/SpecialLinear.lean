@@ -11,6 +11,10 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Scalar
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.WeightSpace
+import TauCeti.FieldTheory.IsAlgClosed.Units
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.RepresentationTheory.Irreducible.CentralRestriction
+import TauCeti.RepresentationTheory.Subrepresentation.ProportionalOperators
 -- `FiniteField.card_cast_subgroup_card_ne_zero`: a finite group of units has invertible order.
 import Mathlib.FieldTheory.Finite.Basic
 -- `Representation.isInternal_charEigenspace_pow`, the decomposition by the powers of a faithful
@@ -71,7 +75,9 @@ field, each part extends to `GL` by the previous paragraph.
 ## Main results
 
 * `Representation.isIrreducible_comp_toGL_iff`: a finite-dimensional representation of `GL` is
-  irreducible on `SL` exactly when it is irreducible.
+  irreducible on `SL` exactly when it is irreducible. The version
+  `Representation.isIrreducible_comp_toGL_iff_of_roots` allows matrices over any commutative ring
+  in which, in positive rank, every unit has a root of degree the matrix size.
 * `Representation.charTwist_det_zpow_comp_toGL`: a determinant twist has the same restriction to
   `SL`.
 * `Representation.dvd_sub_of_isIntertwiningMap_comp_toGL` and
@@ -109,35 +115,29 @@ public section
 
 namespace Representation
 
-variable {ι K V : Type*} [Fintype ι] [DecidableEq ι] [Field K] [IsAlgClosed K]
-  [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+variable {ι k V : Type*} [Fintype ι] [DecidableEq ι] [Field k] [IsAlgClosed k]
+  [AddCommGroup V] [Module k V] [FiniteDimensional k V]
 
-/-- A finite-dimensional representation of `GL` over an algebraically closed field is
-irreducible on `SL` exactly when it is irreducible on `GL`, including in rank zero. -/
-@[simp]
-theorem isIrreducible_comp_toGL_iff (ρ : Representation K (Matrix.GeneralLinearGroup ι K) V) :
+/-- Let `K` be a commutative ring in which, in positive rank, every unit has a root of degree the
+matrix size. A finite-dimensional representation of `GL ι K` over an algebraically closed field `k`
+is irreducible on `SL ι K` exactly when it is irreducible on `GL ι K`. -/
+theorem isIrreducible_comp_toGL_iff_of_roots {K : Type*} [CommRing K]
+    (hK : Nonempty ι → ∀ u : Kˣ, ∃ z : Kˣ, z ^ Fintype.card ι = u)
+    (ρ : Representation k (Matrix.GeneralLinearGroup ι K) V) :
     Representation.IsIrreducible (ρ.comp Matrix.SpecialLinearGroup.toGL) ↔ ρ.IsIrreducible := by
-  refine ⟨fun _ => IsIrreducible.of_comp Matrix.SpecialLinearGroup.toGL, fun hρ => ?_⟩
-  have := hρ
-  have := hρ.nontrivial
-  refine ⟨fun S => ?_⟩
-  let T : Subrepresentation ρ :=
-    { toSubmodule := S.toSubmodule
-      apply_mem_toSubmodule g v hv := by
-        obtain ⟨s, z, rfl⟩ := g.exists_toGL_mul_scalar_eq
-        obtain ⟨a, ha⟩ := IsIrreducible.exists_forall_apply_eq_smul
-          (ρ (Matrix.GeneralLinearGroup.scalar ι z)) fun g v => by
-            simpa only [map_mul, mul_apply_eq_comp] using
-              congrArg (fun g => ρ g v) (Matrix.GeneralLinearGroup.scalar_commute z g)
-        rw [map_mul, mul_apply_eq_comp, ha, map_smul]
-        exact S.toSubmodule.smul_mem a (S.apply_mem_toSubmodule s hv) }
-  refine (eq_bot_or_eq_top T).imp (fun h => ?_) fun h => ?_
-  · apply Subrepresentation.toSubmodule_injective
-    simpa only [T, Subrepresentation.toSubmodule_bot] using
-      congrArg Subrepresentation.toSubmodule h
-  · apply Subrepresentation.toSubmodule_injective
-    simpa only [T, Subrepresentation.toSubmodule_top] using
-      congrArg Subrepresentation.toSubmodule h
+  refine isIrreducible_comp_iff_of_forall_exists_mem_center ρ _ fun g ↦ ?_
+  obtain ⟨s, z, rfl⟩ := g.exists_toGL_mul_scalar_eq_of_roots hK
+  exact ⟨_, TauCeti.scalar_mem_center z, s, (Matrix.GeneralLinearGroup.scalar_commute z _).symm⟩
+
+/-- A finite-dimensional representation of `GL ι K` over an algebraically closed field `k` is
+irreducible on `SL ι K` exactly when it is irreducible on `GL ι K`, including in rank zero. The
+matrix field `K` is algebraically closed, and need not be `k`. -/
+@[simp]
+theorem isIrreducible_comp_toGL_iff {K : Type*} [Field K] [IsAlgClosed K]
+    (ρ : Representation k (Matrix.GeneralLinearGroup ι K) V) :
+    Representation.IsIrreducible (ρ.comp Matrix.SpecialLinearGroup.toGL) ↔ ρ.IsIrreducible :=
+  isIrreducible_comp_toGL_iff_of_roots
+    (fun _ => IsRootableBy.surjective_pow Kˣ ℕ Fintype.card_ne_zero) ρ
 
 section CommRing
 
@@ -193,7 +193,7 @@ theorem dvd_sub_of_isIntertwiningMap_comp_toGL [NeZero (Fintype.card ι)]
   have h := hf.isIntertwining s v
   simp only [MonoidHom.coe_comp, Function.comp_apply, hs, ha, hb, map_smul] at h
   have hab : u ^ a = u ^ b := Units.ext (smul_left_injective K hv h)
-  rw [← hu.zpow_eq_one_iff_dvd, zpow_sub, hab, mul_inv_cancel]
+  rw [← hu.zpow_eq_one_iff_dvd, _root_.zpow_sub, hab, mul_inv_cancel]
 
 /-- **An intertwiner of the restrictions to `SL` intertwines a determinant twist on all of `GL`.**
 If scalar matrices act on `ρ` by `z ↦ z ^ a` and on `σ` by `z ↦ z ^ (a + |ι| t)`, then a linear map
@@ -213,8 +213,8 @@ theorem isIntertwiningMap_charTwist_det_zpow_of_comp_toGL [IsAlgClosed K] {a t :
   simp only [MonoidHom.coe_comp, Function.comp_apply] at hs
   simp only [charTwist_apply_apply, pow_apply, map_mul, mul_apply_eq_comp, ha, hb,
     map_smul, hs, SpecialLinearGroup.coeToGL_det, GeneralLinearGroup.det_scalar, smul_smul]
-  rw [← Units.val_mul, ← zpow_natCast, ← zpow_mul, ← zpow_add, add_comm, one_zpow, Units.val_one,
-    mul_one]
+  rw [← Units.val_mul, ← zpow_natCast, ← _root_.zpow_mul, ← _root_.zpow_add, add_comm,
+    _root_.one_zpow, Units.val_one, mul_one]
 
 /-- **Two representations of `GL` restrict to equivalent representations of `SL` exactly when one
 is a determinant twist of the other.** Let scalar matrices act on a nonzero `ρ` by `z ↦ z ^ a` and
@@ -306,7 +306,7 @@ factorization, and it is a representation of `GL ι K` restricting to `ρ`
 noncomputable def extendToGL : Representation K (GL ι K) V where
   toFun := extendToGLFun ρ a
   map_one' := by
-    rw [extendToGLFun_eq ha (s := 1) (z := 1) (by rw [map_one, map_one, one_mul]), one_zpow,
+    rw [extendToGLFun_eq ha (s := 1) (z := 1) (by rw [map_one, map_one, one_mul]), _root_.one_zpow,
       Units.val_one, one_smul, map_one]
   map_mul' g h := by
     obtain ⟨s, z, rfl⟩ := g.exists_toGL_mul_scalar_eq
@@ -380,16 +380,12 @@ noncomputable def subrepresentationExtendToGLOrderIso
     (ha : ∀ (s : SpecialLinearGroup ι K) (z : Kˣ),
       SpecialLinearGroup.toGL s = GeneralLinearGroup.scalar ι z →
         ∀ v, ρ s v = ((z ^ a : Kˣ) : K) • v) :
-    Subrepresentation (extendToGL ρ a ha) ≃o Subrepresentation ρ where
-  toFun S := ⟨S.toSubmodule, fun s v hv => by
-    simpa using S.apply_mem_toSubmodule (SpecialLinearGroup.toGL s) hv⟩
-  invFun S := ⟨S.toSubmodule, fun g v hv => by
-    obtain ⟨s, z, rfl⟩ := g.exists_toGL_mul_scalar_eq
-    rw [extendToGL_toGL_mul_scalar, LinearMap.smul_apply]
-    exact S.toSubmodule.smul_mem _ (S.apply_mem_toSubmodule s hv)⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_rel_iff' := Iff.rfl
+    Subrepresentation (extendToGL ρ a ha) ≃o Subrepresentation ρ :=
+  subrepresentationOrderIsoOfSMul _ ρ
+    (fun g => by
+      obtain ⟨s, z, rfl⟩ := g.exists_toGL_mul_scalar_eq
+      exact ⟨s, _, extendToGL_toGL_mul_scalar ρ a ha s z⟩)
+    fun s => ⟨SpecialLinearGroup.toGL s, 1, by simp⟩
 
 /-- The invariant subspace of `SL ι K` attached to one of the extension has the same underlying
 submodule. -/
@@ -401,7 +397,7 @@ theorem subrepresentationExtendToGLOrderIso_apply_toSubmodule
         ∀ v, ρ s v = ((z ^ a : Kˣ) : K) • v)
     (S : Subrepresentation (extendToGL ρ a ha)) :
     (subrepresentationExtendToGLOrderIso ρ a ha S).toSubmodule = S.toSubmodule :=
-  (rfl)
+  toSubmodule_subrepresentationOrderIsoOfSMul ..
 
 /-- The invariant subspace of the extension attached to one of `SL ι K` has the same underlying
 submodule. -/
@@ -413,7 +409,7 @@ theorem subrepresentationExtendToGLOrderIso_symm_apply_toSubmodule
         ∀ v, ρ s v = ((z ^ a : Kˣ) : K) • v)
     (S : Subrepresentation ρ) :
     ((subrepresentationExtendToGLOrderIso ρ a ha).symm S).toSubmodule = S.toSubmodule :=
-  (rfl)
+  toSubmodule_subrepresentationOrderIsoOfSMul_symm ..
 
 end AddCommMonoid
 

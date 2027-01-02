@@ -30,6 +30,8 @@ respects multiplication, and also the unit, of the family it is attached to.
   preserves the generalized eigenspaces of `p(f)`.
 * `Module.End.genEigenspace_inf_le_mul`: generalized eigenvalues of commuting endomorphisms
   multiply.
+* `Module.End.eigenspace_inf_le_mul`: eigenvalues of arbitrary endomorphisms multiply on common
+  eigenvectors.
 * `Commute.iSup_iSup_genEigenspace_inf_eq_top`: over a domain, if the generalized eigenspaces of
   each of two commuting endomorphisms of a torsion-free module span, so do their pairwise
   intersections.
@@ -82,6 +84,13 @@ theorem genEigenspace_inf_le_mul (f g : End R M) (μ ν : R) (k l : ℕ∞) (h :
   rw [hfg]
   simpa only [zero_add] using (inf_le_inf hP (genEigenspace_le_smul g ν μ l)).trans
     (genEigenspace_inf_le_add _ _ 0 (μ * ν) k l hcomm)
+
+/-- **Eigenvalues multiply.** A common eigenvector of `f` and `g`, for the eigenvalues `μ` and `ν`,
+is an eigenvector of `f * g` for `μ * ν`. Here `f` and `g` need not commute. -/
+theorem eigenspace_inf_le_mul (f g : End R M) (μ ν : R) :
+    f.eigenspace μ ⊓ g.eigenspace ν ≤ (f * g).eigenspace (μ * ν) := fun x hx ↦ by
+  rw [Submodule.mem_inf, mem_eigenspace_iff, mem_eigenspace_iff] at hx
+  rw [mem_eigenspace_iff, mul_apply_eq_comp, hx.2, map_smul, hx.1, smul_smul, mul_comm]
 
 /-- Multiplication by a commuting, locally unipotent endomorphism preserves all maximal
 generalized eigenspaces. -/

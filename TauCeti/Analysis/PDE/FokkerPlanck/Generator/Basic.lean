@@ -18,6 +18,7 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
 import TauCeti.MeasureTheory.Function.L2Space.RealQuadratic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.Probability.Distributions.Gibbs.IntegrationByParts
 
 /-!
 # The generator of the Gibbs law and its integrated Bochner identity
@@ -58,6 +59,8 @@ the zero measure and both sides vanish.
   `∫ w (L u) dμ = -∫ ⟪∇ w, ∇ u⟫ dμ`, for `w` or `u` of compact support. In
   `TauCeti.integral_mul_gibbsGenerator` the function `u` has compact support and `w` is
   differentiable only near the support of `u`.
+* `ContDiff.integral_fderiv_apply_gibbsMeasure`: integration by parts along a vector, for `V` of
+  class `C¹`.
 * `TauCeti.integral_norm_gradient_sq_mul_sq_eq`: the identity
   `∫ ‖∇ V‖² w² dμ = ∫ (w² Δ V + 2 w ⟪∇ V, ∇ w⟫) dμ`.
 * `TauCeti.integral_mul_gibbsGenerator_comm`: the symmetry `∫ w (L u) dμ = ∫ u (L w) dμ`.
@@ -298,6 +301,14 @@ theorem integral_mul_gibbsGenerator_of_hasCompactSupport_left (hV : ContDiff ℝ
     by_cases hx : x ∈ tsupport w
     · rw [(hu₁u x hx).gradient_eq]
     · simp [gradient_of_notMem_tsupport hx]
+
+/-- **Integration by parts against the Gibbs law** `μ` along a vector `w`: for `V` of class `C¹` and
+`f` of class `C¹` with compact support, `∫ Df(x) w dμ(x) = ∫ f(x) ⟪∇ V(x), w⟫ dμ(x)`. -/
+theorem _root_.ContDiff.integral_fderiv_apply_gibbsMeasure (hV : ContDiff ℝ 1 V) {f : E → ℝ}
+    (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f) (w : E) :
+    ∫ x, fderiv ℝ f x w ∂gibbsMeasure V = ∫ x, f x * ⟪∇ V x, w⟫_ℝ ∂gibbsMeasure V := by
+  simpa only [inner_gradient_left, mul_comm] using
+    TauCeti.integral_fderiv_apply_gibbsMeasure hV hf hfc w
 
 /-- **Integration by parts of `‖∇ V‖²` against the Gibbs law** `μ`: for `V` of class `C²` and `w` of
 class `C¹` with compact support, `∫ ‖∇ V‖² w² dμ = ∫ (w² Δ V + 2 w ⟪∇ V, ∇ w⟫) dμ`. This is the

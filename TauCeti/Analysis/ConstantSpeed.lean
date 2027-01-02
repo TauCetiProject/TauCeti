@@ -9,6 +9,7 @@ public import Mathlib.Analysis.ConstantSpeed
 public import TauCeti.Topology.MetricSpace.Arclength.Basic
 public import TauCeti.Geometry.Euclidean.Volume.Measure
 public import TauCeti.MeasureTheory.Measure.Haar.Hausdorff
+import TauCeti.Topology.EMetricSpace.BoundedVariation.Domination
 
 /-!
 # Constant speed and the length of curves of bounded variation
@@ -16,7 +17,8 @@ public import TauCeti.MeasureTheory.Measure.Haar.Hausdorff
 The natural parameterization of a curve of locally bounded variation is `1`-Lipschitz on the
 image of cumulative variation (`LocallyBoundedVariationOn.lipschitzOnWith_naturalParameterization`),
 so the image of any curve of locally bounded variation has Hausdorff dimension at most one. In
-particular this applies to absolutely continuous planar curves.
+particular this applies to absolutely continuous planar curves, and to the graph of a real function
+of locally bounded variation, such as a monotone function.
 
 The same factorization bounds the one-dimensional Hausdorff measure of the trace of a curve by
 its total variation, `H¹(f '' s) ≤ eVariationOn f s`, both for Mathlib's raw Hausdorff measure
@@ -27,6 +29,8 @@ hypothesis is needed: the bound is trivial when the variation is infinite.
 
 * `LocallyBoundedVariationOn.dimH_image_le_one`: a curve of locally bounded variation has a trace
   of Hausdorff dimension at most one.
+* `LocallyBoundedVariationOn.dimH_graphOn_le_one`: the graph of a real function of locally bounded
+  variation on a set of real numbers has dimension at most one.
 * `eVariationOn.hausdorffMeasure_image_le`: `μH[1] (f '' s) ≤ eVariationOn f s`.
 * `eVariationOn.euclideanHausdorffMeasure_image_le`: `μHE[1] (f '' s) ≤ eVariationOn f s`.
 * `BoundedVariationOn.isFiniteMeasure_euclideanHausdorffMeasure_restrict`: `μHE[1]` restricted to
@@ -56,6 +60,21 @@ theorem LocallyBoundedVariationOn.dimH_image_le_one {α E : Type*} [LinearOrder 
     _ ≤ dimH (v '' s) := hφ.dimH_image_le
     _ ≤ dimH (univ : Set ℝ) := dimH_mono (subset_univ _)
     _ = 1 := Real.dimH_univ
+
+/-- The graph of a real function of locally bounded variation on a set of real numbers has
+Hausdorff dimension at most `1`: writing `f = p - q` with `p`, `q` monotone, the increments of the
+curve `t ↦ (t, f t)` are bounded by those of `t ↦ t + p t + q t`. -/
+theorem LocallyBoundedVariationOn.dimH_graphOn_le_one {f : ℝ → ℝ} {s : Set ℝ}
+    (hf : LocallyBoundedVariationOn f s) : dimH (s.graphOn f) ≤ 1 := by
+  obtain ⟨p, q, hp, hq, rfl⟩ := hf.exists_monotoneOn_sub_monotoneOn
+  rw [graphOn]
+  refine (LocallyBoundedVariationOn.of_dist_le_sub (g := fun t ↦ t + p t + q t)
+    fun x hx y hy hxy ↦ ?_).dimH_image_le_one
+  have hpxy := hp hx hy hxy
+  have hqxy := hq hx hy hxy
+  rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq, abs_of_nonpos (by linarith), Pi.sub_apply,
+    Pi.sub_apply]
+  exact max_le (by linarith) (abs_le.2 ⟨by linarith, by linarith⟩)
 
 namespace eVariationOn
 

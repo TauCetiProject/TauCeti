@@ -5,16 +5,20 @@ Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
+public import Mathlib.Order.Filter.AtTopBot.Basic
+public import Mathlib.Topology.Compactness.Compact
 public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Semicontinuity.Defs
+import Mathlib.Order.Lattice.Nat
+import TauCeti.Order.Iterate
 import TauCeti.Topology.Closure
 
 /-!
 # Elementary frontier lemmas
 
-Facts about `frontier` that carry no structure of their own: straddling, splitting a domain in
-two, clinging to it from inside, and the frontier of an image.
+This file covers straddling, splitting a domain in two, clinging to it from inside,
+the frontier of an image and first exit from a set.
 Each is the topological core of a step that a boundary argument would otherwise carry out inside
 a concrete space. The list is open-ended; nothing below depends on how many entries it has.
 
@@ -42,6 +46,15 @@ The proof is the standard clopen argument: the complement of `frontier V` is the
 the two open sets `interior V` and `interior Vᶜ` (`compl_frontier_eq_union_interior`), so a
 preconnected set avoiding the frontier lies inside one of them, and then it misses `V` entirely or
 is contained in `V` entirely.
+
+## First exit from a set
+
+Consider an increasing family of connected sets. If one stage lies in `C` and the next
+leaves `C`, the next stage meets the frontier of `C`. In rescaling arguments for expanding
+maps, the stages are images of successive iterates of a compact connected set.
+Suppose each fixed stage eventually lies in `C` and, for each fixed `m`, stage `j i - m`
+eventually leaves `C`. Then the last stage `T i` in `C` and the gap `j i - T i` both
+tend to infinity.
 
 ## Where the boundary of the image of one side of a split domain can lie
 
@@ -107,6 +120,9 @@ needs any further hypothesis: `D` need not be closed, and `f` need only be conti
 
 ## Consumers
 
+`TauCeti/Topology/Homeomorph/Iterate.lean` uses the first exit result to find a point
+on the frontier after rescaling by iterates of a homeomorphism.
+
 The straddling, splitting and clinging lemmas serve Carathéodory's boundary correspondence for
 conformal maps. The first does so through `TauCeti/Analysis/Normed/Module/DiamFrontier.lean`: a
 ray leaving a bounded set crosses its frontier, which is what makes the frontier of such a set as
@@ -121,6 +137,11 @@ mentions a metric, let alone a holomorphic map.
 
 ## Main results
 
+* `Filter.Eventually.exists_tendsto_atTop_and_inter_frontier_nonempty` locates the first exit
+  of increasing families of connected sets and gives a frontier point at that stage.
+* `IsPreconnected.exists_tendsto_atTop_and_mem_frontier_of_subset_image` gives the corresponding
+  scales and frontier points for images of iterates.
+
 * `TauCeti.notMem_frontier_iff_eventually` — a point lies off the frontier of a set exactly when
   membership in the set is constant near the point.
 * `IsPreconnected.inter_frontier_nonempty` — a preconnected set meeting both a set and its
@@ -134,6 +155,8 @@ mentions a metric, let alone a holomorphic map.
   closure of a subset exactly where it meets that subset's frontier.
 * `TauCeti.closure_subset_interior_of_subset_of_disjoint_frontier` — the closure of a subset
   lies in the larger set's interior when the two frontiers are disjoint.
+* `Disjoint.frontier_subset_frontier_union_of_disjoint_closure` — the frontier of one of two
+  separated sets lies in the frontier of their union.
 * `IsClosed.forall_mem_of_forall_mem_closure_interior` — a property holds on a closed set once
   it holds on its frontier and follows, on the closure of its interior, from holding on the
   frontier of its interior.
@@ -267,6 +290,82 @@ theorem connectedComponentIn_subset_of_frontier_subset {F : Set X} {x₀ : X} (h
 
 end Straddle
 
+/-- Suppose that, eventually along `l`, each `F i` is an increasing family of connected sets.
+Each fixed stage eventually lies in `C`, but the stage `j i - m` eventually leaves `C` for
+each fixed `m`. Then the last stage `T i` in `C` and the gap `j i - T i` both tend to infinity.
+The next stage eventually meets the frontier of `C`. -/
+theorem _root_.Filter.Eventually.exists_tendsto_atTop_and_inter_frontier_nonempty
+    {ι Y : Type*} [TopologicalSpace Y] {l : Filter ι}
+    {F : ι → ℕ → Set Y} {C : Set Y} {j : ι → ℕ}
+    (hmono : ∀ᶠ i in l, Monotone (F i)) (hconn : ∀ᶠ i in l, ∀ n, IsConnected (F i n))
+    (hfixed : ∀ n, ∀ᶠ i in l, F i n ⊆ C)
+    (hexit : ∀ m, ∀ᶠ i in l, ¬ F i (j i - m) ⊆ C) :
+    ∃ T : ι → ℕ, Tendsto T l atTop ∧ Tendsto (fun i ↦ j i - T i) l atTop ∧
+      ∀ᶠ i in l, F i (T i) ⊆ C ∧ ¬ F i (T i + 1) ⊆ C ∧
+        (F i (T i + 1) ∩ frontier C).Nonempty := by
+  let S (i : ι) := {n | F i n ⊆ C}
+  let T (i : ι) := sSup (S i)
+  have hmax : ∀ᶠ i in l, IsGreatest (S i) (T i) := by
+    filter_upwards [hfixed 0, hexit 0, hmono] with i h₀ he hm
+    rw [Nat.sub_zero] at he
+    have hs : (S i).Nonempty := ⟨0, h₀⟩
+    refine hs.isGreatest_csSup ((Set.finite_Iic (j i)).subset ?_)
+    intro n hn
+    exact le_of_not_gt fun h ↦ he ((hm h.le).trans hn)
+  refine ⟨T, tendsto_atTop.2 fun n ↦ ?_, tendsto_atTop.2 fun m ↦ ?_, ?_⟩
+  · filter_upwards [hmax, hfixed n] with i hi hn
+    exact hi.2 hn
+  · filter_upwards [hmax, hexit m, hmono] with i hi he hm
+    have hlt : T i < j i - m :=
+      lt_of_not_ge fun h ↦ he ((hm h).trans hi.1)
+    omega
+  · filter_upwards [hmax, hmono, hconn] with i hi hm hc
+    have hs : F i (T i) ⊆ C := hi.1
+    have he : ¬ F i (T i + 1) ⊆ C := fun h ↦ Nat.not_succ_le_self _ (hi.2 h)
+    obtain ⟨x, hx⟩ := (hc (T i)).nonempty
+    exact ⟨hs, he, (hc _).isPreconnected.inter_frontier_nonempty
+      ⟨x, hm (Nat.le_succ _) hx, hs hx⟩ (Set.not_subset.mp he)⟩
+
+/-- Let `B` be preconnected with `B ⊆ D '' B`. Suppose that eventually along `l` each
+composite `f i ∘ D^[n]` is continuous on `B` for all `n`. For each fixed `n`, suppose
+`f i` eventually maps `D^[n] '' B` into `C`. For each fixed `m`, suppose `f i`
+eventually sends some point of `D^[j i - m] '' B` outside `C`.
+Then there are scales `T i` such that both `T i` and `j i - T i` tend to infinity.
+Eventually `f i` maps `D^[T i] '' B` into `C`, and the image of `D^[T i + 1] '' B`
+leaves `C` for the first time and meets its frontier. -/
+theorem _root_.IsPreconnected.exists_tendsto_atTop_and_mem_frontier_of_subset_image
+    {ι X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {l : Filter ι}
+    {D : X → X} {B : Set X} {f : ι → X → Y} {C : Set Y} {j : ι → ℕ}
+    (hc : IsPreconnected B) (hs : B ⊆ D '' B)
+    (hf : ∀ᶠ i in l, ∀ n : ℕ, ContinuousOn (f i ∘ D^[n]) B)
+    (hcontrol : ∀ n : ℕ, ∀ᶠ i in l, MapsTo (f i) (D^[n] '' B) C)
+    (hexit : ∀ m, ∀ᶠ i in l, ∃ x ∈ D^[j i - m] '' B, f i x ∉ C) :
+    ∃ T : ι → ℕ, Tendsto T l atTop ∧ Tendsto (fun i ↦ j i - T i) l atTop ∧
+      ∀ᶠ i in l, MapsTo (f i) (D^[T i] '' B) C ∧
+        (∃ x ∈ D^[T i + 1] '' B, f i x ∉ C) ∧
+        ∃ z ∈ B, f i (D^[T i + 1] z) ∈ frontier C := by
+  let F (i : ι) (n : ℕ) := f i '' (D^[n] '' B)
+  have hmono : ∀ᶠ i in l, Monotone (F i) := Eventually.of_forall fun i ↦
+    (Set.monotone_image (f := f i)).comp (Set.monotone_image_iterate_of_subset_image hs)
+  have hconn : ∀ᶠ i in l, ∀ n, IsConnected (F i n) := by
+    filter_upwards [hf, hexit 0] with i hi hi'
+    obtain ⟨_, ⟨x, hx, _⟩, _⟩ := hi'
+    have hb : IsConnected B := ⟨⟨x, hx⟩, hc⟩
+    intro n
+    simpa only [F, Set.image_image, Function.comp_def] using hb.image _ (hi n)
+  have hfixed (n) : ∀ᶠ i in l, F i n ⊆ C :=
+    (hcontrol n).mono fun _ hi ↦ hi.image_subset
+  have he (m) : ∀ᶠ i in l, ¬ F i (j i - m) ⊆ C := by
+    simpa only [F, Set.not_subset, Set.exists_mem_image] using hexit m
+  obtain ⟨T, ht, hgap, hfirst⟩ := hmono.exists_tendsto_atTop_and_inter_frontier_nonempty
+    (F := F) (j := j) hconn hfixed he
+  refine ⟨T, ht, hgap, ?_⟩
+  filter_upwards [hfirst] with i hi
+  obtain ⟨hin, hout, hfront⟩ := hi
+  refine ⟨mapsTo_iff_image_subset.mpr hin, ?_, ?_⟩
+  · simpa only [F, Set.not_subset, Set.exists_mem_image] using hout
+  · simpa only [F, Set.inter_nonempty_iff_exists_left, Set.exists_mem_image] using hfront
+
 section ImageSplit
 
 variable {X Y : Type*} [TopologicalSpace Y] {f : X → Y} {U s t u : Set X}
@@ -345,6 +444,19 @@ theorem closure_subset_interior_of_subset_of_disjoint_frontier {B C : Set X}
     rw [← frontier_inter_closure_eq_frontier_inter_frontier hsubset]
     exact ⟨hxC, hx⟩
   exact Set.disjoint_left.mp hdisjoint hxBC.2 hxBC.1
+
+/-- If neither of two sets `B` and `C` meets the closure of the other, then the frontier of `C` lies
+in the frontier of `B ∪ C`. -/
+theorem _root_.Disjoint.frontier_subset_frontier_union_of_disjoint_closure {B C : Set X}
+    (hB : Disjoint (closure B) C) (hC : Disjoint B (closure C)) :
+    frontier C ⊆ frontier (B ∪ C) := by
+  refine fun x hx ↦ ⟨closure_mono subset_union_right hx.1, fun hi ↦ hx.2 ?_⟩
+  -- A point of `closure C` in the interior of `B ∪ C` lies in `C`, and `B` stays away from it.
+  have hxC : x ∈ C := (interior_subset hi).resolve_left (disjoint_right.1 hC hx.1)
+  rw [mem_interior_iff_mem_nhds] at hi ⊢
+  filter_upwards [hi, isClosed_closure.isOpen_compl.mem_nhds (disjoint_right.1 hB hxC)]
+    with y hy hyB
+  exact hy.resolve_left fun h ↦ hyB (subset_closure h)
 
 /-- **A boundary-value statement on a closed set reduces to its interior.** A property holds at
 every point of a closed set `K` if it holds on `frontier K` and if, on the closure of the open set

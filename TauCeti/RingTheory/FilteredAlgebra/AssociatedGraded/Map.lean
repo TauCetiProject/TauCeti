@@ -17,7 +17,8 @@ A filtration-preserving algebra homomorphism acts coefficientwise on the Rees al
 sends symbols to symbols of the same degree, so it is a graded algebra homomorphism for the
 symbol gradings. If every target filtration piece is the image of the corresponding source
 piece modulo the previous target piece, the induced map is surjective. This applies in particular
-to the image filtration on a quotient algebra.
+to the image filtration on a quotient algebra. The induced map is injective exactly when an element
+of a source piece whose image lies in the previous target piece lies in the previous source piece.
 
 ## References
 
@@ -113,5 +114,19 @@ theorem mapAssociatedGraded_surjective
     refine (AlgHom.mem_range _).mpr ⟨symbol F hF p ⟨b, hb⟩, ?_⟩
     rw [mapAssociatedGraded_symbol, symbol_eq_symbol_iff]
     simpa [← hac] using (G (p - 1)).neg_mem hz
+
+/-- The associated graded map is injective exactly when an element of `F p` whose image drops one
+step in the target filtration already drops one step in the source filtration. -/
+theorem mapAssociatedGraded_injective_iff :
+    Function.Injective (f.mapAssociatedGraded hf hF hG) ↔
+      ∀ p, ∀ b ∈ F p, f b ∈ G (p - 1) → b ∈ F (p - 1) := by
+  rw [injective_iff_map_eq_zero]
+  refine ⟨fun h p b hb hfb ↦ ?_, fun h x hx ↦ ?_⟩
+  · refine (symbol_eq_zero_iff hF ⟨b, hb⟩).1 (h _ ?_)
+    rwa [mapAssociatedGraded_symbol, symbol_eq_zero_iff]
+  · obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+    rw [mapAssociatedGraded_mk, mk_eq_zero_iff] at hx
+    refine (mk_eq_zero_iff hF x).2 fun p ↦ h p _ (mem_laurentCoeffSubalgebra_iff.1 x.property p) ?_
+    simpa using hx p
 
 end AlgHom

@@ -8,10 +8,8 @@ module
 public import TauCeti.Algebra.Algebra.Hom
 public import TauCeti.RingTheory.Etale.HabiroRing.OrderOne
 public import TauCeti.RingTheory.LambdaRing.Arithmetic.EtalePair.Taylor.Comparison
-import TauCeti.Data.Nat.Factorization.Cofactor
-import TauCeti.RingTheory.AdjoinRoot.RegularSequence
+import TauCeti.RingTheory.LambdaRing.Arithmetic.EtalePair.Taylor.Cyclotomic
 import TauCeti.RingTheory.LambdaRing.Arithmetic.EtalePair.Taylor.Local
-import TauCeti.RingTheory.Polynomial.Cyclotomic.AdicCompletion
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 import TauCeti.RingTheory.PowerSeries.Adic.CompletionMap
 import TauCeti.RingTheory.PowerSeries.Dvd
@@ -31,7 +29,7 @@ order `1` of an element is a power series over `R` in `X = q - 1`. This gives a 
 (`TauCeti.EtaleLambdaPair.taylorEqualizer.taylorOne`), natural in the pair. This file shows that `c`
 is the completion of `H_{R/A}` at the ideal `(q - 1)`:
 
-* `q - 1` is a nonzerodivisor, and so is `q ^ n - 1` for every `n ≠ 0`;
+* `q - 1` is a nonzerodivisor (`TauCeti.EtaleLambdaPair.taylorEqualizer.isRegular_q_pow_sub_one`);
 * the kernel of `f ↦ f_1(0)` is the ideal `(q - 1)`, and more generally `(q - 1) ^ k` divides `f`
   exactly when `X ^ k` divides `c(f)`;
 * the map `H_{R/A} → R`, `f ↦ f_1(0)`, is surjective.
@@ -41,11 +39,8 @@ completion of `H_{R/A}` onto `R⟦X⟧`. The map `c` itself is not injective in 
 prime `ℓ` is invertible in `R ≠ 0`, as then no equation relates the orders divisible by `ℓ` to the
 others. For the pair `(ℤ, R)` it is the completion map of the arithmetic Habiro ring of `R`.
 
-For the kernel, let `f_1(0) = 0`, let `p` be a prime and `d` an order prime to `p`. The components
-of orders `p ^ v d` of `f` come from one element `x` of the completion of `(R^(d))^_p[q]` at all
-cyclotomic polynomials, and `x` vanishes at `q = 1`: either `d = 1`, or `x` can be chosen to vanish
-outside the chain of `d`. So `q - 1` divides `x`, hence every component of `f` over the `p`-adic
-completions, and this divisibility can be tested there.
+The kernel is the case `d = 1` of the description of the multiples of `Φ_d(q)`
+(`TauCeti.EtaleLambdaPair.taylorEqualizer.aeval_q_cyclotomic_dvd_iff`).
 
 For the surjectivity, let `r : R`. By approximation at precision `2` it is enough to find, for every
 prime `p`, an element of the completion of `R^_p[q]` with value `r` at `q = 1`, and a constant does
@@ -148,16 +143,6 @@ namespace taylorEqualizer
 variable (P : EtaleLambdaPair.{u, u}) {Q : EtaleLambdaPair.{u, u}}
 
 /-! ### The element `q - 1` -/
-
-/-- `q ^ n - 1` is a nonzerodivisor of the Taylor equalizer for every `n ≠ 0`. -/
-theorem isRegular_q_pow_sub_one {n : ℕ} (hn : n ≠ 0) : IsRegular (q P ^ n - 1) := by
-  refine isRegular_iff_mem_nonZeroDivisors.2 <| mem_nonZeroDivisors_of_injective
-    (f := P.taylorEqualizer.val) Subtype.val_injective ?_
-  rw [← isRegular_iff_mem_nonZeroDivisors]
-  convert TaylorProduct.isRegular_pi_X_add_C_root_pow_sub_one P.Twist hn using 1
-  funext m
-  rw [← taylor_q, ← map_pow, ← map_one (taylor (P := P) m), ← map_sub, taylor_apply,
-    Subalgebra.val_apply]
 
 /-- A morphism of pairs maps the ideal `(q - 1)` into the ideal `(q - 1)`. -/
 theorem span_q_sub_one_le_comap_map (φ : P ⟶ Q) :
@@ -265,73 +250,12 @@ theorem not_injective_taylorOne [Nontrivial P.alg] {ℓ : ℕ} [hℓ : Fact ℓ.
 
 /-! ### Elements which vanish at `q = 1` -/
 
-/-- Let `f` be an element of the Taylor equalizer with `f_1(0) = 0`, let `p` be a prime and `m` an
-order. Over the `p`-adic completion of `R^(m)` the component of order `m` of `f` is divisible by
-`q - 1`. -/
-private theorem q_sub_one_dvd_map_taylor {f : P.taylorEqualizer}
-    (hf : PowerSeries.constantCoeff (taylor 1 f) = 0) (p : ℕ) [hp : Fact p.Prime] (m : ℕ+) :
-    PowerSeries.X + PowerSeries.C (AdjoinRoot.root _) - 1 ∣
-      PowerSeries.map (AdjoinRoot.map (algebraMap (P.Twist m) (P.TwistCompletion p m)) _ _
-        (map_cyclotomic (m : ℕ) _).symm.dvd) (taylor m f) := by
-  obtain ⟨v, d, hd, h⟩ := m.exists_eq_pow_mul_and_not_dvd hp.out.ne_one
-  obtain ⟨x, hx, hx0⟩ := exists_taylorAt_eq_taylorLocal p f.property hd
-  -- The element `x` vanishes at `q = 1`, so it is a multiple of `q - 1`.
-  have h1 : PowerSeries.constantCoeff (CycloCompletion.taylorAt (1 : ℕ+).pos _
-      (aeval_root_cyclotomic (P.TwistCompletion p d) (P.TwistCompletion p d) ((1 : ℕ+) : ℕ)) x) =
-        0 := by
-    by_cases h1 : ∃ v, ((1 : ℕ+) : ℕ) = p ^ v * d
-    · obtain ⟨w, hw⟩ := h1
-      rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply] at hf ⊢
-      rw [hx w 1 hw, coeff_taylorLocal, ← taylor_apply, hf, map_zero]
-    · rw [hx0 1 h1, map_zero]
-  rw [CycloCompletion.constantCoeff_taylorAt, CycloCompletion.evalRoot_root_eq_zero_iff_dvd] at h1
-  obtain ⟨y, rfl⟩ := h1
-  -- Untwist the divisibility of the image under the local Taylor map.
-  let e : P.TwistCompletion p d →+* P.TwistCompletion p m := (P.twistFrobeniusEquiv p h).symm
-  let j := AdjoinRoot.map e _ _ (map_cyclotomic (m : ℕ) e).symm.dvd
-  have hj : j.comp (P.taylorLocalCoeff p h) = AdjoinRoot.map
-      (algebraMap (P.Twist m) (P.TwistCompletion p m)) _ _
-        (map_cyclotomic (m : ℕ) _).symm.dvd := by
-    refine AdjoinRoot.ringHom_ext (RingHom.ext fun x ↦ ?_) ?_
-    · simp [j, e]
-    · simp [j]
-  have key := congrArg (PowerSeries.map j) (hx v m h)
-  simp only [taylorLocal_apply, ← RingHom.comp_apply, ← PowerSeries.map_comp, hj] at key
-  simp only [map_mul, CycloCompletion.taylorAt_fromPoly] at key
-  rw [taylor_apply, ← key]
-  refine Dvd.intro _ (congrArg (· * _) ?_)
-  simp [j]
-
 /-- **Divisibility by `q - 1`.** The elements of the Taylor equalizer which vanish at `q = 1` are
 the multiples of `q - 1`. -/
 theorem q_sub_one_dvd_iff {f : P.taylorEqualizer} :
     q P - 1 ∣ f ↔ PowerSeries.constantCoeff (taylorOne P f) = 0 := by
-  refine ⟨fun ⟨g, hg⟩ ↦ by simp [hg], fun h ↦ ?_⟩
-  have h1 : PowerSeries.constantCoeff (taylor 1 f) = 0 := by
-    rwa [constantCoeff_taylorOne, EmbeddingLike.map_eq_zero_iff] at h
-  have hdvd (m : ℕ+) : taylor m (q P - 1) ∣ taylor m f := by
-    rw [map_sub, map_one, taylor_q]
-    refine AdjoinRoot.X_add_C_root_cyclotomic_sub_one_dvd_of_forall_adicCompletion
-      (fun hm ↦ ?_) fun p ↦ ?_
-    · obtain rfl : m = 1 := PNat.eq hm
-      exact h1
-    · have : Fact (p : ℕ).Prime := ⟨p.property⟩
-      exact q_sub_one_dvd_map_taylor h1 p m
-  choose g hg using hdvd
-  refine ⟨⟨g, mem_taylorEqualizer_iff.2 fun p _ m n hn ↦ ?_⟩, ext fun m ↦ ?_⟩
-  · -- The quotients are glued, as `q - 1` is regular on the ring where they are compared.
-    have hreg : IsRegular (P.taylorExtend p hn (taylor m (q P - 1))) := by
-      have h := PowerSeries.isRegular_X_add_C_pow_sub_one
-        (c := cyclotomicTransition (P.TwistCompletion p m) (Dvd.intro_left p hn.symm)
-          (AdjoinRoot.root (cyclotomic (m : ℕ) _)))
-        (by rw [← map_pow, root_adjoinRoot_cyclotomic_pow_eq_one, map_one])
-        ((cyclotomic.monic _ _).isRegular_natCast_adjoinRoot m.ne_zero) (one_dvd _)
-      simpa using h
-    refine hreg.left ?_
-    dsimp only
-    rw [← map_mul, ← hg, taylorExtend_taylor_eq_taylorFrobenius_taylor,
-      taylorExtend_taylor_eq_taylorFrobenius_taylor, ← map_mul, ← hg]
-  · rw [map_mul, hg, taylor_apply m ⟨g, _⟩]
+  rw [constantCoeff_taylorOne, EmbeddingLike.map_eq_zero_iff]
+  simpa using aeval_q_cyclotomic_dvd_iff (P := P) (d := 1) (f := f)
 
 /-! ### Every element of `R` is a value at `q = 1` -/
 

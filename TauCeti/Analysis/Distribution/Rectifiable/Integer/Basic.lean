@@ -42,6 +42,10 @@ measure in `Ω`). There the two orthonormal frames span the same plane, so they 
 orthogonal change of frame of determinant `±1`, and the sum is the frame current of the first frame
 with multiplicity `θ₁ ± θ₂`.
 
+An integer-rectifiable current has no other multiplicities than integers: if it is the frame current
+of a real multiplicity, this multiplicity is integer-valued almost everywhere on `Ω`
+(`Distribution.IsIntegerRectifiable.ae_exists_eq_intCast`).
+
 The basic examples are carried by affine planes. An integer multiplicity vanishing off an affine
 plane `x₀ + span e` of an orthonormal family `e`, with the constant frame `e`, gives an
 integer-rectifiable current (`Distribution.isIntegerRectifiable_frameCurrent_of_sub_mem_span`): the
@@ -51,6 +55,8 @@ plane is the approximate tangent plane at each point of the support.
 
 * `Distribution.IsIntegerRectifiable`: integer-rectifiable currents.
 * `Distribution.integerRectifiableCurrents`: their additive subgroup.
+* `Distribution.IsIntegerRectifiable.ae_exists_eq_intCast`: every multiplicity of an
+  integer-rectifiable current is integer-valued almost everywhere.
 * `Distribution.isIntegerRectifiable_frameCurrent_of_sub_mem_span`: currents carried by an affine
   plane with a constant frame.
 
@@ -106,6 +112,24 @@ theorem IsIntegerRectifiable.hasLocallyFiniteMass {T : 𝓓^{n}(Ω, V [⋀^Fin k
     (hT : IsIntegerRectifiable T) : HasLocallyFiniteMass T := by
   obtain ⟨θ, τ, -, -, -, hθ, hτo, -, rfl⟩ := hT
   exact hasLocallyFiniteMass_frameCurrent hθ fun x hx ↦ hτo x (by exact_mod_cast hx)
+
+/-- If the frame current of a real multiplicity `θ` is integer-rectifiable, then `θ` is
+integer-valued almost everywhere on `Ω`. -/
+theorem IsIntegerRectifiable.ae_exists_eq_intCast {θ : V → ℝ} {τ : V → Fin k → V}
+    (h : IsIntegerRectifiable (frameCurrent θ τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ))
+    (hθ : LocallyIntegrableOn θ Ω μHE[k]) (hτ : Measurable τ)
+    (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x)) :
+    ∀ᵐ x ∂μHE[k], x ∈ Ω → ∃ m : ℤ, θ x = m := by
+  obtain ⟨ϑ, σ, -, hσ, -, hϑ, hσo, -, hT⟩ := h
+  have hσo' (x : V) (hx : (ϑ x : ℝ) ≠ 0) : Orthonormal ℝ (σ x) := hσo x (by exact_mod_cast hx)
+  -- The two fields of `k`-vectors agree almost everywhere; compare their norms.
+  filter_upwards [ae_frameDensity_eq_of_frameCurrent_eq hθ hτ hτo hϑ hσ hσo' hT] with x hx hxΩ
+  have hn := congrArg norm (hx hxΩ)
+  rw [norm_frameDensity (hτo x), norm_frameDensity (θ := fun x ↦ (ϑ x : ℝ)) (hσo' x),
+    Real.norm_eq_abs, Real.norm_eq_abs] at hn
+  rcases abs_eq_abs.1 hn with h | h
+  · exact ⟨ϑ x, h⟩
+  · exact ⟨-ϑ x, by rw [h, Int.cast_neg]⟩
 
 /-- The zero current is integer-rectifiable. -/
 theorem isIntegerRectifiable_zero :

@@ -27,7 +27,8 @@ two, and squaring exchanges the two roots.
 
 Additively, a field of four elements is the Klein four-group: `zmodTwoProdAddEquiv` sends
 `(a, b) : ZMod 2 × ZMod 2` to `a + bω`, so that the three nonzero elements `1, ω, ω²` correspond
-to `(1, 0)`, `(0, 1)` and `(1, 1)`. The absolute trace to the prime field is `z ↦ z + z²`.
+to `(1, 0)`, `(0, 1)` and `(1, 1)`. Multiplication by `ω` sends `(a, b)` to `(b, a + b)`. The
+absolute trace to the prime field is `z ↦ z + z²`.
 -/
 
 public section
@@ -164,18 +165,39 @@ theorem zmodTwoProdAddEquiv_symm_root_sq (hF : Nat.card F = 4) {ω : F}
     (hω : ω ^ 2 + ω + 1 = 0) : (zmodTwoProdAddEquiv hF hω).symm (ω ^ 2) = (1, 1) :=
   (AddEquiv.symm_apply_eq _).mpr (zmodTwoProdAddEquiv_apply_one_one hF hω).symm
 
+/-- Under the additive identification, multiplication by `ω` sends `(a, b)` to `(b, a + b)`. -/
+theorem root_mul_zmodTwoProdAddEquiv (hF : Nat.card F = 4) {ω : F}
+    (hω : ω ^ 2 + ω + 1 = 0) (x : ZMod 2 × ZMod 2) :
+    ω * zmodTwoProdAddEquiv hF hω x = zmodTwoProdAddEquiv hF hω (x.2, x.1 + x.2) := by
+  have hcases : ∀ x : ZMod 2 × ZMod 2, x = 0 ∨ x = (1, 0) ∨ x = (0, 1) ∨ x = (1, 1) := by decide
+  rcases hcases x with rfl | rfl | rfl | rfl
+  · simp [Prod.mk_zero_zero]
+  · simp
+  · simp [sq]
+  · simpa [CharTwo.add_self_eq_zero, ← pow_succ'] using
+      pow_three_eq_one_of_sq_add_add_one_eq_zero hω
+
 /-- Label a field of four elements by `0, 1, ω, ω²`, in that order. -/
 noncomputable def finFourEquiv (hF : Nat.card F = 4) {ω : F}
     (hω : ω ^ 2 + ω + 1 = 0) : Fin 4 ≃ F :=
   (Equiv.ofBijective ![(0, 0), (1, 0), (0, 1), (1, 1)] (by decide)).trans
     (zmodTwoProdAddEquiv hF hω).toEquiv
 
+/-- The four-element labelling in the additive coordinates: the labels `0, 1, 2, 3` have the
+coordinates `(0, 0)`, `(1, 0)`, `(0, 1)` and `(1, 1)`. -/
+theorem finFourEquiv_eq_zmodTwoProdAddEquiv (hF : Nat.card F = 4) {ω : F}
+    (hω : ω ^ 2 + ω + 1 = 0) (i : Fin 4) :
+    finFourEquiv hF hω i = zmodTwoProdAddEquiv hF hω (![(0, 0), (1, 0), (0, 1), (1, 1)] i) := by
+  rw [finFourEquiv, Equiv.trans_apply, Equiv.ofBijective_apply, AddEquiv.toEquiv_eq_coe,
+    AddEquiv.coe_toEquiv]
+
 /-- The four-element labelling evaluates to the displayed tuple. -/
 @[simp]
 theorem finFourEquiv_apply (hF : Nat.card F = 4) {ω : F}
     (hω : ω ^ 2 + ω + 1 = 0) (i : Fin 4) :
     finFourEquiv hF hω i = ![0, 1, ω, ω ^ 2] i := by
-  fin_cases i <;> simp [finFourEquiv]
+  rw [finFourEquiv_eq_zmodTwoProdAddEquiv]
+  fin_cases i <;> simp
 
 /-- **Every unit of a field of four elements is a power of `ω²`.** Labelling the field as
 `0, 1, ω, ω²` by `finFourEquiv`, the unit with label `i` is `(ω²)ᵏ` for the exponent `k = 0, 2, 1`

@@ -30,6 +30,9 @@ locally constant (`UpperSemicontinuous.isLocallyConstant_of_isLocallyConstant_ad
 neither can increase, so neither can decrease. This is how constancy of a sum of fibre dimensions
 forces constancy of each summand.
 
+Similarly, finitely many lower semicontinuous functions with values in `ℕ` are locally constant on
+each level set of their sum (`LowerSemicontinuousAt.eventually_forall_eq_of_sum_eq`).
+
 A function lower semicontinuous on a closed set `K` and redefined to be `⊤` off `K` is lower
 semicontinuous everywhere (`LowerSemicontinuousOn.lowerSemicontinuous_piecewise_top`), so results
 about globally lower semicontinuous functions apply to it.
@@ -37,6 +40,12 @@ about globally lower semicontinuous functions apply to it.
 If `f` and `g` are lower semicontinuous on a compact set `K`, with `f ≥ 0` on `K` and `g > 0` at
 the zeros of `f` in `K`, then `t f + g` is positive on `K` for every sufficiently large `t`
 (`IsCompact.eventually_forall_mul_add_pos`).
+
+If a function with values in a linear order is lower semicontinuous at `x`, then `f x ≤ f y` for
+every `y` which specializes to `x` (`LowerSemicontinuousAt.le_of_specializes`). Hence a lower
+semicontinuous function takes the same value at inseparable points
+(`LowerSemicontinuous.eq_of_inseparable`), so it descends to the separation quotient, and
+the induced function is lower semicontinuous (`LowerSemicontinuous.separationQuotient_lift`).
 
 An upper semicontinuous extended-real function that never takes the value `⊤` on a compact set is
 bounded above there by a real number (`UpperSemicontinuousOn.exists_forall_le_coe`), since it
@@ -60,6 +69,30 @@ theorem UpperSemicontinuous.isOpen_lt {X β : Type*} [TopologicalSpace X] [Linea
   refine isOpen_iff_eventually.2 fun x hx ↦ ?_
   obtain ⟨a, ha, b, hb, hlt⟩ := (Set.mem_ofPred.1 hx).exists_disjoint_Iio_Ioi
   filter_upwards [hf x a ha, hg x b hb] with y hy hy' using hlt _ hy _ hy'
+
+/-- If `y` specializes to `x`, so that `y` lies in every neighbourhood of `x`, then a function with
+values in a linear order which is lower semicontinuous at `x` satisfies `f x ≤ f y`. -/
+theorem LowerSemicontinuousAt.le_of_specializes {X β : Type*} [TopologicalSpace X] [LinearOrder β]
+    {f : X → β} {x y : X} (hf : LowerSemicontinuousAt f x) (h : y ⤳ x) : f x ≤ f y :=
+  le_of_forall_lt fun c hc ↦
+    Filter.eventually_pure.1 ((hf c hc).filter_mono (specializes_iff_pure.1 h))
+
+/-- A lower semicontinuous function with values in a linear order takes the same value at
+inseparable points. -/
+theorem LowerSemicontinuous.eq_of_inseparable {X β : Type*} [TopologicalSpace X] [LinearOrder β]
+    {f : X → β} (hf : LowerSemicontinuous f) {x y : X} (h : Inseparable x y) : f x = f y :=
+  ((hf.lowerSemicontinuousAt x).le_of_specializes h.specializes').antisymm
+    ((hf.lowerSemicontinuousAt y).le_of_specializes h.specializes)
+
+/-- The function induced on the separation quotient by a lower semicontinuous function with values
+in a linear order is lower semicontinuous. -/
+theorem LowerSemicontinuous.separationQuotient_lift {X β : Type*} [TopologicalSpace X]
+    [LinearOrder β] {f : X → β} (hf : LowerSemicontinuous f) :
+    LowerSemicontinuous (SeparationQuotient.lift f fun _ _ ↦ hf.eq_of_inseparable) :=
+  lowerSemicontinuous_iff_isOpen_preimage.2 fun a ↦
+    SeparationQuotient.isQuotientMap_mk.isOpen_preimage.1 <| by
+      rw [← Set.preimage_comp, SeparationQuotient.lift_comp_mk]
+      exact hf.isOpen_preimage a
 
 /-- A function lower semicontinuous on a closed set becomes lower semicontinuous everywhere when
 it is redefined to be `⊤` off that set. -/
@@ -240,3 +273,17 @@ theorem tendsto_ciSup_of_tendsto_smallSets {f : X → β} {x : X} (hf : UpperSem
       not_lt.1 fun h ↦ hc ⟨f y, h, hi y y.property⟩).trans_lt hb
 
 end UpperSemicontinuousAt
+
+open Filter in
+/-- Let `f i` be finitely many functions with values in `ℕ` which are lower semicontinuous at `x`.
+Near `x`, they are all constant on the level set of their sum through `x`: none of them can
+decrease, so none can increase. -/
+theorem LowerSemicontinuousAt.eventually_forall_eq_of_sum_eq {X ι : Type*} [TopologicalSpace X]
+    [Fintype ι] {f : ι → X → ℕ} {x : X} (hf : ∀ i, LowerSemicontinuousAt (f i) x) :
+    ∀ᶠ y in 𝓝 x, ∑ i, f i y = ∑ i, f i x → ∀ i, f i y = f i x := by
+  have h : ∀ᶠ y in 𝓝 x, ∀ i, f i x ≤ f i y := eventually_all.2 fun i ↦ by
+    rcases h₀ : f i x with _ | t
+    · exact .of_forall fun y ↦ Nat.zero_le _
+    · exact hf i t (t.lt_succ_self.trans_eq h₀.symm)
+  filter_upwards [h] with y hy hsum i
+  exact ((Finset.sum_eq_sum_iff_of_le fun i _ ↦ hy i).1 hsum.symm i (Finset.mem_univ i)).symm

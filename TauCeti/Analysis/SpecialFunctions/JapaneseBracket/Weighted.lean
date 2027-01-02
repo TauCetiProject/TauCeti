@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Integral.Asymptotics
+import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
@@ -16,9 +17,10 @@ import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 # Integrability with a power of the Japanese bracket
 
 For any measure, integrability with weight `(1 + ‖x‖²)⁻ᵏ` implies local integrability and
-persists when `k` increases. For additive Haar measure in finite dimension, a locally integrable
-function that is `O(‖x‖ᵖ)` at infinity for real `p` is integrable with weight `(1 + ‖x‖²)^(-r/2)`
-when `r > dim E + p`. For `log ‖x‖` it suffices that `r` exceed the dimension.
+persists when `k` increases. For additive Haar measure in finite dimension it persists when the
+function is precomposed with a nonzero dilation `x ↦ a • x`, and a locally integrable function
+that is `O(‖x‖ᵖ)` at infinity for real `p` is integrable with weight `(1 + ‖x‖²)^(-r/2)` when
+`r > dim E + p`. For `log ‖x‖` it suffices that `r` exceed the dimension.
 On the line this gives the weight `(1 + x²)⁻¹` for the primitive of the principal value of `1/x`.
 -/
 
@@ -55,6 +57,25 @@ theorem locallyIntegrable_of_inv_one_add_norm_sq_pow_smul [OpensMeasurableSpace 
 end MeasureTheory.Integrable
 
 variable [NormedSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] {r : ℝ}
+
+/-- For additive Haar measure, integrability after division by a power of `1 + ‖x‖²` is preserved
+by a nonzero dilation of the function. -/
+theorem MeasureTheory.Integrable.inv_one_add_norm_sq_pow_smul_comp_smul
+    (hg : Integrable (fun x ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • g x) μ) {a : ℝ} (ha : a ≠ 0) :
+    Integrable (fun x ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • g (a • x)) μ := by
+  -- The weight `(1 + ‖a • x‖²)ᵏ` is at most `(1 + a²)ᵏ (1 + ‖x‖²)ᵏ`.
+  have h := (hg.comp_smul ha).bdd_smul
+    (φ := fun x ↦ (1 + ‖a • x‖ ^ 2) ^ k / (1 + ‖x‖ ^ 2) ^ k) ((1 + a ^ 2) ^ k)
+    ((Continuous.div (by fun_prop) (by fun_prop) fun x ↦ by positivity).aestronglyMeasurable)
+    (.of_forall fun x ↦ by
+      rw [Real.norm_of_nonneg (by positivity), div_le_iff₀ (by positivity), ← mul_pow]
+      gcongr
+      rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
+      nlinarith [sq_nonneg a, sq_nonneg ‖x‖, mul_nonneg (sq_nonneg a) (sq_nonneg ‖x‖)])
+  refine h.congr (.of_forall fun x ↦ ?_)
+  simp only [Pi.smul_apply', smul_smul]
+  congr 1
+  field_simp
 
 /-- For additive Haar measure, a locally integrable function of growth `O(‖x‖ᵖ)` at infinity
 is integrable against `(1 + ‖x‖²)^(-r/2)` whenever `r > dim E + p`. -/

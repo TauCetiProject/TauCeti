@@ -48,6 +48,9 @@ family of morphisms to them (`TauCeti.Deformation.CompleteLocalAlg.isLimitTrunca
 
 * `TauCeti.Deformation.DeformationProblem.continuousLiftSubfunctor D`: the continuous lifts
   satisfying `D`, as a subfunctor of the framed lifting functor on `\hat{C}_Λ`.
+* `TauCeti.Deformation.DeformationProblem.continuousLiftCorepresentableByOfArtinian` extends
+  a natural classification of Artinian lifts satisfying `D` by maps out of `R` to a
+  corepresentation of the continuous lifts satisfying `D` by the same `R`.
 * `TauCeti.Deformation.DeformationProblem.continuousLiftHomEquiv D e he A`: if the lifts satisfying
   `D` to the objects of `C_Λ` correspond naturally to the morphisms out of an object `R` of
   `\hat{C}_Λ`, then so do the continuous lifts satisfying `D` to every object `A` of `\hat{C}_Λ`.
@@ -263,26 +266,20 @@ variable {R : CompleteLocalAlg Λ k}
   (he : ∀ ⦃B B' : ArtinLocalAlg Λ k⦄ (f : B ⟶ B') (φ : R ⟶ (toCompleteLocalAlg Λ k).obj B),
     (e B' (φ ≫ (toCompleteLocalAlg Λ k).map f)).val = Lift.map f (e B φ).val)
 
-include he in
-/-- The lifts to the truncations of `A` attached by `e` to a morphism `R ⟶ A` are compatible. -/
-private theorem map_truncationMap_homEquiv (φ : R ⟶ A) ⦃m m' : ℕ⦄ (h : m ≤ m') :
-    Lift.map (A.truncationMap h) (e _ (φ ≫ A.toTruncation m')).val =
-      (e _ (φ ≫ A.toTruncation m)).val := by
-  rw [← he, Category.assoc, A.toTruncation_comp_truncationMap]
-
-include he in
-/-- The cone over the truncations of `A` with vertex `R` attached by `e` to a continuous lift
-satisfying `D`. -/
-private noncomputable def homEquivCone (ρ : ContinuousLift ρbar A)
-    (hρ : ρ ∈ D.continuousLiftSubfunctor.obj A) :
-    Limits.Cone (A.truncationDiagram ⋙ toCompleteLocalAlg Λ k) where
-  pt := R
-  π :=
-    { app m := (e _).symm ⟨ρ.truncation m.unop, hρ m.unop⟩
-      naturality m m' f := (Category.id_comp _).trans <| (Equiv.symm_apply_eq _).mpr <|
-        Subtype.ext <| by
-          rw [Functor.comp_map, he, Equiv.apply_symm_apply]
-          exact (ρ.map_truncationMap_truncation (leOfHom f.unop)).symm }
+/-- A natural classification of Artinian lifts satisfying `D` by maps out of `R`
+extends to a corepresentation of the continuous lifts satisfying `D`. -/
+noncomputable def continuousLiftCorepresentableByOfArtinian :
+    D.continuousLiftSubfunctor.toFunctor.CorepresentableBy R :=
+  CompleteLocalAlg.subfunctorCorepresentableByOfArtinian D.toSubfunctor D.continuousLiftSubfunctor
+    e he (ContinuousLift.truncationEquiv ρbar)
+    (fun _ _ f ρ m ↦ by
+      -- The goal has functor objects as carriers, so use erw to expose the two lift maps.
+      erw [continuousLiftFunctor_map_apply, liftFunctor_map_apply,
+        ContinuousLift.coe_truncationEquiv_apply, ContinuousLift.coe_truncationEquiv_apply]
+      exact ContinuousLift.map_truncationHom_truncation ρ f (le_refl m))
+    (fun A ρ ↦ (D.mem_continuousLiftSubfunctor_obj_iff (ρ := ρ)).trans
+      (forall_congr' fun m ↦ iff_of_eq (congrArg (· ∈ D.obj (A.truncation m))
+        (ContinuousLift.coe_truncationEquiv_apply ρ m).symm)))
 
 /-- **Extending a corepresentation from `C_Λ` to `\hat{C}_Λ`.** Suppose that, for the objects `B`
 of `C_Λ`, the lifts to `B` satisfying `D` correspond to the morphisms `R ⟶ B`, naturally in `B`.
@@ -291,27 +288,14 @@ the morphisms `R ⟶ A`: both are the compatible families over the truncations o
 correspondence is natural in `A`
 (`TauCeti.Deformation.DeformationProblem.continuousLiftHomEquiv_comp`). -/
 noncomputable def continuousLiftHomEquiv (A : CompleteLocalAlg Λ k) :
-    (R ⟶ A) ≃ {ρ : ContinuousLift ρbar A // ρ ∈ D.continuousLiftSubfunctor.obj A} where
-  toFun φ := ⟨(ContinuousLift.truncationEquiv ρbar A).symm
-      ⟨fun m ↦ (e _ (φ ≫ A.toTruncation m)).val, map_truncationMap_homEquiv D e he φ⟩,
-    fun m ↦ by
-      rw [ContinuousLift.truncation_truncationEquiv_symm_apply]
-      exact (e _ _).property⟩
-  invFun ρ := (A.isLimitTruncationCone).lift (homEquivCone D e he ρ.val ρ.property)
-  left_inv φ := A.hom_ext_of_toTruncation fun m ↦
-    ((A.isLimitTruncationCone).fac _ (.op m)).trans <| (Equiv.symm_apply_eq _).mpr <|
-      Subtype.ext (ContinuousLift.truncation_truncationEquiv_symm_apply _ m)
-  right_inv ρ := Subtype.ext <| ContinuousLift.ext_of_truncation fun m ↦
-    (ContinuousLift.truncation_truncationEquiv_symm_apply _ m).trans <|
-      (congrArg (fun ψ ↦ (e _ ψ).val) ((A.isLimitTruncationCone).fac _ (.op m))).trans
-        (congrArg Subtype.val ((e _).apply_symm_apply _))
+    (R ⟶ A) ≃ {ρ : ContinuousLift ρbar A // ρ ∈ D.continuousLiftSubfunctor.obj A} :=
+  (D.continuousLiftCorepresentableByOfArtinian e he).homEquiv
 
-/-- The truncations of the continuous lift attached to a morphism `φ : R ⟶ A` are the lifts
-attached by `e` to the composites of `φ` with the quotient morphisms. -/
+/-- The equivalence of the extended corepresentation is `continuousLiftHomEquiv`. -/
 @[simp]
-theorem truncation_continuousLiftHomEquiv_apply (φ : R ⟶ A) (m : ℕ) :
-    (D.continuousLiftHomEquiv e he A φ).val.truncation m = (e _ (φ ≫ A.toTruncation m)).val :=
-  ContinuousLift.truncation_truncationEquiv_symm_apply _ m
+theorem continuousLiftCorepresentableByOfArtinian_homEquiv (A : CompleteLocalAlg Λ k) :
+    (D.continuousLiftCorepresentableByOfArtinian e he).homEquiv (Y := A) =
+      D.continuousLiftHomEquiv e he A := (rfl)
 
 /-- The morphism `R ⟶ A` attached to a continuous lift `ρ`, followed by the quotient morphism to a
 truncation of `A`, is the morphism attached by `e` to the truncation of `ρ`. -/
@@ -320,18 +304,28 @@ theorem continuousLiftHomEquiv_symm_apply_comp_toTruncation
     (ρ : {ρ : ContinuousLift ρbar A // ρ ∈ D.continuousLiftSubfunctor.obj A}) (m : ℕ) :
     (D.continuousLiftHomEquiv e he A).symm ρ ≫ A.toTruncation m =
       (e _).symm ⟨ρ.val.truncation m,
-        D.mem_continuousLiftSubfunctor_obj_iff.mp ρ.property m⟩ :=
-  A.isLimitTruncationCone.fac _ (.op m)
+        D.mem_continuousLiftSubfunctor_obj_iff.mp ρ.property m⟩ := by
+  -- The underlying subtype is the object of the subfunctor.
+  unfold continuousLiftHomEquiv continuousLiftCorepresentableByOfArtinian
+  erw [CompleteLocalAlg.subfunctorCorepresentableByOfArtinian_homEquiv_symm_apply_comp_toTruncation]
+  exact congrArg (e _).symm (Subtype.ext (ContinuousLift.coe_truncationEquiv_apply ρ.val m))
+
+/-- The truncations of the continuous lift attached to a morphism `φ : R ⟶ A` are the lifts
+attached by `e` to the composites of `φ` with the quotient morphisms. -/
+@[simp]
+theorem truncation_continuousLiftHomEquiv_apply (φ : R ⟶ A) (m : ℕ) :
+    (D.continuousLiftHomEquiv e he A φ).val.truncation m = (e _ (φ ≫ A.toTruncation m)).val := by
+  rw [← ContinuousLift.coe_truncationEquiv_apply]
+  unfold continuousLiftHomEquiv continuousLiftCorepresentableByOfArtinian
+  exact CompleteLocalAlg.subfunctorCorepresentableByOfArtinian_homEquiv_apply
+    D.toSubfunctor D.continuousLiftSubfunctor e he (ContinuousLift.truncationEquiv ρbar) _ _ φ m
 
 /-- The correspondence `continuousLiftHomEquiv` is natural: composing with a morphism `f : A ⟶ B`
 pushes the continuous lift forward along `f`. -/
 theorem continuousLiftHomEquiv_comp (φ : R ⟶ A) (f : A ⟶ B) :
     (D.continuousLiftHomEquiv e he B (φ ≫ f)).val =
       (D.continuousLiftHomEquiv e he A φ).val.map f :=
-  ContinuousLift.ext_of_truncation fun m ↦ by
-    rw [truncation_continuousLiftHomEquiv_apply, ← ContinuousLift.map_truncationHom_truncation _ f
-      le_rfl, truncation_continuousLiftHomEquiv_apply, ← he, Category.assoc, Category.assoc,
-      CompleteLocalAlg.toTruncation_comp_truncationHom]
+  congrArg Subtype.val ((D.continuousLiftCorepresentableByOfArtinian e he).homEquiv_comp f φ)
 
 end HomEquiv
 

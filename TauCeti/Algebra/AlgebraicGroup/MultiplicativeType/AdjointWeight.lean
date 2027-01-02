@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
 public import TauCeti.Algebra.Bialgebra.ScalarConjugation
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
+import TauCeti.Algebra.Bialgebra.GroupLike.Lift
 
 /-!
 # Adjoint weights and Weyl groups over a splitting field, with their Galois action
@@ -49,14 +52,21 @@ are the same closed immersion `T → G` and `ψ` is the identity of `G_K`.
 
 ## Main results
 
+* `BialgHom.characterRestriction_comp`: the restriction of functions to characters is natural.
+* `BialgHom.characterRestriction_mkQuotient_eq_zero_iff`: the kernel of the restriction to a closed
+  subgroup `T` is the base change of the ideal of `T`.
 * `BialgHom.groupLikeScalarTowerEquiv_mem_nontrivialAdjointWeights_iff`: the nontrivial adjoint
   weights are unchanged by an extension of the splitting field.
 * `BialgHom.mem_nontrivialAdjointWeights_iff_of_val_eq_map`: the same for an embedding of splitting
   fields.
 * `BialgHom.smul_mem_nontrivialAdjointWeights_iff`: the automorphisms of the splitting field permute
   the nontrivial adjoint weights.
+* `BialgHom.symm_trans_trans_groupLikeScalarTowerEquiv_mem_weylGroup`: an extension of the splitting
+  field carries the Weyl group into the Weyl group.
 * `BialgHom.isConjugationEquiv_characterRestriction_iff`: the isomorphisms induced by conjugation in
   terms of the `K`-points of `G'`.
+* `BialgHom.scalarConjCocharacter_cocharacter_characterRestriction`: the action of the
+  automorphisms of the splitting field on the cocharacters of `T_K`.
 * `BialgHom.IsConjugationEquiv.conj_toMulAut`: the automorphisms of the splitting field carry the
   isomorphisms induced by conjugation through `ψ` to those through the conjugates of `ψ`.
 * `BialgHom.conj_toMulAut_mem_weylGroup`: the automorphisms of the splitting field normalize the
@@ -118,6 +128,35 @@ theorem characterRestriction_surjective (hf : Function.Surjective f) :
   intro y
   obtain ⟨x, hx⟩ := h (MonoidAlgebra.liftGroupLikeBialgHom y)
   exact ⟨x, (characterRestriction_eq_iff f hK).mpr hx⟩
+
+/-- **The kernel of the restriction to a closed subgroup** `T` which is diagonalizable over `K`, in
+terms of the characters of `T_K`: it is the base change of the ideal of `T`. -/
+theorem characterRestriction_mkQuotient_eq_zero_iff {G : CommHopfAlgCat.{u} k} {T : HopfIdeal k G}
+    (hT : Submodule.span K (Set.range
+      (GroupLike.val (R := K) (A := K ⊗[k] CommHopfAlgCat.quotient G T))) = ⊤)
+    {x : K ⊗[k] G} :
+    (CommHopfAlgCat.mkQuotient G T).hom.characterRestriction hT x = 0 ↔
+      x ∈ CommHopfAlgCat.baseChangeHopfIdeal (K := K) T := by
+  rw [CommHopfAlgCat.mem_baseChangeHopfIdeal_iff, CommHopfAlgCat.hom_baseChangeMap,
+    characterRestriction_eq_iff, map_zero]
+
+/-- **Restriction of functions to characters is natural**, for homomorphisms `T → G` and `T' → G'`
+over two fields `k` and `k'` with a common extension `K`. Let `p` and `r` be the coordinate maps of
+homomorphisms `G'_K → G_K` and `T'_K → T_K` compatible with the homomorphisms `T_K → G_K` and
+`T'_K → G'_K`. Then restriction of the pullback along `p` is the pullback of characters along
+`r`. -/
+theorem characterRestriction_comp {k' : Type u} [Field k'] [Algebra k' K] {H' A' : Type u}
+    [CommRing H'] [HopfAlgebra k' H'] [CommRing A'] [HopfAlgebra k' A'] {f' : H' →ₐc[k'] A'}
+    (hK' : Submodule.span K (Set.range (GroupLike.val (R := K) (A := K ⊗[k'] A'))) = ⊤)
+    {p : K ⊗[k] H →ₐc[K] K ⊗[k'] H'} {r : K ⊗[k] A →ₐc[K] K ⊗[k'] A'}
+    (h : (Bialgebra.TensorProduct.map (.id K K) f').comp p =
+      r.comp (Bialgebra.TensorProduct.map (.id K K) f)) :
+    (f'.characterRestriction hK').comp p =
+      (MonoidAlgebra.mapDomainBialgHom K r.mapGroupLike).comp (f.characterRestriction hK) := by
+  refine BialgHom.ext fun x ↦ (characterRestriction_eq_iff f' hK').mpr ?_
+  refine (DFunLike.congr_fun h x).trans ?_
+  rw [BialgHom.comp_apply, ← liftGroupLikeBialgHom_characterRestriction f hK]
+  exact DFunLike.congr_fun r.comp_liftGroupLikeBialgHom _
 
 section Tower
 
@@ -203,6 +242,32 @@ theorem smul_mem_nontrivialAdjointWeights_iff [Algebra.FiniteType k H] (σ : K �
     induction χ.val using TensorProduct.inductionOn with
     | add y z hy hz => simp only [ScalarAut.smul_add_tensor, map_add, hy, hz]
     | tmul a b => simp
+
+/-- **The automorphisms of the splitting field act on the cocharacters of `T_K` through their action
+on the characters**: the conjugate by `σ` of the cocharacter `ψ` of `T_K`, seen as a cocharacter of
+`G_K`, is the cocharacter `χ ↦ ψ (σ⁻¹ χ)`. -/
+theorem scalarConjCocharacter_cocharacter_characterRestriction (σ : K ≃ₐ[k] K)
+    (ψ : GroupLike K (K ⊗[k] A) →* Multiplicative ℤ) :
+    ((f.characterRestriction hK).cocharacter ψ).scalarConjCocharacter σ =
+      (f.characterRestriction hK).cocharacter
+        (ψ.comp (MulDistribMulAction.toMulAut (K ≃ₐ[k] K) _ σ⁻¹).toMonoidHom) := by
+  -- The cocharacter of `G_K` is the composite of `T_K → G_K` with a cocharacter `ν ψ` of `T_K`.
+  let ν (ψ : GroupLike K (K ⊗[k] A) →* Multiplicative ℤ) : K ⊗[k] A →ₐc[K] LaurentPolynomial K :=
+    ((BialgHom.id K _).cocharacter ψ).comp
+      (GroupLike.evaluationBialgEquiv K (K ⊗[k] A) hK).symm.toBialgHom
+  have hν (ψ) : (f.characterRestriction hK).cocharacter ψ =
+      (ν ψ).comp (Bialgebra.TensorProduct.map (BialgHom.id K K) f) := by
+    rw [← cocharacter_id_comp, characterRestriction, BialgHom.comp_assoc]
+  have hval (ψ χ) : ν ψ χ.val = AddMonoidAlgebra.single (ψ χ).toAdd 1 := by
+    simp only [ν, BialgHom.comp_apply, BialgEquiv.coe_toBialgHom,
+      GroupLike.evaluationBialgEquiv_symm_val, cocharacter_id_single]
+  rw [hν, hν, scalarConjCocharacter_comp, scalarConj_baseChange]
+  congr 1
+  refine BialgHom.coe_toAlgHom_injective (AlgHom.ext_of_span_groupLike hK fun χ ↦ ?_)
+  obtain ⟨χ, rfl⟩ := MulAction.surjective σ χ
+  rw [coe_toAlgHom, coe_toAlgHom, hval, ScalarAut.val_smul, scalarConjCocharacter_smul, hval,
+    AddMonoidAlgebra.mapRingEquiv_single]
+  simp
 
 section Conjugation
 
@@ -325,6 +390,33 @@ theorem mem_weylGroup_characterRestriction_iff {w : MulAut (GroupLike K (K ⊗[k
   rw [comp_id] at h
   rw [← isConjugationEquiv_self_iff, h]
   exact (Equiv.inv _).exists_congr_left.trans (by simp)
+
+/-- **The Weyl group is carried into itself by an extension of the splitting field**: the
+automorphism of the characters of `T_L` that corresponds to an element of the Weyl group over `K`
+lies in the Weyl group over `L`. -/
+theorem symm_trans_trans_groupLikeScalarTowerEquiv_mem_weylGroup {L : Type u} [Field L]
+    [Algebra k L] [Algebra K L] [IsScalarTower k K L]
+    (hL : Submodule.span L (Set.range (GroupLike.val (R := L) (A := L ⊗[k] A))) = ⊤)
+    {w : MulAut (GroupLike K (K ⊗[k] A))}
+    (hw : w ∈ weylGroup (f.characterRestriction hK) (characterRestriction_surjective hK hf)) :
+    ((groupLikeScalarTowerEquiv (K := L) hK).symm.trans w).trans
+        (groupLikeScalarTowerEquiv (K := L) hK) ∈
+      weylGroup (f.characterRestriction hL) (characterRestriction_surjective hL hf) := by
+  let e : GroupLike K (K ⊗[k] A) ≃* GroupLike L (L ⊗[k] A) := groupLikeScalarTowerEquiv hK
+  let t := Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K H L
+  have hsurj := characterRestriction_surjective hL hf
+  have ht : Function.Surjective ((f.characterRestriction hL).comp t.toBialgHom) :=
+    hsurj.comp t.surjective
+  -- The restriction over `L`, on `L ⊗[K] (K ⊗[k] H)`, is the base change of the one over `K`.
+  have h := conj_mem_weylGroup_of_baseChange (characterRestriction_surjective hK hf) ht e
+    (fun x ↦ by rw [comp_apply, BialgEquiv.coe_toBialgHom,
+      TensorProduct.baseChangeTowerBialgEquiv_one_tmul, characterRestriction_baseChange f hK hL]) hw
+  have hid : (MonoidAlgebra.domCongrBialgEquiv L L (.refl (GroupLike L (L ⊗[k] A)))).toBialgHom =
+      .id L _ := by
+    rw [MonoidAlgebra.domCongrBialgEquiv_toBialgHom]
+    exact MonoidAlgebra.mapDomainBialgHom_id
+  exact (symm_trans_trans_mem_weylGroup_iff_of_comp_eq ht hsurj (f := t) (u := .refl _)
+    (by rw [hid, id_comp])).mpr h
 
 /-- **The automorphisms of the splitting field normalize the Weyl group**: conjugating an element of
 the Weyl group by the action of `σ` on the characters of `T_K` gives an element of the Weyl

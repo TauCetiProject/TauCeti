@@ -42,8 +42,13 @@ close to `i`.
   the real dimension of `E`.
 * `ContinuousLinearEquiv.symm_apply_eq_I_smul_symm_of_comp_eq`: in such a frame,
   `Φ⁻¹ A = i Φ⁻¹`.
+* `ContinuousLinearEquiv.apply_smul_symm_apply_one`: in such a frame, a real-linear `D : ℂ → E`
+  with `D 1 + A (D i) = 0` is `w ↦ w v` for the vector `v = Φ⁻¹ (D 1)`, which is nonzero if `D` is
+  (`ContinuousLinearEquiv.symm_apply_one_ne_zero`).
 * `TauCeti.exists_euclideanSpace_bijective_coprod`: complex frames of a complement of a complex
   line `D (ℂ)`, for `D : ℂ → E` real-linear with `D 1 + A (D i) = 0`.
+* `TauCeti.exists_continuousLinearEquiv_prod_apply_zero_mk`: in real dimension `4`, complex
+  coordinates `P : ℂ × ℂ → E`, with `A P = P i`, whose second factor is such a line `D`.
 * `TauCeti.IsMaximalTotallyReal.exists_continuousLinearEquiv_pi_comp_eq_comp_I_smul_and_mem_iff`:
   for a maximal totally real subspace `L` of `A`, a frame `Φ : ℂⁿ → E` with `A Φ = Φ i` carrying
   the real vectors `ℝⁿ` onto `L`.
@@ -152,6 +157,28 @@ theorem symm_apply_eq_I_smul_symm_of_comp_eq (Φ : V ≃L[ℝ] E) {A : E →L[�
     _root_.smul_apply, ContinuousLinearMap.id_apply] at h
   rw [h, symm_apply_apply]
 
+variable {A : E →L[ℝ] E} {D : ℂ →L[ℝ] E}
+
+/-- **Complex-linear maps `ℂ → E` in a complex frame.** Let the real-linear isomorphism `Φ : V → E`
+turn `A` into multiplication by `i`. A real-linear `D : ℂ → E` satisfying the Cauchy–Riemann
+equation `D 1 + A (D i) = 0` is, in the frame `Φ`, the map `w ↦ w v` for the vector
+`v = Φ⁻¹ (D 1)`. -/
+theorem apply_smul_symm_apply_one (Φ : V ≃L[ℝ] E) (hΦ : ∀ v, Φ (I • v) = A (Φ v))
+    (hD : D 1 + A (D I) = 0) (w : ℂ) : Φ (w • Φ.symm (D 1)) = D w := by
+  have hA (x : E) : A (A x) = -x := by
+    obtain ⟨v, rfl⟩ := Φ.surjective x
+    rw [← hΦ, ← hΦ, smul_smul, I_mul_I, neg_one_smul, _root_.map_neg]
+  have hDI : D I = A (D 1) := by rw [eq_neg_of_add_eq_zero_left hD, _root_.map_neg, hA, neg_neg]
+  rw [← re_smul_add_im_smul, map_add, map_smul, map_smul, hΦ, apply_symm_apply, ← hDI]
+  exact (LinearMap.apply_eq_re_smul_one_add_im_smul_I (D : ℂ →ₗ[ℝ] E) w).symm
+
+/-- In a complex frame `Φ`, the vector `Φ⁻¹ (D 1)` that represents a nonzero solution `D : ℂ → E` of
+the Cauchy–Riemann equation `D 1 + A (D i) = 0` is nonzero. -/
+theorem symm_apply_one_ne_zero (Φ : V ≃L[ℝ] E) (hΦ : ∀ v, Φ (I • v) = A (Φ v))
+    (hD : D 1 + A (D I) = 0) (hD0 : D ≠ 0) : Φ.symm (D 1) ≠ 0 := fun h ↦
+  hD0 (ContinuousLinearMap.ext fun w ↦ by
+    rw [← Φ.apply_smul_symm_apply_one hΦ hD, h, smul_zero, map_zero, zero_apply])
+
 end ContinuousLinearEquiv
 
 namespace TauCeti
@@ -171,16 +198,11 @@ theorem exists_euclideanSpace_bijective_coprod {A : V →L[ℝ] V}
       (∀ w, A (W w) = W (I • w)) ∧ Function.Bijective (D.coprod W) := by
   obtain ⟨m, Ψ, hΨ⟩ := A.exists_continuousLinearEquiv_euclideanSpace_comp_eq_comp_I_smul hA
   have hΨI (x : EuclideanSpace ℂ (Fin m)) : A (Ψ x) = Ψ (I • x) := by simpa using congr($hΨ x)
-  have hA' (v : V) : A (A v) = -v := by simpa using congr($hA v)
   -- in the frame `Ψ`, the map `D` is `α ↦ α v`
-  set v := Ψ.symm (D 1) with hv
-  have hDI : D I = A (D 1) := by
-    rw [eq_neg_of_add_eq_zero_left hD, map_neg, hA', neg_neg]
-  have hDα (α : ℂ) : D α = Ψ (α • v) := by
-    rw [← re_smul_add_im_smul, map_add, map_smul, map_smul, ← hΨI, hv,
-      ContinuousLinearEquiv.apply_symm_apply, ← hDI]
-    exact LinearMap.apply_eq_re_smul_one_add_im_smul_I (D : ℂ →ₗ[ℝ] V) α
-  have hv0 : v ≠ 0 := fun h ↦ hD0 (ContinuousLinearMap.ext fun α ↦ by simp [hDα, h])
+  set v := Ψ.symm (D 1)
+  have hDα (α : ℂ) : D α = Ψ (α • v) :=
+    (Ψ.apply_smul_symm_apply_one (fun x ↦ (hΨI x).symm) hD α).symm
+  have hv0 : v ≠ 0 := Ψ.symm_apply_one_ne_zero (fun x ↦ (hΨI x).symm) hD hD0
   -- the frame is an orthonormal frame of the orthogonal complement of the line `ℂ v`, and
   -- `(α, w) ↦ α v + w` is the decomposition of `ℂᵐ` as that line plus its complement
   set P := ℂ ∙ v
@@ -196,6 +218,40 @@ theorem exists_euclideanSpace_bijective_coprod {A : V →L[ℝ] V}
     simp [φ, hDα, Submodule.coe_prodEquivOfIsCompl']
   rw [hcoprod]
   exact Ψ.bijective.comp φ.bijective
+
+/-- **Complex coordinates extending a complex line.** On a real vector space `E` of dimension `4`
+with a complex structure `A`, a nonzero real-linear map `D : ℂ → E` satisfying the Cauchy–Riemann
+equation `D 1 + A (D i) = 0` is the restriction to the second factor of a real-linear isomorphism
+`P : ℂ × ℂ → E` which intertwines `i` with `A`. -/
+theorem exists_continuousLinearEquiv_prod_apply_zero_mk {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (hE : Module.finrank ℝ E = 4) {A : E →L[ℝ] E} (hA : ∀ v, A (A v) = -v)
+    {D : ℂ →L[ℝ] E} (h : D 1 + A (D I) = 0) (hD : D ≠ 0) :
+    ∃ P : (ℂ × ℂ) ≃L[ℝ] E, (∀ p, A (P p) = P (I • p)) ∧ ∀ b, P (0, b) = D b := by
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hE
+  obtain ⟨n, W, hW, hbij⟩ :=
+    exists_euclideanSpace_bijective_coprod (ContinuousLinearMap.ext hA) h hD
+  let e := LinearEquiv.ofBijective (D.coprod W : ℂ × EuclideanSpace ℂ (Fin n) →ₗ[ℝ] E) hbij
+  have he (p : ℂ × EuclideanSpace ℂ (Fin n)) : e p = D p.1 + W p.2 := by
+    rw [LinearEquiv.ofBijective_apply, ContinuousLinearMap.coe_coe,
+      ContinuousLinearMap.coprod_apply]
+  -- The complement has complex dimension `1`, so it is a copy of `ℂ`.
+  have hn : Module.finrank ℂ ℂ = Module.finrank ℂ (EuclideanSpace ℂ (Fin n)) := by
+    have h4 := e.finrank_eq.trans hE
+    rw [Module.finrank_prod, finrank_real_of_complex, finrank_real_of_complex] at h4
+    rw [Module.finrank_self] at h4 ⊢
+    omega
+  let Θ : ℂ ≃L[ℂ] EuclideanSpace ℂ (Fin n) := ContinuousLinearEquiv.ofFinrankEq hn
+  let P := ((LinearEquiv.prodComm ℝ ℂ ℂ).trans
+    ((LinearEquiv.refl ℝ ℂ).prodCongr (Θ.toLinearEquiv.restrictScalars ℝ))).trans e
+  have hP (p : ℂ × ℂ) : P.toContinuousLinearEquiv p = D p.2 + W (Θ p.1) := by simp [P, he]
+  have hAD (b : ℂ) : A (D b) = D (I • b) := by
+    have hDI : D I = A (D 1) := by rw [eq_neg_of_add_eq_zero_left h, _root_.map_neg, hA, neg_neg]
+    have hDb (w : ℂ) : D w = w.re • D 1 + w.im • D I :=
+      LinearMap.apply_eq_re_smul_one_add_im_smul_I (D : ℂ →ₗ[ℝ] E) w
+    rw [hDb b, hDb (I • b)]
+    simp [hDI, hA, add_comm]
+  exact ⟨P.toContinuousLinearEquiv, fun p ↦ by
+    simp only [hP, map_add, hAD, hW, Prod.smul_fst, Prod.smul_snd, map_smul], fun b ↦ by simp [hP]⟩
 
 namespace IsMaximalTotallyReal
 

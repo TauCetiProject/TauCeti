@@ -58,6 +58,8 @@ parties, even with no party, where a tensor is a scalar.
 
 * `TauCeti.CoordTensor`: coordinate tensors with parties `ι`.
 * `TauCeti.CoordTensor.restrictLE`: restriction of tensors.
+* `TauCeti.CoordTensor.npowRecIndex`: the `n` indices of `t`, one for each factor, that make up
+  an index of the Kronecker power `npowRec n t`.
 * `TauCeti.CoordTensor.map`: a map applied to every coordinate, which carries a tensor along a
   ring homomorphism.
 * `TauCeti.CoordTensor.HasDecomposition`: decompositions into sums of products of vectors.
@@ -75,6 +77,7 @@ parties, even with no party, where a tensor is a scalar.
   `TauCeti.CoordTensor.coeff_mul_eq_kroneckerPi_mulVec`: the direct sum and the Kronecker product
   of two restrictions are the restrictions by the block-diagonal matrices and by the Kronecker
   products of the matrices.
+* `TauCeti.CoordTensor.restrictLE.npowRec`: restriction is compatible with Kronecker powers.
 * `TauCeti.CoordTensor.exists_coeff_npowRec_eq_kroneckerPi_mulVec_of_mul`,
   `TauCeti.CoordTensor.exists_coeff_npowRec_eq_kroneckerPi_mulVec_of_mem`: the Kronecker powers
   of a restriction are restrictions, by matrices whose entries inherit a property that may depend
@@ -90,6 +93,10 @@ parties, even with no party, where a tensor is a scalar.
   coordinate of the Kronecker power `npowRec n t`.
 * `TauCeti.CoordTensor.coeff_npowRec_mem`: the coordinates of `npowRec n t` lie in every
   submonoid containing those of `t`.
+* `TauCeti.CoordTensor.npowRecIndex_bijective`: an index of `npowRec n t` is the same as `n`
+  indices of `t`.
+* `TauCeti.CoordTensor.coeff_npowRec_eq_prod`: a coordinate of `npowRec n t` is the product of the
+  coordinates of `t` at the indices `TauCeti.CoordTensor.npowRecIndex` of the factors.
 * `TauCeti.CoordTensor.coeff_map_eq_zero_iff`: if `f` vanishes exactly at `0`, then `t.map f` is
   zero exactly when `t` is.
 * `TauCeti.CoordTensor.restrictLE_of_coeff_eq`: reading the coordinates of `t` through maps of
@@ -107,6 +114,10 @@ parties, even with no party, where a tensor is a scalar.
   `TauCeti.CoordTensor.antisymmRel_restrictLE_one_mul`,
   `TauCeti.CoordTensor.antisymmRel_restrictLE_zero_mul`: the Kronecker product is commutative and
   associative with unit `1` and absorbing `0`, up to equivalence.
+* `TauCeti.CoordTensor.antisymmRel_restrictLE_mul_mul_mul_comm`,
+  `TauCeti.CoordTensor.antisymmRel_restrictLE_npowRec_mul`: the factors of a product of products
+  can be exchanged, and the Kronecker power of a product is the product of the powers, up to
+  equivalence.
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_add_mul`,
   `TauCeti.CoordTensor.antisymmRel_restrictLE_mul_add`: the Kronecker product distributes over the
   direct sum, up to equivalence.
@@ -143,6 +154,8 @@ parties, even with no party, where a tensor is a scalar.
 * `TauCeti.CoordTensor.tensorRank_le_card`, `TauCeti.CoordTensor.tensorRank_le_prod_dim`: a
   decomposition indexed by a finite type bounds the tensor rank by its cardinality, and with at
   least one party the tensor rank is at most the number of index tuples.
+* `TauCeti.CoordTensor.restrictLE_unaryCast_tensorRank`: with at least one party, every tensor is
+  a restriction of the unit tensor of its tensor rank.
 * `TauCeti.CoordTensor.tensorRank_le_of_restrictLE`,
   `TauCeti.CoordTensor.tensorRank_eq_of_antisymmRel`: the tensor rank is monotone under
   restriction, so equivalent tensors have the same tensor rank.
@@ -345,6 +358,63 @@ theorem coeff_npowRec_mem [Monoid F] {S : Type*} [SetLike S F] [SubmonoidClass S
   induction n with
   | zero => exact one_mem A
   | succ n ih => exact mul_mem (ih _) (ht _)
+
+/-- The `n` indices of `t` that make up an index `x` of the Kronecker power `npowRec n t`, one for
+each factor. Since `npowRec (n + 1) t = npowRec n t * t`, the index `x p` at a party `p` is read as
+a pair by `Fin.divNat` and `Fin.modNat`: the first part carries the indices of the first `n`
+factors and the second the index of the last factor. -/
+def npowRecIndex [One F] [Mul F] (t : CoordTensor F ι) :
+    (n : ℕ) → (∀ p, Fin ((npowRec n t).dim p)) → Fin n → ∀ p, Fin (t.dim p)
+  | 0, _ => Fin.elim0
+  | n + 1, x => Fin.snoc (α := fun _ => ∀ p, Fin (t.dim p))
+      (npowRecIndex t n fun p => (x p).divNat) fun p => (x p).modNat
+
+/-- The indices of the first `n` factors of `npowRec (n + 1) t` are those of `npowRec n t` read
+off from the first part of the index. -/
+@[simp]
+theorem npowRecIndex_succ_castSucc [One F] [Mul F] (t : CoordTensor F ι) (n : ℕ)
+    (x : ∀ p, Fin ((npowRec (n + 1) t).dim p)) (l : Fin n) :
+    t.npowRecIndex (n + 1) x l.castSucc = t.npowRecIndex n (fun p => (x p).divNat) l := by
+  rw [npowRecIndex, Fin.snoc_castSucc]
+
+/-- The index of the last factor of `npowRec (n + 1) t` is the second part of the index. -/
+@[simp]
+theorem npowRecIndex_succ_last [One F] [Mul F] (t : CoordTensor F ι) (n : ℕ)
+    (x : ∀ p, Fin ((npowRec (n + 1) t).dim p)) :
+    t.npowRecIndex (n + 1) x (Fin.last n) = fun p => (x p).modNat := by
+  rw [npowRecIndex, Fin.snoc_last]
+
+/-- An index of the Kronecker power `npowRec n t` is the same as `n` indices of `t`: every choice
+of an index for each factor comes from exactly one index of the power. -/
+theorem npowRecIndex_bijective [One F] [Mul F] (t : CoordTensor F ι) (n : ℕ) :
+    Function.Bijective (t.npowRecIndex n) := by
+  induction n with
+  | zero =>
+    -- `npowRec 0 t = 1` has dimension `1` at every party by definition.
+    exact ⟨fun _ _ _ => funext fun _ => Subsingleton.elim (α := Fin 1) _ _,
+      fun _ => ⟨fun _ => ⟨0, Nat.one_pos⟩, Subsingleton.elim _ _⟩⟩
+  | succ n ih =>
+    -- `npowRec (n + 1) t = npowRec n t * t` by definition, so `npowRecIndex (n + 1)` is the
+    -- composite of splitting every `x p` into a pair, splitting the first parts, and `Fin.snoc`.
+    exact (Fin.snocEquiv fun _ => ∀ p, Fin (t.dim p)).bijective.comp <|
+      (Function.bijective_id.prodMap ih).comp
+        (((Equiv.piCongrRight fun _ => finProdFinEquiv.symm).trans
+          (Equiv.arrowProdEquivProdArrow _ _ _)).trans (Equiv.prodComm _ _)).bijective
+
+/-- A coordinate of the Kronecker power `npowRec n t` is the product of the coordinates of `t` at
+the `n` indices that make up its index. -/
+theorem coeff_npowRec_eq_prod [CommMonoid F] (t : CoordTensor F ι) (n : ℕ)
+    (x : ∀ p, Fin ((npowRec n t).dim p)) :
+    (npowRec n t).coeff x = ∏ l, t.coeff (t.npowRecIndex n x l) := by
+  -- `npowRec 0 t = 1` and `npowRec (n + 1) t = npowRec n t * t` by definition, and the
+  -- coordinates of `1` and of a product are `1` and products by definition (`coeff_one`,
+  -- `coeff_mul`).
+  induction n with
+  | zero => rw [Fin.prod_univ_zero]; rfl
+  | succ n ih =>
+    rw [Fin.prod_univ_castSucc, npowRecIndex_succ_last]
+    simp only [npowRecIndex_succ_castSucc, ← ih]
+    rfl
 
 /-- The tensor `t.map f` in the format of `t`, with `f` applied to every coordinate. For a ring
 homomorphism `f : F →+* G` this carries a tensor over `F` to one over `G`. The body is exposed and
@@ -622,6 +692,15 @@ theorem restrictLE.mul {s s' t t' : CoordTensor F ι} (h : s.restrictLE t)
   obtain ⟨A', hA'⟩ := h'
   exact ⟨_, coeff_mul_eq_kroneckerPi_mulVec hA hA'⟩
 
+/-- Restriction is compatible with Kronecker powers. -/
+theorem restrictLE.npowRec {s t : CoordTensor F ι} (h : s.restrictLE t) (n : ℕ) :
+    (npowRec n s).restrictLE (npowRec n t) := by
+  induction n with
+  | zero => rw [npowRec.eq_1, npowRec.eq_1]
+  | succ n ih =>
+    rw [npowRec.eq_2, npowRec.eq_2]
+    exact ih.mul h
+
 /-- **Kronecker powers of a restriction.** If `s` is the restriction of `t` by matrices `A p`, then
 the Kronecker power `npowRec n s` is the restriction of `npowRec n t` by the iterated Kronecker
 products of the `A p`. The entries of these matrices are products of `n` entries of the `A p`, so
@@ -855,6 +934,31 @@ theorem antisymmRel_restrictLE_mul_congr {s s' t t' : CoordTensor F ι}
     (h : AntisymmRel restrictLE s t) (h' : AntisymmRel restrictLE s' t') :
     AntisymmRel restrictLE (s * s') (t * t') :=
   ⟨h.1.mul h'.1, h.2.mul h'.2⟩
+
+/-- The Kronecker product is commutative and associative up to equivalence, so the factors of a
+product of two products can be exchanged: `(s * t) * (u * v) ≈ (s * u) * (t * v)`. -/
+theorem antisymmRel_restrictLE_mul_mul_mul_comm (s t u v : CoordTensor F ι) :
+    AntisymmRel restrictLE (s * t * (u * v)) (s * u * (t * v)) := by
+  -- `(s t)(u v) ≈ s (t (u v)) ≈ s ((t u) v) ≈ s ((u t) v) ≈ s (u (t v)) ≈ (s u)(t v)`.
+  refine (antisymmRel_restrictLE_mul_assoc _ _ _).trans ?_
+  refine (antisymmRel_restrictLE_mul_congr (.refl _ s)
+    (antisymmRel_restrictLE_mul_assoc t u v).symm).trans ?_
+  refine (antisymmRel_restrictLE_mul_congr (.refl _ s)
+    (antisymmRel_restrictLE_mul_congr (antisymmRel_restrictLE_mul_comm t u) (.refl _ v))).trans ?_
+  exact (antisymmRel_restrictLE_mul_congr (.refl _ s)
+    (antisymmRel_restrictLE_mul_assoc u t v)).trans
+    (antisymmRel_restrictLE_mul_assoc s u (t * v)).symm
+
+/-- The Kronecker power of a product is the product of the Kronecker powers, up to equivalence. -/
+theorem antisymmRel_restrictLE_npowRec_mul (s t : CoordTensor F ι) (n : ℕ) :
+    AntisymmRel restrictLE (npowRec n (s * t)) (npowRec n s * npowRec n t) := by
+  induction n with
+  | zero =>
+    rw [npowRec, npowRec, npowRec, mul_one]
+  | succ n ih =>
+    rw [npowRec, npowRec, npowRec]
+    exact (antisymmRel_restrictLE_mul_congr ih (.refl _ _)).trans
+      (antisymmRel_restrictLE_mul_mul_mul_comm _ _ _ _)
 
 /-- The Kronecker product distributes over the direct sum on the left, up to equivalence. -/
 theorem antisymmRel_restrictLE_mul_add (s t u : CoordTensor F ι) :
@@ -1092,13 +1196,19 @@ theorem hasDecomposition_iff_of_restrictLE_of_isEmpty [DecidableEq ι] [IsEmpty 
     rw [coeff_eq_of_restrictLE_of_isEmpty h x (fun p => isEmptyElim p), hA]
     simp
 
+/-- With at least one party, every tensor is a restriction of the unit tensor `⟨R(t)⟩` of its
+tensor rank. -/
+theorem restrictLE_unaryCast_tensorRank [DecidableEq ι] [Nonempty ι] (t : CoordTensor F ι) :
+    t.restrictLE (Nat.unaryCast t.tensorRank) :=
+  restrictLE_unaryCast_iff.2 (tensorRank_le_iff.1 le_rfl)
+
 /-- The tensor rank is monotone under restriction. -/
 theorem tensorRank_le_of_restrictLE [DecidableEq ι] {s t : CoordTensor F ι}
     (h : s.restrictLE t) : s.tensorRank ≤ t.tensorRank := by
   rcases isEmpty_or_nonempty ι with hι | hι
   · simp only [tensorRank_def, hasDecomposition_iff_of_restrictLE_of_isEmpty h, le_refl]
   · exact tensorRank_le_iff.2 (restrictLE_unaryCast_iff.1
-      (h.trans (restrictLE_unaryCast_iff.2 (tensorRank_le_iff.1 le_rfl))))
+      (h.trans (restrictLE_unaryCast_tensorRank t)))
 
 /-- Equivalent tensors, restrictions of each other, have the same tensor rank. -/
 theorem tensorRank_eq_of_antisymmRel [DecidableEq ι] {s t : CoordTensor F ι}

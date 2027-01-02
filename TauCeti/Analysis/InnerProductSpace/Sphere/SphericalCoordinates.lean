@@ -27,6 +27,8 @@ The point of the unit sphere `S² ⊆ ℝ³` with polar angle `θ` and azimuth `
 * `TauCeti.norm_spherePoint`: `spherePoint θ φ` is a unit vector.
 * `TauCeti.spherePoint_zero_add_I_mul_one`, `TauCeti.spherePoint_zero_sub_I_mul_one`: at
   `spherePoint θ φ`, `x₁ ± i x₂ = sin θ e^{±iφ}`.
+* `TauCeti.inner_spherePoint_spherePoint`: the inner product of two points in spherical
+  coordinates (the spherical law of cosines).
 * `TauCeti.exists_spherePoint_eq`: spherical coordinates of a unit vector.
 -/
 
@@ -35,7 +37,7 @@ public section
 noncomputable section
 
 open Complex
-open scoped Real
+open scoped Real InnerProductSpace
 
 namespace TauCeti
 
@@ -86,6 +88,14 @@ theorem norm_spherePoint (θ φ : ℝ) : ‖spherePoint θ φ‖ = 1 := by
   simp only [spherePoint_apply_zero, spherePoint_apply_one, spherePoint_apply_two,
     Real.norm_eq_abs, sq_abs]
   linear_combination Real.sin θ ^ 2 * Real.sin_sq_add_cos_sq φ + Real.sin_sq_add_cos_sq θ
+
+/-- **The spherical law of cosines.** The inner product of two points of the unit sphere in
+spherical coordinates. -/
+theorem inner_spherePoint_spherePoint (θ₁ φ₁ θ₂ φ₂ : ℝ) :
+    ⟪spherePoint θ₁ φ₁, spherePoint θ₂ φ₂⟫_ℝ =
+      Real.cos θ₁ * Real.cos θ₂ + Real.sin θ₁ * Real.sin θ₂ * Real.cos (φ₁ - φ₂) := by
+  simp [PiLp.inner_apply, Fin.sum_univ_three, Real.cos_sub]
+  ring
 
 /-- **Spherical coordinates.** Every unit vector of `ℝ³` is `spherePoint θ φ` for a polar angle
 `θ ∈ [0, π]` and an azimuth `φ`. -/

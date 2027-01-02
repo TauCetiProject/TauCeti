@@ -74,8 +74,8 @@ The modular `√(1 + t²) - 1` is at most `|t|` and `t² / 2` and is locally Lip
 `y ↦ √(1 - y²) / y` recovers `|t|` from `1 / √(1 + t²)`, and `(√(1 + x²))⁻¹` is a strictly
 decreasing function of `|x|`. For `d ≠ 0` and `0 ≤ c`, a square
 factor cancels against its absolute value, `|d| (√(d² c p))⁻¹ = (√c)⁻¹ (√p)⁻¹`, as in changes of
-variables. For `p > 0` the substitution `t ↦ t + √(t² + p)` is positive and maps `ℝ` onto
-`(0, ∞)`, and for `c > 0` the map `y ↦ y (√(y² + c) − y)` is strictly increasing on `ℝ`. For
+variables. For `p > 0` the function `t ↦ t + √(t² + p)` is positive, and for `c > 0` the map
+`y ↦ y (√(y² + c) − y)` is strictly increasing on `ℝ`. For
 `a ≥ 0`, `{x | x² ≤ a}` is the interval `[-√a, √a]`, and for every `a`, `{x | a ≤ x²}` is a union
 of two rays. Finally, `c √u` tends to `0` as `u → 0` (and through positive values as `u → 0⁺` when
 `c > 0`), `α / (β y + √(y² + c)) → 0` as `y → +∞` for `β ≠ -1`, and the forward difference
@@ -117,6 +117,7 @@ original number; this builds unit parameters from positive reals.
 * `Real.sqrt_div_le_sqrt_div_add_sqrt_div`: dividing by `p ≥ 0` preserves a square-root triangle
   inequality `√x ≤ √a + √b`.
 * `Real.inv_sqrt_pow_mul_pow`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `0 < a` and `2p ≤ n`.
+* `Real.one_div_mul_inv_sqrt_mul_sq`: `1 / (c * (√(c * a))⁻¹ ^ 2) = a` for `c ≠ 0`, `0 ≤ c * a`.
 * `Real.map_inv_sqrt_sq_mul`: a ring homomorphism `f` out of `ℝ` satisfies `f (√a)⁻¹ ^ 2 * f a = 1`.
 * `Real.sqrt_pow`: `√(x ^ n) = √x ^ n` for `0 ≤ x`.
 * `Real.sqrt_sqrt_pow_four`: `√(√x) ^ 4 = x` for `0 ≤ x`.
@@ -169,8 +170,7 @@ original number; this builds unit parameters from positive reals.
 * `Real.abs_mul_inv_sqrt_sq_mul_mul`: for `d ≠ 0` and `0 ≤ c`,
   `|d| (√(d² c p))⁻¹ = (√c)⁻¹ (√p)⁻¹`.
 * `Real.inv_sqrt_two_sq_add_inv_sqrt_two_sq`: `((√2)⁻¹)² + ((√2)⁻¹)² = 1`.
-* `Real.add_sqrt_sq_add_pos`, `Real.image_add_sqrt_sq_add_eq_Ioi`: for `p > 0`, the substitution
-  `t ↦ t + √(t² + p)` is positive and maps `ℝ` onto `(0, ∞)`.
+* `Real.add_sqrt_sq_add_pos`: for `p > 0`, `t + √(t² + p)` is positive.
 * `Real.strictMono_mul_sqrt_sq_add_sub`: for `c > 0`, `y ↦ y (√(y² + c) − y)` is strictly
   increasing on `ℝ`.
 * `Real.setOf_sq_le_eq_Icc`: for `0 ≤ a`, `{x | x² ≤ a} = [-√a, √a]`.
@@ -186,6 +186,9 @@ original number; this builds unit parameters from positive reals.
   `√x (√(x + 1) - √x) → 1/2` and `√(x + 1) - √x → 0` as `x → ∞`.
 * `Real.sq_sqrt_sub_sqrt`: `(√a - √b)² = a + b - 2√(ab)` for `0 ≤ a` and `0 ≤ b`.
 * `Real.one_lt_sqrt_add_one_div_sqrt_sub_one`: `1 < (√x + 1) / (√x - 1)` for `1 < x`.
+* `Real.add_one_sub_two_mul_sqrt_pos`, `Real.one_lt_add_one_div_add_one_sub_two_mul_sqrt`:
+  `0 < x + 1 - 2 √x` for `0 ≤ x`, `x ≠ 1`, and
+  `1 < (x + 1) / (x + 1 - 2 √x)` for `0 < x`, `x ≠ 1`.
 * `Real.add_div_sub_eq_add_inv_div_two`: `(b + a) / (b - a) = (ρ + ρ⁻¹) / 2` for
   `ρ = (√(b / a) + 1) / (√(b / a) - 1)`, `0 < a` and `0 ≤ b`.
 * `Real.sqrt_bounds_of_abs_sub_le`: `√y / r ≤ √x ≤ r √y` when `|x - y| ≤ (1 - r⁻²) y`
@@ -207,6 +210,7 @@ original number; this builds unit parameters from positive reals.
   real as a unit of `ℝ`, with `(sqrtUnit hQ) ^ 2 = Q` and `sqrtUnit _ = q` for a positive unit `q`.
 * `TauCeti.le_sqrt_two_mul_iff_forall_mul_le`: for `0 ≤ D` and `0 ≤ v`, `d ≤ √(2 * v * D)` holds
   iff `t * d ≤ D + v * t ^ 2 / 2` for all `t ≥ 0`.
+* `TauCeti.tendsto_sqrt_natCast_atTop`: `√n → ∞` along the natural numbers.
 * `TauCeti.tendsto_sqrt_natCast_add_one_atTop`: `√(n + 1) → ∞` along the natural numbers, the
   divergence of the normalization of an `(n + 1) × (n + 1)` random matrix.
 * `TauCeti.tendsto_sqrt_one_div_natCast` gives `√(1 / n) → 0` along the natural numbers.
@@ -221,8 +225,7 @@ Sources for the reduced-action development:
 the [AIQ DKPS formalization](https://github.com/AIQ-Kitware/aiq-dkps-formalization),
 `ForTauCeti/Analysis/SpecialFunctions/Sqrt.lean`.
 
-`Real.add_sqrt_sq_add_pos` and `Real.image_add_sqrt_sq_add_eq_Ioi` are extracted from, and their
-proofs adapted from, Jeremy Tan's
+`Real.add_sqrt_sq_add_pos` is extracted from, and its proof adapted from, Jeremy Tan's
 [Mathlib PR #34397](https://github.com/leanprover-community/mathlib4/pull/34397), commit
 `376352b6e080265bc0380074baaf9aafa0b70a80`.
 
@@ -499,6 +502,12 @@ theorem inv_sqrt_pow_mul_pow {a : ℝ} (ha : 0 < a) {n p : ℕ} (h : 2 * p ≤ n
 /-- `(√a)⁻¹ ^ 2 * a = 1` for `0 < a`. -/
 theorem inv_sqrt_sq_mul {a : ℝ} (ha : 0 < a) : (√a)⁻¹ ^ 2 * a = 1 := by
   simpa using inv_sqrt_pow_mul_pow ha (n := 2) (p := 1) le_rfl
+
+/-- For `c ≠ 0` and `0 ≤ c * a`, the scale `s = (√(c * a))⁻¹` satisfies `1 / (c * s ^ 2) = a`. At
+`c = 2` this is the rate `a` of the Gaussian factor `exp (-x ^ 2 / (2 * s ^ 2))`. -/
+theorem one_div_mul_inv_sqrt_mul_sq {c a : ℝ} (hc : c ≠ 0) (h : 0 ≤ c * a) :
+    1 / (c * (√(c * a))⁻¹ ^ 2) = a := by
+  rw [inv_pow, sq_sqrt h, one_div, mul_inv, inv_inv, inv_mul_cancel_left₀ hc]
 
 /-- Scaling a centred average of `n` reals by `√n` gives their normalised centred sum:
 `√n (n⁻¹ ∑ᵢ yᵢ - c) = (√n)⁻¹ ∑ᵢ (yᵢ - c)`. Both sides vanish for `n = 0`. -/
@@ -897,22 +906,6 @@ theorem add_sqrt_sq_add_pos {p : ℝ} (hp : 0 < p) (t : ℝ) : 0 < t + √(t ^ 2
   nth_rw 1 [← abs_of_nonpos ht.le, ← sqrt_sq_eq_abs, ← add_zero (t ^ 2)]
   gcongr
 
-/-- For `0 < p`, the map `t ↦ t + √(t² + p)` sends `ℝ` onto `(0, ∞)`. -/
-theorem image_add_sqrt_sq_add_eq_Ioi {p : ℝ} (hp : 0 < p) :
-    (fun t : ℝ ↦ t + √(t ^ 2 + p)) '' Set.univ = Set.Ioi 0 := by
-  ext x
-  rw [Set.image_univ, Set.mem_range, Set.mem_Ioi]
-  refine ⟨fun ⟨t, ht⟩ ↦ ht.symm ▸ add_sqrt_sq_add_pos hp t, fun hx ↦ ?_⟩
-  use (x ^ 2 - p) / (2 * x)
-  have hradicand : ((x ^ 2 - p) / (2 * x)) ^ 2 + p = ((x ^ 2 + p) / (2 * x)) ^ 2 := by
-    field_simp
-    ring
-  have hsqrt : √(((x ^ 2 - p) / (2 * x)) ^ 2 + p) = (x ^ 2 + p) / (2 * x) := by
-    rw [hradicand, sqrt_sq (by positivity)]
-  rw [hsqrt]
-  field_simp
-  ring
-
 /-- For `c > 0`, `y ↦ y (√(y² + c) − y)` is strictly increasing on `ℝ`. -/
 theorem strictMono_mul_sqrt_sq_add_sub {c : ℝ} (hc : 0 < c) :
     StrictMono (fun y : ℝ => y * (√(y ^ 2 + c) - y)) := by
@@ -1065,6 +1058,22 @@ theorem one_lt_sqrt_add_one_div_sqrt_sub_one {x : ℝ} (hx : 1 < x) :
     1 < (√x + 1) / (√x - 1) := by
   have h : 1 < √x := lt_sqrt_of_sq_lt (by simpa using hx)
   exact (one_lt_div (by linarith)).2 (by linarith)
+
+/-- For `0 ≤ x` with `x ≠ 1`, the expression `x + 1 - 2 √x = (√x - 1)²` is positive. -/
+theorem add_one_sub_two_mul_sqrt_pos {x : ℝ} (hx : 0 ≤ x) (hx1 : x ≠ 1) :
+    0 < x + 1 - 2 * √x := by
+  have hne : √x ≠ 1 := by rwa [ne_eq, sqrt_eq_one]
+  have hsq := sq_sqrt_sub_sqrt hx zero_le_one
+  rw [mul_one, sqrt_one] at hsq
+  rw [← hsq]
+  exact sq_pos_of_ne_zero (sub_ne_zero.mpr hne)
+
+/-- For `0 < x` with `x ≠ 1`, the ratio `(x + 1) / (x + 1 - 2 √x)` is greater than `1`. -/
+theorem one_lt_add_one_div_add_one_sub_two_mul_sqrt {x : ℝ} (hx : 0 < x) (hx1 : x ≠ 1) :
+    1 < (x + 1) / (x + 1 - 2 * √x) := by
+  rw [one_lt_div (add_one_sub_two_mul_sqrt_pos hx.le hx1)]
+  have : 0 < √x := sqrt_pos.mpr hx
+  linarith
 
 /-- For `0 < a`, `0 ≤ b` and `ρ = (√(b / a) + 1) / (√(b / a) - 1)`, the ratio `(b + a) / (b - a)` is
 `(ρ + ρ⁻¹) / 2`. For `a = b` both sides are `0`, by the convention `x / 0 = 0`. -/
@@ -1451,6 +1460,11 @@ theorem le_sqrt_two_mul_iff_forall_mul_le {d v D : ℝ} (hD : 0 ≤ D) (hv : 0 �
           linarith
         linarith [(div_le_iff₀ (by positivity : (0 : ℝ) < 2 * v)).1 h']
       exact le_sqrt_of_sq_le hsq
+
+open Filter in
+/-- The square roots of the natural numbers tend to infinity. -/
+theorem tendsto_sqrt_natCast_atTop : Tendsto (fun n : ℕ ↦ √(n : ℝ)) atTop atTop :=
+  Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
 
 open Filter in
 /-- The square roots of the successive natural numbers `n + 1` tend to infinity. -/

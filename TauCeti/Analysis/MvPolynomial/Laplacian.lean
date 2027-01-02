@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.MvPolynomial.Jacobian
+public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
 public import TauCeti.RingTheory.MvPolynomial.Harmonic
 public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
@@ -52,6 +53,14 @@ theorem laplacian_eval_euclidean (p : MvPolynomial σ ℝ) :
     ((hcont.contDiffAt.fderiv_right (m := 1) (by norm_num)).differentiableAt
       (by norm_num))]
   simp [laplacian_apply]
+
+/-- The Laplacian of the polynomial function `polynomialEvalₗ σ p` is the polynomial function of
+the formal Laplacian of `p`. This is `laplacian_eval_euclidean` for the bundled evaluation map. -/
+@[simp]
+theorem laplacian_polynomialEvalₗ (p : MvPolynomial σ ℝ) :
+    Laplacian.laplacian (TauCeti.polynomialEvalₗ σ p) =
+      TauCeti.polynomialEvalₗ σ (laplacian p) := by
+  simpa only [← TauCeti.polynomialEvalₗ_apply] using laplacian_eval_euclidean p
 
 /-- A real polynomial evaluates to a harmonic function on the whole Euclidean space exactly
 when its formal Laplacian vanishes. This includes constants and the zero-dimensional space. -/

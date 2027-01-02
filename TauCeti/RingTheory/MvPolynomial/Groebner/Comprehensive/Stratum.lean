@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.RingTheory.MvPolynomial.Groebner.Comprehensive.Parametric
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Comprehensive.System
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Fiber
 import Mathlib.Data.Finsupp.PWO
@@ -58,6 +59,8 @@ reduced Gröbner basis there.
   the fibres of a homogeneous ideal are those of the nonzero specializations of its forms.
 * `MonomialOrder.exists_isChartNumerators_standardMonomialsStratum`: for a homogeneous ideal in
   finitely many variables, the strata carry reduced monic Gröbner bases on basic charts.
+* `MonomialOrder.isParametric_standardMonomialsStratum`: these bases give a parametric family
+  indexed by the minimal nonstandard monomials.
 * `MonomialOrder.isLocallyClosed_standardMonomialsStratum`: for a homogeneous ideal in finitely
   many variables, the strata are locally closed.
 
@@ -344,17 +347,51 @@ theorem exists_isChartNumerators_standardMonomialsStratum [Finite σ]
   rw [Finset.coe_image, Set.image_subset_iff]
   exact fun e he ↦ I.mul_mem_left _ (hfI e he)
 
+/-- On a set with constant fibre standard monomials, local reduced bases on basic charts
+in the reduced closure have the same leading exponents and give a parametric basis. -/
+theorem isParametric_of_isReducedGroebnerBasis {S : Set (PrimeSpectrum A)}
+    (hs : S ⊆ m.standardMonomialsStratum I E)
+    (h : ∀ p ∈ S, ∃ c : BasicCondition A, c.equations = PrimeSpectrum.vanishingIdeal S ∧
+      p ∈ c.carrier ∧ c.carrier ⊆ S ∧
+        ∃ H, m.IsReducedGroebnerBasis H (I.map (map c.coefficientMap))) :
+    m.IsParametric I S {e | Minimal (· ∉ E) e} := by
+  refine isParametric_iff.2 fun p hp ↦ ?_
+  obtain ⟨c, hc, hpc, hsub, H, hH⟩ := h p hp
+  refine ⟨c, hc, hpc, hsub, H, hH, ?_⟩
+  have hE := mem_standardMonomialsStratum.1 (hs hp)
+  rw [BasicCondition.fiberIdeal_eq_map_toResidueField hpc,
+    hH.isGroebnerBasis.standardMonomials_map _ (fun g hg _ ↦ (hH.monic g hg).isUnit_leadingCoeff)]
+    at hE
+  rw [hH.image_degree_eq_minimal, hE]
+
+/-- Chart numerators on a relatively open cover of a set with constant fibre standard
+monomials give a parametric basis indexed by the minimal nonstandard monomials. -/
+theorem isParametric_of_isChartNumerators {S : Set (PrimeSpectrum A)}
+    (hs : S ⊆ m.standardMonomialsStratum I E)
+    (h : ∀ p ∈ S, ∃ c : BasicCondition A, c.equations = PrimeSpectrum.vanishingIdeal S ∧
+      p ∈ c.carrier ∧ c.carrier ⊆ S ∧ ∃ G : Set (MvPolynomial σ A), c.IsChartNumerators m I G) :
+    m.IsParametric I S {e | Minimal (· ∉ E) e} := by
+  refine isParametric_of_isReducedGroebnerBasis hs fun p hp ↦ ?_
+  obtain ⟨c, hc, hpc, hsub, G, hG⟩ := h p hp
+  obtain ⟨H, hH, -⟩ := BasicCondition.isChartNumerators_iff.1 hG
+  exact ⟨c, hc, hpc, hsub, H, hH⟩
+
+/-- For a homogeneous ideal in finitely many variables, each standard monomial stratum is
+parametric, with leading exponents the minimal elements of the complement of the standard
+monomials. -/
+theorem isParametric_standardMonomialsStratum [Finite σ]
+    (hI : I.IsHomogeneous (homogeneousSubmodule σ A)) :
+    m.IsParametric I (m.standardMonomialsStratum I E) {e | Minimal (· ∉ E) e} := by
+  refine isParametric_of_isChartNumerators (Set.Subset.refl _) fun p hp ↦ ?_
+  obtain ⟨c, hc, hpc, hsub, G, -, hG⟩ := exists_isChartNumerators_standardMonomialsStratum hI hp
+  exact ⟨c, hc, hpc, hsub, G, hG⟩
+
 /-- **The strata of a homogeneous ideal are locally closed.** For a homogeneous ideal of `A[σ]`,
 with `σ` finite, the primes at which the fibre ideal has a given set of standard monomials, or
 equivalently of leading exponents, form a locally closed subset of `Spec A`. -/
 theorem isLocallyClosed_standardMonomialsStratum [Finite σ]
     (hI : I.IsHomogeneous (homogeneousSubmodule σ A)) :
-    IsLocallyClosed (m.standardMonomialsStratum I E) := by
-  refine isLocallyClosed_iff_isLocallyClosedAt.2 fun q hq ↦ ?_
-  obtain ⟨c, hc, hqc, hsub, -⟩ := exists_isChartNumerators_standardMonomialsStratum hI hq
-  refine isLocallyClosedAt_iff_exists_inter_closure_subset.2
-    ⟨_, (PrimeSpectrum.basicOpen c.inequation).isOpen.mem_nhds (BasicCondition.mem_carrier.1 hqc).2,
-      fun p ⟨hp, hpS⟩ ↦ hsub (BasicCondition.mem_carrier.2 ⟨?_, hp⟩)⟩
-  rwa [← PrimeSpectrum.zeroLocus_vanishingIdeal_eq_closure, ← hc] at hpS
+    IsLocallyClosed (m.standardMonomialsStratum I E) :=
+  (isParametric_standardMonomialsStratum hI).isLocallyClosed
 
 end MonomialOrder

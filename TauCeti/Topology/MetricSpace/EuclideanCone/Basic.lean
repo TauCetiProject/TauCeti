@@ -38,6 +38,8 @@ the unit sphere of a Euclidean space, with its angle metric, is the space itself
 * `TauCeti.EuclideanCone.dist_smul_smul`: the action of `c` multiplies distances by `c`.
 * `TauCeti.EuclideanCone.dist_mk_mk_of_pi_le`: over points at distance at least `π`, the cone
   distance is the sum of the radii.
+* `TauCeti.EuclideanCone.dist_mk_mk_eq_add_iff`: for positive radii this happens only over such
+  points.
 
 ## References
 
@@ -203,6 +205,19 @@ theorem radius_eq_zero_iff {x : EuclideanCone Z} : radius x = 0 ↔ x = vertex :
       exact Option.some_ne_none _
     simp [h, hr]
 
+/-- At positive radius, every point has a representative with that radial coordinate. -/
+theorem radius_eq_iff_exists_mk {r : ℝ} (hr : 0 < r) {x : EuclideanCone Z} :
+    radius x = r ↔ ∃ z, x = mk r z := by
+  constructor
+  · intro h
+    cases x with
+    | vertex => exact (hr.ne (radius_vertex.symm.trans h)).elim
+    | mk s z hs =>
+      rw [radius_mk, max_eq_left hs.le] at h
+      exact ⟨z, by rw [h]⟩
+  · rintro ⟨z, rfl⟩
+    exact (radius_mk r z).trans (max_eq_left hr.le)
+
 @[simp]
 theorem mk_eq_vertex_iff {r : ℝ} {z : Z} : mk r z = vertex ↔ r ≤ 0 := by
   rw [← radius_eq_zero_iff, radius_mk, max_eq_right_iff]
@@ -304,6 +319,21 @@ theorem dist_mk_mk_of_pi_le (hr : 0 ≤ r) (hs : 0 ≤ s) {z w : Z} (h : π ≤ 
     dist (mk r z) (mk s w) = r + s := by
   rw [← sq_eq_sq₀ dist_nonneg (add_nonneg hr hs), dist_mk_mk_sq hr hs, min_eq_left h, cos_pi]
   ring
+
+/-- The path via the vertex realizes the distance between two positive-radius points
+exactly when the distance between their directions is at least `π`. -/
+theorem dist_mk_mk_eq_add_iff (hr : 0 < r) (hs : 0 < s) {z w : Z} :
+    dist (mk r z) (mk s w) = r + s ↔ π ≤ dist z w := by
+  refine ⟨fun h ↦ ?_, dist_mk_mk_of_pi_le hr.le hs.le⟩
+  have he := dist_mk_mk_sq hr.le hs.le z w
+  rw [h] at he
+  have hc : cos (min π (dist z w)) = -1 := by
+    apply mul_left_cancel₀ (mul_pos hr hs).ne'
+    nlinarith
+  have hπ : min π (dist z w) = π :=
+    injOn_cos ⟨le_min pi_nonneg dist_nonneg, min_le_left _ _⟩ ⟨pi_nonneg, le_rfl⟩
+      (hc.trans cos_pi.symm)
+  exact min_eq_left_iff.mp hπ
 
 /-- Two points at the same radius `r` are at distance `2 r sin (θ / 2)`, where `θ` is the angle
 `min π (dist z w)`. -/

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Polynomial.Puiseux.Nonmonic.RootDifference
 public import TauCeti.Analysis.Polynomial.Conjugation
-public import TauCeti.Analysis.Analytic.Laurent.Conjugation
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Polynomial.Puiseux.RootPermutation
 
@@ -23,7 +22,8 @@ The branches and difference units come from
 `TauCeti.Polynomial.exists_analyticOnNhd_nonmonic_root_sub_eq_zpow_mul_unit`.
 The conjugation permutation comes from the complete distinct punctured root labelling, by
 `TauCeti.Polynomial.existsUnique_root_conj_perm_of_powerSubstitution`;
-`AnalyticAt.laurent_eq_of_conj` identifies the difference exponents at paired parameters.
+`AccPt.eq_and_eqOn_star_of_zpow_mul_eq` identifies the difference exponents and units at paired
+parameters.
 Cancellation away from the hyperplane and continuity extend unit symmetry across it.
 No condition on the constant coefficient is needed, and individual branches may vanish
 identically or have poles.
@@ -102,11 +102,21 @@ theorem exists_analyticOnNhd_nonmonic_root_sub_eq_zpow_mul_unit_conj
           w (σ i) (σ j) (σ.injective.ne hij) b =
             conj (w i j hij (τ b.1, conj b.2)) := by
     obtain ⟨x₀⟩ : Nonempty U := inferInstance
-    refine AnalyticOnNhd.laurent_eq_of_conj hU hR' ⟨x₀, x₀.property⟩ hτ hτU
-      ((hwa _ _ _).restrictScalars (𝕜 := ℝ)) (hw0 _ _ _) ((hwa i j hij).restrictScalars (𝕜 := ℝ))
-      (hw0 i j hij) fun b hb ↦ ?_
-    rw [← hwform (σ i) (σ j) (σ.injective.ne hij) b hb,
-      ← hwform i j hij (τ b.1, conj b.2) (hκS hb), hσ i b hb, hσ j b hb, map_sub]
+    have h := (isOpen_ball.preperfect 0 (mem_ball_self hR')).eq_and_eqOn_star_of_zpow_mul_eq
+      (fun x hx ↦
+        (hwa _ _ _ (x, 0) ⟨hx, mem_ball_self hR'⟩).curry_right.continuousAt.continuousWithinAt)
+      (fun x hx ↦
+        (hwa i j hij (τ x, 0) ⟨hτU hx, mem_ball_self hR'⟩).curry_right.continuousAt
+          |>.continuousWithinAt)
+      ⟨x₀.val, x₀.property, hw0 _ _ _ _ ⟨x₀.property, mem_ball_self hR'⟩,
+        hw0 i j hij _ ⟨hτU x₀.property, mem_ball_self hR'⟩⟩
+      fun b hb ↦ by
+        simpa only [Complex.star_def] using
+          (hwform (σ i) (σ j) (σ.injective.ne hij) b hb).symm.trans <|
+            (by rw [hσ i b hb, hσ j b hb, ← map_sub] :
+              r (σ i) b - r (σ j) b = conj (r i (τ b.1, conj b.2) - r j (τ b.1, conj b.2))).trans <|
+              congrArg conj (hwform i j hij (τ b.1, conj b.2) (hκS hb))
+    exact ⟨h.1, fun b hb ↦ by simpa only [Complex.star_def] using h.2 hb⟩
   refine ⟨r, g, hra, hg, hr, σ, ⟨hσσ, hσ, hgfull, e, w, fun i j hij ↦ ?_⟩, ?_⟩
   · exact ⟨hwa i j hij, hw0 i j hij, hwform i j hij, (hsymm i j hij).1, (hsymm i j hij).2⟩
   · intro σ' hσ'

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
-import TauCeti.Analysis.Distribution.SchwartzSpace.DyadicSum
+import TauCeti.Analysis.Distribution.SchwartzSpace.Dyadic.Sum
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.Continuous
 

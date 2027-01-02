@@ -14,6 +14,7 @@ import Mathlib.NumberTheory.Padics.Complex
 import TauCeti.NumberTheory.NumberField.PlacesOver.Galois
 import TauCeti.NumberTheory.NumberField.PlacesOver.InfinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.PlacesOver.Place
+import TauCeti.NumberTheory.Padics.AbsoluteValue
 import TauCeti.RingTheory.Valuation.CharZero
 import TauCeti.RingTheory.Valuation.InfiniteGalois
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -115,16 +116,8 @@ private theorem valuationSubring_smul_eq {G : Type*} [Group G] [MulSemiringActio
 theorem exists_under_eq_padic [Algebra.IsAlgebraic ℚ L] (p : ℕ) [Fact p.Prime] :
     ∃ w : Place L, w.val.under ℚ = Rat.AbsoluteValue.padic p := by
   let φ : L →ₐ[ℚ] PadicAlgCl p := IsAlgClosed.lift
-  have hu : (NormedField.toAbsoluteValue (PadicAlgCl p)).under ℚ = Rat.AbsoluteValue.padic p := by
-    ext q
-    rw [AbsoluteValue.under_apply, eq_ratCast (algebraMap ℚ _),
-      ← map_ratCast (algebraMap ℚ_[p] (PadicAlgCl p)), Rat.AbsoluteValue.padic_eq_padicNorm,
-      ← Padic.eq_padicNorm q]
-    exact PadicAlgCl.norm_extends p q
-  let w₁ : Place (PadicAlgCl p) := ⟨NormedField.toAbsoluteValue _, hu ▸ .padic p⟩
-  refine ⟨w₁.comap (φ : L →+* PadicAlgCl p), ?_⟩
-  rw [← val_under, under_comap, val_under]
-  exact hu
+  have h := LiesOver.under_eq (NumberField.place φ.toRingHom) (Rat.AbsoluteValue.padic p)
+  exact ⟨⟨NumberField.place φ.toRingHom, h ▸ .padic p⟩, h⟩
 
 /-- **Every proper valuation subring is that of a finite place.** For `L` algebraic over `ℚ`, a
 valuation subring of `L` other than `L` is the valuation subring of a finite place of `L`. -/

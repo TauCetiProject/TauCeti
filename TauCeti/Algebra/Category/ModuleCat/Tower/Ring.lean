@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Smooth.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Quotient
 
@@ -91,6 +92,8 @@ the currents of high order are not two-sided.
   the image of `I` if `I ⊆ J'ₙ ⊆ Jₙ + I`.
 * `TauCeti.ModuleTower.limSmul_limMul`, `TauCeti.ModuleTower.limSmulLim_limMul`: the action of a
   product is the composite of the actions.
+* `TauCeti.ModuleTower.limSmul_smul_of_mem_center`: central elements of the completion act on smooth
+  modules by `A`-linear maps.
 * `TauCeti.ModuleTower.limπ_limMul_eq_zero`,
   `TauCeti.ModuleTower.exists_forall_limπ_limMul_eq_zero`: the kernels of the projections are left
   ideals satisfying the right-shift estimate.
@@ -98,6 +101,8 @@ the currents of high order are not two-sided.
 * `TauCeti.ModuleTower.hasBasis_nhds_zero_limLeftIdeal`,
   `TauCeti.ModuleTower.isLinearTopology_lim`: the kernels of the projections form a basis of
   neighbourhoods of zero, so the topology is linear.
+* `TauCeti.ModuleTower.eq_of_forall_sub_mem_limLeftIdeal`: the completion is separated for the
+  kernels of the projections.
 * `TauCeti.ModuleTower.limQuotientsMap_limMul`: the map of completions induced by a continuous
   ring homomorphism is multiplicative.
 * `TauCeti.ModuleTower.eq_limQuotientsMapAlgHom`: the induced algebra morphism is the unique
@@ -711,6 +716,22 @@ theorem limSmul_algebraMap {M : ModuleCat.{w} A} (hM : smoothModules J M) (r : R
     limSmul hM (algebraMap R (quotients J hJ).lim r) m = algebraMap R A r • m := by
   rw [limAlgebra_algebraMap_apply, limSmul_toLimQuotients]
 
+variable {R} in
+/-- **Central elements of the completion act on smooth modules by `A`-linear maps**, although they
+need not come from `A`. -/
+theorem limSmul_smul_of_mem_center {M : ModuleCat.{w} A} (hM : smoothModules J M)
+    {z : (quotients J hJ).lim}
+    (hz : letI := limRing (hJ := hJ) hJr
+      letI := limAlgebra (hJ := hJ) hJr R
+      z ∈ Subalgebra.center R (quotients J hJ).lim) (b : A) (m : M) :
+    limSmul hM z (b • m) = b • limSmul hM z m := by
+  let := limRing (hJ := hJ) hJr
+  let := limAlgebra (hJ := hJ) hJr R
+  -- `b` acts as its image in the completion, which commutes with `z`.
+  rw [← limSmul_toLimQuotients (hJ := hJ) hM b, ← limSmul_toLimQuotients (hJ := hJ) hM b,
+    ← limSmul_limMul hJr, ← limSmul_limMul hJr]
+  exact congrArg (limSmul hM · m) (Subalgebra.mem_center_iff.1 hz _).symm
+
 end Algebra
 
 /-- **A smooth module is a module over the completion** `lim A ⧸ Jₙ`, for the ring structure
@@ -784,6 +805,15 @@ theorem mem_limLeftIdeal {n : ℕ} {x : (quotients J hJ).lim} :
     letI := limRing (hJ := hJ) hJr
     x ∈ limLeftIdeal hJr n ↔ (quotients J hJ).limπ n x = 0 :=
   Iff.rfl
+
+/-- **The completion is separated** for the kernels of the projections: two elements are equal if
+their difference lies in all the kernels. -/
+theorem eq_of_forall_sub_mem_limLeftIdeal {x y : (quotients J hJ).lim}
+    (h : letI := limRing (hJ := hJ) hJr
+      ∀ n, x - y ∈ limLeftIdeal hJr n) : x = y :=
+  lim_ext _ fun n ↦ by
+    rw [← sub_eq_zero, ← map_sub]
+    exact (mem_limLeftIdeal hJr).1 (h n)
 
 /-- The image of `a ∈ A` lies in the kernel of the `n`-th projection exactly when `a ∈ Jₙ`. -/
 theorem toLimQuotients_mem_limLeftIdeal_iff {n : ℕ} {a : A} :

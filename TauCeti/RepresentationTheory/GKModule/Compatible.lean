@@ -50,6 +50,8 @@ harmonic analysis is a `TauCeti.GKModule` `M` with `M.IsCompatible ι` and
   `Lie K` is the action through `ι`.
 * `TauCeti.GKModule.IsCompatible.map_lie`: a `K`-equivariant map between compatible modules commutes
   with the action of `Lie K`.
+* `TauCeti.GKModule.IsCompatible.lie_mem`: a `K`-stable subspace of a compatible module is stable
+  under `Lie K`.
 * `TauCeti.GKModule.isCompatible_glStd`: `glStd V` is compatible with the differentiated inclusion
   of `GL(V)` in itself.
 
@@ -109,6 +111,25 @@ theorem IsCompatible.map_lie {W : Type*} [AddCommGroup W] [Module k W] [LieRingM
   refine Module.eval_apply_injective k (LinearMap.ext fun f ↦ ?_)
   rw [Module.Dual.eval_apply, Module.Dual.eval_apply, ← hN.mvfderiv_apply]
   simpa [φ.isIntertwining] using (hM.mvfderiv_apply (f ∘ₗ φ.toLinearMap) v X).symm
+
+omit [IsScalarTower ℝ k 𝔤] in
+/-- **`K`-stable subspaces are stable under `Lie K`.** A subspace of a compatible `(𝔤, K)`-module
+stable under `K` is stable under the `k`-span of the image of `Lie K` in `𝔤`. -/
+theorem IsCompatible.lie_mem {M : GKModule Ad V} {ι : GroupLieAlgebra I K →ₗ[ℝ] 𝔤}
+    (hM : M.IsCompatible ι) (E : Subrepresentation M.ρ) {x : 𝔤}
+    (hx : x ∈ Submodule.span k (Set.range ι)) {e : V} (he : e ∈ E.toSubmodule) :
+    ⁅x, e⁆ ∈ E.toSubmodule := by
+  induction hx using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨X, rfl⟩ := hx
+    -- A functional vanishing on `E` has zero matrix coefficient at `e`.
+    refine (Subspace.forall_mem_dualAnnihilator_apply_eq_zero_iff E.toSubmodule _).1 fun f hf ↦ ?_
+    have h : (fun g ↦ f (M.ρ g e)) = fun _ ↦ 0 := funext fun g ↦
+      (Submodule.mem_dualAnnihilator f).1 hf _ (E.apply_mem_toSubmodule g he)
+    rw [← hM.mvfderiv_apply, h, mvfderiv_const, _root_.zero_apply]
+  | zero => simp
+  | add x y _ _ hx hy => simpa only [add_lie] using add_mem hx hy
+  | smul c x _ hx => simpa only [smul_lie] using Submodule.smul_mem _ c hx
 
 section DerivedAction
 

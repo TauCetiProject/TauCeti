@@ -43,6 +43,8 @@ connection on the determinant line.
   `TauCeti.SpinCStructure.contMDiff_fiberwiseMap_twistInl`,
   `TauCeti.SpinCStructure.contMDiff_fiberwiseMap_frameFiber_twist`: the principal bundle of the
   twist, the canonical map and the frame map are smooth.
+* `TauCeti.SpinCStructure.contMDiff_fiberwiseMap_twistEquiv`: twisting preserves smooth
+  equivalences.
 * `TauCeti.SpinCStructure.fiberwiseMap_frameFiber_twist_comp_twistInl`,
   `TauCeti.SpinCStructure.contMDiff_fiberwiseMap_frameFiber_twist_comp_twistInl`: the frame map of
   the twist after `(p, q) ↦ [(p, q), 1]` is the frame map of `s` after `(p, q) ↦ p`, so it is
@@ -123,8 +125,40 @@ theorem contMDiff_fiberwiseMap_twistInl :
   -- `instContMDiffFiberBundleTwist`; `exact h` then crosses this definitional equality.
   have h := Extend.contMDiff_inl (P := FiberProd s.P L) (IB := IB) (IG := IC(n).prod (𝓡 1))
     (continuous_mulCircle _ hpos(n)) (contMDiff_realMulCircle n hpos(n))
-  rw [ManifoldTotalSpace.fiberwiseMap_eq, funext fun x ↦ funext (s.twistInl_def L x)]
+  rw [funext fun x ↦ funext (s.twistInl_def L x)]
   exact h
+
+/-- **Twisting preserves smooth equivalences**: if the equivalences `φ : s ≃ t` of `Spinᶜ`
+structures and `ψ : L ≃ L'` of principal `U(1)`-bundles are smooth, so is the equivalence of
+twists `[(p, l), a] ↦ [(φ p, ψ l), a]`. -/
+theorem contMDiff_fiberwiseMap_twistEquiv {s t : SpinCStructure F E n} {φ : s.Equiv t}
+    {L' : B → Type} [TopologicalSpace (TotalSpace Circle L')] [∀ b, TopologicalSpace (L' b)]
+    [FiberBundle Circle L'] [∀ b, MulAction Circleᵐᵒᵖ (L' b)] [PrincipalBundle Circle L']
+    {ψ : PrincipalBundle.Equiv Circle L L'}
+    (hφ : ContMDiff (IB.prod IC(n)) (IB.prod IC(n)) ∞
+      (fiberwiseMap (F := SpinC(n)) (F' := SpinC(n)) fun x ↦ φ.toEquiv x))
+    (hψ : ContMDiff (IB.prod (𝓡 1)) (IB.prod (𝓡 1)) ∞
+      (fiberwiseMap (F := Circle) (F' := Circle) fun x ↦ ψ.toEquiv x)) :
+    ContMDiff (IB.prod IC(n)) (IB.prod IC(n)) ∞
+      (fiberwiseMap (F := SpinC(n)) (F' := SpinC(n)) fun x ↦ (twistEquiv φ ψ).toEquiv x) := by
+  -- `twistEquiv φ ψ` is the extension along `μ` of the equivalence `φ ×_B ψ` of fibre products,
+  -- whose smoothness is `h`. As for `contMDiff_fiberwiseMap_twistInl`, `h` is elaborated at the
+  -- extension `Extend (FiberProd s.P L) μ _`, so that instance search finds the structure of the
+  -- fibre products. The definition of `twistEquiv` is not exposed, so the two equivalences are
+  -- identified on representatives `[(p, l), a]` by `twistEquiv_toEquiv_mk`.
+  have h := PrincipalBundle.Equiv.contMDiff_fiberwiseMap_extend (P := FiberProd s.P L)
+    (P' := FiberProd t.P L') (IB := IB) (IG := IC(n).prod (𝓡 1))
+    (PrincipalBundle.Equiv.contMDiff_fiberwiseMap_fiberProd (φ := φ.toPrincipalBundleEquiv) hφ hψ)
+    (continuous_mulCircle _ hpos(n)) (contMDiff_realMulCircle n hpos(n))
+  rw [show (fun x ↦ ⇑((twistEquiv φ ψ).toEquiv x)) = fun x ↦
+      ⇑(((φ.toPrincipalBundleEquiv.fiberProd ψ).extend μ(n)
+        (continuous_mulCircle _ hpos(n))).toEquiv x) from funext fun x ↦ funext fun z ↦ ?_]
+  · exact h
+  obtain ⟨w, a, rfl⟩ := Extend.exists_mk (P := FiberProd s.P L) (ρ := μ(n))
+    (hρ := continuous_mulCircle _ hpos(n)) (b := x) z
+  rw [← FiberProd.mk_fst_snd w, PrincipalBundle.Equiv.extend_toEquiv_mk,
+    PrincipalBundle.Equiv.fiberProd_toEquiv_mk]
+  exact OrthonormalFrameLift.twistEquiv_toEquiv_mk _ _ _ _ _ φ ψ x w.fst w.snd a
 
 variable (L) in
 /-- The frame map of the twist after `(p, q) ↦ [(p, q), 1]` is the frame map of `s` after the

@@ -293,7 +293,43 @@ induction. -/
     obtain ⟨hk, hm, hnr⟩ := lt_add_one_of_eq_pair_pair hB hI hc
     exact ⟨k, hk, m, hm, nr, hnr, hc, hb⟩
 
+end TauCeti.SecondOrderArithmetic.L2
+
 /-! ### Bounded sets, representatives, and canonical codes -/
+
+namespace TauCeti.SecondOrder.CodedSet
+
+open TauCeti.SecondOrderArithmetic
+open scoped TauCeti.SecondOrder
+
+variable {N : Type w} [L2.Structure N] {M : Model N}
+
+/-- Internal infinitude means having elements above every number of the model. A bounded
+initial segment of a nonstandard model can still be infinite as an ambient set. -/
+protected def Infinite (X : CodedSet M) : Prop :=
+  ∀ a : N, ∃ x ∈ X, L2.lt a x
+
+theorem infinite_def (X : CodedSet M) : X.Infinite ↔ ∀ a : N, ∃ x ∈ X, L2.lt a x :=
+  (Iff.rfl)
+
+/-- Internal infinitude is the negation of the bound used in finite-set coding. -/
+theorem infinite_iff_not_bounded (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    (X : CodedSet M) : X.Infinite ↔ ¬ Set.Bounded L2.lt (X : Set N) := by
+  rw [infinite_def, Set.not_bounded_iff]
+  constructor
+  · intro h a
+    obtain ⟨x, hx, ha⟩ := h a
+    exact ⟨x, hx, L2.lt_asymm hB hI ha⟩
+  · intro h a
+    obtain ⟨x, hx, ha⟩ := h (L2.add a L2.one)
+    exact ⟨x, hx, (L2.add_one_le_iff hB hI).mp ((L2.not_lt hB hI).mp ha)⟩
+
+end TauCeti.SecondOrder.CodedSet
+
+namespace TauCeti.SecondOrderArithmetic.L2
+
+open TauCeti.SecondOrder FirstOrder.Language
+open scoped FirstOrder TauCeti.SecondOrder
 
 /-- The set encoded by any `β`-triple `(k, m, n)` is bounded by `k`. -/
 theorem bounded_lt_setOf_betaMem {N : Type w} [L2.Structure N] (k m n : N) :

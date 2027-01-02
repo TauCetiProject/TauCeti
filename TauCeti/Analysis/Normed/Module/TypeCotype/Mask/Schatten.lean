@@ -11,6 +11,7 @@ public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Scale
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry.OfFinrankEq
 import TauCeti.Analysis.Normed.Module.TypeCotype.Mask.InnerProductSpace
 import TauCeti.Analysis.Normed.Module.TypeCotype.OperatorMatrix
+import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Density
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.HilbertSchmidt
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Matrix
 import TauCeti.Analysis.RCLike.Basic
@@ -25,7 +26,9 @@ class of exponent `1 ≤ p ≤ ∞`, where `S_∞` is the class of compact opera
 * The full mask constant `α` of `S_p` at moment two is finite exactly for `p = 2`
   (`TauCeti.TypeCotype.maskConst_schattenClass_full_lt_top_iff`).
 * The triangular truncation constant `Δ` of `S_p` is infinite at both endpoints `p = 1` and `p = ∞`
-  (`TauCeti.TypeCotype.maskConst_schattenClass_lower_eq_top`).
+  (`TauCeti.TypeCotype.maskConst_schattenClass_lower_eq_top`). For `1 < p < ∞` it is finite at
+  every positive finite moment, for every σ-finite law invariant under the scalars of norm one; this
+  is proved in `TauCeti.Analysis.Normed.Module.TypeCotype.Mask.Schatten.Triangular`.
 
 For `p = 2` the class is an inner product space in its own norm, and there `α ≤ 1`. For `p ≠ 2` the
 obstruction is finite-dimensional. On matrices of order `N`, the all-ones matrix has rank one and
@@ -38,7 +41,10 @@ triangular truncation on the finite sections of the discrete Hilbert transform.
 
 Both lower bounds pass to `S_p(E, F)` because the mask constants of Schatten classes increase along
 isometric embeddings of the Hilbert spaces
-(`TauCeti.TypeCotype.maskConst_schattenClass_le_of_linearIsometry`).
+(`TauCeti.TypeCotype.maskConst_schattenClass_le_of_linearIsometry`). Conversely, finite arrays in
+`S_p(E, F)` are limits of arrays of operators between Euclidean spaces, so an upper bound for these
+that is uniform in the dimension holds for all Hilbert spaces
+(`TauCeti.TypeCotype.maskConst_schattenClass_le_of_forall_euclideanSpace`).
 
 ## References
 
@@ -70,6 +76,39 @@ theorem maskConst_schattenClass_le_of_linearIsometry (W : E →ₗᵢ[𝕜] E') 
   simpa using maskConst_le_of_distortion (M := M) (ν := ν) (s := s)
     (U.schattenClassMap (p := p) W).toLinearMap (b := 1) (D := 1) one_pos
     (fun X ↦ by rw [hf]; simp) (fun X ↦ by rw [hf]; simp)
+
+/-- For a finite measure with a finite scalar moment of order `s`, a bound for a mask constant at
+the moment `s` of the Schatten classes of operators on Euclidean spaces, uniform in the dimension,
+holds for the Schatten class of any two Hilbert spaces. -/
+theorem maskConst_schattenClass_le_of_forall_euclideanSpace [IsFiniteMeasure ν] (hν : MemLp id s ν)
+    {C : ℝ≥0∞} (h : ∀ n : ℕ, maskConst
+      (SchattenClass 𝕜 p (EuclideanSpace 𝕜 (Fin n)) (EuclideanSpace 𝕜 (Fin n))) M ν s ≤ C) :
+    maskConst (SchattenClass 𝕜 p E F) M ν s ≤ C := by
+  -- Embed operators between Euclidean spaces of different dimensions into a square class.
+  have hrect (m n : ℕ) : maskConst
+      (SchattenClass 𝕜 p (EuclideanSpace 𝕜 (Fin m)) (EuclideanSpace 𝕜 (Fin n))) M ν s ≤ C :=
+    (maskConst_schattenClass_le_of_linearIsometry
+      (LinearIsometry.piLpExtendByZero 2 𝕜 𝕜 (Fin.castLEEmb (le_max_left m n)))
+      (LinearIsometry.piLpExtendByZero 2 𝕜 𝕜 (Fin.castLEEmb (le_max_right m n)))).trans (h _)
+  rcases eq_or_ne C ∞ with rfl | hC
+  · exact le_top
+  refine maskConst_le_of_forall fun k X a ha ↦ ?_
+  -- The arrays that satisfy the bound form a closed set.
+  have hcont : Continuous fun X : Fin k × Fin k → SchattenClass 𝕜 p E F ↦ doubleNorm ν s X :=
+    hν.continuous_doubleNorm
+  have hclosed : IsClosed {X : Fin k × Fin k → SchattenClass 𝕜 p E F |
+      doubleNorm ν s (a • X) ≤ C * doubleNorm ν s X} :=
+    isClosed_le (hcont.comp (continuous_const_smul a))
+      ((ENNReal.continuous_const_mul hC).comp hcont)
+  refine hclosed.closure_subset_iff.2 ?_ (SchattenClass.dense_setOf_exists_schattenClassMap p X)
+  rintro _ ⟨m, n, V, W, Y, rfl⟩
+  have hsmul : (a • fun ij ↦ V.schattenClassMap W (Y ij)) =
+      fun ij ↦ V.schattenClassMap W ((a • Y) ij) := by
+    funext ij
+    rw [Pi.smul_apply', Pi.smul_apply', map_smul]
+  rw [Set.mem_ofPred_eq, hsmul, LinearIsometry.doubleNorm_comp, LinearIsometry.doubleNorm_comp]
+  exact (ENNReal.div_le_iff_le_mul (.inr hC) (.inl (hν.doubleNorm_ne_top Y))).1
+    ((div_le_maskConst Y ha).trans (hrect m n))
 
 variable [IsProbabilityMeasure ν]
 

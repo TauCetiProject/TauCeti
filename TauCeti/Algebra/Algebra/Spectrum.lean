@@ -30,6 +30,9 @@ an `R`-valued such `χ` takes values in the image spectrum (`AlgHom.apply_mem_sp
 This is the algebraic input to extending characters from dense homomorphic images of Banach
 algebras.
 
+Over an algebraically closed field, a nonzero polynomial evaluated at `a` is a unit exactly
+when it has no zero in the spectrum of `a` (`Polynomial.isUnit_aeval_iff_forall_mem_spectrum`).
+
 Over a field, `1 + k a` is invertible exactly when `1 + k x` does not vanish on the spectrum of
 `a` (`spectrum.isUnit_one_add_smul_iff`): for `k ≠ 0` the spectrum of `1 + k a` is the image of
 that of `a` under `x ↦ 1 + k x`. In particular, in a real algebra whose nonnegative elements have
@@ -51,7 +54,8 @@ A scalar `z` lies outside the spectrum of `a` exactly when `z • 1 - a` is a un
 An integral element over a field has finite spectrum (`IsIntegral.finite_spectrum`): its spectrum
 consists of roots of a monic annihilating polynomial. In particular every element of a
 finite-dimensional algebra over a field has finite spectrum
-(`spectrum.finite_of_finiteDimensional`).
+(`spectrum.finite_of_finiteDimensional`). Hence an integral algebra over an infinite field is
+spanned by its units (`Algebra.span_setOf_isUnit_eq_top`).
 
 For a commutative algebra `A` over a field `k` whose residue fields at maximal ideals are integral
 over `k` (for instance, `A` integral over `k`), and an algebraically closed extension `K` of `k`,
@@ -109,6 +113,20 @@ theorem apply_mem_spectrum_of_ker_le {R A B F G : Type*} [CommRing R] [Nontrivia
   spectrum_apply_subset_of_ker_le Φ hUnits χ hχ a (by simp [spectrum.mem_iff])
 
 end AlgHom
+
+open Polynomial in
+/-- A nonzero polynomial evaluated at an algebra element is a unit precisely when it
+does not vanish on the spectrum. The nonzero hypothesis matters for an empty spectrum. -/
+theorem Polynomial.isUnit_aeval_iff_forall_mem_spectrum {𝕜 A : Type*} [Field 𝕜]
+    [IsAlgClosed 𝕜] [Ring A] [Algebra 𝕜 A] {p : 𝕜[X]} (hp : p ≠ 0) {a : A} :
+    IsUnit (aeval a p) ↔ ∀ z ∈ spectrum 𝕜 a, p.eval z ≠ 0 := by
+  rcases le_or_gt p.degree 0 with hd | hd
+  · rw [eq_C_of_degree_le_zero hd] at hp ⊢
+    have hc := C_ne_zero.mp hp
+    simp only [aeval_C, eval_C]
+    exact iff_of_true ((isUnit_iff_ne_zero.mpr hc).map (algebraMap 𝕜 A)) (fun _ _ ↦ hc)
+  rw [← spectrum.zero_notMem_iff 𝕜, spectrum.map_polynomial_aeval_of_degree_pos a p hd]
+  exact ⟨fun h z hz he ↦ h ⟨z, hz, he⟩, fun h ⟨z, hz, he⟩ ↦ h z hz he⟩
 
 open Polynomial in
 /-- An integral element of an algebra over a field has finite spectrum. -/
@@ -208,6 +226,18 @@ theorem subset_Icc_of_mul_algebraMap_sub_nonneg {𝕜 A : Type*} [Field 𝕜] [L
 theorem finite_of_finiteDimensional {𝕜 A : Type*} [Field 𝕜] [Ring A] [Algebra 𝕜 A]
     [FiniteDimensional 𝕜 A] (a : A) : (spectrum 𝕜 a).Finite :=
   (IsIntegral.of_finite 𝕜 a).finite_spectrum
+
+/-- **An integral algebra over an infinite field is spanned by its units.** -/
+theorem _root_.Algebra.span_setOf_isUnit_eq_top (𝕜 A : Type*) [Field 𝕜] [Infinite 𝕜] [Ring A]
+    [Algebra 𝕜 A] [Algebra.IsIntegral 𝕜 A] : Submodule.span 𝕜 {a : A | IsUnit a} = ⊤ := by
+  refine eq_top_iff.mpr fun a _ ↦ ?_
+  have ha : IsIntegral 𝕜 a := Algebra.IsIntegral.isIntegral a
+  -- The element `c - a` is a unit for all but finitely many scalars `c`.
+  obtain ⟨c, hc⟩ := ha.finite_spectrum.infinite_compl.nonempty
+  rw [Set.mem_compl_iff, notMem_iff_isUnit_smul_one_sub] at hc
+  rw [← sub_sub_cancel (c • 1) a]
+  exact sub_mem (Submodule.smul_mem _ _ (Submodule.subset_span isUnit_one))
+    (Submodule.subset_span hc)
 
 /-- For a commutative algebra `A` over a field `k` whose residue fields at maximal ideals are
 integral over `k`, and an algebraically closed extension `K` of `k`, a scalar `μ` lies in the

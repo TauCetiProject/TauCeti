@@ -11,6 +11,8 @@ public import Mathlib.Topology.MetricSpace.Equicontinuity
 public import TauCeti.Analysis.CStarAlgebra.Spectrum.Basic
 public import TauCeti.Analysis.Normed.Algebra.Spectrum
 import Mathlib.Topology.MetricSpace.UniformConvergence
+import TauCeti.Algebra.Star.Basic
+import TauCeti.Analysis.CStarAlgebra.Completion
 import TauCeti.Topology.UniformSpace.Equicontinuity.Cauchy
 import TauCeti.Topology.Algebra.PointwiseTopology.StarAlgHom
 
@@ -53,8 +55,9 @@ algebra homomorphisms shrink quasispectra give
 (`NonUnitalStarAlgHom.eNorm_apply_sq_le_spectralRadius_star_mul_self`). On a Banach star algebra
 (more generally, one with summable geometric series) the spectral radius is at most the norm, so
 `‖φ a‖ ^ 2 ≤ ‖star a * a‖` (`NonUnitalStarAlgHom.norm_apply_sq_le_norm_star_mul_self`). Hence
-`φ` is contractive when the involution is isometric
-(`NonUnitalStarAlgHom.norm_apply_le_of_normedStarGroup`). Some completeness is needed: on the
+`φ` is contractive when the involution is isometric, even into an incomplete C⋆-normed algebra,
+by applying this bound in its completion (`NonUnitalStarAlgHom.norm_apply_le_of_normedStarGroup`).
+Some completeness of the source is needed: on the
 polynomials with the supremum norm on `[0, 1]`, evaluation at `2` is a `⋆`-homomorphism into `ℂ`
 sending the unit vectors `X ^ n` to `2 ^ n`.
 
@@ -364,26 +367,38 @@ end Algebraic
 section Banach
 
 variable {F A B : Type*} [NonUnitalNormedRing A] [NormedSpace ℂ A] [HasSummableGeomSeries A]
-  [NonUnitalCStarAlgebra B] [FunLike F A B]
+  [NonUnitalNormedRing B] [StarRing B] [CStarRing B] [NormedSpace ℂ B] [IsScalarTower ℂ B B]
+  [StarModule ℂ B] [FunLike F A B]
 
-/-- A `⋆`-homomorphism `φ` from a complex Banach star algebra into a C⋆-algebra, with no
-continuity assumed, satisfies `‖φ a‖ ^ 2 ≤ ‖star a * a‖`. -/
+/-- A star homomorphism into a possibly incomplete C⋆-normed algebra satisfies
+`‖φ a‖ ^ 2 ≤ ‖star a * a‖` if the source has summable geometric series. -/
 theorem norm_apply_sq_le_norm_star_mul_self [Star A] [NonUnitalAlgHomClass F ℂ A B]
     [StarHomClass F A B] (φ : F) (a : A) : ‖φ a‖ ^ 2 ≤ ‖star a * a‖ := by
-  have h := (eNorm_apply_sq_le_spectralRadius_star_mul_self φ a).trans
+  have : SMulCommClass ℂ B B :=
+    ⟨fun c x y => (TauCeti.mul_smul_comm_of_starModule c x y).symm⟩
+  let : NonUnitalCStarAlgebra (UniformSpace.Completion B) :=
+    { toCStarRing := UniformSpace.Completion.cstarRing CStarRing.norm_mul_self_le }
+  let ψ := (UniformSpace.Completion.coeNonUnitalStarAlgHom ℂ (E := B)).comp
+    (NonUnitalStarAlgHom.ofClass φ)
+  have h := (eNorm_apply_sq_le_spectralRadius_star_mul_self ψ a).trans
     (spectralRadius_le_eNorm ℂ _)
   rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, ← ENNReal.coe_pow, ENNReal.coe_le_coe] at h
-  exact_mod_cast h
+  have h' : ‖ψ a‖ ^ 2 ≤ ‖star a * a‖ := by exact_mod_cast h
+  simpa [ψ] using h'
 
-/-- A `⋆`-homomorphism from a complex Banach star algebra with isometric involution into a
-C⋆-algebra is contractive; no continuity of the homomorphism is assumed. -/
-theorem norm_apply_le_of_normedStarGroup [StarAddMonoid A] [NormedStarGroup A]
-    [NonUnitalAlgHomClass F ℂ A B] [StarHomClass F A B] (φ : F) (a : A) : ‖φ a‖ ≤ ‖a‖ := by
+end Banach
+
+/-- A star homomorphism from a normed star algebra with summable geometric series and
+isometric involution into a possibly incomplete C⋆-normed algebra is contractive. -/
+theorem norm_apply_le_of_normedStarGroup {F A B : Type*}
+    [NonUnitalNormedRing A] [NormedSpace ℂ A] [HasSummableGeomSeries A]
+    [StarAddMonoid A] [NormedStarGroup A] [NonUnitalNormedRing B] [StarRing B] [CStarRing B]
+    [NormedSpace ℂ B] [IsScalarTower ℂ B B] [StarModule ℂ B]
+    [FunLike F A B] [NonUnitalAlgHomClass F ℂ A B] [StarHomClass F A B]
+    (φ : F) (a : A) : ‖φ a‖ ≤ ‖a‖ := by
   refine le_of_pow_le_pow_left₀ two_ne_zero (norm_nonneg a) ?_
   calc ‖φ a‖ ^ 2 ≤ ‖star a * a‖ := norm_apply_sq_le_norm_star_mul_self φ a
     _ ≤ ‖star a‖ * ‖a‖ := norm_mul_le _ _
     _ = ‖a‖ ^ 2 := by rw [norm_star, sq]
-
-end Banach
 
 end NonUnitalStarAlgHom

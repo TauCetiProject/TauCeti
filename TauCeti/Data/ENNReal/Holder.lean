@@ -22,11 +22,11 @@ supercritical exponents of planar Sobolev and Cauchy-transform estimates, while 
 conjugate to `p ≥ 2` is at most `2`, the exponent conjugate to `p < 2` is greater than `2` and the
 exponent conjugate to `p ≤ 2` is at least `2`. An exponent `p > 2` satisfies `1/p + 1/p < 1`, and
 `1/p + 1/q < 1` with `q ≤ p` forces `p > 2`. In `ℝ≥0`, the only exponent conjugate to `2` is `2`.
-The exponents `(i / (k p))⁻¹` and `((k - i) / (k p))⁻¹` of the intermediate derivatives in a Leibniz
-expansion of order `k` form a Hölder triple with `p`, and more generally the exponents
-`(a / (k p))⁻¹` and `((i - a) / (k p))⁻¹` form one with `(i / (k p))⁻¹`. For `p > 2`, the
-exponents `p` and `2p / (p - 2)` form a Hölder triple with `2`, and for `2 / q + θ = 1` so do `q`
-and `2 / θ`.
+For `k ≠ 0` and `i ≤ k`, the exponents `(i p⁻¹ / k)⁻¹` and `((k - i) p⁻¹ / k)⁻¹` of the intermediate
+derivatives in a Leibniz expansion of order `k` form a Hölder triple with `p`, and more generally,
+for `a ≤ i` and any `k`, the exponents `(a p⁻¹ / k)⁻¹` and `((i - a) p⁻¹ / k)⁻¹` form one with
+`(i p⁻¹ / k)⁻¹`. For finite `p > 2`, the exponents `p` and `2p / (p - 2)` form a Hölder triple with
+`2`, and for finite `q ≠ 0` and `θ ≥ 0` with `2 / q + θ = 1` so do `q` and `2 / θ`.
 
 ## Main declarations
 
@@ -42,37 +42,38 @@ and `2 / θ`.
   `1/s = 1/4 + 1/2`, as an instance.
 * `ENNReal.HolderTriple.instTwoAddFourDivNatCast`: the triple `(2 + 4 / d, 2 + 4 / d, 1 + 2 / d)`,
   as an instance.
-* `ENNReal.HolderTriple.two_mul_div_sub_two`: for `p > 2`, the triple `(p, 2p / (p - 2), 2)`;
+* `ENNReal.HolderTriple.two_mul_div_sub_two`: for finite `p > 2`, the triple `(p, 2p / (p - 2), 2)`;
   `NNReal.coe_two_mul_div_sub_two` and `NNReal.inv_coe_two_mul_div_sub_two` give the real value
   of `2p / (p - 2)` and of its reciprocal `1 / 2 - 1 / p`.
-* `ENNReal.HolderTriple.of_two_div_add_eq_one`: for `q ≠ 0`, `0 ≤ θ` and `2 / q + θ = 1`, the
+* `ENNReal.HolderTriple.of_two_div_add_eq_one`: for finite `q ≠ 0`, `0 ≤ θ` and `2 / q + θ = 1`, the
   triple `(q, 2 / θ, 2)`.
 * `ENNReal.HolderTriple.two_div_one_add_of_two_div_add_eq_one`: under the same hypotheses, the
   triple `(2 / (1 + θ), q, 1)`.
 * `ENNReal.HolderTriple.ne_top_of_self`: in a triple `(p, p, r)` with `r < ∞`, also `p < ∞`.
 * `ENNReal.HolderTriple.one_le_mul_two`: in a triple `(p, q, r)` with `1 ≤ p, q`, also `1 ≤ 2 r`.
   For a triple `(p, q, s / 2)` with `s` real this is `1 ≤ s`
-  (`ENNReal.HolderTriple.one_le_of_ofReal_div_two`), and the relation between the exponents reads
-  `s / p + s / q = 2` in `ℝ` (`ENNReal.HolderTriple.mul_toReal_inv_add_mul_toReal_inv_eq_two`).
-* `ENNReal.HolderTriple.natCast_mul_inv_div`: for `i ≤ k`, the triple
-  `((i / (k p))⁻¹, ((k - i) / (k p))⁻¹, p)`.
+  (`ENNReal.HolderTriple.one_le_of_ofReal_div_two`), and for `s > 0` the relation between the
+  exponents reads `s / p + s / q = 2` in `ℝ`
+  (`ENNReal.HolderTriple.mul_toReal_inv_add_mul_toReal_inv_eq_two`).
+* `ENNReal.HolderTriple.natCast_mul_inv_div`: for `k ≠ 0` and `i ≤ k`, the triple
+  `((i p⁻¹ / k)⁻¹, ((k - i) p⁻¹ / k)⁻¹, p)`.
 * `ENNReal.HolderTriple.natCast_mul_inv_div_of_le`: for `a ≤ i`, the triple
-  `((a / (k p))⁻¹, ((i - a) / (k p))⁻¹, (i / (k p))⁻¹)`.
+  `((a p⁻¹ / k)⁻¹, ((i - a) p⁻¹ / k)⁻¹, (i p⁻¹ / k)⁻¹)`.
 * `ENNReal.HolderTriple.natCast_div`: for `d ≠ 0`, the triple `(d / a, d / b, d / (a + b))`.
 * `ENNReal.natCast_mul_inv_inv_div`, `ENNReal.inv_natCast_mul_inv_div_eq_coe`: the exponent
-  `q = (i / (k p))⁻¹` satisfies `k / q = i / p`, and equals the finite exponent `k p / i` for
-  `i ≠ 0`.
-* `ENNReal.one_le_inv_natCast_mul_inv_div`: the exponent `(i / (k p))⁻¹` is at least `1` for
+  `q = (i p⁻¹ / k)⁻¹` satisfies `k q⁻¹ = i p⁻¹` for `k ≠ 0`, and equals the finite exponent
+  `k p / i` for finite `p` and `i ≠ 0`.
+* `ENNReal.one_le_inv_natCast_mul_inv_div`: the exponent `(i p⁻¹ / k)⁻¹` is at least `1` for
   `i ≤ k` and `1 ≤ p`.
 * `ENNReal.one_le_left_of_inv_add_inv_le_one`, `ENNReal.one_le_right_of_inv_add_inv_le_one`:
   `1/p + 1/q ≤ 1` forces `1 ≤ p` and `1 ≤ q`.
 * `ENNReal.one_lt_right_of_inv_add_inv_lt_one`: `1/p + 1/q < 1` forces `1 < q`.
 * `ENNReal.lt_of_inv_add_inv_eq_inv`: `1/q + 1/a = 1/p` with `p ≠ 0` and `a < ∞` forces `p < q`.
 * `ENNReal.toReal_inv_add_inv_eq_inv`: the relation `1/q + 1/a = 1/p` with `p ≠ 0`, read in `ℝ`,
-  with converse `ENNReal.inv_add_inv_eq_inv_of_toReal_inv_add_inv_eq_inv`. For `p ≠ 0` the relation
-  forces `a ≠ 0` (`ENNReal.ne_zero_of_inv_add_inv_eq_inv`), and for `a ≠ ∞` it forces `p ≠ ∞`
-  (`ENNReal.ne_top_of_inv_add_inv_eq_inv`). For `a = n` a natural number this is the relation
-  between `p` and its Sobolev conjugate `q` in dimension `n`.
+  with converse `ENNReal.inv_add_inv_eq_inv_of_toReal_inv_add_inv_eq_inv` for nonzero exponents.
+  For `p ≠ 0` the relation forces `a ≠ 0` (`ENNReal.ne_zero_of_inv_add_inv_eq_inv`), and for
+  `a ≠ ∞` it forces `p ≠ ∞` (`ENNReal.ne_top_of_inv_add_inv_eq_inv`). For `a = n` a natural number
+  this is the relation between `p` and its Sobolev conjugate `q` in dimension `n`.
 * `ENNReal.two_lt_left_of_inv_add_inv_lt_one_of_le`: `1/p + 1/q < 1` and `q ≤ p` force `2 < p`.
 * `ENNReal.conjExponent_le_of_inv_add_inv_le_one`: `1/p + 1/q ≤ 1` forces `p' ≤ q` for the
   conjugate exponent `p'` of `p`.
@@ -80,8 +81,9 @@ and `2 / θ`.
 * `ENNReal.inv_add_inv_lt_one_of_two_lt`: an exponent `p > 2` satisfies `1/p + 1/p < 1`.
 * `ENNReal.one_lt_conjExponent`, `ENNReal.conjExponent_ne_top`, `ENNReal.inv_toReal_conjExponent`,
   `ENNReal.conjExponent_le_conjExponent`: the conjugate exponent `p'` of a finite `p` exceeds `1`;
-  for `p > 1` it is finite, for `p ≥ 1` it satisfies `1/p' = 1 - 1/p`, and it decreases as `p`
-  increases.
+  for `p > 1` it is finite, for `p ≥ 1` it satisfies `1/p' = 1 - 1/p`, and `p ≤ q` gives `q' ≤ p'`.
+* `ENNReal.holderTriple_conjExponent`: a Hölder triple `1/p = 1/r + 1/q` with `p ≥ 1` dualizes
+  to the triple `1/q' = 1/r + 1/p'` of conjugate exponents.
 * `ENNReal.two_le_conjExponent`: the conjugate exponent of `p ≤ 2` is at least `2`.
 * `ENNReal.exists_le_and_inv_add_inv_lt_one`: for `q > 1` in `ℝ≥0` there is `p ≥ q` in `ℝ≥0`
   with `1/p + 1/q < 1`.
@@ -113,8 +115,8 @@ theorem natCast_mul_inv_inv_div {p : ℝ≥0∞} {k : ℕ} (hk : k ≠ 0) (i : �
     (k : ℝ≥0∞) * (((i : ℝ≥0∞) * p⁻¹ / k)⁻¹)⁻¹ = i * p⁻¹ := by
   rw [inv_inv, ENNReal.mul_div_cancel (by exact_mod_cast hk) (by simp)]
 
-/-- For `j ≠ 0`, the exponent `(j p⁻¹ / i)⁻¹` is the finite exponent `i p / j`. This holds for all
-`p` and `i`: if `p = 0` or `i = 0` both sides are `0`. -/
+/-- For finite `p` and `j ≠ 0`, the exponent `(j p⁻¹ / i)⁻¹` is the finite exponent `i p / j`. This
+includes `p = 0` and `i = 0`, where both sides are `0`. -/
 theorem inv_natCast_mul_inv_div_eq_coe {p : ℝ≥0} {j : ℕ} (hj : j ≠ 0) {i : ℕ} :
     ((j : ℝ≥0∞) * (p : ℝ≥0∞)⁻¹ / i)⁻¹ = ((i * p / j : ℝ≥0) : ℝ≥0∞) := by
   have hj' : (j : ℝ≥0∞) ≠ 0 := by exact_mod_cast hj
@@ -130,7 +132,7 @@ theorem inv_natCast_mul_inv_div_eq_coe {p : ℝ≥0} {j : ℕ} (hj : j ≠ 0) {i
   congr 1
   field_simp
 
-/-- The exponent `(i / (k p))⁻¹` is at least `1` for `i ≤ k` and `1 ≤ p`. -/
+/-- The exponent `(i p⁻¹ / k)⁻¹` is at least `1` for `i ≤ k` and `1 ≤ p`. -/
 theorem one_le_inv_natCast_mul_inv_div {p : ℝ≥0∞} (hp : 1 ≤ p) {k i : ℕ} (hik : i ≤ k) :
     1 ≤ ((i : ℝ≥0∞) * p⁻¹ / k)⁻¹ := by
   rw [ENNReal.one_le_inv]
@@ -215,8 +217,8 @@ theorem ne_top_of_self {p r : ℝ≥0∞} [HolderTriple p p r] (hr : r ≠ ∞) 
   rintro rfl
   exact hr (HolderTriple.unique ∞ ∞ r ∞)
 
-/-- The exponents `(i / (k p))⁻¹` and `((k - i) / (k p))⁻¹`, `i ≤ k`, form a Hölder triple with
-`p`: their reciprocals add up to `1 / p`. -/
+/-- For `k ≠ 0` and `i ≤ k`, the exponents `(i p⁻¹ / k)⁻¹` and `((k - i) p⁻¹ / k)⁻¹` form a Hölder
+triple with `p`: their reciprocals add up to `p⁻¹`. -/
 theorem natCast_mul_inv_div {p : ℝ≥0∞} {k : ℕ} (hk : k ≠ 0) {i : ℕ} (hi : i ≤ k) :
     HolderTriple ((i : ℝ≥0∞) * p⁻¹ / k)⁻¹ (((k - i : ℕ) : ℝ≥0∞) * p⁻¹ / k)⁻¹ p := by
   constructor
@@ -224,8 +226,8 @@ theorem natCast_mul_inv_div {p : ℝ≥0∞} {k : ℕ} (hk : k ≠ 0) {i : ℕ} 
     Nat.add_sub_cancel' hi, mul_comm, ENNReal.mul_div_cancel_right (by exact_mod_cast hk)
     (by simp)]
 
-/-- The exponents `(a / (k p))⁻¹` and `((i - a) / (k p))⁻¹`, `a ≤ i`, form a Hölder triple with
-`(i / (k p))⁻¹`: their reciprocals add up to `i / (k p)`. -/
+/-- For `a ≤ i` and any `k`, the exponents `(a p⁻¹ / k)⁻¹` and `((i - a) p⁻¹ / k)⁻¹` form a Hölder
+triple with `(i p⁻¹ / k)⁻¹`: their reciprocals add up to `i p⁻¹ / k`. -/
 theorem natCast_mul_inv_div_of_le {p : ℝ≥0∞} {k a i : ℕ} (hai : a ≤ i) :
     HolderTriple ((a : ℝ≥0∞) * p⁻¹ / k)⁻¹ (((i - a : ℕ) : ℝ≥0∞) * p⁻¹ / k)⁻¹
       ((i : ℝ≥0∞) * p⁻¹ / k)⁻¹ := by
@@ -242,7 +244,7 @@ theorem natCast_div {d : ℕ} (hd : d ≠ 0) (a b : ℕ) :
   simpa only [inv_one, mul_one, h, Nat.add_sub_cancel_left] using
     natCast_mul_inv_div_of_le (p := 1) (k := d) (Nat.le_add_right a b)
 
-/-- For `p > 2`, the exponents `p` and `2p / (p - 2)` form a Hölder triple with `2`: their
+/-- For finite `p > 2`, the exponents `p` and `2p / (p - 2)` form a Hölder triple with `2`: their
 reciprocals add up to `1 / 2`. -/
 theorem two_mul_div_sub_two {p : ℝ≥0} (hp : 2 < p) :
     HolderTriple p (2 * p / (p - 2) : ℝ≥0) 2 := by
@@ -253,7 +255,7 @@ theorem two_mul_div_sub_two {p : ℝ≥0} (hp : 2 < p) :
   field_simp
   ring
 
-/-- For `q ≠ 0` and `0 ≤ θ` with `2 / q + θ = 1`, the exponents `q` and `2 / θ` form a Hölder
+/-- For finite `q ≠ 0` and `0 ≤ θ` with `2 / q + θ = 1`, the exponents `q` and `2 / θ` form a Hölder
 triple with `2`: their reciprocals add up to `1 / q + θ / 2 = 1 / 2`. For `θ = 0` the second
 exponent is `2 / 0 = ∞`. -/
 theorem of_two_div_add_eq_one {q : ℝ≥0} {θ : ℝ} (hq : q ≠ 0) (hθ : 0 ≤ θ)
@@ -264,8 +266,8 @@ theorem of_two_div_add_eq_one {q : ℝ≥0} {θ : ℝ} (hq : q ≠ 0) (hθ : 0 �
     ← ENNReal.toReal_eq_toReal_iff' (by simp [hq]) (by simp)]
   simpa [ENNReal.toReal_add, hq, hθ] using h'
 
-/-- For `q ≠ 0` and `0 ≤ θ` with `2 / q + θ = 1`, the exponents `2 / (1 + θ)` and `q` are Hölder
-conjugate: their reciprocals add up to `(1 + θ) / 2 + 1 / q = 1`. -/
+/-- For finite `q ≠ 0` and `0 ≤ θ` with `2 / q + θ = 1`, the exponents `2 / (1 + θ)` and `q` are
+Hölder conjugate: their reciprocals add up to `(1 + θ) / 2 + 1 / q = 1`. -/
 theorem two_div_one_add_of_two_div_add_eq_one {q : ℝ≥0} {θ : ℝ} (hq : q ≠ 0) (hθ : 0 ≤ θ)
     (h : 2 / (q : ℝ) + θ = 1) : HolderTriple (2 / ENNReal.ofReal (1 + θ)) q 1 := by
   have h' : (1 + θ) / 2 + (q : ℝ)⁻¹ = 1 := by linear_combination h / 2
@@ -386,6 +388,26 @@ theorem inv_toReal_conjExponent (hp1 : 1 ≤ p) :
 theorem conjExponent_le_conjExponent (hpq : p ≤ q) : q.conjExponent ≤ p.conjExponent := by
   rw [ENNReal.conjExponent, ENNReal.conjExponent]
   gcongr
+
+/-- If `p ≥ 1`, and the exponents `q` and `r` satisfy `1/p = 1/r + 1/q` (hence `q ≥ 1`), then the
+Hölder conjugate
+exponents `p'` and `q'` satisfy `1/q' = 1/r + 1/p'` with the same `r`. Thus transpose duality
+preserves the exponent of a diagonal map. The endpoint exponents `1` and `∞` are included. -/
+theorem holderTriple_conjExponent {r : ℝ≥0∞} (hp : 1 ≤ p) [r.HolderTriple q p] :
+    r.HolderTriple p.conjExponent q.conjExponent := by
+  have hq : 1 ≤ q := hp.trans (HolderTriple.le q r p)
+  have : Fact (1 ≤ p) := ⟨hp⟩
+  have : Fact (1 ≤ q) := ⟨hq⟩
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  have hp' : 1 ≤ p.conjExponent := HolderConjugate.one_le p.conjExponent p
+  have hq' : 1 ≤ q.conjExponent := HolderConjugate.one_le q.conjExponent q
+  have hexp : q⁻¹ + r⁻¹ = p⁻¹ := by
+    rw [add_comm, ← HolderTriple.inv_eq r q p]
+  have hr0 : r ≠ 0 := ne_zero_of_inv_add_inv_eq_inv hp0 hexp
+  refine ⟨inv_add_inv_eq_inv_of_toReal_inv_add_inv_eq_inv hr0
+    (zero_lt_one.trans_le hp').ne' (zero_lt_one.trans_le hq').ne' ?_⟩
+  rw [inv_toReal_conjExponent hp, inv_toReal_conjExponent hq]
+  linarith [toReal_inv_add_inv_eq_inv hp0 hexp]
 
 /-- The exponent conjugate to `p ≤ 2` is at least `2`. -/
 theorem two_le_conjExponent (hp : p ≤ 2) : 2 ≤ p.conjExponent := by
@@ -517,8 +539,8 @@ theorem inv_ofReal_one_sub_toReal_inv {p : ℝ≥0∞} (hp : 1 ≤ p) :
     ← ENNReal.toReal_inv, ENNReal.ofReal_toReal (ENNReal.inv_ne_top.2 (one_pos.trans_le hp).ne')]
   exact (ENNReal.HolderConjugate.inv_one_sub_inv' hp).symm
 
-/-- For `p ≤ q`, the exponent `q'` conjugate to `q` is at most the exponent `(1 - 1/p)⁻¹`
-conjugate to `p`. -/
+/-- For `p ≤ q`, the exponent `q'` conjugate to `q` is at most the exponent `(1 - 1/p)⁻¹`, which is
+conjugate to `p` when `1 ≤ p`. -/
 theorem le_inv_one_sub_inv {p q q' : ℝ≥0∞} [q'.HolderConjugate q] (hpq : p ≤ q) :
     q' ≤ (1 - p⁻¹)⁻¹ := by
   rw [← ENNReal.inv_le_inv, inv_inv, ← one_sub_inv q q']

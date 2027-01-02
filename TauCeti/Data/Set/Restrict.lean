@@ -20,10 +20,10 @@ For a preorder `β` and `b : t`, the points of `f⁻¹(t)` sent by `t.restrictPr
 `b`, or below `b`, are those sent by `f` to at most `b`, or below `b`
 (`Set.preimage_restrictPreimage_Iic`, `Set.preimage_restrictPreimage_Iio`).
 
-For a domain restriction `u.domRestrict f`, the preimage of `{y}` lies in `{⟨x, hx⟩}` exactly when
-`x` is the only point of `u` sent to `y` (`Set.preimage_domRestrict_singleton_subset_iff`), and
-the preimage of `s` under the inclusion of `(s \ {x})ᶜ` lies in `{x}`
-(`Set.preimage_val_compl_diff_singleton_subset`).
+For a domain restriction `u.domRestrict f` and `x ∈ u`, the preimage of `{y}` lies in `{⟨x, hx⟩}`
+exactly when no point of `u` other than `x` is sent to `y`
+(`Set.preimage_domRestrict_singleton_subset_iff`), and the preimage of `s` under the inclusion of
+`(s \ {x})ᶜ` lies in `{x}` (`Set.preimage_val_compl_diff_singleton_subset`).
 
 For `h : MapsTo f s t`, the image in `α` of the preimage of `A ⊆ t` under `h.restrict` is
 `s ∩ f ⁻¹' A` (`Set.MapsTo.image_val_preimage_restrict`).
@@ -59,7 +59,7 @@ section Preorder
 variable [Preorder β]
 
 /-- For `b : t`, the points of `f⁻¹(t)` whose image in `t` is at most `b` are the points of
-`f⁻¹(Iic b)`. -/
+`f⁻¹(t)` that lie in `f⁻¹(Iic b)`. -/
 @[simp]
 theorem preimage_restrictPreimage_Iic (b : t) :
     t.restrictPreimage f ⁻¹' Iic b = Subtype.val ⁻¹' (f ⁻¹' Iic (b : β)) := by
@@ -67,7 +67,7 @@ theorem preimage_restrictPreimage_Iic (b : t) :
   simp [← Subtype.coe_le_coe]
 
 /-- For `b : t`, the points of `f⁻¹(t)` whose image in `t` is below `b` are the points of
-`f⁻¹(Iio b)`. -/
+`f⁻¹(t)` that lie in `f⁻¹(Iio b)`. -/
 @[simp]
 theorem preimage_restrictPreimage_Iio (b : t) :
     t.restrictPreimage f ⁻¹' Iio b = Subtype.val ⁻¹' (f ⁻¹' Iio (b : β)) := by
@@ -76,8 +76,8 @@ theorem preimage_restrictPreimage_Iio (b : t) :
 
 end Preorder
 
-/-- The preimage of `{y}` under `u.domRestrict f` is contained in `{⟨x, hx⟩}` if and only if `x` is
-the only point of `u` sent to `y`. -/
+/-- For `x ∈ u`, the preimage of `{y}` under `u.domRestrict f` is contained in `{⟨x, hx⟩}` if and
+only if no point of `u` other than `x` is sent to `y`. The point `x` itself need not be. -/
 theorem preimage_domRestrict_singleton_subset_iff {u : Set α} {f : α → β} {x : α} {y : β}
     (hx : x ∈ u) :
     u.domRestrict f ⁻¹' {y} ⊆ {⟨x, hx⟩} ↔ ∀ z ∈ u, f z = y → z = x :=

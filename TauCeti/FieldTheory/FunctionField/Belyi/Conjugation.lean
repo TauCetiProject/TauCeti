@@ -11,7 +11,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.Extension.LocalData
 public import TauCeti.FieldTheory.RatFunc.Map
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Equiv
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
-import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
+import TauCeti.RingTheory.IntegralClosure.Transfer
 
 /-!
 # Galois conjugation of algebraic Belyi pairs
@@ -144,8 +144,9 @@ conjugation of a Belyi pair by an automorphism `σ` of the constants. -/
 theorem IsAlgebraicBelyiPair.of_mapRingEquiv [CharZero k] [CharZero k']
     [FiniteDimensional (RatFunc k) F] [FiniteDimensional (RatFunc k') F']
     (h : IsAlgebraicBelyiPair k F) : IsAlgebraicBelyiPair k' F' where
-  isIntegrallyClosedIn :=
-    h.isIntegrallyClosedIn.of_ringEquiv σ τ (apply_algebraMap_eq_of_mapRingEquiv σ τ hτ)
+  isIntegrallyClosedIn := by
+    have hk := apply_algebraMap_eq_of_mapRingEquiv σ τ hτ
+    exact IsIntegralClosure.of_ringEquiv h.isIntegrallyClosedIn σ σ τ hk hk
   ramificationIdx_eq_one {P'} hP' := by
     have hk := apply_algebraMap_eq_of_mapRingEquiv σ τ hτ
     obtain ⟨Q, rfl⟩ := (Place.equivOfRingEquiv σ τ hk).surjective P'

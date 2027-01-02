@@ -15,6 +15,10 @@ import Mathlib.Data.EReal.BigOperators
 
 `EReal.sum_ne_bot`: a finite sum of extended reals different from `⊥` is different from `⊥`.
 
+`EReal.sum_eq_top_of_eq_top`: a finite sum with a summand `⊤` and no summand `⊥` equals `⊤`.
+
+`EReal.coe_ennreal_finsetSum`: the coercion `ℝ≥0∞ → EReal` commutes with finite sums.
+
 `EReal.coe_div_le_sum` transfers a real lower bound `c ≤ ∑ i, w i * v i`, valid for every real
 vector `v` representing a family `a` of extended reals that are never `⊥`, to the normalized
 weighted sum `∑ i, (w i / ∑ j, w j) * a i` in `EReal`, where some `a i` may be `⊤`.
@@ -23,6 +27,7 @@ weighted sum `∑ i, (w i / ∑ j, w j) * a i` in `EReal`, where some `a i` may 
 public section
 
 open Finset
+open scoped ENNReal
 
 namespace EReal
 
@@ -30,6 +35,19 @@ namespace EReal
 theorem sum_ne_bot {ι : Type*} {s : Finset ι} {f : ι → EReal} (h : ∀ i ∈ s, f i ≠ ⊥) :
     ∑ i ∈ s, f i ≠ ⊥ :=
   Finset.sum_induction f (· ≠ ⊥) (fun _ _ ha hb ↦ add_ne_bot_iff.2 ⟨ha, hb⟩) zero_ne_bot h
+
+/-- A finite sum with a top summand and no bottom summands equals top. -/
+theorem sum_eq_top_of_eq_top {ι : Type*} {s : Finset ι} {f : ι → EReal} {j : ι}
+    (h : ∀ i ∈ s, f i ≠ ⊥) (hj : j ∈ s) (ht : f j = ⊤) : ∑ i ∈ s, f i = ⊤ := by
+  classical
+  rw [← Finset.add_sum_erase _ _ hj, ht]
+  exact EReal.top_add_of_ne_bot (sum_ne_bot fun i hi ↦ h i (Finset.mem_of_mem_erase hi))
+
+/-- The coercion `ℝ≥0∞ → EReal` commutes with finite sums. -/
+@[simp, norm_cast]
+theorem coe_ennreal_finsetSum {ι : Type*} (s : Finset ι) (f : ι → ℝ≥0∞) :
+    ((∑ i ∈ s, f i : ℝ≥0∞) : EReal) = ∑ i ∈ s, (f i : EReal) :=
+  map_sum (⟨⟨(↑), coe_ennreal_zero⟩, coe_ennreal_add⟩ : ℝ≥0∞ →+ EReal) f s
 
 /-- A lower bound `c ≤ ∑ i, w i * a i` for finite values `a i` gives the lower bound
 `c / ∑ i, w i` for the normalized weighted sum in `EReal`, where some `a i` may be `⊤`. -/
@@ -51,11 +69,9 @@ theorem coe_div_le_sum {ι : Type*} [Fintype ι] {w : ι → ℝ} (hw : ∀ i, 0
   · obtain ⟨j, hj⟩ : ∃ j, a j = ⊤ := by simpa using htop
     have hp (i : ι) : 0 < w i / s :=
       _root_.div_pos (hw i) (Finset.sum_pos (fun i _ ↦ hw i) ⟨j, mem_univ j⟩)
-    have hrest : ∑ i ∈ Finset.univ.erase j, ((w i / s : ℝ) : EReal) * a i ≠ ⊥ :=
-      sum_ne_bot fun i _ ↦ (EReal.mul_ne_bot _ _).2 ⟨.inl (EReal.coe_ne_bot _),
+    refine le_top.trans (EReal.sum_eq_top_of_eq_top ?_ (mem_univ j) ?_).ge
+    · exact fun i _ ↦ (EReal.mul_ne_bot _ _).2 ⟨.inl (EReal.coe_ne_bot _),
         .inr (ha i), .inl (EReal.coe_ne_top _), .inl (EReal.coe_nonneg.2 (hp i).le)⟩
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ j), hj, EReal.coe_mul_top_of_pos (hp j),
-      EReal.top_add_of_ne_bot hrest]
-    exact le_top
+    · rw [hj, EReal.coe_mul_top_of_pos (hp j)]
 
 end EReal

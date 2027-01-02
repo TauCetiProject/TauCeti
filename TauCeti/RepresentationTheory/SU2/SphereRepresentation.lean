@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.FunLeft
-public import TauCeti.RepresentationTheory.SU2.SphericalHarmonic
+public import TauCeti.RepresentationTheory.SU2.SphericalHarmonic.Basic
 
 /-!
 # The representations of `SO(3)` on spherical harmonics

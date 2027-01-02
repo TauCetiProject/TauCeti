@@ -170,7 +170,8 @@ theorem exists_apply_relativeGlobalWeilTransition_eq_conj (φ : RelativeGlobalWe
       φ ((relativeGlobalWeilExtension K L).inl c) *
         ψ (AlgEquiv.restrictNormalHom M ((relativeGlobalWeilExtension K N).rightHom w)) *
           φ ((relativeGlobalWeilExtension K L).inl c⁻¹) := by
-  obtain ⟨c, hc⟩ := exists_relativeGlobalWeilTransition_comp_eq_conj K L M N
+  obtain ⟨c, hc⟩ := GroupExtension.isKerConj_iff.1 <|
+    isKerConj_relativeGlobalWeilTransition_comp K L M N
   refine ⟨c⁻¹, fun w ↦ ?_⟩
   have hw := DFunLike.congr_fun hψ (relativeGlobalWeilTransition K M N w)
   simp only [MonoidHom.comp_apply, rightHom_relativeGlobalWeilTransition,

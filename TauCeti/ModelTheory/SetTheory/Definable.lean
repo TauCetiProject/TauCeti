@@ -9,6 +9,7 @@ public import TauCeti.ModelTheory.Definability.Basic
 public import TauCeti.ModelTheory.SetTheory.Pair
 public import TauCeti.SetTheory.ZFC.Basic
 import TauCeti.ModelTheory.SetTheory.Class.Axioms
+import TauCeti.Data.Fin.VecNotation
 
 /-!
 # Closure of a transitive model of ZF under definable operations
@@ -346,29 +347,22 @@ theorem IsTransitive.range_mem_of_definable {F : ZFSet.{u} → ZFSet.{u}}
     (hF : (Set.univ : Set M).Definable Language.set
       {v : Fin 2 → M | (v 1 : ZFSet.{u}) = F (v 0)}) {x : ZFSet.{u}} (hx : x ∈ M)
     (hFx : ∀ z ∈ x, F z ∈ M) : (range fun z : x ↦ F z) ∈ M := by
-  -- Replacement collects the values of `F` on `x` into an element `B` of `M`.
-  obtain ⟨A, -, hA⟩ := Set.definable_iff_finitely_definable.1 hF
-  obtain ⟨φ, hφ⟩ := Set.definable_iff_exists_formula_sum.1 hA
-  have hφ' (z w : M) : φ.Realize (Sum.elim Subtype.val ![z, w]) ↔ (w : ZFSet.{u}) = F z := by
-    simpa using (Set.ext_iff.1 hφ ![z, w]).symm
-  obtain ⟨B, hB⟩ := (set.realize_replacement φ).1 (set.realize_replacement_of_model_zf φ)
-    Subtype.val ⟨x, hx⟩ fun z hz ↦ ⟨⟨F z, hFx z hz⟩, (hφ' _ _).2 rfl,
-      fun w hw ↦ Subtype.ext ((hφ' _ _).1 hw)⟩
-  -- The range is the separation of `B` by the definable predicate `∃ z ∈ x, w = F z`.
-  have hrange : (range fun z : x ↦ F z) = (B : ZFSet.{u}).sep fun w ↦ ∃ z ∈ x, w = F z := by
-    ext w
-    simp only [mem_range, Subtype.exists, exists_prop, mem_sep]
-    constructor
-    · rintro ⟨z, hz, rfl⟩
-      obtain ⟨w, hwB, hw⟩ := hB ⟨z, hM.mem_trans hz hx⟩ hz
-      exact ⟨(hφ' _ _).1 hw ▸ hwB, z, hz, rfl⟩
-    · rintro ⟨-, z, hz, rfl⟩
-      exact ⟨z, hz, rfl⟩
-  rw [hrange]
-  have hF' : (Set.univ : Set M).Definable Language.set
-      {w : Fin 1 ⊕ Unit → M | (w (Sum.inl 0) : ZFSet.{u}) = F (w (Sum.inr ()))} := by
-    simpa using hF.preimage_comp ![Sum.inr (), Sum.inl 0]
-  exact hM.sep_mem_of_definable (hM.definable_exists_mem hx hF') B.prop
+  obtain ⟨φ, hφ⟩ := Set.definable_iff_exists_formula_sum.1 hF
+  have : (M : Set ZFSet.{u}) ⊨ Theory.zf := StrongHomClass.theory_model M.coeClassEquiv
+  refine (ZFClass.isTransitive_coe.2 hM).range_mem_of_formula φ (M.coeClassEquiv ∘ Subtype.val)
+    (F := fun z : x ↦ (⟨F z.val, hFx z.val z.prop⟩ : (M : Set ZFSet.{u}))) hx fun z w ↦ ?_
+  have hval : Sum.elim (M.coeClassEquiv ∘ (Subtype.val : ↥(Set.univ : Set M) → M))
+        ![⟨z.val, hM.mem_trans z.prop hx⟩, w] =
+      M.coeClassEquiv ∘
+        Sum.elim (Subtype.val : ↥(Set.univ : Set M) → M)
+          ![M.coeClassEquiv.symm ⟨z.val, hM.mem_trans z.prop hx⟩, M.coeClassEquiv.symm w] := by
+    rw [Sum.comp_elim, Matrix.comp_vec2, M.coeClassEquiv.apply_symm_apply,
+      M.coeClassEquiv.apply_symm_apply]
+  rw [hval, StrongHomClass.realize_formula M.coeClassEquiv φ]
+  simpa only [Set.mem_ofPred_eq, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Subtype.ext_iff, coe_coeClassEquiv_symm_apply] using
+    (Set.ext_iff.1 hφ ![M.coeClassEquiv.symm ⟨z.val, hM.mem_trans z.prop hx⟩,
+      M.coeClassEquiv.symm w]).symm
 
 /-- **Union in a transitive model of ZF.** The union of an element of `M` is an element of `M`. -/
 theorem IsTransitive.sUnion_mem {x : ZFSet.{u}} (hx : x ∈ M) : ⋃₀ x ∈ M :=
@@ -406,32 +400,8 @@ theorem IsTransitive.insert_mem {x y : ZFSet.{u}} (hx : x ∈ M) (hy : y ∈ M) 
 /-- **Finite subsets of a transitive model of ZF.** A finite set of elements of a transitive model
 `M` of ZF is an element of `M`. -/
 theorem IsTransitive.mem_of_subset_of_finite {s : ZFSet.{u}} (hsM : s ⊆ M)
-    (hs : (s : Set ZFSet.{u}).Finite) : s ∈ M := by
-  -- Induction on the finite set of elements of `s`, adding one element at a time.
-  suffices h : ∀ S : Set ZFSet.{u}, S.Finite → ∀ s : ZFSet.{u}, (s : Set ZFSet.{u}) = S →
-      s ⊆ M → s ∈ M from h _ hs s rfl hsM
-  intro S hS
-  induction S, hS using Set.Finite.induction_on with
-  | empty =>
-    intro s hs _
-    rw [← coe_empty, SetLike.coe_set_eq] at hs
-    exact hs ▸ hM.empty_mem
-  | @insert a T ha _ ih =>
-    intro s hs hsM
-    have has : a ∈ s := by simp [← SetLike.mem_coe, hs]
-    have hmem (z : ZFSet.{u}) : z ∈ s ↔ z = a ∨ z ∈ T := by
-      rw [← SetLike.mem_coe, hs, Set.mem_insert_iff]
-    -- Removing `a` from `s` leaves a set with elements `T`, which belongs to `M`.
-    have htM : s.sep (· ≠ a) ∈ M := by
-      refine ih _ (Set.ext fun z ↦ ?_) fun z hz ↦ hsM (mem_sep.1 hz).1
-      simp only [SetLike.mem_coe, mem_sep, hmem]
-      exact ⟨fun ⟨h, hne⟩ ↦ h.resolve_left hne, fun h ↦ ⟨.inr h, ne_of_mem_of_not_mem h ha⟩⟩
-    convert hM.insert_mem (hsM has) htM using 1
-    ext z
-    simp only [mem_insert_iff, mem_sep]
-    by_cases hz : z = a
-    · simp [hz, has]
-    · simp [hz]
+    (hs : (s : Set ZFSet.{u}).Finite) : s ∈ M :=
+  ZFSet.mem_of_subset_of_finite hM.empty_mem (fun _ _ ↦ hM.insert_mem) hsM hs
 
 /-- In a transitive model of ZF, the Kuratowski ordered pair of two elements of `M` is an element
 of `M`. -/

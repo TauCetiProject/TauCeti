@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.CyclicAlgebra.Presentation
-public import TauCeti.AlgebraicGeometry.LocalModel.Naive.Basic
+public import TauCeti.AlgebraicGeometry.LocalModel.Naive.BaseChange
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
@@ -42,6 +42,8 @@ No condition is imposed on `Π`.
   with the prescribed determinant polynomial.
 * `TauCeti.AlgebraicGeometry.isPoint_drinfeldDatum_iff_of_span_eq_top`: the points do not depend on
   the choice of the family `b` which spans `O'`.
+* `TauCeti.AlgebraicGeometry.baseChange_drinfeldDatum`: the base change of the datum is the datum of
+  the base change of the presentation.
 * `TauCeti.AlgebraicGeometry.isProjectiveOver_drinfeldDatum_scheme`: the Drinfeld local model is
   projective over the base.
 
@@ -144,6 +146,20 @@ theorem isPoint_drinfeldDatum_iff_of_span_eq_top {κ' : Type*} [Fintype κ'] {b'
     (N : Fin 1 → G(n, A ⊗[O] D; A)) :
     (drinfeldDatum h b).IsPoint N ↔ (drinfeldDatum h b').IsPoint N :=
   ⟨isPoint_drinfeldDatum_of_span_eq_top h hb hb', isPoint_drinfeldDatum_of_span_eq_top h hb' hb⟩
+
+/-- **Base change of the Drinfeld datum.** Extending the scalars of the datum of `D` to an
+`O`-algebra `S` gives the datum of `S ⊗[O] D`, for the family `1 ⊗ b k`. -/
+theorem baseChange_drinfeldDatum (b : κ → O') (S : Type u) [CommRing S] [Algebra O S] :
+    (drinfeldDatum h b).baseChange S = drinfeldDatum (h.baseChange S) fun k ↦ 1 ⊗ₜ b k := by
+  have hmul {E : Type u} [Ring E] [Algebra O E] (x : E) :
+      (LinearMap.mulLeft O x).baseChange S = LinearMap.mulLeft S (1 ⊗ₜ[O] x : S ⊗[O] E) := by
+    ext; simp
+  simp only [NaiveModelDatum.baseChange, drinfeldDatum, hmul,
+    ← LinearMap.projectiveDetPoly_baseChange, CyclicAlgebraPresentation.baseChange_ι,
+    CyclicAlgebraPresentation.baseChange_gen, Algebra.TensorProduct.map_tmul, map_one]
+  congr 1
+  ext i
+  exact i.elim
 
 /-- **The Drinfeld local model is projective** over the base. -/
 instance isProjectiveOver_drinfeldDatum_scheme (b : κ → O') :

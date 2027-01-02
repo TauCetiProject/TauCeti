@@ -40,7 +40,8 @@ with the single descent `0`.
 * `Equiv.Perm.descents_snd_snd_rsk_apply`, `Equiv.Perm.descents_snd_fst_rsk_apply`: the descents of
   the recording and of the insertion tableau of a permutation.
 * `TauCeti.sum_perm_descentSet_inv_descentSet`: a sum over permutations of a function of the shape
-  and of the two descent sets, as a sum over pairs of standard tableaux of the same shape.
+  and of the two descent sets, as a sum over pairs of standard tableaux of the same shape, with its
+  version for a single shape (`Nat.Partition.sum_perm_rsk_fst_eq_descentSet_inv_descentSet`).
 * `TauCeti.card_perm_descentSet_pair`: the number of permutations with `Des(σ⁻¹) = S` and
   `Des(σ) = T`, with its version for a single shape
   (`TauCeti.card_perm_rsk_fst_eq_descentSet_pair`), its transposed form
@@ -99,7 +100,7 @@ theorem descents_snd_snd_rsk_apply (σ : Equiv.Perm (Fin n)) :
     simp only [rowWord_rsk_apply]
     rw [getElem_robinsonSchensted_snd_lt_getElem_succ_iff _ (by simpa using h)]
     simp only [List.getElem_ofFn]
-  · simp [h, hcard]
+  · simp [h]
 
 /-- **The insertion tableau of a permutation has the descents of the inverse permutation.** -/
 @[simp]
@@ -125,6 +126,19 @@ theorem sum_perm_descentSet_inv_descentSet {M : Type*} [AddCommMonoid M] (n : �
   simp only [← Fintype.sum_prod_type', ← Fintype.sum_sigma']
   exact Fintype.sum_equiv (rsk n) _ _ fun σ => by simp
 
+/-- **Sums over permutations of one shape as sums over pairs of tableaux.** The sum of a function of
+`Des(σ⁻¹)` and of `Des(σ)` over the permutations `σ` of `Fin n` whose tableaux have shape `μ` is the
+sum of that function over the pairs `(P, Q)` of standard Young tableaux of shape `μ`, evaluated at
+`Des(P)` and `Des(Q)`. -/
+theorem _root_.Nat.Partition.sum_perm_rsk_fst_eq_descentSet_inv_descentSet {M : Type*}
+    [AddCommMonoid M] {n : ℕ} (μ : n.Partition) (F : Finset ℕ → Finset ℕ → M) :
+    ∑ σ : Equiv.Perm (Fin n) with (rsk n σ).1 = μ, F (descentSet ⇑σ⁻¹) (descentSet σ) =
+      ∑ P : StandardYoungTableau (YoungDiagram.ofPartition μ),
+        ∑ Q : StandardYoungTableau (YoungDiagram.ofPartition μ), F P.descents Q.descents := by
+  rw [sum_filter, sum_perm_descentSet_inv_descentSet n fun ν S T => if ν = μ then F S T else 0,
+    sum_eq_single μ (by simp +contextual) (by simp)]
+  simp only [ite_true]
+
 /-- **Pairs of descent sets, for one shape**: the permutations of `Fin n` whose tableaux have shape
 `μ` and for which `Des(σ⁻¹) = S` and `Des(σ) = T` are as many as the pairs of standard Young
 tableaux of shape `μ` with descent sets `S` and `T`. -/
@@ -133,9 +147,9 @@ theorem card_perm_rsk_fst_eq_descentSet_pair {n : ℕ} (μ : n.Partition) (S T :
         (rsk n σ).1 = μ ∧ descentSet ⇑σ⁻¹ = S ∧ descentSet σ = T} =
       standardDescentCount (YoungDiagram.ofPartition μ) S *
         standardDescentCount (YoungDiagram.ofPartition μ) T := by
-  rw [card_filter, sum_perm_descentSet_inv_descentSet n fun ν A B =>
-    if ν = μ ∧ A = S ∧ B = T then 1 else 0, sum_eq_single μ (by simp +contextual) (by simp)]
-  simp only [true_and, standardDescentCount_def, card_filter, sum_mul_sum, ite_and, ite_mul,
+  rw [← filter_filter, card_filter, μ.sum_perm_rsk_fst_eq_descentSet_inv_descentSet fun A B =>
+    if A = S ∧ B = T then 1 else 0]
+  simp only [standardDescentCount_def, card_filter, sum_mul_sum, ite_and, ite_mul,
     one_mul, zero_mul, Finset.sum_ite_irrel, sum_const_zero]
 
 /-- **Pairs of descent sets**: the number of permutations `σ` of `Fin n` with `Des(σ⁻¹) = S` and

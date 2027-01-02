@@ -9,18 +9,18 @@ public import TauCeti.MeasureTheory.Constructions.BorelSpace.OrbitQuotient
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.Feature
 public import TauCeti.MeasureTheory.Group.Action
 public import TauCeti.RepresentationTheory.Automorphic.Kernel
+public import TauCeti.RepresentationTheory.Continuous.Integrated.CompactSupport
 public import TauCeti.RepresentationTheory.Continuous.LpKoopman.RightTranslation
 public import TauCeti.RepresentationTheory.Continuous.Unitary.DiscreteDecomposition
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
-import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.HilbertSchmidt
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 import TauCeti.MeasureTheory.Integral.Bochner.Orbit
 import TauCeti.MeasureTheory.Integral.PeakFunction
-import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
-import TauCeti.Topology.Compactness.LocallyCompact
+import TauCeti.RepresentationTheory.Continuous.Intertwining
+import TauCeti.RepresentationTheory.Continuous.Unitary.EquivariantL2.DiscreteDecomposition
 
 /-!
 # `L²(Γ \ G)` and its closed invariant subspaces
@@ -43,9 +43,11 @@ the action of `G` by right translation: the Gelfand–Piatetski-Shapiro criterio
   isomorphism class occurring with finite multiplicity.
 
 If `Γ \ G` is compact, there is nothing to check outside a compact set, and `L²(Γ \ G)` and all of
-its closed invariant subspaces decompose in this way. When `Γ \ G` is not compact, `L²(Γ \ G)` has
-in general a continuous part as well, and the criterion applies to the subspace of cusp forms
-instead.
+its closed invariant subspaces decompose in this way. For `L²(Γ \ G)` itself this is the case of the
+trivial character of the decomposition of `L²(Γ \ G, ω)`, in
+`TauCeti/RepresentationTheory/Continuous/Unitary/EquivariantL2/DiscreteDecomposition.lean`. When
+`Γ \ G` is not compact, `L²(Γ \ G)` has in general a continuous part as well, and the criterion
+applies to the subspace of cusp forms instead.
 
 For `Γ` discrete and cocompact, `R(f)` is moreover the integral operator whose kernel is the
 automorphic kernel `K_f(x, y) = ∑ γ : Γ, f (x⁻¹ γ y)`.
@@ -66,6 +68,9 @@ automorphic kernel `K_f(x, y) = ∑ γ : Γ, f (x⁻¹ γ y)`.
   a subspace of `L²(Γ \ G)` on which such a bound holds outside a compact set, if `ν` is finite.
 * `Subgroup.isCompactOperator_integral_smul_lpRightTranslation`: the operators `R(f)` are compact on
   `L²(Γ \ G)` if `Γ \ G` is compact.
+* `Subgroup.HasConvolutionBounds.isCompactOperator_integratedOperatorCc`: on a closed invariant
+  subspace with convolution bounds for a Haar measure, `R(φ)`, formed with any left-invariant
+  measure on `G`, is compact for every continuous `φ` of compact support, if `ν` is finite.
 * `Subgroup.HasConvolutionBounds.isDiscretelyDecomposable`,
   `Subgroup.HasConvolutionBounds.finiteDimensional_contIntertwiningMap`: a closed invariant subspace
   with convolution bounds decomposes discretely, with finite multiplicities, if `ν` is finite.
@@ -89,7 +94,7 @@ automorphic kernel `K_f(x, y) = ∑ γ : Γ, f (x⁻¹ γ y)`.
 public section
 
 open ComplexConjugate MeasureTheory Measure MulAction MulOpposite Set TauCeti
-open scoped ContRepresentation ENNReal InnerProductSpace NNReal Topology
+open scoped CompactlySupported ContRepresentation ENNReal InnerProductSpace NNReal Topology
 
 namespace Subgroup
 
@@ -184,10 +189,10 @@ variable [IsClosed (Γ : Set G)] {ν : Measure (orbitRel.Quotient Γ G)} [IsFini
   (μ : Measure G) [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ] {f : G → ℂ}
 
 variable (ν) in
-/-- **Right convolution operators are locally bounded.** Let `f` be continuous of compact support on
-`G`, and `Ω` a compact subset of `Γ \ G`. The values on `Ω` of
-`R(f) u = ∫ g, f g • R(g) u ∂μ`, for `u ∈ Lᵖ(Γ \ G)` with `p < ∞`, are bounded by a multiple of the
-`Lᵖ` norm of `u`. -/
+/-- **Right convolution operators are locally bounded.** Let `μ` be a left invariant measure on `G`,
+finite on compact sets, let `f` be continuous of compact support on `G`, and `Ω` a compact subset of
+`Γ \ G`. The values on `Ω` of `R(f) u = ∫ g, f g • R(g) u ∂μ`, for `u ∈ Lᵖ(Γ \ G)` with `p < ∞`,
+are bounded by a multiple of the `Lᵖ` norm of `u`. -/
 theorem exists_ae_norm_integral_smul_lpRightTranslation_le {𝕜 E : Type*} [NormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E] [CompleteSpace E] {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (hp : p ≠ ∞) {f : G → 𝕜} (hf : Continuous f) (hc : HasCompactSupport f)
@@ -196,33 +201,22 @@ theorem exists_ae_norm_integral_smul_lpRightTranslation_le {𝕜 E : Type*} [Nor
       ‖(∫ g, f g • lpRightTranslation G 𝕜 E p ν g u ∂μ : Lp E p ν) x‖ ≤ C * ‖u‖ := by
   obtain rfl | _ := eq_zero_or_neZero ν
   · exact ⟨0, fun _ ↦ by simp⟩
-  obtain rfl | _ := eq_zero_or_neZero μ
-  · exact ⟨0, fun _ ↦ by simp⟩
-  have : μ.IsOpenPosMeasure := isOpenPosMeasure_of_mulLeftInvariant_of_regular
-  have : μ.IsHaarMeasure := { }
   have : SecondCountableTopology (orbitRel.Quotient Γ G) :=
     ContinuousConstSMul.secondCountableTopology
   have : LocallyCompactSpace (orbitRel.Quotient Γ G) :=
     isOpenQuotientMap_quotientMk.locallyCompactSpace
-  have hq := isOpenQuotientMap_quotientMk (Γ := Γ) (T := G)
-  obtain ⟨L, hL, hΩL⟩ := hq.isOpenMap.exists_isCompact_subset_image hΩ
-    (hq.surjective.range_eq ▸ subset_univ Ω)
-  have := (ENNReal.HolderConjugate.conjExponent (Fact.out : 1 ≤ p)).symm
-  let q := ENNReal.conjExponent p
-  obtain ⟨c, hc'⟩ := Γ.exists_eLpNorm_comp_mk_mul_le (E := E) μ ν p hL hc
-  have hfq : eLpNorm f q (μ.restrict (tsupport f)) ≠ ∞ :=
-    ((hf.memLp_of_hasCompactSupport hc).restrict _).eLpNorm_ne_top
-  refine ⟨(eLpNorm f q (μ.restrict (tsupport f))).toNNReal * c, fun u ↦ ?_⟩
+  obtain ⟨C, hC⟩ :=
+    Γ.exists_enorm_integral_smul_apply_mul_le (E := E) μ ν (p := p) Fact.out hf hc hΩ
+  refine ⟨C, fun u ↦ ?_⟩
   filter_upwards [coeFn_integral_smul_lpRightTranslation_ae_eq_integral_smul (μ := μ)
     hp hf hc u] with x hx hxΩ
-  obtain ⟨y, hy, rfl⟩ := hΩL hxΩ
+  induction x using Quotient.inductionOn with | _ x
+  -- The bound applies to the pullback of `u` to `G`, which is left `Γ`-invariant.
+  have h := hC (Γ.stronglyMeasurable_coeFn_Lp_comp_mk u)
+    (fun γ y ↦ congrArg (‖u ·‖) (Quotient.sound ⟨γ, rfl⟩)) x hxΩ
+  simp only [Quotient.out_eq, eLpNorm_norm _ (Lp.aestronglyMeasurable u), ← Lp.eNorm_def] at h
   simp only [orbitRel.Quotient.smul_mk, op_smul_eq_mul] at hx
-  rw [hx, ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := tsupport f) fun g hg ↦ by
-    rw [image_eq_zero_of_notMem_tsupport hg, zero_smul]]
-  have h := (enorm_integral_smul_le (μ := μ.restrict (tsupport f)) (p := q) (q := p) (a := f)
-    (f := fun g ↦ u (Quotient.mk (orbitRel Γ G) (y * g)))).trans (mul_le_mul_right (hc' u y hy) _)
-  rw [← Lp.eNorm_def] at h
-  simpa [mul_assoc, ENNReal.coe_toNNReal_eq_toReal] using ENNReal.toReal_mono (by finiteness) h
+  simpa [hx] using ENNReal.toReal_mono (by finiteness) h
 
 /-- Let `W` be a subspace of `L²(Γ \ G)`, for `ν` finite, and let `f` be continuous of
 compact support on `G`. If the values of `R(f) u`, for `u ∈ W`, are bounded by a multiple of the
@@ -233,13 +227,9 @@ theorem isCompactOperator_integral_smul_lpRightTranslation_of_ae_norm_le [IsFini
     (h : ∀ u ∈ W, ∀ᵐ x ∂ν, x ∉ Ω →
       ‖(∫ g, f g • lpRightTranslation G ℂ ℂ 2 ν g u ∂μ : Lp ℂ 2 ν) x‖ ≤ C * ‖u‖) :
     IsCompactOperator fun u : W ↦ ∫ g, f g • lpRightTranslation G ℂ ℂ 2 ν g (u : Lp ℂ 2 ν) ∂μ := by
-  have : SecondCountableTopology (orbitRel.Quotient Γ G) :=
-    ContinuousConstSMul.secondCountableTopology
-  have : LocallyCompactSpace (orbitRel.Quotient Γ G) :=
-    isOpenQuotientMap_quotientMk.locallyCompactSpace
   have hint (u : Lp ℂ 2 ν) :
       Integrable (fun g ↦ (f g • lpRightTranslation G ℂ ℂ 2 ν g) u) μ :=
-    (hf.smul (continuous_lpRightTranslation_apply ENNReal.ofNat_ne_top u))
+    (hf.smul (Γ.continuous_lpRightTranslation_apply ENNReal.ofNat_ne_top u))
       |>.integrable_of_hasCompactSupport hc.smul_right
   obtain ⟨C', hC'⟩ := Γ.exists_ae_norm_integral_smul_lpRightTranslation_le (E := ℂ) (p := 2) ν μ
     ENNReal.ofNat_ne_top hf hc hΩ
@@ -255,17 +245,19 @@ theorem isCompactOperator_integral_smul_lpRightTranslation_of_ae_norm_le [IsFini
     Submodule.subtypeL_apply] using hT
 
 variable {μ} in
-/-- For `Γ \ G` compact, the operators `R(f) = ∫ g, f g • R(g) ∂μ` on `L²(Γ \ G)` attached to
-continuous functions `f` of compact support are compact. -/
+/-- For `Γ \ G` compact and `μ` a left invariant measure on `G`, finite on compact sets, the
+operators `R(f) = ∫ g, f g • R(g) ∂μ` on `L²(Γ \ G)` attached to continuous functions `f` of compact
+support are compact. -/
 theorem isCompactOperator_integral_smul_lpRightTranslation [CompactSpace (orbitRel.Quotient Γ G)]
     (hf : Continuous f) (hc : HasCompactSupport f) :
     IsCompactOperator fun u : Lp ℂ 2 ν ↦ ∫ g, f g • lpRightTranslation G ℂ ℂ 2 ν g u ∂μ := by
-  have : IsFiniteMeasure ν := ⟨isCompact_univ.measure_lt_top⟩
-  have h := Γ.isCompactOperator_integral_smul_lpRightTranslation_of_ae_norm_le (ν := ν) (W := ⊤)
-    (C := 0) μ hf hc isCompact_univ fun _ _ ↦ ae_of_all _ fun x hx ↦ absurd (mem_univ x) hx
-  simpa only [Function.comp_def, ContinuousLinearMap.coe_codRestrict_apply,
-    ContinuousLinearMap.id_apply] using
-      h.comp_clm ((ContinuousLinearMap.id ℂ (Lp ℂ 2 ν)).codRestrict ⊤ fun _ ↦ Submodule.mem_top)
+  let e := EquivariantL2.equivLp (𝕜 := ℂ) (E := ℂ) ν
+  have h := (EquivariantL2.isCompactOperator_integral_smul_rightTranslation (H := Γ) (ω := 1)
+    (ρ := ν) (μ := μ) hf hc).comp_clm e.symm.toContinuousLinearEquiv.toContinuousLinearMap
+  convert h.clm_comp e.toContinuousLinearEquiv.toContinuousLinearMap using 2 with u
+  have he (F : G → EquivariantL2 (1 : Γ →* unitary ℂ) ν ℂ) : e (∫ g, F g ∂μ) = ∫ g, e (F g) ∂μ :=
+    (e.toLinearIsometry.integral_comp_comm F).symm
+  simp [he, e, EquivariantL2.equivLp_rightTranslation]
 
 end Compactness
 
@@ -325,22 +317,14 @@ variable {Γ} [IsClosed (Γ : Set G)] {ν : Measure (orbitRel.Quotient Γ G)} [I
 
 include h
 
-/-- Let `W` be a closed invariant subspace of `L²(Γ \ G)`, for `ν` finite, that has convolution
-bounds. Then the von Neumann algebra generated by right translation on `W` has enough compact
-operators: none of the nonzero vectors is killed by all of them. -/
-theorem HasConvolutionBounds.exists_isCompactOperator_apply_ne_zero {u : W} (hu : u ≠ 0) :
-    ∃ T ∈ VonNeumannAlgebra.adjoin
-        (Set.range ((lpRightTranslation G ℂ ℂ 2 ν).subrepresentation W hinv)),
-      IsCompactOperator T ∧ T u ≠ 0 := by
-  have : LocallyCompactSpace (orbitRel.Quotient Γ G) :=
-    isOpenQuotientMap_quotientMk.locallyCompactSpace
-  have : SecondCountableTopology (orbitRel.Quotient Γ G) :=
-    ContinuousConstSMul.secondCountableTopology
-  have hcont := ContRepresentation.continuous_subrepresentation_apply (W := W) (hW := hinv)
-    (continuous_lpRightTranslation_apply (G := G) (𝕜 := ℂ) (E := ℂ) (ν := ν) (p := 2)
-      ENNReal.ofNat_ne_top)
-  refine ContRepresentation.exists_isCompactOperator_apply_ne_zero_of_integral hcont μ
-    (fun U hU ↦ ?_) hu
+/-- On a closed invariant subspace `W` with convolution bounds for a Haar measure `μ`, there are
+nonzero functions `f ≥ 0` of arbitrarily small support for which `R(f)` is a compact operator on
+`W`. -/
+private theorem HasConvolutionBounds.exists_isCompactOperator_integral {U : Set G}
+    (hU : U ∈ 𝓝 1) :
+    ∃ f : G → ℝ, Continuous f ∧ HasCompactSupport f ∧ 0 ≤ f ∧ f ≠ 0 ∧ Function.support f ⊆ U ∧
+      IsCompactOperator fun u ↦
+        ∫ g, (f g : ℂ) • (lpRightTranslation G ℂ ℂ 2 ν).subrepresentation W hinv g u ∂μ := by
   obtain ⟨f, hf, hfc, hf0, hfne, hfU, Ω, hΩ, C, hC⟩ := (Γ.hasConvolutionBounds_iff μ W).1 h U hU
   have hf' : Continuous fun g ↦ (f g : ℂ) := Complex.continuous_ofReal.comp hf
   have hfc' : HasCompactSupport fun g ↦ (f g : ℂ) := hfc.comp_left Complex.ofReal_zero
@@ -350,13 +334,57 @@ theorem HasConvolutionBounds.exists_isCompactOperator_apply_ne_zero {u : W} (hu 
       ∂μ : W) : Lp ℂ 2 ν) = ∫ g, (f g : ℂ) • lpRightTranslation G ℂ ℂ 2 ν g u ∂μ := by
     have hint : Integrable (fun g ↦
         (f g : ℂ) • (lpRightTranslation G ℂ ℂ 2 ν).subrepresentation W hinv g u) μ :=
-      (hf'.smul (hcont u)).integrable_of_hasCompactSupport hfc'.smul_right
+      (hf'.smul
+        (continuous_subrepresentation_lpRightTranslation_apply ENNReal.ofNat_ne_top hinv u))
+        |>.integrable_of_hasCompactSupport hfc'.smul_right
     simpa using (W.subtypeL.integral_comp_comm hint).symm
   simp_rw [← hco] at hT
   -- The codomain restriction to `W` of the coercion of a `W`-valued function is that function, by
   -- definition of `Set.codRestrict` and eta for subtypes.
   exact hT.codRestrict (V := W) (fun _ ↦ Subtype.property _)
     (completeSpace_coe_iff_isComplete.1 inferInstance).isClosed
+
+/-- **All convolution operators are compact.** Let `W` be a closed invariant subspace of
+`L²(Γ \ G)`, for `ν` finite, that has convolution bounds for a Haar measure `μ`. The bounds concern
+some functions of arbitrarily small support, but `R(φ)` is a compact operator on `W` for every
+continuous `φ` of compact support. Here `R(φ)` is formed with any left-invariant measure `m` finite
+on compact sets, which need not be `μ`. -/
+theorem HasConvolutionBounds.isCompactOperator_integratedOperatorCc (m : Measure G)
+    [IsFiniteMeasureOnCompacts m] [m.IsMulLeftInvariant] (φ : C_c(G, ℂ)) :
+    IsCompactOperator (ContRepresentation.integratedOperatorCc _
+      (continuous_subrepresentation_lpRightTranslation_apply ENNReal.ofNat_ne_top hinv) m φ) :=
+  ContRepresentation.isCompactOperator_integratedOperatorCc_of_forall_nhds _ _ μ
+    (fun _ ↦ h.exists_isCompactOperator_integral hinv) m φ
+
+/-- On a closed invariant subspace `W` with convolution bounds for a Haar measure `μ`, for `ν`
+finite, `R(φ)` is given by a compact operator in the von Neumann algebra generated by right
+translation on `W`, for every continuous `φ` of compact support. Here `R(φ)` is formed with any
+left-invariant measure `m` finite on compact sets, which need not be `μ`. -/
+theorem HasConvolutionBounds.exists_isCompactOperator_coe_apply_eq (m : Measure G)
+    [IsFiniteMeasureOnCompacts m] [m.IsMulLeftInvariant] (φ : C_c(G, ℂ)) :
+    ∃ T ∈ VonNeumannAlgebra.adjoin
+        (Set.range ((lpRightTranslation G ℂ ℂ 2 ν).subrepresentation W hinv)),
+      IsCompactOperator T ∧ ∀ u : W,
+        (T u : Lp ℂ 2 ν) = ∫ g, φ g • lpRightTranslation G ℂ ℂ 2 ν g u ∂m := by
+  have hcont := continuous_subrepresentation_lpRightTranslation_apply ENNReal.ofNat_ne_top hinv
+  refine ⟨ContRepresentation.integratedOperatorCc _ hcont m φ,
+    ContRepresentation.integratedOperatorCc_mem m hcont φ fun g ↦
+      VonNeumannAlgebra.subset_adjoin _ ⟨g, rfl⟩,
+    h.isCompactOperator_integratedOperatorCc hinv m φ, fun u ↦ ?_⟩
+  have hint := ContRepresentation.integrable_compactlySupported_smul _ hcont m φ u
+  rw [ContRepresentation.integratedOperatorCc_apply]
+  simpa using (W.subtypeL.integral_comp_comm hint).symm
+
+/-- Let `W` be a closed invariant subspace of `L²(Γ \ G)`, for `ν` finite, that has convolution
+bounds. Then the von Neumann algebra generated by right translation on `W` has enough compact
+operators: none of the nonzero vectors is killed by all of them. -/
+theorem HasConvolutionBounds.exists_isCompactOperator_apply_ne_zero {u : W} (hu : u ≠ 0) :
+    ∃ T ∈ VonNeumannAlgebra.adjoin
+        (Set.range ((lpRightTranslation G ℂ ℂ 2 ν).subrepresentation W hinv)),
+      IsCompactOperator T ∧ T u ≠ 0 :=
+  ContRepresentation.exists_isCompactOperator_apply_ne_zero_of_integral
+    (continuous_subrepresentation_lpRightTranslation_apply ENNReal.ofNat_ne_top hinv) μ
+    (fun _ ↦ h.exists_isCompactOperator_integral hinv) hu
 
 /-- **The Gelfand–Piatetski-Shapiro criterion for subspaces of `L²(Γ \ G)`.** Let `ν` be finite, and
 let `W` be a closed invariant subspace of `L²(Γ \ G)` that has convolution bounds. Then `W` is a
@@ -384,27 +412,15 @@ variable [IsClosed (Γ : Set G)] [CompactSpace (orbitRel.Quotient Γ G)]
   {ν : Measure (orbitRel.Quotient Γ G)} [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient Γ G) ν]
   [IsFiniteMeasure ν]
 
-/-- For a cocompact closed subgroup `Γ`, the von Neumann algebra generated by the right
-translations on `L²(Γ \ G)` has enough compact operators: none of the nonzero vectors is killed by
-all of them. -/
-theorem exists_isCompactOperator_apply_ne_zero_lpRightTranslation {u : Lp ℂ 2 ν} (hu : u ≠ 0) :
-    ∃ T ∈ VonNeumannAlgebra.adjoin (Set.range (lpRightTranslation G ℂ ℂ 2 ν)),
-      IsCompactOperator T ∧ T u ≠ 0 := by
-  refine ContRepresentation.exists_isCompactOperator_apply_ne_zero_of_integral
-    (continuous_lpRightTranslation_apply (p := 2) ENNReal.ofNat_ne_top) haar (fun U hU ↦ ?_) hu
-  obtain ⟨f, hf, hfc, hf0, hfne, hfU, -⟩ :=
-    (Γ.hasConvolutionBounds_iff (ν := ν) haar ⊤).1 (Γ.hasConvolutionBounds_of_compactSpace _ _) U hU
-  exact ⟨f, hf, hfc, hf0, hfne, hfU, Γ.isCompactOperator_integral_smul_lpRightTranslation
-    (Complex.continuous_ofReal.comp hf) (hfc.comp_left Complex.ofReal_zero)⟩
-
 /-- **Discrete decomposition of `L²(Γ \ G)`** (Gelfand, Graev and Piatetski-Shapiro). Let `Γ` be a
 closed subgroup of a second countable locally compact Hausdorff group `G` with `Γ \ G` compact,
 and let `ν` be a finite right invariant measure on `Γ \ G`. Then `L²(Γ \ G, ν)` is a Hilbert direct
 sum of closed irreducible subrepresentations for right translation. -/
 theorem isDiscretelyDecomposable_lpRightTranslation :
     (lpRightTranslation G ℂ ℂ 2 ν).IsDiscretelyDecomposable :=
-  isUnitary_lpRightTranslation.isDiscretelyDecomposable fun _ ↦
-    Γ.exists_isCompactOperator_apply_ne_zero_lpRightTranslation
+  (ContRepresentation.unitarilyEquivalent_iff.2 ⟨EquivariantL2.equivLp ν,
+    EquivariantL2.equivLp_rightTranslation (G := G)⟩).isDiscretelyDecomposable
+      (EquivariantL2.isDiscretelyDecomposable_rightTranslation (H := Γ) 1 ν)
 
 /-- **Finite multiplicities in `L²(Γ \ G)`** (Gelfand, Graev and Piatetski-Shapiro). For `Γ`
 closed with `Γ \ G` compact, every irreducible unitary representation `σ` of `G` has finite
@@ -412,9 +428,11 @@ multiplicity in `L²(Γ \ G, ν)`: the space of continuous intertwining maps is 
 theorem finiteDimensional_contIntertwiningMap_lpRightTranslation {W : Type*}
     [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSpace W]
     {σ : ContRepresentation ℂ G W} (hσ : σ.IsUnitary) (hirr : σ.IsTopologicallyIrreducible) :
-    FiniteDimensional ℂ (σ →ⁱL lpRightTranslation G ℂ ℂ 2 ν) :=
-  isUnitary_lpRightTranslation.finiteDimensional_contIntertwiningMap (fun _ ↦
-    Γ.exists_isCompactOperator_apply_ne_zero_lpRightTranslation) hσ hirr
+    FiniteDimensional ℂ (σ →ⁱL lpRightTranslation G ℂ ℂ 2 ν) := by
+  have := EquivariantL2.finiteDimensional_contIntertwiningMap_rightTranslation (H := Γ) 1 ν hσ hirr
+  obtain ⟨e⟩ := (ContRepresentation.unitarilyEquivalent_iff.2 ⟨EquivariantL2.equivLp (𝕜 := ℂ)
+    (E := ℂ) ν, EquivariantL2.equivLp_rightTranslation (G := G)⟩).symm.nonempty_equiv
+  exact ContIntertwiningMap.moduleFinite_of_injective e.toContIntertwiningMap e.injective
 
 /-- For `Γ` closed with `Γ \ G` compact, every closed invariant subspace of `L²(Γ \ G)` is a Hilbert
 direct sum of closed irreducible subrepresentations. -/

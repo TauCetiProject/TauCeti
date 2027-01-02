@@ -5,25 +5,32 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.Algebra.Bialgebra.Tensor.Product
 import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.RingTheory.Kaehler.Section
 
 /-!
 # The cotangent space of a product
 
 The cotangent space at the identity of a product `G₁ × G₂` of affine monoids is the product of the
 cotangent spaces of `G₁` and `G₂`. This holds over every commutative ring, without finiteness
-assumptions. Hence finiteness of the cotangent space passes to products, and the differentials of
-the two projections are jointly bijective on tangent spaces, written as duals of cotangent spaces.
+assumptions. Hence finiteness and projectivity of the cotangent space pass to products, also to
+those of a finite family, and the differentials of the two projections are jointly bijective on
+tangent spaces, written as duals of cotangent spaces.
 For tangent spaces as spaces of derivations see `Derivation.tensorProductLieEquiv`.
 
 ## Main declarations
 
 * `TauCeti.Bialgebra.cotangentSpaceTensorProductEquiv`: the cotangent space of a product is the
   product of the cotangent spaces.
-* `TauCeti.Bialgebra.finite_cotangentSpace_tensorProduct`: finiteness of the cotangent space passes
-  to products.
+* `TauCeti.Bialgebra.finite_cotangentSpace_tensorProduct` and
+  `TauCeti.Bialgebra.projective_cotangentSpace_tensorProduct`: finiteness and projectivity of the
+  cotangent space pass to products.
+* `TauCeti.Bialgebra.finite_cotangentSpace_iteratedTensorProduct` and
+  `TauCeti.Bialgebra.projective_cotangentSpace_iteratedTensorProduct`: the same for the product of a
+  finite family.
 * `Derivation.dualCotangentMap_includeLeft_prod_includeRight_bijective`: the differentials of the
   two projections are jointly bijective.
 -/
@@ -85,6 +92,40 @@ instance finite_cotangentSpace_tensorProduct [Module.Finite R (CotangentSpace R 
     [Module.Finite R (CotangentSpace R H₂)] :
     Module.Finite R (CotangentSpace R (H₁ ⊗[R] H₂)) :=
   .equiv cotangentSpaceTensorProductEquiv.symm
+
+/-- The cotangent space of a product of two groups with projective cotangent spaces is
+projective. -/
+instance projective_cotangentSpace_tensorProduct [Module.Projective R (CotangentSpace R H₁)]
+    [Module.Projective R (CotangentSpace R H₂)] :
+    Module.Projective R (CotangentSpace R (H₁ ⊗[R] H₂)) :=
+  .of_equiv cotangentSpaceTensorProductEquiv.symm
+
+section Finite
+
+universe u w
+
+variable {R : Type u} [CommRing R] {ι : Type*} [Finite ι] {H : ι → CommHopfAlgCat.{max u w} R}
+
+/-- The cotangent space of a finite product of groups with finite cotangent spaces is finite. -/
+instance finite_cotangentSpace_iteratedTensorProduct
+    [h : ∀ i, Module.Finite R (CotangentSpace R (H i))] :
+    Module.Finite R (CotangentSpace R (CommHopfAlgCat.iteratedTensorProduct.{u, w} R H)) :=
+  CommHopfAlgCat.iteratedTensorProduct_induction.{u, w} R H
+    (P := fun X ↦ Module.Finite R (CotangentSpace R X))
+    (fun _ e ↦ have : Algebra.FormallyUnramified R _ := .of_equiv e.symm; inferInstance)
+    (fun X Y _ _ ↦ finite_cotangentSpace_tensorProduct (H₁ := X) (H₂ := Y)) h
+
+/-- The cotangent space of a finite product of groups with projective cotangent spaces is
+projective. -/
+instance projective_cotangentSpace_iteratedTensorProduct
+    [h : ∀ i, Module.Projective R (CotangentSpace R (H i))] :
+    Module.Projective R (CotangentSpace R (CommHopfAlgCat.iteratedTensorProduct.{u, w} R H)) :=
+  CommHopfAlgCat.iteratedTensorProduct_induction.{u, w} R H
+    (P := fun X ↦ Module.Projective R (CotangentSpace R X))
+    (fun _ e ↦ have : Algebra.FormallyUnramified R _ := .of_equiv e.symm; inferInstance)
+    (fun X Y _ _ ↦ projective_cotangentSpace_tensorProduct (H₁ := X) (H₂ := Y)) h
+
+end Finite
 
 end TauCeti.Bialgebra
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.LConvolution
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Integral
@@ -40,9 +41,16 @@ the convolutions of Mathlib in `TauCeti.MeasureTheory.Group.Convolution.Comparis
 ## Main declarations
 
 * `MeasureTheory.mconvolution`: the convolution `f ⋆ₘ[μ] g`.
+* `MeasureTheory.mlconvolution_apply_le_of_forall_le`,
+  `MeasureTheory.lconvolution_apply_le_of_forall_le`: convolving a function with values in `[0, ∞]`
+  with a weight of total mass at most `1` keeps upper bounds.
 * `MeasureTheory.add_mconvolution_apply`, `MeasureTheory.mconvolution_add_apply` and their
   subtraction versions: additivity in each argument at a point where both integrands are
   integrable.
+* `MeasureTheory.mconvolution_ofReal`: reading two real functions in an `RCLike` field commutes
+  with convolution.
+* `MeasureTheory.indicator_mconvolution`: cutting the first factor off to a set `A` is restricting
+  the measure to `A`, `A.indicator f ⋆ₘ[μ] g = f ⋆ₘ[μ.restrict A] g`.
 * `MeasureTheory.mconvolution_comp_mul_left`, `MeasureTheory.mconvolution_comp_mul_right`:
   convolution commutes with left translation of the first factor and with right translation of
   the second.
@@ -112,6 +120,27 @@ variable {G 𝕜 : Type*} {mG : MeasurableSpace G} [RCLike 𝕜]
 section Def
 
 variable [Mul G] [Inv G]
+
+open scoped ENNReal in
+/-- Convolving with a weight of total mass at most `1` averages the values `g (y⁻¹ * x)` over the
+points `y` where the weight is nonzero, so the result is at most any bound `S` for these values. No
+measurability is assumed. -/
+@[to_additive /-- Convolving with a weight of total mass at most `1` averages the values
+`g (-y + x)` over the points `y` where the weight is nonzero, so the result is at most any bound `S`
+for these values. No measurability is assumed. -/]
+theorem mlconvolution_apply_le_of_forall_le {f g : G → ℝ≥0∞} {μ : Measure G} {x : G} {S : ℝ≥0∞}
+    (hf : ∫⁻ y, f y ∂μ ≤ 1) (hg : ∀ y, f y ≠ 0 → g (y⁻¹ * x) ≤ S) : (f ⋆ₘₗ[μ] g) x ≤ S := by
+  rcases eq_or_ne S ∞ with rfl | hS
+  · exact le_top
+  rw [mlconvolution_def]
+  calc ∫⁻ y, f y * g (y⁻¹ * x) ∂μ ≤ ∫⁻ y, f y * S ∂μ := by
+        refine lintegral_mono fun y ↦ ?_
+        rcases eq_or_ne (f y) 0 with h0 | h0
+        · simp [h0]
+        · gcongr
+          exact hg y h0
+    _ = (∫⁻ y, f y ∂μ) * S := lintegral_mul_const' _ _ hS
+    _ ≤ S := mul_le_of_le_one_left' hf
 
 /-- The convolution of scalar functions on a group with respect to a measure `μ`:
 `(f ⋆ₘ[μ] g) x = ∫ y, f y * g (y⁻¹ * x) ∂μ`. It is the Bochner counterpart of
@@ -199,6 +228,23 @@ theorem mconvolution_congr_ae_left (hf : f =ᵐ[μ] f') (x : G) :
     (f ⋆ₘ[μ] g) x = (f' ⋆ₘ[μ] g) x := by
   rw [mconvolution_def, mconvolution_def]
   exact integral_congr_ae (hf.mono fun y hy ↦ by dsimp only; rw [hy])
+
+/-- The convolution of two real functions read in an `RCLike` field is their real convolution read
+in that field. No integrability is needed. -/
+theorem mconvolution_ofReal (f g : G → ℝ) (μ : Measure G) :
+    (fun y ↦ (f y : 𝕜)) ⋆ₘ[μ] (fun y ↦ (g y : 𝕜)) = fun x ↦ (((f ⋆ₘ[μ] g) x : ℝ) : 𝕜) := by
+  ext x
+  simp only [mconvolution_def, ← RCLike.ofReal_mul, integral_ofReal]
+
+/-- Convolving with a function cut off to a null-measurable set `A` as first factor is convolving
+against the restriction of the measure to `A`. When `μ A` is finite, this reduces convolution by
+`A.indicator f` with respect to an arbitrary `μ` to convolution with respect to a finite measure. -/
+theorem indicator_mconvolution {A : Set G} (hA : NullMeasurableSet A μ) (f g : G → 𝕜) :
+    A.indicator f ⋆ₘ[μ] g = f ⋆ₘ[μ.restrict A] g := by
+  ext x
+  rw [mconvolution_def, mconvolution_def, ← integral_indicator₀ hA]
+  exact integral_congr_ae (.of_forall fun y ↦
+    (Set.indicator_mul_left A f fun y ↦ g (y⁻¹ * x)).symm)
 
 end Def
 

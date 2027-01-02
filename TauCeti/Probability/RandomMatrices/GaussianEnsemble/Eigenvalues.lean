@@ -60,9 +60,15 @@ permutations of the coordinates, gives the decreasing chamber mass `1 / n!`.
 * `TauCeti.Probability.map_comp_orderedEigenvalues_gueMeasure`,
   `TauCeti.Probability.map_comp_orderedEigenvalues_goeMeasure`: symmetric statistics of the
   eigenvalues have the law of the same statistic of the Hermite beta ensemble.
+* `lintegral_sum_embedding_comp_orderedEigenvalues_goeMeasure_eq_hermiteBetaEnsemble` in the
+  namespace `TauCeti.Probability`: sums of a function of `k` eigenvalues have the same expectation
+  as for the Hermite ensemble at `β = 1`.
 * `TauCeti.Probability.identDistrib_particleCount_orderedEigenvalues_goeMeasure`: the number of GOE
   eigenvalues in a window has the law of the number of particles of the Hermite ensemble at
-  `β = 1` in it.
+  `β = 1` in it. In particular both numbers have the same mean
+  (`lintegral_particleCount_orderedEigenvalues_goeMeasure_eq_hermiteBetaEnsemble`) and take each
+  value with the same probability
+  (`measureReal_goeMeasure_particleCount_orderedEigenvalues_eq_hermiteBetaEnsemble`).
 * `TauCeti.Probability.map_comp_eigenvalues_gaussianEnsemble`,
   `TauCeti.Probability.map_spectralMeasure_gaussianEnsemble`: the same, for `β = 1` and `β = 2`,
   for the matrices `TauCeti.Probability.gaussianEnsemble β n` built from independent standard
@@ -255,6 +261,26 @@ theorem map_comp_orderedEigenvalues_goeMeasure {X : Type*} [MeasurableSpace X]
     map_orderedEigenvalues_goeMeasure, map_smul_restrict_setOf_strictAnti_hermiteBetaEnsemble _
       hF hFσ]
 
+/-- **Statistics of `k` of the GOE eigenvalues.** For the GOE of size `n` with eigenvalues `λ` and
+every measurable `f ≥ 0`, the expected sum of `f (λ ∘ a)` over the injective choices `a` of `k`
+indices is the expected sum of `f (x ∘ a)` for the particles `x` of the Hermite ensemble at
+`β = 1`. -/
+theorem lintegral_sum_embedding_comp_orderedEigenvalues_goeMeasure_eq_hermiteBetaEnsemble {k : ℕ}
+    {f : (Fin k → ℝ) → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ H, ∑ a : Fin k ↪ Fin n, f (orderedEigenvalues H ∘ a) ∂goeMeasure n =
+      ∫⁻ x, ∑ a : Fin k ↪ Fin n, f (x ∘ a) ∂hermiteBetaEnsemble 1 n := by
+  let F : (Fin n → ℝ) → ℝ≥0∞ := fun x ↦ ∑ a : Fin k ↪ Fin n, f (x ∘ a)
+  have hF : Measurable F := Finset.measurable_fun_sum _ fun a _ ↦ hf.comp (by fun_prop)
+  have hFσ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ) : F (x ∘ σ) = F x :=
+    -- Reindexing by `a ↦ σ ∘ a`: `(x ∘ σ) ∘ a = x ∘ (σ ∘ a)`.
+    Fintype.sum_equiv ((Equiv.refl _).embeddingCongr σ) _ _ fun a ↦ congrArg f <| by
+      ext i
+      simp
+  have h : IdentDistrib (F ∘ orderedEigenvalues) F (goeMeasure n) (hermiteBetaEnsemble 1 n) :=
+    ⟨(hF.comp continuous_orderedEigenvalues.measurable).aemeasurable, hF.aemeasurable,
+      map_comp_orderedEigenvalues_goeMeasure hF hFσ⟩
+  exact h.lintegral_eq
+
 /-- **Eigenvalue counts of the GOE.** The number of GOE eigenvalues, counted with multiplicity, in a
 measurable window has the law of the number of particles of the Hermite ensemble at `β = 1` in
 it. -/
@@ -267,6 +293,27 @@ theorem identDistrib_particleCount_orderedEigenvalues_goeMeasure {B : Set ℝ}
   aemeasurable_snd := (measurable_particleCount hB).aemeasurable
   map_eq := map_comp_orderedEigenvalues_goeMeasure (measurable_particleCount hB)
     fun σ x ↦ particleCount_comp_equiv σ x B
+
+/-- The expected number of GOE eigenvalues in a measurable window is the expected number of
+particles of the Hermite ensemble at `β = 1` in it. -/
+theorem lintegral_particleCount_orderedEigenvalues_goeMeasure_eq_hermiteBetaEnsemble {B : Set ℝ}
+    (hB : MeasurableSet B) :
+    ∫⁻ H, particleCount (orderedEigenvalues H) B ∂goeMeasure n =
+      ∫⁻ x, particleCount x B ∂hermiteBetaEnsemble 1 n := by
+  have hc : Measurable fun k : ℕ ↦ (k : ℝ≥0∞) := measurable_of_countable _
+  simpa only [Function.comp_def] using
+    ((identDistrib_particleCount_orderedEigenvalues_goeMeasure hB).comp hc).lintegral_eq
+
+/-- The probability that exactly `k` GOE eigenvalues lie in a measurable window is the probability
+that exactly `k` particles of the Hermite ensemble at `β = 1` do. -/
+theorem measureReal_goeMeasure_particleCount_orderedEigenvalues_eq_hermiteBetaEnsemble {B : Set ℝ}
+    (hB : MeasurableSet B) (k : ℕ) :
+    (goeMeasure n).real {H | particleCount (orderedEigenvalues H) B = k} =
+      (hermiteBetaEnsemble 1 n).real {x | particleCount x B = k} := by
+  have h := (identDistrib_particleCount_orderedEigenvalues_goeMeasure (n := n) hB).measure_mem_eq
+    (measurableSet_singleton k)
+  simp only [Set.preimage, Set.mem_singleton_iff] at h
+  rw [measureReal_def, measureReal_def, h]
 
 /-! ### The matrices built from Gaussian coordinates -/
 

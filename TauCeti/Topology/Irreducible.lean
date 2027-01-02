@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Irreducible
+public import Mathlib.Topology.LocallyFinite
 
 /-!
 # Irreducible components: preimages, images and the component through a point
@@ -24,6 +25,9 @@ irreducible components. When every point lies on a unique irreducible component,
 whose stalks are integral domains, this map sends a point to the component containing it, and
 `Homeomorph.irreducibleComponentsEquiv h` carries the component through `x` to the component
 through `h x`.
+
+A preirreducible space has at most one irreducible component, hence finitely many
+(`PreirreducibleSpace.finite_irreducibleComponents`).
 
 An irreducible component has nonempty interior when there are only finitely many components, and
 more generally when it meets an open subset with finitely many components. In both cases it is the
@@ -48,6 +52,31 @@ Under a map with discrete fibres, a preirreducible set is a single point at most
 image is (`IsPreirreducible.subsingleton_image_iff`). A space is preirreducible when it injects
 into a space in which the image of every nonempty open set has dense interior
 (`Function.Injective.isPreirreducible_univ_of_dense_interior_image`).
+
+An irreducible subset of a locally finite union of closed sets lies in one of them
+(`IsIrreducible.exists_subset_of_subset_iUnion`,
+`IsIrreducible.exists_mem_subset_of_subset_sUnion`). Consequently, for a set that is the
+union of a locally finite family of irreducible closed sets (possibly with repetitions or nested
+members), the maximal irreducible subsets—equivalently, the maximal irreducible closed subsets
+(`IsClosed.maximal_isClosed_and_isIrreducible_subset_iff`)—are exactly the inclusion-maximal
+members (`LocallyFinite.maximal_isIrreducible_subset_sUnion_iff`,
+`LocallyFinite.maximal_isIrreducible_subset_iUnion_iff`,
+`LocallyFinite.maximal_isClosed_and_isIrreducible_subset_iUnion_iff`). In particular, two locally
+finite families of irreducible closed sets with the same union have the same maximal members
+(`LocallyFinite.setOf_maximal_mem_eq_of_sUnion_eq`), a locally finite cover of the whole space
+computes `irreducibleComponents X` (`LocallyFinite.irreducibleComponents_eq_setOf_maximal_mem`),
+and an irredundant locally finite decomposition into irreducible closed sets is unique, both as a
+set of subsets (`LocallyFinite.eq_setOf_maximal_isIrreducible_of_isAntichain`) and as an indexed
+family up to a unique bijection of indices (`LocallyFinite.existsUnique_equiv_eq_of_iUnion_eq`).
+Every closed set with finitely many irreducible components has a unique irredundant finite
+decomposition into irreducible closed sets
+(`IsClosed.existsUnique_finite_isAntichain_isIrreducible`).
+
+## References
+
+* The Stacks Project, Tag 0052, *Noetherian topological spaces*.
+* G. Baumslag, A. Myasnikov, V. Remeslennikov, *Algebraic geometry over groups I. Algebraic sets
+  and ideal theory*, J. Algebra 219 (1999), §3.6, Proposition 11.
 -/
 
 public section
@@ -55,6 +84,14 @@ public section
 open Set
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+
+/-- A preirreducible space has finitely many irreducible components, at most one. -/
+instance PreirreducibleSpace.finite_irreducibleComponents [PreirreducibleSpace X] :
+    Finite (irreducibleComponents X) :=
+  Set.Finite.to_subtype <| (finite_singleton univ).subset fun _ hC ↦
+    (subset_univ _).antisymm <|
+      hC.2 ⟨hC.1.nonempty.mono (subset_univ _), PreirreducibleSpace.isPreirreducible_univ⟩
+        (subset_univ _)
 
 /-- The complement of a finite union of irreducible components is open. -/
 theorem Set.Finite.isOpen_compl_sUnion_of_subset_irreducibleComponents {s : Set (Set X)}
@@ -351,3 +388,187 @@ theorem Function.Injective.isPreirreducible_univ_of_dense_interior_image {f : X 
   obtain ⟨x, hx, rfl⟩ := interior_subset hyV
   obtain ⟨x', hx', hxx'⟩ := interior_subset hyW
   exact ⟨x, hx, hf hxx' ▸ hx'⟩
+
+/-! ### Locally finite unions of irreducible closed sets -/
+
+/-- An irreducible subset of a locally finite union of closed sets is contained in one of them. -/
+theorem IsIrreducible.exists_subset_of_subset_iUnion {Z : Set X} (hZ : IsIrreducible Z)
+    {ι : Type*} {C : ι → Set X} (hC : LocallyFinite C) (hc : ∀ i, IsClosed (C i))
+    (hZC : Z ⊆ ⋃ i, C i) : ∃ i, Z ⊆ C i := by
+  obtain ⟨z, hz⟩ := hZ.nonempty
+  have hF := hC.point_finite z
+  have hKc : IsClosed (⋃ i : {i // z ∉ C i}, C i) :=
+    (hC.comp_injective Subtype.val_injective).isClosed_iUnion fun i ↦ hc i
+  have hsub : Z ⊆ ⋃ i ∈ {i | z ∈ C i}, C i := by
+    refine (isPreirreducible_iff_isClosed_union_isClosed.1 hZ.2 _ _ hKc
+      (hF.isClosed_biUnion fun i _ ↦ hc i) fun x hx ↦ ?_).resolve_left fun hZK ↦ ?_
+    · obtain ⟨i, hi⟩ := mem_iUnion.1 (hZC hx)
+      by_cases hzi : z ∈ C i
+      · exact Or.inr (mem_biUnion hzi hi)
+      · exact Or.inl (mem_iUnion.2 ⟨⟨i, hzi⟩, hi⟩)
+    · obtain ⟨⟨i, hzi⟩, hi⟩ := mem_iUnion.1 (hZK hz)
+      exact hzi hi
+  have hF' : (C '' {i | z ∈ C i}).Finite := hF.image C
+  obtain ⟨t, ht, hZt⟩ := isIrreducible_iff_sUnion_isClosed.1 hZ hF'.toFinset
+    (by simpa [hF'.mem_toFinset] using fun i _ ↦ hc i)
+    (by simpa [sUnion_image] using hsub)
+  obtain ⟨i, -, rfl⟩ := hF'.mem_toFinset.1 ht
+  exact ⟨i, hZt⟩
+
+/-- An irreducible subset of a locally finite union of closed sets is contained in one of them. -/
+theorem IsIrreducible.exists_mem_subset_of_subset_sUnion {Z : Set X} (hZ : IsIrreducible Z)
+    {S : Set (Set X)} (hS : LocallyFinite ((↑) : S → Set X)) (hSc : ∀ t ∈ S, IsClosed t)
+    (hZS : Z ⊆ ⋃₀ S) : ∃ t ∈ S, Z ⊆ t := by
+  simpa using hZ.exists_subset_of_subset_iUnion hS (fun t ↦ hSc t t.property)
+    (sUnion_eq_iUnion ▸ hZS)
+
+/-- The maximal irreducible subsets of a locally finite union of irreducible closed sets are
+exactly the inclusion-maximal members of the union. The members need not be pairwise
+incomparable. -/
+theorem LocallyFinite.maximal_isIrreducible_subset_sUnion_iff {S : Set (Set X)}
+    (hS : LocallyFinite ((↑) : S → Set X)) (hSc : ∀ t ∈ S, IsClosed t)
+    (hSi : ∀ t ∈ S, IsIrreducible t) {Z : Set X} :
+    Maximal (fun Z ↦ IsIrreducible Z ∧ Z ⊆ ⋃₀ S) Z ↔ Maximal (· ∈ S) Z :=
+  maximal_iff_maximal_of_imp_of_forall
+    (fun _ ht ↦ ⟨hSi _ ht, subset_sUnion_of_mem ht⟩)
+    (fun _ hW ↦ by
+      obtain ⟨t, ht, hWt⟩ := hW.1.exists_mem_subset_of_subset_sUnion hS hSc hW.2
+      exact ⟨t, hWt, ht⟩)
+
+/-- The maximal irreducible closed subsets of a closed set are its maximal irreducible subsets. -/
+theorem IsClosed.maximal_isClosed_and_isIrreducible_subset_iff {Y : Set X} (hY : IsClosed Y)
+    {Z : Set X} :
+    Maximal (fun Z ↦ IsClosed Z ∧ IsIrreducible Z ∧ Z ⊆ Y) Z ↔
+      Maximal (fun Z ↦ IsIrreducible Z ∧ Z ⊆ Y) Z :=
+  (maximal_iff_maximal_of_imp_of_forall
+    (fun _ hW ↦ hW.2)
+    (fun _ hW ↦ ⟨closure _, subset_closure, isClosed_closure, hW.1.closure,
+      closure_minimal hW.2 hY⟩)).symm
+
+/-- The maximal irreducible subsets of the union of a locally finite family of irreducible closed
+sets `C i` are exactly the inclusion-maximal `C i`. The family may contain repeated members and
+members contained in other members. -/
+theorem LocallyFinite.maximal_isIrreducible_subset_iUnion_iff {ι : Type*} {C : ι → Set X}
+    (hC : LocallyFinite C) (hc : ∀ i, IsClosed (C i)) (hi : ∀ i, IsIrreducible (C i))
+    {Z : Set X} :
+    Maximal (fun Z ↦ IsIrreducible Z ∧ Z ⊆ ⋃ i, C i) Z ↔
+      ∃ i, Z = C i ∧ ∀ j, C i ⊆ C j → C j ⊆ C i := by
+  rw [← sUnion_range, hC.on_range.maximal_isIrreducible_subset_sUnion_iff
+    (forall_mem_range.2 hc) (forall_mem_range.2 hi)]
+  constructor
+  · rintro ⟨⟨i, rfl⟩, h⟩
+    exact ⟨i, rfl, fun j hj ↦ h ⟨j, rfl⟩ hj⟩
+  · rintro ⟨i, rfl, h⟩
+    exact ⟨⟨i, rfl⟩, by rintro _ ⟨j, rfl⟩ hj; exact h j hj⟩
+
+/-- The maximal irreducible closed subsets of the union of a locally finite family of irreducible
+closed sets `C i` are exactly the inclusion-maximal `C i`. The family may contain repeated members
+and members contained in other members. -/
+theorem LocallyFinite.maximal_isClosed_and_isIrreducible_subset_iUnion_iff {ι : Type*}
+    {C : ι → Set X} (hC : LocallyFinite C) (hc : ∀ i, IsClosed (C i))
+    (hi : ∀ i, IsIrreducible (C i)) {Z : Set X} :
+    Maximal (fun Z ↦ IsClosed Z ∧ IsIrreducible Z ∧ Z ⊆ ⋃ i, C i) Z ↔
+      ∃ i, Z = C i ∧ ∀ j, C i ⊆ C j → C j ⊆ C i := by
+  rw [(hC.isClosed_iUnion hc).maximal_isClosed_and_isIrreducible_subset_iff,
+    hC.maximal_isIrreducible_subset_iUnion_iff hc hi]
+
+/-- Two locally finite families of irreducible closed sets with the same union have the same
+inclusion-maximal members: adding or removing members contained in other members changes
+neither. -/
+theorem LocallyFinite.setOf_maximal_mem_eq_of_sUnion_eq {S T : Set (Set X)}
+    (hS : LocallyFinite ((↑) : S → Set X)) (hSc : ∀ t ∈ S, IsClosed t)
+    (hSi : ∀ t ∈ S, IsIrreducible t) (hT : LocallyFinite ((↑) : T → Set X))
+    (hTc : ∀ t ∈ T, IsClosed t) (hTi : ∀ t ∈ T, IsIrreducible t) (h : ⋃₀ S = ⋃₀ T) :
+    {Z | Maximal (· ∈ S) Z} = {Z | Maximal (· ∈ T) Z} := by
+  refine Set.ext fun Z ↦ (hS.maximal_isIrreducible_subset_sUnion_iff hSc hSi).symm.trans ?_
+  rw [h]
+  exact hT.maximal_isIrreducible_subset_sUnion_iff hTc hTi
+
+/-- If a locally finite family of irreducible closed sets covers the whole space, then the
+irreducible components of the space are the inclusion-maximal members of the cover. -/
+theorem LocallyFinite.irreducibleComponents_eq_setOf_maximal_mem {S : Set (Set X)}
+    (hS : LocallyFinite ((↑) : S → Set X)) (hSc : ∀ t ∈ S, IsClosed t)
+    (hSi : ∀ t ∈ S, IsIrreducible t) (hSU : ⋃₀ S = univ) :
+    irreducibleComponents X = {Z | Maximal (· ∈ S) Z} := by
+  refine Set.ext fun Z ↦ Iff.trans ?_ (hS.maximal_isIrreducible_subset_sUnion_iff hSc hSi)
+  simp [irreducibleComponents, hSU]
+
+/-- If `C i` is an irreducible, inclusion-maximal member of a locally finite family of closed sets
+`C` and `D` is a locally finite family of irreducible closed sets with
+`C i ⊆ ⋃ k, D k ⊆ ⋃ j, C j`, then `C i` equals an inclusion-maximal `D k`. The other `C j` need
+not be irreducible, and members of either family may be repeated or contained in one another. -/
+theorem LocallyFinite.exists_eq_of_subset_iUnion_of_iUnion_subset {ι κ : Type*} {C : ι → Set X}
+    {D : κ → Set X} (hClf : LocallyFinite C) (hCc : ∀ j, IsClosed (C j))
+    (hDlf : LocallyFinite D) (hDc : ∀ k, IsClosed (D k)) (hDi : ∀ k, IsIrreducible (D k))
+    {i : ι} (hCD : C i ⊆ ⋃ k, D k) (hDC : ⋃ k, D k ⊆ ⋃ j, C j) (hCi : IsIrreducible (C i))
+    (hC : ∀ j, C i ⊆ C j → C j ⊆ C i) :
+    ∃ k, C i = D k ∧ ∀ l, D k ⊆ D l → D l ⊆ D k := by
+  refine (hDlf.maximal_isIrreducible_subset_iUnion_iff hDc hDi).1
+    ⟨⟨hCi, hCD⟩, fun W hW hCW ↦ ?_⟩
+  obtain ⟨j, hj⟩ := hW.1.exists_subset_of_subset_iUnion hClf hCc (hW.2.trans hDC)
+  exact hj.trans (hC j (hCW.trans hj))
+
+/-! ### Irredundant decompositions -/
+
+/-- The members of an irredundant locally finite decomposition into irreducible closed sets are
+exactly the maximal irreducible subsets of their union. In particular such a decomposition is
+unique. -/
+theorem LocallyFinite.eq_setOf_maximal_isIrreducible_of_isAntichain {S : Set (Set X)}
+    (hS : LocallyFinite ((↑) : S → Set X)) (hSc : ∀ t ∈ S, IsClosed t)
+    (hSi : ∀ t ∈ S, IsIrreducible t) (hSa : IsAntichain (· ⊆ ·) S) :
+    S = {Z | Maximal (fun Z ↦ IsIrreducible Z ∧ Z ⊆ ⋃₀ S) Z} :=
+  Set.ext fun _ ↦ hSa.maximal_mem_iff.symm.trans
+    (hS.maximal_isIrreducible_subset_sUnion_iff hSc hSi).symm
+
+/-- Two irredundant locally finite decompositions of the same set into irreducible closed sets
+agree up to a unique bijection of their indices. -/
+theorem LocallyFinite.existsUnique_equiv_eq_of_iUnion_eq {ι κ : Type*} {C : ι → Set X}
+    {D : κ → Set X} (hClf : LocallyFinite C) (hCc : ∀ i, IsClosed (C i))
+    (hCi : ∀ i, IsIrreducible (C i)) (hC : ∀ i j, C i ⊆ C j → i = j)
+    (hDlf : LocallyFinite D) (hDc : ∀ k, IsClosed (D k)) (hDi : ∀ k, IsIrreducible (D k))
+    (hD : ∀ k l, D k ⊆ D l → k = l) (h : ⋃ i, C i = ⋃ k, D k) :
+    ∃! e : ι ≃ κ, ∀ i, C i = D (e i) := by
+  have hCinj : Function.Injective C := fun i j hij ↦ hC i j hij.le
+  have hDinj : Function.Injective D := fun k l hkl ↦ hD k l hkl.le
+  have hCa : IsAntichain (· ⊆ ·) (range C) := by
+    rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hne hij
+    exact hne (congrArg C (hC i j hij))
+  have hDa : IsAntichain (· ⊆ ·) (range D) := by
+    rintro _ ⟨k, rfl⟩ _ ⟨l, rfl⟩ hne hkl
+    exact hne (congrArg D (hD k l hkl))
+  have hr : range C = range D := by
+    rw [hClf.on_range.eq_setOf_maximal_isIrreducible_of_isAntichain (forall_mem_range.2 hCc)
+        (forall_mem_range.2 hCi) hCa,
+      hDlf.on_range.eq_setOf_maximal_isIrreducible_of_isAntichain (forall_mem_range.2 hDc)
+        (forall_mem_range.2 hDi) hDa, sUnion_range, sUnion_range, h]
+  have he := Equiv.map_ofInjectiveRange_apply hCinj hDinj hr
+  exact ⟨.ofInjectiveRange C D hCinj hDinj hr, fun i ↦ (he i).symm,
+    fun e he' ↦ Equiv.ext fun i ↦ hDinj ((he' i).symm.trans (he i).symm)⟩
+
+/-- Every closed set with finitely many irreducible components has a unique irredundant finite
+decomposition into irreducible closed sets. -/
+theorem IsClosed.existsUnique_finite_isAntichain_isIrreducible {s : Set X} (hs : IsClosed s)
+    [Finite (irreducibleComponents s)] :
+    ∃! S : Set (Set X), S.Finite ∧ (∀ t ∈ S, IsClosed t) ∧ (∀ t ∈ S, IsIrreducible t) ∧
+      IsAntichain (· ⊆ ·) S ∧ s = ⋃₀ S := by
+  let S : Set (Set X) := ((↑) '' ·) '' irreducibleComponents s
+  have hSf : S.Finite := (toFinite (irreducibleComponents s)).image _
+  have hSc : ∀ t ∈ S, IsClosed t := by
+    rintro _ ⟨C, hC, rfl⟩
+    exact hs.isClosedEmbedding_subtypeVal.isClosedMap _
+      (isClosed_of_mem_irreducibleComponents C hC)
+  have hSi : ∀ t ∈ S, IsIrreducible t := by
+    rintro _ ⟨C, hC, rfl⟩
+    exact hC.1.image _ continuous_subtypeVal.continuousOn
+  have hSanti : IsAntichain (· ⊆ ·) S :=
+    (setOfPred_maximal_antichain IsIrreducible).image (Subtype.val '' ·)
+      fun _ _ h ↦ (image_subset_image_iff Subtype.val_injective).1 h
+  have hsU : s = ⋃₀ S := by
+    simp [S, ← image_iUnion₂, ← sUnion_eq_biUnion, sUnion_irreducibleComponents]
+  refine ⟨S, ⟨hSf, hSc, hSi, hSanti, hsU⟩, ?_⟩
+  rintro T ⟨hTf, hTc, hTi, hTanti, hTs⟩
+  have := hSf.to_subtype
+  have := hTf.to_subtype
+  rw [(locallyFinite_of_finite _).eq_setOf_maximal_isIrreducible_of_isAntichain hTc hTi hTanti,
+    (locallyFinite_of_finite _).eq_setOf_maximal_isIrreducible_of_isAntichain hSc hSi hSanti,
+    ← hTs, ← hsU]

@@ -10,8 +10,7 @@ public import TauCeti.Probability.RandomSums.Norm.Double
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
-import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.Probability.RandomSums.Norm.Comparison
 import TauCeti.Probability.RandomSums.Norm.Orthogonal
 
 /-!
@@ -19,12 +18,12 @@ import TauCeti.Probability.RandomSums.Norm.Orthogonal
 
 If the `q`-th moment of every single random sum is at most `K` times its `p`-th moment,
 where `p ≤ q`, the corresponding double random sums satisfy the same comparison with
-multiplier `K²`. Apply the single-sum bound in each variable and interchange the mixed
-moments by Minkowski's inequality. On a probability space a multiplier at least one
-also covers the reverse ordering, by monotonicity of moments. For a unimodular probability
-law every multiplier is admissible in the reverse ordering as well, since testing on one
-vector of nonzero norm shows that it is at least one. No independence of the products of row
-and column coefficients is needed.
+multiplier `K²`. This is the case of equal laws in
+`MeasureTheory.Measure.doubleNorm_le_sq_mul_of_lawNorm_le`. On a probability space a
+multiplier at least one also covers the reverse ordering, by monotonicity of moments. For a
+unimodular probability law every multiplier is admissible in the reverse ordering as well,
+since testing on one vector of nonzero norm shows that it is at least one. No independence of
+the products of row and column coefficients is needed.
 
 ## References
 
@@ -39,7 +38,7 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-variable {𝕜 E ι κ : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+variable {𝕜 E ι κ : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
   [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   [Fintype ι] [Fintype κ] {ν : Measure 𝕜} [SigmaFinite ν]
   {p q : ℝ≥0∞} {K : ℝ≥0}
@@ -48,41 +47,9 @@ variable {𝕜 E ι κ : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace
 with the squared multiplier. This includes moments below one and the essential supremum,
 arbitrary sigma-finite coefficient laws, and incomplete seminormed spaces. -/
 theorem MomentBound.doubleNorm_le (h : MomentBound ν E q p K) (hpq : p ≤ q)
-    (x : ι × κ → E) : doubleNorm ν q x ≤ (K : ℝ≥0∞) ^ 2 * doubleNorm ν p x := by
-  classical
-  let μ := Measure.pi fun _ : ι ↦ ν
-  let ρ := Measure.pi fun _ : κ ↦ ν
-  let F : (ι → 𝕜) × (κ → 𝕜) → E :=
-    fun z ↦ ∑ i, ∑ j, (z.1 i * z.2 j) • x (i, j)
-  have hF : AEStronglyMeasurable F (μ.prod ρ) :=
-    (stronglyMeasurable_sum_sum_mul_smul x).aestronglyMeasurable
-  have hcol (a : ι → 𝕜) :
-      eLpNorm (fun b ↦ F (a, b)) q ρ ≤ K * eLpNorm (fun b ↦ F (a, b)) p ρ := by
-    have hsum : (fun b : κ → 𝕜 ↦ ∑ j, b j • ∑ i, a i • x (i, j)) =
-        fun b ↦ F (a, b) := by
-      funext b
-      simp only [F, Finset.smul_sum, smul_smul]
-      rw [Finset.sum_comm]
-      simp only [mul_comm (b _)]
-    simpa only [hsum] using h.eLpNorm_sum_smul_le (fun j ↦ ∑ i, a i • x (i, j))
-  have hrow (b : κ → 𝕜) :
-      eLpNorm (fun a ↦ F (a, b)) q μ ≤ K * eLpNorm (fun a ↦ F (a, b)) p μ := by
-    simpa only [F, Finset.smul_sum, smul_smul] using
-      h.eLpNorm_sum_smul_le (fun i ↦ ∑ j, b j • x (i, j))
-  calc
-    doubleNorm ν q x = eLpNorm (fun a ↦ eLpNorm (fun b ↦ F (a, b)) q ρ) q μ :=
-      (doubleNorm_def ν q x).trans (eLpNorm_prod_eq_eLpNorm_eLpNorm hF)
-    _ ≤ K * eLpNorm (fun a ↦ eLpNorm (fun b ↦ F (a, b)) p ρ) q μ :=
-      eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' q hF.eLpNorm_prod_right
-        (.of_forall fun a ↦ by simpa only [eNorm_eq_self] using hcol a)
-    _ ≤ K * eLpNorm (fun b ↦ eLpNorm (fun a ↦ F (a, b)) q μ) p ρ :=
-      mul_le_mul' le_rfl (eLpNorm_eLpNorm_swap_le hF.prod_swap hpq)
-    _ ≤ K * (K * eLpNorm (fun b ↦ eLpNorm (fun a ↦ F (a, b)) p μ) p ρ) :=
-      mul_le_mul' le_rfl (eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p hF.eLpNorm_prod_left
-        (.of_forall fun b ↦ by simpa only [eNorm_eq_self] using hrow b))
-    _ = (K : ℝ≥0∞) ^ 2 * doubleNorm ν p x := by
-      rw [← eLpNorm_prod_eq_eLpNorm_eLpNorm_left hF, ← mul_assoc, ← pow_two]
-      rw [doubleNorm_def]
+    (x : ι × κ → E) : doubleNorm ν q x ≤ (K : ℝ≥0∞) ^ 2 * doubleNorm ν p x :=
+  doubleNorm_le_sq_mul_of_lawNorm_le
+    (fun n y ↦ by simpa only [lawNorm_def] using momentBound_iff.1 h n y) hpq x
 
 omit [SigmaFinite ν] in
 /-- On a probability space, a single-sum multiplier at least one gives its squared

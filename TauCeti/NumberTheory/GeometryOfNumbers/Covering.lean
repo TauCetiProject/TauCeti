@@ -161,8 +161,7 @@ private theorem exists_mem_norm_sub_le_sq_div_of_tsum_gaussian_outside_le
     (u : E) :
     ∃ x ∈ L, ‖u - x‖ ≤ r ^ 2 / successiveMin (dual L) (ConvexBody.closedUnitBall E) ⟨0, hn⟩ := by
   let d := successiveMin (dual L) (ConvexBody.closedUnitBall E) ⟨0, hn⟩
-  have hd : 0 < d := successiveMin_pos (dual L)
-    (ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall) _
+  have hd : 0 < d := successiveMin_pos (dual L) ConvexBody.zero_mem_interior_closedUnitBall _
   -- Scale `L` by `c = d / r`, so that the nonzero dual vectors have norm at least `r`.
   let c := d / r
   have hc : 0 < c := div_pos hd hr

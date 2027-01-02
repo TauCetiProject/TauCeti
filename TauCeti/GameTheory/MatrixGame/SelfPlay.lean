@@ -38,6 +38,9 @@ of the two algorithms give `ε ≤ Δ (√|ι| + √|κ|) / √T`.
 
 ## Main results
 
+* `Matrix.payoff_sub_payoff_le_of_sum_sub_le`: the bound `(R₁ + R₂) / T` on
+  `payoff M x' ybar - payoff M xbar y'` when `R₁` and `R₂` bound the regrets against the single
+  comparators `x'` and `y'`, which may be arbitrary vectors.
 * `Matrix.payoff_sub_payoff_le_of_regret_le`: the duality gap bound `(R₁ + R₂) / T` for the
   averaged plays.
 * `Matrix.isApproxNash_neg_of_regret_le`: for `T ≥ 1` and mixed plays, the averaged plays are an
@@ -65,6 +68,24 @@ namespace Matrix
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 
+/-- If over `T` rounds the plays `x t` earn at most `R₁` less than `x'` against the payoff vectors
+`M *ᵥ y t`, and the plays `y t` earn at most `R₂` less than `y'` against the payoff vectors
+`-(x t ᵥ* M)`, then the averaged plays `xbar` and `ybar` satisfy
+`payoff M x' ybar - payoff M xbar y' ≤ (R₁ + R₂) / T`. The plays and the comparators `x'` and `y'`
+may be arbitrary vectors. -/
+theorem payoff_sub_payoff_le_of_sum_sub_le (M : Matrix ι κ ℝ) {x : ℕ → ι → ℝ} {y : ℕ → κ → ℝ}
+    {T : ℕ} {R₁ R₂ : ℝ} {x' : ι → ℝ} {y' : κ → ℝ}
+    (hx : ∑ t ∈ range T, (x' ⬝ᵥ (M *ᵥ y t) - x t ⬝ᵥ (M *ᵥ y t)) ≤ R₁)
+    (hy : ∑ t ∈ range T, (y' ⬝ᵥ -(x t ᵥ* M) - y t ⬝ᵥ -(x t ᵥ* M)) ≤ R₂) :
+    M.payoff x' ((T : ℝ)⁻¹ • ∑ t ∈ range T, y t) -
+        M.payoff ((T : ℝ)⁻¹ • ∑ t ∈ range T, x t) y' ≤ (R₁ + R₂) / T := by
+  have e (t : ℕ) (z : κ → ℝ) : z ⬝ᵥ -(x t ᵥ* M) = -M.payoff (x t) z := by
+    rw [dotProduct_neg, dotProduct_comm, payoff_eq_vecMul_dotProduct]
+  simp only [e, ← payoff_def, sum_sub_distrib, sum_neg_distrib] at hx hy
+  simp only [payoff_smul_left, payoff_smul_right, payoff_sum_left, payoff_sum_right, ← mul_sub,
+    div_eq_inv_mul]
+  exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+
 /-- **The duality gap of no-regret play.** Let the row player play `x t` with regret at most `R₁`
 against the payoff vectors `M *ᵥ y t`, and the column player play `y t` with regret at most `R₂`
 against the payoff vectors `-(x t ᵥ* M)`, over `T` rounds. Then the averaged plays `xbar` and
@@ -78,18 +99,11 @@ theorem payoff_sub_payoff_le_of_regret_le (M : Matrix ι κ ℝ) {x : ℕ → ι
         M.payoff ((T : ℝ)⁻¹ • ∑ t ∈ range T, x t) y' ≤ (R₁ + R₂) / T := by
   -- The regrets against the mixed comparators `x'` and `y'` are averages of the regrets against
   -- single actions.
-  have h₁ : ∑ t ∈ range T, (x' ⬝ᵥ (M *ᵥ y t) - x t ⬝ᵥ (M *ᵥ y t)) ≤ R₁ := by
-    rw [sum_sub_eq_sum_mul_regret x _ (mem_simplex_iff.1 hx').2]
+  refine M.payoff_sub_payoff_le_of_sum_sub_le ?_ ?_
+  · rw [sum_sub_eq_sum_mul_regret x _ (mem_simplex_iff.1 hx').2]
     exact dotProduct_le_of_mem_simplex hx' hx
-  have h₂ : ∑ t ∈ range T, (y' ⬝ᵥ -(x t ᵥ* M) - y t ⬝ᵥ -(x t ᵥ* M)) ≤ R₂ := by
-    rw [sum_sub_eq_sum_mul_regret y _ (mem_simplex_iff.1 hy').2]
+  · rw [sum_sub_eq_sum_mul_regret y _ (mem_simplex_iff.1 hy').2]
     exact dotProduct_le_of_mem_simplex hy' hy
-  have e (t : ℕ) (z : κ → ℝ) : z ⬝ᵥ -(x t ᵥ* M) = -M.payoff (x t) z := by
-    rw [dotProduct_neg, dotProduct_comm, payoff_eq_vecMul_dotProduct]
-  simp only [e, ← payoff_def, sum_sub_distrib, sum_neg_distrib] at h₁ h₂
-  simp only [payoff_smul_left, payoff_smul_right, payoff_sum_left, payoff_sum_right, ← mul_sub,
-    div_eq_inv_mul]
-  exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
 
 /-- **No-regret play gives an approximate equilibrium.** If over `T ≥ 1` rounds the row player
 plays mixed strategies `x t` with regret at most `R₁` against `M *ᵥ y t` and the column player
@@ -207,16 +221,6 @@ theorem payoff_sub_payoff_selfPlay_le {A : OnlineAlgorithm ι} {B : OnlineAlgori
     exact hBR _ (hasRange_neg_vecMul hM (selfPlay_fst_mem_simplex hA B M)) b
 
 end OnlineAlgorithm
-
-/-- Regret matching and regret matching+ play mixed strategies, and have regret at most
-`Δ √(n T)` after `T` rounds against every payoff sequence of range `Δ` over `n` actions. -/
-private theorem mem_simplex_and_regret_le_of_regretMatching [Nonempty ι] {A : OnlineAlgorithm ι}
-    (hA : A = regretMatching ∨ A = regretMatchingPlus) (Δ : ℝ) (T : ℕ) :
-    (∀ t h, A t h ∈ simplex ι) ∧
-      ∀ u, HasRange u Δ → ∀ a, regret (A.play u) u T a ≤ Δ * √(Fintype.card ι * T) := by
-  rcases hA with rfl | rfl
-  · exact ⟨regretMatching_mem_simplex, fun u hu ↦ regret_regretMatching_play_le u hu T⟩
-  · exact ⟨regretMatchingPlus_mem_simplex, fun u hu ↦ regret_regretMatchingPlus_play_le u hu T⟩
 
 /-- **Regret-matching self-play.** Let the entries of `M` lie in the interval `[c, c + Δ]`, and let
 each player run regret matching or regret matching+ against the other. After `T` rounds the

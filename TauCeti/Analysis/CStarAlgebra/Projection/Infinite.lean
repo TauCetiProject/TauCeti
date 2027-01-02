@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Star.Projection
 public import Mathlib.Analysis.Matrix.Order
 public import TauCeti.Algebra.Star.PartialIsometry
+import Mathlib.Algebra.Star.Orthogonal
 import TauCeti.Algebra.Order.Star.Basic
 
 /-!
@@ -24,7 +25,13 @@ proper star (for instance a C⋆-algebra) an infinite projection is nonzero
 (`TauCeti.IsInfiniteProjection.ne_zero`), while `p = 0` is properly infinite
 (`TauCeti.isProperlyInfiniteProjection_zero`). A nonzero properly infinite projection is infinite
 (`TauCeti.IsProperlyInfiniteProjection.isInfiniteProjection`): if `vv⋆ = p`, then `ww⋆ ≤ p` and
-`p · ww⋆ = 0` force `ww⋆ = 0`, hence `w = 0` and `p = w⋆w = 0`.
+`p · ww⋆ = 0` force `ww⋆ = 0`, hence `w = 0` and `p = w⋆w = 0`. A projection above an infinite
+projection is infinite (`TauCeti.IsInfiniteProjection.of_le`), and a commutative ring has no
+infinite projection (`TauCeti.not_isInfiniteProjection_of_isMulCommutative`). Infiniteness is
+preserved by injective `⋆`-homomorphisms (`TauCeti.IsInfiniteProjection.map`) and invariant under
+`⋆`-isomorphisms (`TauCeti.isInfiniteProjection_map_iff`). Proper infiniteness is preserved by
+all `⋆`-homomorphisms (`TauCeti.IsProperlyInfiniteProjection.map`) and likewise invariant under
+`⋆`-isomorphisms (`TauCeti.isProperlyInfiniteProjection_map_iff`).
 
 Both notions are invariant under Murray–von Neumann equivalence: if `u⋆u = p` and `uu⋆ = q`,
 the witnesses `v` of `p` give witnesses `u v u⋆` of `q`
@@ -106,7 +113,90 @@ theorem IsInfiniteProjection.ne_zero [IsProperStar R] {p : R} (hp : IsInfinitePr
 theorem not_isInfiniteProjection_zero [IsProperStar R] : ¬ IsInfiniteProjection (0 : R) :=
   fun h ↦ h.ne_zero rfl
 
+/-- A commutative ring has no infinite projection. -/
+@[simp]
+theorem not_isInfiniteProjection_of_isMulCommutative [IsMulCommutative R] (p : R) :
+    ¬ IsInfiniteProjection p := by
+  -- `v⋆v = vv⋆` for every `v`.
+  rintro ⟨-, v, hv, -, hne⟩
+  exact hne (by rw [mul_comm' v, hv])
+
+section Map
+
+variable {F S : Type*} [NonUnitalRing S] [StarRing S] [PartialOrder S] [StarOrderedRing R]
+  [StarOrderedRing S]
+
+/-- An injective `⋆`-homomorphism maps infinite projections to infinite projections. -/
+theorem IsInfiniteProjection.map [FunLike F R S] [NonUnitalRingHomClass F R S]
+    [StarHomClass F R S] {p : R} (hp : IsInfiniteProjection p) (f : F)
+    (hf : Function.Injective f) : IsInfiniteProjection (f p) := by
+  obtain ⟨hpp, v, hv, hvp, hne⟩ := hp
+  refine ⟨hpp.map f, f v, by rw [← map_star, ← map_mul, hv], ?_, ?_⟩ <;>
+    rw [← map_star, ← map_mul]
+  · exact OrderHomClass.mono f hvp
+  · exact hf.ne hne
+
+/-- Infiniteness of projections is invariant under `⋆`-isomorphism. -/
+@[simp]
+theorem isInfiniteProjection_map_iff [EquivLike F R S] [StarRingEquivClass F R S] (e : F) {p : R} :
+    IsInfiniteProjection (e p) ↔ IsInfiniteProjection p := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.map e (EquivLike.injective e)⟩
+  have hp : (StarRingEquiv.ofClass e).symm (e p) = p := EquivLike.inv_apply_apply e p
+  exact hp ▸ h.map (StarRingEquiv.ofClass e).symm (EquivLike.injective _)
+
+/-- A `⋆`-homomorphism maps properly infinite projections to properly infinite projections. No
+injectivity is needed, since the definition has no `≠` clause. -/
+theorem IsProperlyInfiniteProjection.map [FunLike F R S] [NonUnitalRingHomClass F R S]
+    [StarHomClass F R S] {p : R} (hp : IsProperlyInfiniteProjection p) (f : F) :
+    IsProperlyInfiniteProjection (f p) := by
+  obtain ⟨hpp, v, w, hv, hw, hvp, hwp, hvw⟩ := hp
+  refine ⟨hpp.map f, f v, f w, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [← map_star, ← map_mul]
+  · rw [hv]
+  · rw [hw]
+  · exact OrderHomClass.mono f hvp
+  · exact OrderHomClass.mono f hwp
+  · rw [hvw, map_zero]
+
+/-- Proper infiniteness of projections is invariant under `⋆`-isomorphism. -/
+@[simp]
+theorem isProperlyInfiniteProjection_map_iff [EquivLike F R S] [StarRingEquivClass F R S] (e : F)
+    {p : R} : IsProperlyInfiniteProjection (e p) ↔ IsProperlyInfiniteProjection p := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.map e⟩
+  have hp : (StarRingEquiv.ofClass e).symm (e p) = p := EquivLike.inv_apply_apply e p
+  exact hp ▸ h.map (StarRingEquiv.ofClass e).symm
+
+end Map
+
 variable [StarOrderedRing R] [IsProperStar R]
+
+/-- **Infiniteness passes up to larger projections**: if `q ≤ p` are projections and `q` is
+infinite, then so is `p`. -/
+theorem IsInfiniteProjection.of_le {p q : R} (hq : IsInfiniteProjection q)
+    (hp : IsStarProjection p) (hqp : q ≤ p) : IsInfiniteProjection p := by
+  -- If `v⋆v = q` and `vv⋆ < q`, then `w = v + (p - q)` has `w⋆w = p` and
+  -- `ww⋆ = vv⋆ + (p - q) < p`.
+  obtain ⟨hqq, v, hv, hvq, hne⟩ := hq
+  have hvq' : v * q = v :=
+    StarOrderedRing.mul_eq_self_of_star_mul_self_le hv.le hqq.isIdempotentElem.eq
+  have hqv : q * v = v :=
+    StarOrderedRing.mul_eq_self_of_mul_star_self_le hvq hqq.isIdempotentElem.eq
+  have hd := (hqq.le_iff_isStarProjection_sub hp).mp hqp
+  have hqd := (hqq.le_iff_isStarOrtho_sub hp).mp hqp
+  -- `v` lives in the corner of `q`, so it is star-orthogonal to `p - q`.
+  have ho : IsStarOrtho v (p - q) :=
+    ⟨by rw [← hvq', mul_assoc, hqd.mul_star_eq_zero, mul_zero],
+      by rw [← hqv, ← mul_assoc, hqd.star_mul_eq_zero, zero_mul]⟩
+  have hww : star (v + (p - q)) * (v + (p - q)) = p := by
+    rw [ho.star_add_mul_add, hv, hd.isSelfAdjoint.star_eq, hd.isIdempotentElem.eq, add_sub_cancel]
+  have hww' : (v + (p - q)) * star (v + (p - q)) = v * star v + (p - q) := by
+    rw [ho.add_mul_star_add, hd.isSelfAdjoint.star_eq, hd.isIdempotentElem.eq]
+  refine ⟨hp, v + (p - q), hww, ?_, fun h ↦ hne ?_⟩
+  · rw [hww']
+    calc v * star v + (p - q) ≤ q + (p - q) := add_le_add_left hvq _
+      _ = p := add_sub_cancel q p
+  · rw [hww'] at h
+    calc v * star v = v * star v + (p - q) - (p - q) := (add_sub_cancel_right _ _).symm
+      _ = q := by rw [h, sub_sub_cancel]
 
 /-- A nonzero properly infinite projection is infinite. -/
 theorem IsProperlyInfiniteProjection.isInfiniteProjection {p : R}

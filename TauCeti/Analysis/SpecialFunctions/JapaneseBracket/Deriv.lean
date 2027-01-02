@@ -67,6 +67,8 @@ factor, so `(1 + ‖c x‖ ^ 2) ^ r` satisfies the same bounds.
   `1 + ‖x‖ ^ 2 ≍ R ^ 2` and adapted to the scale `R`: for `k ≤ N`, the product is
   `O(R ^ m / R ^ k)` in its `k`-th derivative, with a constant proportional to the constant in
   the symbol estimates.
+* `TauCeti.norm_iteratedFDeriv_const_le_mul_one_add_norm_sq_rpow`: constants are symbols of order
+  `0`.
 * `TauCeti.exists_forall_norm_iteratedFDeriv_le_mul_one_add_norm_sq_rpow`: finitely many symbol
   estimates hold with a common constant.
 * `TauCeti.nonneg_of_forall_norm_le_mul_one_add_norm_sq_rpow`: the constant of a symbol estimate
@@ -161,6 +163,16 @@ theorem exists_norm_iteratedFDeriv_smul_le_one_add_norm_sq_rpow {𝕜 : Type*} [
 end ContinuousLinearMap
 
 namespace TauCeti
+
+/-- **Constants are symbols of order `0`:** the constant function `c` satisfies the symbol
+estimates `‖D^i c‖ ≤ ‖c‖ (1 + ‖x‖ ^ 2) ^ ((0 - i) / 2)` for every `i`. -/
+theorem norm_iteratedFDeriv_const_le_mul_one_add_norm_sq_rpow [NormedSpace ℝ E] (c : G) (i : ℕ)
+    (x : E) :
+    ‖iteratedFDeriv ℝ i (fun _ : E ↦ c) x‖ ≤ ‖c‖ * (1 + ‖x‖ ^ 2) ^ (((0 : ℝ) - i) / 2) := by
+  rcases i with _ | i
+  · simp
+  · rw [iteratedFDeriv_succ_const]
+    simpa using by positivity
 
 /-- The constant `W` of a bound `‖f ξ‖ ≤ W (1 + ‖ξ‖ ^ 2) ^ r`, such as a symbol estimate, is
 nonnegative. -/

@@ -290,6 +290,16 @@ end HalfBraiding
 
 namespace Center
 
+namespace Hom
+
+/-- A morphism in the Drinfeld centre commutes with the inverses of the half-braidings. -/
+@[reassoc (attr := simp)]
+theorem comm_inv {X Y : Center C} (f : X ⟶ Y) (U : C) :
+    U ◁ f.f ≫ (Y.2.β U).inv = (X.2.β U).inv ≫ f.f ▷ U := by
+  rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp, f.comm]
+
+end Hom
+
 /-- The forgetful functor from the centre is faithful: a morphism of the centre is determined by
 its underlying morphism. -/
 instance instFaithfulForget : (forget C).Faithful where

@@ -33,6 +33,10 @@ subspace of `σ → K`, and affine-subspace avoidance for `AffineMap.lineMap`.
   `0`.
 * `AffineMap.map_add_eq_add_linear`: `f (x + v) = f x + f₀ v`, for `f₀` the linear part of `f`.
 * `AffineMap.map_add_smul`: `f (x + t • v) = f x + t • f₀ v`, for `f₀` the linear part of `f`.
+* `AffineMap.mem_affineSpan_pair_lineMap`: for `t ≠ 0`, `w` lies on the line through `v` and
+  `lineMap v w t`.
+* `AffineMap.notMem_affineSpan_of_apply_ne`: a point at which an affine map differs from its
+  constant value on a set lies outside the affine span of the set.
 * `AffineMap.map_sum_smul_of_sum_eq_one`: an affine map preserves weighted sums of total weight `1`.
 * `AffineMap.exists_apply_eq_add_inv_smul_iterate_sub`: an affine map `f` translates some point by
   the average displacement `n⁻¹ • (f^[n] x - x)` of an orbit, if `n` is invertible in the base
@@ -204,6 +208,21 @@ theorem exists_leftInvOn_of_injOn {k V₁ P₁ V₂ P₂ : Type*} [DivisionRing 
   simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.domRestrict_apply,
     LinearMap.id_coe, id_eq] at key
   simp [← linear_apply_vsub, key]
+
+/-- For `t ≠ 0`, the point `w` lies on the line through `v` and `lineMap v w t`. -/
+theorem mem_affineSpan_pair_lineMap {k V P : Type*} [DivisionRing k] [AddCommGroup V]
+    [Module k V] [AddTorsor V P] {v w : P} {t : k} (ht : t ≠ 0) :
+    w ∈ affineSpan k ({v, AffineMap.lineMap v w t} : Set P) := by
+  simpa [AffineMap.lineMap_lineMap_right, inv_mul_cancel₀ ht, AffineMap.lineMap_apply_one] using
+    AffineMap.lineMap_mem_affineSpan_pair (k := k) t⁻¹ v (AffineMap.lineMap v w t)
+
+/-- A point at which an affine map takes a value other than its constant value `c` on a set `s`
+does not lie in the affine span of `s`. -/
+theorem notMem_affineSpan_of_apply_ne {k V₁ P₁ V₂ P₂ : Type*} [Ring k] [AddCommGroup V₁]
+    [Module k V₁] [AddTorsor V₁ P₁] [AddCommGroup V₂] [Module k V₂] [AddTorsor V₂ P₂]
+    {f : P₁ →ᵃ[k] P₂} {s : Set P₁} {c : P₂} {v : P₁} (hs : ∀ x ∈ s, f x = c) (hv : f v ≠ c) :
+    v ∉ affineSpan k s := fun h =>
+  hv (eqOn_affineSpan (g := AffineMap.const k P₁ c) (fun x hx => hs x hx) h)
 
 end AffineMap
 

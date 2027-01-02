@@ -21,6 +21,15 @@ These statements concern the actual coinvariant algebra, rather than a chosen fi
 subalgebra of it. Identifying the kernel of this projection with the original normal subgroup
 is a separate assertion, required to identify the quotient with the fppf quotient by that subgroup.
 
+## Main declarations
+
+* `TauCeti.HopfIdeal.IsNormal.finiteType_coinvariants`: the coinvariants are of finite type.
+* `TauCeti.FiniteTypeCommHopfAlgCat.coinvariants`: they are the coordinate algebra of `G ⧸ N` as a
+  finite-type commutative Hopf algebra.
+* `TauCeti.CommHopfAlgCat.faithfullyFlat_coinvariantsι` and
+  `TauCeti.CommHopfAlgCat.finitePresentation_coinvariantsι`: the projection `G → G ⧸ N` is
+  faithfully flat and finitely presented.
+
 ## References
 
 * M. Takeuchi, *A correspondence between Hopf ideals and sub-Hopf algebras*, Manuscripta Math.
@@ -49,6 +58,14 @@ theorem finiteType_coinvariants [Algebra.FiniteType k H] (hI : I.IsNormal) :
     (CommHopfAlgCat.hopfSubalgebraι_injective hI.isHopfSubalgebra_coinvariants)
 
 end HopfIdeal.IsNormal
+
+/-- The coordinate algebra of the quotient `G ⧸ N` of a finite-type affine group over a field by the
+normal closed subgroup `N` cut out by `I`, as a finite-type commutative Hopf algebra. -/
+abbrev FiniteTypeCommHopfAlgCat.coinvariants {G : FiniteTypeCommHopfAlgCat.{u, u} k}
+    {I : HopfIdeal k G} (hI : I.IsNormal) : FiniteTypeCommHopfAlgCat.{u, u} k :=
+  letI := hI.isHopfSubalgebra_coinvariants.hopfAlgebra
+  ⟨CommHopfAlgCat.coinvariants hI,
+    (finiteTypeCommHopfAlgProperty_iff _).mpr hI.finiteType_coinvariants⟩
 
 namespace CommHopfAlgCat
 

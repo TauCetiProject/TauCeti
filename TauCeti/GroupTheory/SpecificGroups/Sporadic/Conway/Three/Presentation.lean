@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.Nat.Bit.Field
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Presentation
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Three.Basic
-import TauCeti.GroupTheory.Perm.Table
 
 /-!
 # Djoković's presentation of the third Conway group holds in the ATLAS model
@@ -288,15 +286,7 @@ Entry `i` of the table is the image of the point `i`. -/
     (by unfold Function.Involutive; decide +kernel)
 
 /- The kernel evaluates words in these permutations through their tables, written in `23` rows of
-`12` points. -/
-private instance : Equiv.Perm.HasTable 9 12 23 a := .ofPerm a (by decide)
-
-private instance : Equiv.Perm.HasTable 9 12 23 b := .ofPerm b (by decide)
-
-private instance : Equiv.Perm.HasTable 9 12 23 a⁻¹ := .ofPerm _ (by decide)
-
-private instance : Equiv.Perm.HasTable 9 12 23 b⁻¹ := .ofPerm _ (by decide)
-
+`12` points like those of `a` and `b`. -/
 private instance : Equiv.Perm.HasTable 9 12 23 imageA := .ofPerm imageA (by decide)
 
 private instance : Equiv.Perm.HasTable 9 12 23 imageB := .ofPerm imageB (by decide)

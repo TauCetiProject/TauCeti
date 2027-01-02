@@ -7,16 +7,34 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.Algebra.Module.Torsion.Basic
+import Mathlib.LinearAlgebra.FreeModule.PID
+import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.LinearAlgebra.FreeModule.Smith.Subquotient
+import TauCeti.LinearAlgebra.TensorProduct.Vanishing
 
 /-!
-# Torsion as the kernel of multiplication on `M ⊗ R`
+# Torsion and the kernel of `M ⊗ N → M ⊗ P`
 
 For an element `r` of a commutative semiring `R` and an `R`-module `M`, the right unitor
 `M ⊗[R] R ≃ M` carries multiplication by `r` on the right factor to multiplication by `r` on `M`.
 So the kernel of `(LinearMap.lsmul R R r).lTensor M` is the `r`-torsion `M[r]`
 (`TauCeti.kerLTensorLsmulEquiv`). This identifies the cycles of the complex `M ⊗ R → M ⊗ R`,
 which computes `Tor₁^R(M, R ⧸ (r))` when `r` is regular on `R`.
+
+More generally, let `f : N → P` be an injective linear map of modules over a principal ideal domain.
+If `r • m = 0` and `f n = r • p`, then `m ⊗ f n = r • m ⊗ p = 0`. These evident elements `m ⊗ n`,
+with `r ≠ 0`, span the kernel of `M ⊗ N → M ⊗ P` (`TauCeti.ker_lTensor_eq_span_of_injective`). When
+`P` is projective that kernel is `Tor₁^R(M, P ⧸ N)`, and the elements are those of Mac Lane's
+presentation of the torsion product. The proof writes an element of the kernel as a finite sum
+`∑ᵢ mᵢ ⊗ nᵢ` for which `∑ᵢ mᵢ ⊗ f nᵢ` vanishes for the trivial reason
+(`TauCeti.lTensor_eq_zero_iff_exists_vanishesTrivially`), and diagonalises the resulting finite
+system of relations by the Smith normal form.
+
+## References
+
+* S. Mac Lane, *Homology*, Grundlehren der mathematischen Wissenschaften 114, Springer (1963),
+  Chapter V, Section 6 (generators of the torsion product).
 -/
 
 public section
@@ -24,6 +42,8 @@ public section
 open Submodule TensorProduct
 
 namespace TauCeti
+
+section Lsmul
 
 variable {R : Type*} [CommSemiring R] (M : Type*) [AddCommMonoid M] [Module R M] (r : R)
 
@@ -51,5 +71,51 @@ theorem coe_kerLTensorLsmulEquiv_apply (x : LinearMap.ker ((LinearMap.lsmul R R 
 theorem coe_kerLTensorLsmulEquiv_symm_apply (x : torsionBy R M r) :
     ((kerLTensorLsmulEquiv M r).symm x : M ⊗[R] R) = (x : M) ⊗ₜ 1 :=
   (LinearEquiv.ofSubmodules_symm_apply _ _ x).trans (TensorProduct.rid_symm_apply _)
+
+end Lsmul
+
+section Kernel
+
+variable {R M N P : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  [AddCommGroup P] [Module R P] {f : N →ₗ[R] P}
+
+/-- **The kernel of `M ⊗ N → M ⊗ P` over a principal ideal domain**, for an injective map
+`f : N → P`: it is spanned by the pure tensors `m ⊗ n` for which there are `r ≠ 0` and `p` with
+`r • m = 0` and `f n = r • p`. -/
+theorem ker_lTensor_eq_span_of_injective [IsDomain R] [IsPrincipalIdealRing R]
+    (hf : Function.Injective f) :
+    LinearMap.ker (f.lTensor M) = span R {t | ∃ (r : R) (m : M) (n : N) (p : P),
+      r ≠ 0 ∧ r • m = 0 ∧ f n = r • p ∧ m ⊗ₜ[R] n = t} := by
+  refine le_antisymm (fun z hz ↦ ?_) (span_le.2 ?_)
+  · obtain ⟨d, m, n, rfl, k, a, y, hy, ha⟩ := lTensor_eq_zero_iff_exists_vanishesTrivially.1 hz
+    let q : (Fin k → R) →ₗ[R] P := Fintype.linearCombination R y
+    have hq (i : Fin d) : q (a i) = f (n i) := (hy i).symm
+    let K := (LinearMap.range f).comap q
+    let g : K →ₗ[R] N := (q.domRestrict K).codRestrictOfInjective f hf fun v ↦ v.property
+    have hg (v : K) : f (g v) = q v :=
+      LinearMap.codRestrictOfInjective_comp_apply _ f hf _ v
+    obtain ⟨l, B⟩ := K.smithNormalForm (Pi.basisFun R (Fin k))
+    let v (i : Fin d) : K := ⟨a i, n i, (hq i).symm⟩
+    obtain ⟨c, hc⟩ := eq_repr_basis_right B.bN (∑ i, m i ⊗ₜ[R] v i)
+    rw [Finsupp.sum_fintype _ _ (by simp)] at hc
+    have hac (i : Fin l) : B.a i • c i = 0 := by
+      have h₀ : ∑ i, m i ⊗ₜ[R] a i = 0 := sum_tmul_eq_zero_of_vanishesTrivially R
+        ⟨k, a, fun j ↦ Pi.single j 1, fun i ↦ pi_eq_sum_univ' (a i), ha⟩
+      have h := congrArg (fun w ↦ equivFinsuppOfBasisRight B.bM (K.subtype.lTensor M w) (B.f i)) hc
+      simpa [v, h₀, B.snf, equivFinsuppOfBasisRight_apply_tmul_apply, Finsupp.single_apply,
+        B.f.injective.eq_iff] using h
+    have hz' : ∑ i, m i ⊗ₜ[R] n i = ∑ i, c i ⊗ₜ g (B.bN i) := by
+      have := congrArg (g.lTensor M) hc
+      simp only [map_sum, LinearMap.lTensor_tmul] at this
+      rw [this]
+      exact Finset.sum_congr rfl fun i _ ↦ congrArg _ (hf ((hg _).trans (hq i))).symm
+    rw [hz']
+    refine sum_mem fun i _ ↦ subset_span ⟨B.a i, c i, g (B.bN i), q (B.bM (B.f i)),
+      B.a_ne_zero i, hac i, ?_, rfl⟩
+    rw [hg, B.snf, map_smul]
+  · rintro _ ⟨r, m, n, p, -, hm, hn, rfl⟩
+    simp [hn, smul_tmul', hm]
+
+end Kernel
 
 end TauCeti

@@ -13,14 +13,15 @@ import TauCeti.RepresentationTheory.CharacterTable.Determined
 /-!
 # The Specht decomposition of Young permutation modules
 
-A Young permutation module over `ℚ` is equivalent to the direct sum of the Specht modules,
-with one copy for each unit of its Kostka multiplicity. The sum is indexed by pairs
-`(λ, j)` with `j : Fin (kostkaNumber λ μ)`, so zero multiplicities contribute no summands.
+Over any field `K` of characteristic zero, the Young permutation module `M^μ` is equivalent to
+a direct sum of Specht modules `S^λ` over `K`. The sum is indexed by pairs `(λ, j)` with
+`j : Fin (kostkaNumber λ μ)`, so zero multiplicities contribute no summands.
 
-This is the representation form of Young's rule. It upgrades the character identity
-`char_permutationModule_eq_sum_kostkaNumber_mul_spechtChar` using characteristic-zero
-character determination and the character formula for finite direct sums. Both the
-unbundled representation equivalence and the categorical isomorphism are provided.
+The character identity `char_permutationModule_eq_sum_kostkaNumber_mul_spechtChar` holds over
+any commutative ring. By `spechtChar_cast`, its integer characters cast to the characters of
+the Specht modules over `K`. Additivity on finite direct sums and character determination in
+characteristic zero give Young's rule both as a representation equivalence and as an
+isomorphism in `FDRep`.
 
 ## References
 
@@ -32,34 +33,31 @@ public section
 
 namespace TauCeti
 
-variable {n : ℕ}
+variable {n : ℕ} {K : Type*} [Field K] [CharZero K]
 
-/-- Young's rule as an equivalence of representations: the Young permutation module is the
-finite direct sum of the Specht representations with their Kostka multiplicities. -/
+/-- Young's rule over a field of characteristic zero: the Young permutation module is equivalent
+to the finite direct sum of the Specht representations with their Kostka multiplicities. -/
 theorem nonempty_equiv_permutationModule_directSum_spechtModule (μ : n.Partition) :
-    Nonempty ((permutationModule (R := ℚ) μ).ρ.Equiv
+    Nonempty ((permutationModule (R := K) μ).ρ.Equiv
       (Representation.directSum fun i : Σ lam : n.Partition, Fin (kostkaNumber lam μ) ↦
-        (spechtModule (R := ℚ) i.1).ρ)) := by
+        (spechtModule (R := K) i.1).ρ)) := by
   classical
   apply Representation.nonempty_equiv_of_character_eq
   funext g
-  rw [Representation.char_directSum, Fintype.sum_sigma]
-  trans ∑ lam : n.Partition, (kostkaNumber lam μ : ℚ) * (spechtModule (R := ℚ) lam).character g
-  · simpa only [← spechtChar_cast] using
-      char_permutationModule_eq_sum_kostkaNumber_mul_spechtChar (R := ℚ) μ g
-  · apply Finset.sum_congr rfl
-    intro lam _
-    rw [← FDRep.character_ρ (spechtModule (R := ℚ) lam) g]
-    simpa only [nsmul_eq_mul] using
-      (Fin.sum_const (kostkaNumber lam μ) (Representation.character (spechtModule (R := ℚ)
-        lam).ρ g)).symm
+  rw [Representation.char_directSum, Fintype.sum_sigma,
+    char_permutationModule_eq_sum_kostkaNumber_mul_spechtChar]
+  refine Finset.sum_congr rfl fun lam _ => ?_
+  rw [spechtChar_cast]
+  simpa only [nsmul_eq_mul] using
+    (Fin.sum_const (kostkaNumber lam μ)
+      (Representation.character (spechtModule (R := K) lam).ρ g)).symm
 
-/-- The categorical form of Young's rule: `M^μ` is isomorphic to the finite direct sum
-of `K_{λμ}` copies of each Specht module `S^λ`. -/
+/-- Young's rule in `FDRep` over a field of characteristic zero: `M^μ` is isomorphic to the
+finite direct sum of `K_{λμ}` copies of each Specht module `S^λ`. -/
 theorem nonempty_iso_permutationModuleFDRep_directSum_spechtModule (μ : n.Partition) :
-    Nonempty (permutationModuleFDRep (R := ℚ) μ ≅
+    Nonempty (permutationModuleFDRep (R := K) μ ≅
       FDRep.of (Representation.directSum fun i : Σ lam : n.Partition, Fin (kostkaNumber lam μ) ↦
-        (spechtModule (R := ℚ) i.1).ρ)) :=
+        (spechtModule (R := K) i.1).ρ)) :=
   nonempty_fdRepIso_iff.mpr (nonempty_equiv_permutationModule_directSum_spechtModule μ)
 
 end TauCeti

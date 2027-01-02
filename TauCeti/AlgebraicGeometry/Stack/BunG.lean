@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Stack.PrincipalBundle
+public import TauCeti.AlgebraicGeometry.Stack.PrincipalBundle.Basic
 public import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 import TauCeti.AlgebraicGeometry.AffineScheme.BaseChange
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Basic

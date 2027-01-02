@@ -9,7 +9,7 @@ public import TauCeti.Dynamics.Ergodic.Action.AlgebraicSupport.Minimal
 import TauCeti.Dynamics.Ergodic.Action.QuotientProbability
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.GroupTheory.GroupAction.Quotient.Basic
-import TauCeti.MeasureTheory.Group.OrbitSection
+import TauCeti.MeasureTheory.Group.Orbit.Section
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.GroupAction.Stabilizer

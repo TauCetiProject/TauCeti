@@ -143,6 +143,14 @@ theorem adjacentChar_transvection (ψ : AddChar R M) (a : Fin n → R) (i : Fin 
     rw [← toAdd_adjacentHom_apply, adjacentHom_transvection]
     simp [hne]
 
+/-- The value on the transvection `eᵢⱼ(c)` for `j = i + 1`, with `i` and `j` in `Fin (n + 1)`. -/
+theorem adjacentChar_transvection_of_add_one_eq (ψ : AddChar R M) (a : Fin n → R)
+    {i j : Fin (n + 1)} (hij : i < j) (h : (i : ℕ) + 1 = j) (c : R) :
+    adjacentChar ψ a (transvection hij c) = ψ (a ⟨i, by omega⟩ * c) := by
+  obtain ⟨l, rfl⟩ : ∃ l : Fin n, l.castSucc = i := ⟨⟨i, by omega⟩, rfl⟩
+  obtain rfl : l.succ = j := Fin.ext h
+  exact adjacentChar_transvection ψ a l c
+
 end Ring
 
 /-- The characters attached to opposite additive characters are inverse to each other. -/
@@ -150,6 +158,12 @@ theorem adjacentChar_mul_adjacentChar_inv {R : Type u} [Ring R] {n : ℕ} {M : T
     (ψ : AddChar R M) (a : Fin n → R) (u : upperUnitriangularGroup (Fin (n + 1)) R) :
     adjacentChar ψ a u * adjacentChar ψ⁻¹ a u = 1 := by
   rw [adjacentChar_apply, adjacentChar_apply, ← mul_apply, mul_inv_cancel, one_apply]
+
+/-- The character attached to the inverse of `ψ` is the inverse of the character attached to `ψ`. -/
+@[simp]
+theorem adjacentChar_inv {R : Type u} [Ring R] {n : ℕ} {M : Type v} [CommGroup M]
+    (ψ : AddChar R M) (a : Fin n → R) : adjacentChar ψ⁻¹ a = (adjacentChar ψ a)⁻¹ :=
+  MonoidHom.ext fun u ↦ eq_inv_of_mul_eq_one_right (adjacentChar_mul_adjacentChar_inv ψ a u)
 
 /-! ### Regular characters -/
 

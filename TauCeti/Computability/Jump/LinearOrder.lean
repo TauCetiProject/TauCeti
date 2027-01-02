@@ -452,7 +452,7 @@ theorem exists_code_bool_isJumpHierarchyOn :
         Part.some (encode (hierarchyCheck e m k
           ((List.range (hierarchyBound m k)).map ((Y.join J).indicator 1)))) := fun m k => by
     rw [(Y.join J).oracle_eq_indicator]
-    simpa [encode_prod_val] using hc ((Y.join J).indicator 1) (e, m, k)
+    simpa [encode_prod_val] using hc _ ((Y.join J).indicator 1) (e, m, k) fun _ _ => by simp
   refine ⟨fun m k => ⟨_, by rw [hev]; exact Part.mem_some _⟩, ?_⟩
   rw [isJumpHierarchyOn_iff_forall_exists_hierarchyCheck]
   refine forall_congr' fun m => exists_congr fun k => ?_

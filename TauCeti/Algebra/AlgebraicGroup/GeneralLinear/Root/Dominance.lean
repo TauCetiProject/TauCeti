@@ -49,7 +49,8 @@ components `0` and `2` differ.
 ## Main results
 
 * `TauCeti.GeneralLinear.mem_dominantChamber_flip_diagonalRootBase_iff`: the dominant coweights of
-  `GL_(n+1)` are the decreasing tuples.
+  `GL_(n+1)` are the decreasing tuples, and
+  `TauCeti.GeneralLinear.mem_dominantChamber_diagonalRootBase_iff`: so are the dominant characters.
 * `TauCeti.GeneralLinear.dominates_iff_rootLE_flip`: the partial-sum dominance order on the
   coweights of `GL_(n+1)` is the coroot order of the standard base.
 * `TauCeti.GeneralLinear.comp_perm_mem_saturatedSet_iff`: permuting the entries of a coweight
@@ -90,6 +91,15 @@ theorem mem_dominantChamber_flip_diagonalRootBase_iff {n : ℕ} {x : ULift.{u} (
   simp only [mem_dominantChamber_flip_iff, diagonalRootDatum_root'_apply,
     mem_diagonalRootBase_support, Fin.antitone_iff_succ_le, forall_exists_index,
     forall_apply_eq_imp_iff]
+  simp
+
+/-- **The dominant characters of the diagonal torus of `GL_(n+1)` are the decreasing tuples**, for
+the standard base `e_i - e_(i+1)`. -/
+theorem mem_dominantChamber_diagonalRootBase_iff {n : ℕ} {x : ULift.{u} (Fin (n + 1)) →₀ ℤ} :
+    x ∈ dominantChamber (diagonalRootDatum.{u} (n + 1)) (diagonalRootBase n) ↔
+      Antitone fun i ↦ x (.up i) := by
+  simp only [mem_dominantChamber, diagonalRootDatum_coroot'_apply, mem_diagonalRootBase_support,
+    Fin.antitone_iff_succ_le, forall_exists_index, forall_apply_eq_imp_iff]
   simp
 
 /-- **The dominance order on the coweights of `GL_(n+1)` is the coroot order.** A coweight `ν` of

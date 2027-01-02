@@ -9,11 +9,12 @@ public import Mathlib.RingTheory.OrderOfVanishing.Basic
 public import TauCeti.FieldTheory.FunctionField.AffineModel.Prime
 public import TauCeti.RingTheory.Japanese
 import Mathlib.Data.ENat.BigOperators
-import Mathlib.FieldTheory.FinTrdeg
 import TauCeti.Algebra.Regular.SMul
+import TauCeti.FieldTheory.FunctionField.AffineModel.Dimension
+import TauCeti.RingTheory.Ideal.MinimalPrime.Between
 import TauCeti.RingTheory.DedekindDomain.IntegralClosure
 import TauCeti.RingTheory.Ideal.MinimalPrime.Regular
-import TauCeti.RingTheory.KrullDimension.FiniteType
+import TauCeti.RingTheory.Ideal.Quotient.FiniteType
 import TauCeti.RingTheory.KrullDimension.Localization
 import TauCeti.RingTheory.Length.Algebra
 import TauCeti.RingTheory.Length.Endomorphism
@@ -43,8 +44,8 @@ The places are the maximal ideals of the normalization `B` of `D`. The lengths o
 
 For a closed point `𝔪` of an affine curve with coordinate ring `A`, normal or not, the places
 finite on `A_𝔪` are the branches of the curve at `𝔪`: those finite on `A` with centre `𝔪`. Finally,
-let `Z = V(I)` be a closed subscheme of an affine `k`-scheme `Spec R` of finite type and `p` a
-closed point such that the components of `Z` through `p` are curves. A function `g` that is a
+let `Z = V(I)` be a closed subscheme of finite type over `k` of an affine `k`-scheme `Spec R` and
+`p` a closed point such that the components of `Z` through `p` are curves. A function `g` that is a
 non-zero-divisor on `Z` at `p` cuts out a finite scheme there. Over an algebraically closed field,
 its length is the sum of the orders of `g` along the branches at `p` of the components of `Z`, each
 counted with the multiplicity of the component in `Z`.
@@ -252,29 +253,23 @@ finite type and of dimension at most one has degree one, whether or not it is fi
 theorem Place.degree_eq_one_of_isAlgClosed_of_krullDimLE_one [IsAlgClosed k] [Algebra k A]
     [IsScalarTower k A K] [Algebra.FiniteType k A] [Ring.KrullDimLE 1 A] (P : Place k K) :
     P.degree = 1 := by
-  refine P.degree_eq_one_of_isAlgClosed_of_isFunctionField ?_
-  have : Algebra.EssFiniteType A K := .of_isLocalization K A⁰
-  have : Algebra.EssFiniteType k K := .comp k A K
   obtain ⟨t, ht⟩ := P.ord_surjective 1
-  have hK : Algebra.trdeg k K ≤ 1 := by
-    have h := Ring.krullDimLE_iff.mp (inferInstance : Ring.KrullDimLE 1 A)
-    rw [ringKrullDim_eq_toNat_trdeg_of_isFractionRing k A K] at h
-    rw [← Cardinal.cast_toNat_of_lt_aleph0 (trdeg_lt_aleph0 k K)]
-    exact_mod_cast h
-  exact .of_algHom_of_trdeg_le_one (AlgHom.id k K) hK
-    (P.transcendental_of_ord_ne_zero (ht ▸ one_ne_zero))
+  exact P.degree_eq_one_of_isAlgClosed_of_isFunctionField <|
+    .of_ringKrullDim_le_one A (Ring.krullDimLE_iff.mp inferInstance)
+      (P.transcendental_of_ord_ne_zero (ht ▸ one_ne_zero))
 
 end Localization
 
 section AffineCurve
 
-variable {k R : Type*} [Field k] [CommRing R] [Algebra k R] [Algebra.FiniteType k R]
+variable {k R : Type*} [Field k] [CommRing R] [Algebra k R]
 
 /-- The order of vanishing of `g` at the closed point `p` of an integral curve `V(q)` in `Spec R`,
 multiplied by the degree `[R ⧸ p : k]` of the point, as a sum over the places of its function field
 finite on `V(q)` and centred at `p`. -/
 theorem _root_.Ideal.finrank_quotient_mul_toNat_ord_quotient_map_eq_finsum (q p : Ideal R)
-    [q.IsPrime] [p.IsMaximal] (hqp : q ≤ p) [Ring.KrullDimLE 1 (R ⧸ q)] {g : R} (hg : g ∉ q) :
+    [Algebra.FiniteType k (R ⧸ q)] [q.IsPrime] [p.IsMaximal] (hqp : q ≤ p)
+    [Ring.KrullDimLE 1 (R ⧸ q)] {g : R} (hg : g ∉ q) :
     (Module.finrank k (R ⧸ p) : ℤ) *
         ((Ring.ord (Localization.AtPrime p ⧸ q.map (algebraMap R (Localization.AtPrime p)))
           (Ideal.Quotient.mk _ (algebraMap R (Localization.AtPrime p) g))).toNat : ℤ) =
@@ -302,15 +297,15 @@ theorem _root_.Ideal.finrank_quotient_mul_toNat_ord_quotient_map_eq_finsum (q p 
   exact h
 
 /-- **The length of a zero scheme on a curve as a sum over places** (Mondal, Theorem C.5, over an
-arbitrary field). Let `R` be a `k`-algebra of finite type, `p` a maximal ideal and `I` an ideal such
-that every minimal prime `q ⊆ p` of `I` has `dim (R ⧸ q) ≤ 1`. If `g ∈ R` acts regularly on
-`R_p ⧸ I R_p`, then
+arbitrary field). Let `R` be a `k`-algebra, `p` a maximal ideal and `I` an ideal such that
+`R ⧸ I` is of finite type over `k` and every minimal prime `q ⊆ p` of `I` has `dim (R ⧸ q) ≤ 1`. If
+`g ∈ R` acts regularly on `R_p ⧸ I R_p`, then
 `[R ⧸ p : k] · ℓ(R_p ⧸ (I, g) R_p) = Σ_q ℓ(R_q ⧸ I R_q) · Σ_P deg(P) · ord_P(g)`,
 where `q` runs over the minimal primes `q ⊆ p` of `I` and `P` over the places of the function field
 of `R ⧸ q` finite on `R ⧸ q` and centred at `p`. The length on the left is finite by
 `TauCeti.length_localization_quotient_map_sup_span_singleton_ne_top`. -/
 theorem _root_.Ideal.finrank_quotient_mul_toNat_length_quotient_eq_finsum (I p : Ideal R)
-    [p.IsMaximal]
+    [Algebra.FiniteType k (R ⧸ I)] [p.IsMaximal]
     (hI : ∀ q ∈ I.minimalPrimes, q ≤ p → ringKrullDim (R ⧸ q) ≤ 1) {g : R}
     (hg : IsSMulRegular (Localization.AtPrime p ⧸ I.map (algebraMap R (Localization.AtPrime p)))
       (algebraMap R (Localization.AtPrime p) g)) :
@@ -327,14 +322,14 @@ theorem _root_.Ideal.finrank_quotient_mul_toNat_length_quotient_eq_finsum (I p :
               (Ideal.Quotient.mk q.asIdeal r)) < 1)),
           (P.degree : ℤ) * P.ord (algebraMap (R ⧸ q.asIdeal) (FractionRing (R ⧸ q.asIdeal))
             (Ideal.Quotient.mk q.asIdeal g)) := by
-  have : IsNoetherianRing R := Algebra.FiniteType.isNoetherianRing k R
+  have : IsNoetherianRing (R ⧸ I) := Algebra.FiniteType.isNoetherianRing k _
   have ha : Ideal.Quotient.mk (I.map (algebraMap R (Localization.AtPrime p)))
       (algebraMap R (Localization.AtPrime p) g) ∈
         (Localization.AtPrime p ⧸ I.map (algebraMap R (Localization.AtPrime p)))⁰ := by
     rwa [← Ideal.Quotient.algebraMap_eq, ← isSMulRegular_iff_mem_nonZeroDivisors,
       isSMulRegular_algebraMap_iff]
   have hs : {q : PrimeSpectrum R | q.asIdeal ∈ I.minimalPrimes ∧ q.asIdeal ≤ p}.Finite :=
-    ((I.finite_minimalPrimes_of_isNoetherianRing R).preimage
+    ((Ideal.finite_minimalPrimes_of_isNoetherianRing_quotient (le_refl I)).preimage
       fun _ _ _ _ ↦ PrimeSpectrum.ext).subset fun _ h ↦ h.1
   have hsum := (I.length_localization_quotient_map_sup_span_singleton_eq_finsum p ha).trans
     (finsum_mem_eq_finite_toFinset_sum _ hs)
@@ -348,6 +343,8 @@ theorem _root_.Ideal.finrank_quotient_mul_toNat_length_quotient_eq_finsum (I p :
   refine Finset.sum_congr rfl fun q hq ↦ ?_
   obtain ⟨hqI, hqp⟩ := hs.mem_toFinset.mp hq
   have : Ring.KrullDimLE 1 (R ⧸ q.asIdeal) := Ring.krullDimLE_iff.mpr (hI _ hqI hqp)
+  have : Algebra.FiniteType k (R ⧸ q.asIdeal) :=
+    Ideal.finiteType_quotient_of_le hqI.1.2
   have hgq : g ∉ q.asIdeal := Ideal.notMem_of_mem_minimalPrimes_of_mk_mem_nonZeroDivisors hqI
     (Set.disjoint_left.mpr fun _ hx hxq ↦ hx (hqp hxq) : Disjoint (p.primeCompl : Set R) _) ha
   rw [← q.asIdeal.finrank_quotient_mul_toNat_ord_quotient_map_eq_finsum p hqp hgq, ENat.toNat_mul]
@@ -355,13 +352,14 @@ theorem _root_.Ideal.finrank_quotient_mul_toNat_length_quotient_eq_finsum (I p :
   ring
 
 /-- **The length of a zero scheme on a curve as a sum of orders at places** (Mondal, Theorem C.5).
-Let `k` be algebraically closed, `R` a `k`-algebra of finite type, `p` a maximal ideal and `I` an
-ideal such that every minimal prime `q ⊆ p` of `I` has `dim (R ⧸ q) ≤ 1`. If `g ∈ R` acts regularly
-on `R_p ⧸ I R_p`, then `R_p ⧸ (I, g) R_p` has finite length, and
+Let `k` be algebraically closed, `R` a `k`-algebra, `p` a maximal ideal and `I` an ideal such that
+`R ⧸ I` is of finite type over `k` and every minimal prime `q ⊆ p` of `I` has `dim (R ⧸ q) ≤ 1`. If
+`g ∈ R` acts regularly on `R_p ⧸ I R_p`, then `R_p ⧸ (I, g) R_p` has finite length, and
 `ℓ(R_p ⧸ (I, g) R_p) = Σ_q ℓ(R_q ⧸ I R_q) · Σ_P ord_P(g)`,
 where `q` runs over the minimal primes `q ⊆ p` of `I` and `P` over the places of the function field
 of `R ⧸ q` finite on `R ⧸ q` and centred at `p`. -/
-theorem _root_.Ideal.length_quotient_eq_finsum_mul_ord [IsAlgClosed k] (I p : Ideal R) [p.IsMaximal]
+theorem _root_.Ideal.length_quotient_eq_finsum_mul_ord [IsAlgClosed k] (I p : Ideal R)
+    [Algebra.FiniteType k (R ⧸ I)] [p.IsMaximal]
     (hI : ∀ q ∈ I.minimalPrimes, q ≤ p → ringKrullDim (R ⧸ q) ≤ 1) {g : R}
     (hg : IsSMulRegular (Localization.AtPrime p ⧸ I.map (algebraMap R (Localization.AtPrime p)))
       (algebraMap R (Localization.AtPrime p) g)) :
@@ -379,12 +377,24 @@ theorem _root_.Ideal.length_quotient_eq_finsum_mul_ord [IsAlgClosed k] (I p : Id
               (Ideal.Quotient.mk q.asIdeal r)) < 1)),
           P.ord (algebraMap (R ⧸ q.asIdeal) (FractionRing (R ⧸ q.asIdeal))
             (Ideal.Quotient.mk q.asIdeal g)) := by
-  have : IsNoetherianRing R := Algebra.FiniteType.isNoetherianRing k R
+  have : IsNoetherianRing (R ⧸ I) := Algebra.FiniteType.isNoetherianRing k _
   refine ⟨length_localization_quotient_map_sup_span_singleton_ne_top (fun q hq hqp ↦
     (ringKrullDim_quotient_map_algebraMap_le p.primeCompl q).trans (hI q hq hqp)) <| by
     rwa [← Ideal.Quotient.algebraMap_eq, ← isSMulRegular_iff_mem_nonZeroDivisors,
       isSMulRegular_algebraMap_iff], ?_⟩
+  by_cases hIp : I ≤ p
+  swap
+  · -- `p` does not lie on `V(I)`, and both sides vanish
+    have hnone (q : PrimeSpectrum R) : ¬(q.asIdeal ∈ I.minimalPrimes ∧ q.asIdeal ≤ p) :=
+      fun hq ↦ hIp (hq.1.1.2.trans hq.2)
+    have : Subsingleton (Localization.AtPrime p ⧸
+        (I ⊔ Ideal.span {g}).map (algebraMap R (Localization.AtPrime p))) :=
+      Ideal.Quotient.subsingleton_iff.mpr <|
+        IsLocalization.AtPrime.map_eq_top_of_not_le _ fun h ↦ hIp (le_sup_left.trans h)
+    simp only [Module.length_eq_zero, ENat.toNat_zero, Nat.cast_zero, hnone, finsum_false,
+      finsum_zero]
   have h := I.finrank_quotient_mul_toNat_length_quotient_eq_finsum (k := k) p hI hg
+  have : Algebra.FiniteType k (R ⧸ p) := Ideal.finiteType_quotient_of_le hIp
   let : Field (R ⧸ p) := Ideal.Quotient.field p
   have : Module.Finite k (R ⧸ p) := finite_of_finite_type_of_isJacobsonRing k (R ⧸ p)
   have h1 : Module.finrank k (R ⧸ p) = 1 :=
@@ -393,6 +403,7 @@ theorem _root_.Ideal.length_quotient_eq_finsum_mul_ord [IsAlgClosed k] (I p : Id
   refine h.trans <| finsum_congr fun q ↦ finsum_congr fun hq ↦ congrArg _ <|
     finsum_congr fun P ↦ finsum_congr fun _ ↦ ?_
   have : Ring.KrullDimLE 1 (R ⧸ q.asIdeal) := Ring.krullDimLE_iff.mpr (hI _ hq.1 hq.2)
+  have : Algebra.FiniteType k (R ⧸ q.asIdeal) := Ideal.finiteType_quotient_of_le hq.1.1.2
   rw [P.degree_eq_one_of_isAlgClosed_of_krullDimLE_one (R ⧸ q.asIdeal), Nat.cast_one, one_mul]
 
 end AffineCurve

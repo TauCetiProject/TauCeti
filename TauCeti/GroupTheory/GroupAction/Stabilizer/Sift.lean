@@ -10,7 +10,6 @@ public import TauCeti.GroupTheory.GroupAction.Orbit.Card
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Chain
 
 import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
-import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 /-!
 # Orders of groups from sifting
@@ -346,15 +345,9 @@ theorem stabilizerChain_eq_bot_of_sift (hT : ∀ i < k, ∀ r ∈ T i, r ∈ H.s
       TauCeti.sift b T i (k - i) 1 (s * r) = true) :
     H.stabilizerChain b k = ⊥ := by
   have := finite_of_sift hH hsift
-  have hup := natCard_le_prod_length_of_sift hne hH hsift
-  have hlow := prod_length_le_prod_ncard_orbit_stabilizerChain hT hnodup
-  have hpos : 0 < ∏ i ∈ Finset.range k, (T i).length :=
-    Finset.prod_pos fun i hi ↦ List.length_pos_iff.2 (hne i (Finset.mem_range.1 hi))
-  rw [← card_le_one_iff_eq_bot]
-  rw [← H.prod_ncard_orbit_mul_card_stabilizerChain b k] at hup
-  by_contra hlt
-  have := Nat.mul_lt_mul_of_le_of_lt hlow (not_le.1 hlt) (hpos.trans_le hlow)
-  omega
+  exact H.stabilizerChain_eq_bot_of_natCard_le b (l := fun i ↦ (T i).length)
+    (fun i hi ↦ length_le_ncard_orbit (hT i hi) (hnodup i hi) (Finite.finite_mulAction_orbit _))
+    (natCard_le_prod_length_of_sift hne hH hsift)
 
 /-- A successful sift through lists of elements of a subgroup proves membership in it,
 without requiring complete transversals. -/

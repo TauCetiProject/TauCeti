@@ -28,7 +28,8 @@ at a prime.
 * `AdicCompletion.toQuotient`: the projection to a quotient by an ideal containing a power
   of the completion ideal, computed using `AdicCompletion.factor_evalₐ`.
 * `AdicCompletion.mapₐ`: the map of completions induced by an algebra homomorphism, with
-  `AdicCompletion.evalₐ_mapₐ`, `AdicCompletion.mapₐ_of`, its form
+  `AdicCompletion.evalₐ_mapₐ`, `AdicCompletion.mapₐ_of`, its forms
+  `AdicCompletion.mapₐ_algebraMap` for the structure maps and
   `AdicCompletion.mapₐ_comp_algebraMap` for ring homomorphisms, `AdicCompletion.mapₐ_congr`, the
   functoriality laws `AdicCompletion.mapₐ_id`, `AdicCompletion.mapₐ_comp`, and
   `AdicCompletion.mapₐ_comm`.
@@ -59,8 +60,8 @@ Apache 2.0, Copyright 2026 Anthropic, PBC).
 * `AdicCompletion.congrₐ`: the isomorphism of completions induced by an algebra isomorphism,
   with `AdicCompletion.toAlgHom_congrₐ` (it is `mapₐ` of the underlying homomorphism), its pointwise
   form `AdicCompletion.congrₐ_apply`, `AdicCompletion.evalₐ_congrₐ`, `AdicCompletion.congrₐ_of`,
-  and the laws `AdicCompletion.congrₐ_refl`, `AdicCompletion.congrₐ_symm` and
-  `AdicCompletion.congrₐ_trans`.
+  `AdicCompletion.congrₐ_algebraMap`, and the laws `AdicCompletion.congrₐ_refl`,
+  `AdicCompletion.congrₐ_symm` and `AdicCompletion.congrₐ_trans`.
 * `IsAdicComplete.liftAlgHomSucc`: the algebra map to an `I`-adically complete ring assembled from
   compatible algebra maps to the quotients `S ⧸ I ^ (n + 1)`, a reindexing of Mathlib's
   `IsAdicComplete.liftAlgHom` convenient when level `0` should be `S ⧸ I` rather than the zero
@@ -176,13 +177,20 @@ theorem mapₐ_of (f : S →ₐ[R] S') (hf : I ≤ I'.comap f) (x : S) :
     mapₐ f hf (of I S x) = of I' S' (f x) :=
   ext_evalₐ fun n ↦ by simp
 
+/-- The form of `AdicCompletion.mapₐ_of` for the structure maps of the completions. -/
+@[simp]
+theorem mapₐ_algebraMap (f : S →ₐ[R] S') (hf : I ≤ I'.comap f) (x : S) :
+    mapₐ f hf (algebraMap S (AdicCompletion I S) x) =
+      algebraMap S' (AdicCompletion I' S') (f x) := by
+  simp only [algebraMap_apply, Algebra.algebraMap_self_apply, mapₐ_of]
+
 /-- The map of completions induced by `f` restricts to `f`, as an equality of ring homomorphisms
 `S → AdicCompletion I' S'`. -/
 theorem mapₐ_comp_algebraMap (f : S →ₐ[R] S') (hf : I ≤ I'.comap f) :
     (mapₐ f hf : AdicCompletion I S →+* AdicCompletion I' S').comp
         (algebraMap S (AdicCompletion I S)) =
       (algebraMap S' (AdicCompletion I' S')).comp (f : S →+* S') :=
-  RingHom.ext (mapₐ_of f hf)
+  RingHom.ext (mapₐ_algebraMap f hf)
 
 omit [CommRing R] [Algebra R S] [Algebra R S'] in
 /-- Pointwise-equal algebra homomorphisms (possibly over distinct base rings `R₁` and `R₂`) induce
@@ -342,6 +350,13 @@ theorem congrₐ_congrₐ (e : S ≃ₐ[R] S') (he : I.map e = I') (e' : S' ≃�
 theorem congrₐ_of (e : S ≃ₐ[R] S') (he : I.map e = I') (x : S) :
     congrₐ e he (of I S x) = of I' S' (e x) :=
   mapₐ_of (e : S →ₐ[R] S') (he ▸ Ideal.le_comap_map) x
+
+/-- The form of `AdicCompletion.congrₐ_of` for the structure maps of the completions. -/
+@[simp]
+theorem congrₐ_algebraMap (e : S ≃ₐ[R] S') (he : I.map e = I') (x : S) :
+    congrₐ e he (algebraMap S (AdicCompletion I S) x) =
+      algebraMap S' (AdicCompletion I' S') (e x) := by
+  rw [congrₐ_apply, mapₐ_algebraMap, AlgEquiv.coe_toAlgHom]
 
 /-- Modulo `I' ^ n`, the isomorphism of completions `congrₐ e he` is the map
 `S ⧸ I ^ n → S' ⧸ I' ^ n` induced by `e`. -/

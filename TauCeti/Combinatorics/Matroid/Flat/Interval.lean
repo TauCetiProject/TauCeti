@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Combinatorics.Matroid.Minor.Contract
 public import Mathlib.Order.KrullDimension
 public import TauCeti.Combinatorics.Matroid.Flat.Lattice
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Combinatorics.Matroid.Minor.Rank
 import TauCeti.Combinatorics.Matroid.Rank.ENat
 import TauCeti.Order.Grade.Height
@@ -46,13 +48,20 @@ flats of `M` contained in `R` (`Matroid.IsFlat.isFlat_restrict_iff`).
 * `Matroid.Flat.iicOrderIso`, `Matroid.Flat.iciOrderIso`: the order isomorphisms from the flats
   below `G` to the flats of `M ↾ G`, and from the flats above `F` to the flats of `M ／ F`.
 * `Matroid.Flat.iciOrderIso_mk_top`, `Matroid.Flat.coe_iciOrderIso_symm_top`: these
-  isomorphisms match the top flats.
+  isomorphisms match the top flats; `Matroid.Flat.iicOrderIso_mk_self` and
+  `Matroid.Flat.iciOrderIso_mk_self` send `G` and `F` to the top and bottom flats, with inverse
+  forms `Matroid.Flat.coe_iicOrderIso_symm_top` and `Matroid.Flat.coe_iciOrderIso_symm_bot`.
+* `Matroid.Flat.finsum_mem_eq_finsum_mem_restrict`,
+  `Matroid.Flat.finsum_mem_eq_finsum_mem_contract`: a sum over flats of `M` of a family vanishing
+  away from the flats below `G` (resp. above `F`) is a sum over the flats of `M ↾ G`
+  (resp. `M ／ F`).
 * `Matroid.Flat.eRk_iciOrderIso_add_eRk`: the second of these shifts ranks by the rank of `F`.
 * `Matroid.Flat.eRank_contract_eq_zero_iff`: a contraction by a flat has rank zero only when the
   flat is the whole ground set.
   `Matroid.Flat.toNat_eRank_contract_eq_zero_iff` is the form with natural-number ranks for a
   matroid of finite rank.
-* `Matroid.Flat.instFiniteContract`: contracting a flat keeps the lattice of flats finite.
+* `Matroid.Flat.instFiniteFlatRestrict`, `Matroid.Flat.instFiniteContract`: restricting to a flat
+  and contracting a flat keep the lattice of flats finite.
 * `Matroid.Flat.eRk_iccOrderIso_add_eRk`: it shifts ranks by the rank of `F`, additively.
 * `Matroid.Flat.grade_iccOrderIso`: for a matroid of finite rank, it shifts the grading down by
   the rank of `F`.
@@ -124,6 +133,24 @@ def iicOrderIso (G : M.Flat) : Iic G ≃o (M ↾ (G : Set α)).Flat where
 @[simp] lemma coe_iicOrderIso_symm (G : M.Flat) (X : (M ↾ (G : Set α)).Flat) :
     (((iicOrderIso G).symm X : M.Flat) : Set α) = X := (rfl)
 
+@[simp] lemma mem_iicOrderIso_symm (G : M.Flat) {X : (M ↾ (G : Set α)).Flat} {e : α} :
+    e ∈ ((iicOrderIso G).symm X : M.Flat) ↔ e ∈ X :=
+  Iff.rfl
+
+/-- The flat `G`, viewed as a flat below itself, corresponds to the top flat of `M ↾ G`. -/
+@[simp]
+lemma iicOrderIso_mk_self (G : M.Flat) : iicOrderIso G ⟨G, mem_Iic.2 le_rfl⟩ = ⊤ :=
+  (iicOrderIso G).map_top
+
+/-- The top flat of `M ↾ G` corresponds to the flat `G`. -/
+lemma coe_iicOrderIso_symm_top (G : M.Flat) : ((iicOrderIso G).symm ⊤ : M.Flat) = G :=
+  congrArg Subtype.val (iicOrderIso G).symm.map_top
+
+/-- The restriction of a matroid with finitely many flats to a flat has finitely many flats, as
+these are the flats of the matroid contained in it. -/
+instance instFiniteFlatRestrict [Finite M.Flat] (G : M.Flat) : Finite (M ↾ (G : Set α)).Flat :=
+  .of_equiv _ (iicOrderIso G).toEquiv
+
 /-- The flats of `M` containing a flat `F` are identified with the flats of the contraction
 `M ／ F`, by `H ↦ H \ F`, with inverse `X ↦ X ∪ F`. -/
 def iciOrderIso (F : M.Flat) : Ici F ≃o (M ／ (F : Set α)).Flat where
@@ -178,14 +205,45 @@ lemma toNat_eRank_contract_eq_zero_iff [M.RankFinite] (F : M.Flat) :
 lemma iciOrderIso_mk_top : iciOrderIso F ⟨⊤, mem_Ici.2 le_top⟩ = ⊤ := by
   simp
 
+/-- The flat `F`, viewed as a flat above itself, corresponds to the flat of loops of `M ／ F`. -/
+@[simp]
+lemma iciOrderIso_mk_self : iciOrderIso F ⟨F, mem_Ici.2 le_rfl⟩ = ⊥ :=
+  (iciOrderIso F).map_bot
+
 /-- The top flat of `M ／ F` corresponds to the top flat of `M`. -/
 lemma coe_iciOrderIso_symm_top : ((iciOrderIso F).symm ⊤ : M.Flat) = ⊤ := by
   simp
+
+/-- The flat of loops of `M ／ F` corresponds to the flat `F`. -/
+lemma coe_iciOrderIso_symm_bot (F : M.Flat) : ((iciOrderIso F).symm ⊥ : M.Flat) = F :=
+  congrArg Subtype.val (iciOrderIso F).symm.map_bot
 
 /-- A contraction of a matroid with finitely many flats by a flat has finitely many flats, as
 these are the flats of the matroid containing it. -/
 instance instFiniteContract [Finite M.Flat] : Finite (M ／ (F : Set α)).Flat :=
   .of_equiv _ (iciOrderIso F).toEquiv
+
+/-! ### Reindexing sums over flats -/
+
+/-- A sum over a set `S` of flats of `M`, of a family vanishing on the flats of `S` not below `G`,
+is the sum over the corresponding flats of `M ↾ G`. -/
+lemma finsum_mem_eq_finsum_mem_restrict {N : Type*} [AddCommMonoid N] (G : M.Flat)
+    (S : Set M.Flat) (f : M.Flat → N) (hf : ∀ H ∈ S, ¬H ≤ G → f H = 0) :
+    ∑ᶠ H ∈ S, f H = ∑ᶠ X ∈ {X : (M ↾ (G : Set α)).Flat | ((iicOrderIso G).symm X : M.Flat) ∈ S},
+      f ((iicOrderIso G).symm X) :=
+  TauCeti.finsum_mem_eq_finsum_mem_preimage (g := fun X ↦ ((iicOrderIso G).symm X : M.Flat))
+    (fun _ _ h ↦ (iicOrderIso G).symm.injective (Subtype.ext h)) S f fun H hHS hH ↦
+      hf H hHS fun hHG ↦ hH ⟨iicOrderIso G ⟨H, hHG⟩, by simp⟩
+
+/-- A sum over a set `S` of flats of `M`, of a family vanishing on the flats of `S` not above `F`,
+is the sum over the corresponding flats of `M ／ F`. -/
+lemma finsum_mem_eq_finsum_mem_contract {N : Type*} [AddCommMonoid N] (F : M.Flat)
+    (S : Set M.Flat) (f : M.Flat → N) (hf : ∀ H ∈ S, ¬F ≤ H → f H = 0) :
+    ∑ᶠ H ∈ S, f H = ∑ᶠ X ∈ {X : (M ／ (F : Set α)).Flat | ((iciOrderIso F).symm X : M.Flat) ∈ S},
+      f ((iciOrderIso F).symm X) :=
+  TauCeti.finsum_mem_eq_finsum_mem_preimage (g := fun X ↦ ((iciOrderIso F).symm X : M.Flat))
+    (fun _ _ h ↦ (iciOrderIso F).symm.injective (Subtype.ext h)) S f fun H hHS hH ↦
+      hf H hHS fun hFH ↦ hH ⟨iciOrderIso F ⟨H, hFH⟩, by simp⟩
 
 /-- The interval `[F, G]` of the lattice of flats of `M` is isomorphic to the lattice of flats of
 the interval minor `(M ↾ G) ／ F`, by `H ↦ H \ F`, with inverse `X ↦ X ∪ F`. It is obtained by

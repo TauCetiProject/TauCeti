@@ -42,6 +42,11 @@ def rationalSubgroupOfInfinitePlacesFinite :
     Subgroup ((∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints R K H) :=
   (diagonal R K H).range.map (infinitePlacesFiniteContinuousMulEquiv R K H : _ →* _)
 
+theorem rationalSubgroupOfInfinitePlacesFinite_def :
+    rationalSubgroupOfInfinitePlacesFinite R K H =
+      (diagonal R K H).range.map (infinitePlacesFiniteContinuousMulEquiv R K H : _ →* _) :=
+  (rfl)
+
 theorem coe_rationalSubgroupOfInfinitePlacesFinite :
     (rationalSubgroupOfInfinitePlacesFinite R K H : Set _) =
       (infinitePlacesFiniteContinuousMulEquiv R K H) '' Set.range (diagonal R K H) := by
@@ -66,6 +71,19 @@ theorem mem_rationalSubgroupOfInfinitePlacesFinite_iff
   rw [← SetLike.mem_coe, coe_rationalSubgroupOfInfinitePlacesFinite, ← Set.range_comp]
   simp only [Set.mem_range, Function.comp_apply, infinitePlacesFiniteContinuousMulEquiv_diagonal,
     Prod.ext_iff, funext_iff]
+
+variable (R K H) in
+/-- The finite components of the rational subgroup are the finite diagonal. -/
+theorem range_snd_comp_subtype_rationalSubgroupOfInfinitePlacesFinite :
+    ((MonoidHom.snd _ _).comp (rationalSubgroupOfInfinitePlacesFinite R K H).subtype).range =
+      (finiteDiagonal R K H).range := by
+  ext x
+  constructor
+  · rintro ⟨⟨g, hg⟩, rfl⟩
+    obtain ⟨γ, -, hγ⟩ := mem_rationalSubgroupOfInfinitePlacesFinite_iff.mp hg
+    exact ⟨γ, hγ⟩
+  · rintro ⟨γ, rfl⟩
+    exact ⟨⟨_, infinitePlacesFiniteContinuousMulEquiv_diagonal_mem γ⟩, by simp⟩
 
 /-- Left invariance in product coordinates agrees with rational left invariance on
 the adelic group. -/

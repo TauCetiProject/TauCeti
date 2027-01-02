@@ -11,6 +11,7 @@ import TauCeti.AlgebraicGeometry.Descent.GeometricFibers
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.AlgebraicGeometry.RationalPoint.Over
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.Topology.Irreducible
 
 /-!
 # The relative rigidity lemma over an arbitrary base scheme
@@ -112,9 +113,6 @@ theorem factorsThrough_snd_left_of_isProper {X Y Z : Over S}
   have : GeometricallyIntegral (F.obj Y).hom := by dsimp [F]; infer_instance
   have : IsIntegral (F.obj Y).left :=
     GeometricallyIntegral.isIntegral_of_subsingleton (F.obj Y).hom
-  have : Finite (irreducibleComponents (F.obj Y).left) := by
-    rw [irreducibleComponents_eq_singleton]
-    infer_instance
   -- The single irreducible component of the base lets us test reducedness on the generic fibre.
   have : IsIntegral (F.obj X ⊗ F.obj Y).left := by
     let p := pullback.snd (F.obj X).hom (F.obj Y).hom

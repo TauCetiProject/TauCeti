@@ -18,12 +18,18 @@ to `R` by a set `L`, a set `C` of pairwise inequivalent objects satisfying `P` t
 to `R` upgrades this to a classification by unique representatives: an object satisfies `P`
 exactly when it is related to exactly one member of `C`.
 
+A third step treats objects `x : X d` over a varying datum `d`, with a finite or infinite catalogue
+of data. If every allowed datum can be transported to a catalogue entry, and the objects over each
+entry are classified up to a group action, then the objects over all allowed data are classified.
+
 ## Main results
 
 * `TauCeti.iff_exists_mem_iUnion_image_rel`: the four branch hypotheses imply that `P a` holds
   iff `a` is related to a member of the union of the retained branch images.
 * `TauCeti.iff_existsUnique_mem_rel`: if `C` covers `L` up to `R` by pairwise inequivalent
   objects satisfying `P`, then `P a` holds iff `a` is related to exactly one member of `C`.
+* `TauCeti.and_iff_exists_transport_eq_smul`: classification of objects over allowed data from a
+  catalogue of data, transports into the catalogue and a classification over each entry.
 -/
 
 public section
@@ -75,6 +81,40 @@ theorem iff_existsUnique_mem_rel {R : A → A → Prop}
   · rintro ⟨c, ⟨hcC, hac⟩, -⟩
     obtain ⟨b, hbL, hcb⟩ := (hclass c).mp (hCP c hcC)
     exact (hclass a).mpr ⟨b, hbL, htrans hac hcb⟩
+
+/-- **Classification relative to a catalogue.** Let `X d` be a type of objects for every datum `d`,
+let `catalogue : I → D` be a family of data, and let `W d e` be a type of transports from `d` to
+`e`, each inducing a map `T w : X d → X e`. Suppose that
+
+* every catalogue entry is allowed (`hsound`), and every allowed datum has a transport to some
+  entry (`hcover`);
+* a datum with a transport to an allowed catalogue entry is allowed (`hallowed`);
+* transports to catalogue entries preserve and reflect the target predicate (`htarget`);
+* over each entry `i`, the objects satisfying the target predicate are the translates `g • r i j`
+  of given representatives (`hentry`).
+
+Then `d` is allowed and `x : X d` satisfies the target predicate exactly when some transport of `x`
+to a catalogue entry is a translate of a representative there.
+
+In `hallowed` it is not enough that transports preserve allowed data in the forward direction: a
+datum that is not allowed could then have a transport to an allowed one, and the right-hand side
+could hold for its objects. -/
+theorem and_iff_exists_transport_eq_smul {D : Type*} {X : D → Type*} {W : D → D → Type*}
+    {catalogue : I → D} {J G : I → Type*} [∀ i, SMul (G i) (X (catalogue i))]
+    {Allowed : D → Prop} {Target : ∀ d, X d → Prop}
+    (T : ∀ {d e}, W d e → X d → X e) (r : ∀ i, J i → X (catalogue i))
+    (hsound : ∀ i, Allowed (catalogue i))
+    (hcover : ∀ d, Allowed d → ∃ i, Nonempty (W d (catalogue i)))
+    (hallowed : ∀ {d i}, W d (catalogue i) → Allowed (catalogue i) → Allowed d)
+    (htarget : ∀ {d i} (w : W d (catalogue i)) (x : X d),
+      Target d x ↔ Target (catalogue i) (T w x))
+    (hentry : ∀ i y, Target (catalogue i) y ↔ ∃ j, ∃ g : G i, y = g • r i j) (d : D) (x : X d) :
+    Allowed d ∧ Target d x ↔
+      ∃ i, ∃ w : W d (catalogue i), ∃ j, ∃ g : G i, T w x = g • r i j := by
+  simp only [← hentry, ← htarget]
+  refine ⟨fun ⟨hd, hx⟩ ↦ ?_, fun ⟨i, w, hx⟩ ↦ ⟨hallowed w (hsound i), hx⟩⟩
+  obtain ⟨i, ⟨w⟩⟩ := hcover d hd
+  exact ⟨i, w, hx⟩
 
 end TauCeti
 

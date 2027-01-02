@@ -120,6 +120,13 @@ theorem inner_add_smul_timeVector (v w : TangentSpace (𝓡∂ (n + 1)) x) (a b 
     g.inner x (v + a • C.timeVector x) (w + b • C.timeVector x) = g.inner x v w := by
   simp
 
+/-- The spatial metric pairs differentiable vector fields to a differentiable function. -/
+theorem mdifferentiableAt_inner {Y Z : Π x : M, TangentSpace (𝓡∂ (n + 1)) x}
+    (hY : MDiffAt (T% Y) x) (hZ : MDiffAt (T% Z) x) :
+    MDiffAt (fun y ↦ g.inner y (Y y) (Z y)) x :=
+  MDifferentiableAt.clm_bundle_apply₂_trivial (b := id)
+    ((g.contMDiff x).mdifferentiableAt (by simp)) hY hZ
+
 /-- The spatial metric of two tangent vectors is that of their spatial components
 `v - dt(v) ∂ₜ`, which lie in `ker dt`. -/
 theorem inner_sub_smul_timeVector (v w : TangentSpace (𝓡∂ (n + 1)) x) :
@@ -319,6 +326,16 @@ theorem IsMetricPreserving.symm {Φ : M ≃ₘ^∞⟮𝓡∂ (n + 1), 𝓡∂ (n
     have hinv := Φ.symm.mfderiv_symm_apply_mfderiv_apply (by simp) y
     rw [Φ.symm_symm] at hinv
     rw [← hΦ.inner_mfderiv, hinv, hinv, Φ.apply_symm_apply]⟩
+
+/-- Along a diffeomorphism preserving the spatial metrics, the pairing of two pulled-back vector
+fields is the pairing of the original fields at the image point. -/
+theorem IsMetricPreserving.inner_mpullback {Φ : M ≃ₘ^∞⟮𝓡∂ (n + 1), 𝓡∂ (n' + 1)⟯ M'}
+    (hΦ : g.IsMetricPreserving g' Φ) (Y' Z' : Π y : M', TangentSpace (𝓡∂ (n' + 1)) y) (x : M) :
+    g.inner x (VectorField.mpullback (𝓡∂ (n + 1)) (𝓡∂ (n' + 1)) Φ Y' x)
+        (VectorField.mpullback (𝓡∂ (n + 1)) (𝓡∂ (n' + 1)) Φ Z' x) =
+      g'.inner (Φ x) (Y' (Φ x)) (Z' (Φ x)) := by
+  rw [← hΦ.inner_mfderiv, Φ.mfderiv_apply_mpullback (by simp),
+    Φ.mfderiv_apply_mpullback (by simp)]
 
 /-- A differentiable time-preserving map that preserves the spatial metrics also preserves the
 spacetime metrics `g + dt²`. -/

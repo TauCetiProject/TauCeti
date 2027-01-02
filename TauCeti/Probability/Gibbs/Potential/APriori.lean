@@ -10,7 +10,9 @@ public import Mathlib.MeasureTheory.Measure.Tilted
 public import TauCeti.Probability.Gibbs.Potential.Specification
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 import TauCeti.MeasureTheory.Constructions.Cylinder.Events
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Marginal
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # Gibbs distributions of a potential with an a priori measure
@@ -54,6 +56,14 @@ the Gibbsian specification of `Φ` on the full shift
   sides, and `MeasureTheory.lmarginal_eq_of_subset` integrates out the rest of `Δ`.
 
 Further:
+
+* `TauCeti.Potential.gibbsDistributionWith_zero` gives the zero law for zero a priori measure
+  in a nonempty volume. On a nonempty countable set of sites, admissibility implies
+  σ-finiteness of the a priori measure (`TauCeti.Potential.IsAdmissible.sigmaFinite`).
+* For an admissible potential on a countable set of sites, the Gibbs distribution is measurable
+  in the boundary condition (`TauCeti.Potential.IsAdmissible.measurable_gibbsDistributionWith`).
+  Resampling any block `Δ ⊆ Λ` then leaves the Gibbs distribution in `Λ` invariant
+  (`TauCeti.Potential.gibbsDistributionWith_bind`).
 
 * for a finite a priori measure, an absolutely summable potential with bounded measurable energies
   is admissible (`TauCeti.Potential.IsAbsSummable.isAdmissible`): `|H_Λ|` is bounded by
@@ -481,6 +491,61 @@ theorem gibbsDistributionWith_empty (ω : I → E) :
   rw [← Pi.one_def, withDensity_one]
   exact (Measure.map_dirac' measurable_updateFinset _).trans (by rw [updateFinset_empty])
 
+section Resampling
+
+variable {Φ}
+
+/-- Without a priori mass, the Gibbs distribution in a nonempty volume is zero. -/
+@[simp]
+theorem gibbsDistributionWith_zero {Λ : Finset I} (hΛ : Λ.Nonempty) (ω : I → E) :
+    Φ.gibbsDistributionWith 0 Λ ω = 0 := by
+  obtain ⟨i, hi⟩ := hΛ
+  rw [gibbsDistributionWith_def, Measure.pi_eq_zero_of_eq_zero (k := (⟨i, hi⟩ : Λ)) rfl,
+    withDensity_zero_left, Measure.map_zero, smul_zero]
+
+variable [Countable I] {ρ}
+
+/-- An a priori measure for which some potential on a nonempty countable set of sites is admissible
+is σ-finite: the single-site partition function is the finite integral of a positive function. -/
+theorem IsAdmissible.sigmaFinite (hΦ : Φ.IsAdmissible ρ) (i : I) : SigmaFinite ρ := by
+  rcases isEmpty_or_nonempty E with hE | ⟨⟨y⟩⟩
+  · rw [Measure.eq_zero_of_isEmpty ρ]
+    infer_instance
+  apply Measure.sigmaFinite_of_integrable_exp
+    (f := fun z ↦ -Φ.hamiltonian {i} (update (fun _ ↦ y) i z))
+  refine ⟨(Real.measurable_exp.comp
+    ((hΦ.measurable_hamiltonian {i}).comp (measurable_update _)).neg).aestronglyMeasurable,
+    (hasFiniteIntegral_iff_ofReal (ae_of_all _ fun _ ↦ (Real.exp_pos _).le)).2 ?_⟩
+  simpa only [partitionFunctionWith_eq_lmarginal, lmarginal_singleton] using
+    (hΦ.partitionFunctionWith_ne_top {i} (fun _ ↦ y)).lt_top
+
+/-- Finite-volume Gibbs distributions depend measurably on the boundary condition. -/
+theorem IsAdmissible.measurable_gibbsDistributionWith (hΦ : Φ.IsAdmissible ρ) (Δ : Finset I) :
+    Measurable (Φ.gibbsDistributionWith ρ Δ) := by
+  rcases Δ.eq_empty_or_nonempty with rfl | ⟨i, _⟩
+  · rw [funext (Φ.gibbsDistributionWith_empty ρ)]
+    exact Measure.measurable_dirac
+  have := hΦ.sigmaFinite i
+  exact Measure.measurable_of_measurable_coe _ fun _ hA ↦
+    (measurable_gibbsDistributionWith_apply hΦ Δ hA).mono cylinderEvents_le_pi le_rfl
+
+/-- For an admissible potential on a countable set of sites, resampling a block contained
+in a finite volume preserves the Gibbs distribution in that volume. -/
+theorem gibbsDistributionWith_bind (hΦ : Φ.IsAdmissible ρ) {Δ Λ : Finset I}
+    (h : Δ ⊆ Λ) (ω : I → E) :
+    (Φ.gibbsDistributionWith ρ Λ ω).bind (Φ.gibbsDistributionWith ρ Δ) =
+      Φ.gibbsDistributionWith ρ Λ ω := by
+  rcases Δ.eq_empty_or_nonempty with rfl | ⟨i, hi⟩
+  · rw [funext (Φ.gibbsDistributionWith_empty ρ), Measure.bind_dirac]
+  have := hΦ.sigmaFinite i
+  rcases eq_zero_or_neZero ρ with rfl | _
+  · rw [gibbsDistributionWith_zero ⟨i, h hi⟩, Measure.bind_zero_left]
+  ext A hA
+  rw [Measure.bind_apply hA (hΦ.measurable_gibbsDistributionWith Δ).aemeasurable]
+  exact lintegral_gibbsDistributionWith_gibbsDistributionWith ρ hΦ h ω hA
+
+end Resampling
+
 /-! ### The Gibbsian specification on the full shift -/
 
 section Specification
@@ -580,6 +645,29 @@ theorem isGibbs_gibbsSpecificationWith_iff [NeZero ρ] (hΦ : Φ.IsAdmissible ρ
   refine forall_congr' fun Λ ↦ forall₂_congr fun A hA ↦ ?_
   rw [Measure.bind_apply hA ((gibbsSpecificationWith Γ hΦ).measurable_kernel Λ).aemeasurable]
   simp only [gibbsSpecificationWith_kernel, gibbsKernelWith_apply]
+
+/-- The configuration law of a Gibbs measure is invariant under finite-volume resampling. -/
+theorem bind_gibbsDistributionWith_of_isGibbs [NeZero ρ] {hΦ : Φ.IsAdmissible ρ}
+    {μ : Measure (⊤ : Subshift Γ I E)} (hμ : (gibbsSpecificationWith Γ hΦ).IsGibbs μ)
+    (Λ : Finset I) :
+    (μ.map Subtype.val).bind (Φ.gibbsDistributionWith ρ Λ) = μ.map Subtype.val := by
+  rw [Measure.bind_map measurable_subtypeVal.aemeasurable
+    (hΦ.measurable_gibbsDistributionWith Λ).aemeasurable]
+  conv_rhs => rw [← hμ.bind_kernel Λ]
+  rw [Measure.map_bind ((gibbsSpecificationWith Γ hΦ).measurable_kernel Λ).aemeasurable
+    measurable_subtypeVal.aemeasurable]
+  simp only [gibbsSpecificationWith_kernel, map_val_gibbsKernelWith]
+
+/-- A property holding almost everywhere for a Gibbs measure holds almost everywhere under
+the finite-volume Gibbs distribution for almost every boundary sampled from that measure. -/
+theorem ae_ae_gibbsDistributionWith_of_isGibbs [NeZero ρ] {hΦ : Φ.IsAdmissible ρ}
+    {μ : Measure (⊤ : Subshift Γ I E)} (hμ : (gibbsSpecificationWith Γ hΦ).IsGibbs μ)
+    (Λ : Finset I) {p : (I → E) → Prop} (hp : ∀ᵐ ω ∂μ, p ω.val) :
+    ∀ᵐ ω ∂μ, ∀ᵐ x ∂Φ.gibbsDistributionWith ρ Λ ω.val, p x := by
+  filter_upwards [hμ.ae_ae_kernel Λ hp] with ω hω
+  rw [ae_iff, ← gibbsKernelWith_apply_preimage Γ hΦ Λ ω]
+  rw [gibbsSpecificationWith_kernel] at hω
+  exact ae_iff.1 hω
 
 /-- **Agreement with finite spins: the Gibbs kernels.** For a finite spin space with counting
 measure, the Gibbs kernels of an absolutely summable potential are the finite-spin kernels

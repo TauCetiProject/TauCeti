@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Completion
 public import TauCeti.RingTheory.Henselian.Basic
 public import TauCeti.RingTheory.Valuation.Discrete.AddVal
 public import TauCeti.Topology.Algebra.ValuativeRel.Completion
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.NumberTheory.LocalField.Henselian
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.Valuation.Henselian
@@ -50,6 +51,8 @@ the normalized valuation has the same image as that of `E`. Completion adds no v
   `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.normalizedValuation_algebraMap_of_isUniformizer`: uniformizers
   of `E` have normalized valuation `1` in `Breve E`.
+* `TauCeti.MaxUnramifiedCompletion.isUniformizer_algHom`: an embedding of an extension `E'/E` of
+  nonarchimedean local fields into `Breve E` sends uniformizers to uniformizers.
 * `Units.normalizedValuation_algebraMap_breve`: the normalized valuation of `Breve E` extends that
   of `E`.
 * `TauCeti.MaxUnramifiedCompletion.isClosedEmbedding_algebraMap`: `algebraMap E (Breve E)` is a
@@ -164,6 +167,13 @@ theorem algebraMap_algebraMap_integer_breve (x : 𝒪[E]) :
     algebraMap 𝒪[Breve E] (Breve E) (algebraMap 𝒪[E] 𝒪[Breve E] x) = algebraMap E (Breve E) x :=
   (Algebra.algebraMap_ofSubsemiring_apply _ _).trans (Valuation.HasExtension.val_algebraMap _)
 
+/-- An element of `E` is integral if and only if its image in `Breve E` is integral. -/
+@[simp]
+theorem algebraMap_mem_integer_breve_iff {x : E} :
+    algebraMap E (Breve E) x ∈ 𝒪[Breve E] ↔ x ∈ 𝒪[E] := by
+  simpa only [Valuation.mem_integer_iff] using
+    Valuation.HasExtension.val_map_le_one_iff (valuation E) (valuation (Breve E)) x
+
 /-- An element of `𝒪[E]` is irreducible if and only if its image in `𝒪[Breve E]` is irreducible. -/
 @[simp]
 theorem irreducible_algebraMap_integer_breve_iff {π : 𝒪[E]} :
@@ -173,9 +183,9 @@ theorem irreducible_algebraMap_integer_breve_iff {π : 𝒪[E]} :
 
 /-- The image in `Breve E` of an irreducible element of `𝒪[E]` is a uniformizer of `Breve E`. -/
 theorem _root_.Irreducible.isUniformizer_algebraMap_breve {π : 𝒪[E]} (hπ : Irreducible π) :
-    (valuation (Breve E)).IsUniformizer (algebraMap E (Breve E) (π : E)) := by
-  have h := (irreducible_algebraMap_integer_breve_iff.2 hπ).isUniformizer_valuation (K := Breve E)
-  rwa [Valuation.HasExtension.val_algebraMap] at h
+    (valuation (Breve E)).IsUniformizer (algebraMap E (Breve E) (π : E)) :=
+  hπ.isUniformizer_algebraMap_of_surjective_mapValueGroupWithZero
+    mapValueGroupWithZero_breve_surjective
 
 /-- A unit `π : Eˣ` is a uniformizer of `E` if and only if its image in `Breve E` is a uniformizer
 for the canonical valuation of `Breve E`. -/
@@ -232,6 +242,22 @@ theorem normalizedValuation_algebraMap_of_isUniformizer {π : Eˣ} (hπ : IsUnif
       (Units.map (algebraMap E (Breve E) : E →* Breve E) π) = .ofAdd 1 := by
   rw [Valuation.normalizedValuation_eq_ofAdd_one_iff, Units.coe_map, MonoidHom.coe_ofClass]
   exact isUniformizer_algebraMap hπ
+
+/-- An embedding over `E` of an extension `E'` of `E` into `Breve E` sends uniformizers to
+uniformizers. Such an extension is unramified. -/
+theorem isUniformizer_algHom {E' : Type*} [Field E'] [ValuativeRel E'] [TopologicalSpace E']
+    [IsNonarchimedeanLocalField E'] [Algebra E E'] [ValuativeExtension E E']
+    (ι : E' →ₐ[E] Breve E) {π : E'ˣ} (hπ : IsUniformizer E' π) :
+    (valuation (Breve E)).IsUniformizer (ι π) := by
+  have := finite_of_valuativeExtension E E'
+  let _ := ι.toAlgebra
+  have : ValuativeExtension E' (Breve E) := ι.valuativeExtension
+  have : IsScalarTower E E' (Breve E) := .of_algebraMap_eq fun x ↦ (ι.commutes x).symm
+  obtain ⟨ϖ, hϖ, hϖπ⟩ := (isUniformizer_iff_exists_irreducible E' π).1 hπ
+  rw [← ι.algebraMap_toAlgebra_apply, ← hϖπ]
+  exact hϖ.isUniformizer_algebraMap_of_surjective_mapValueGroupWithZero
+    (ValuativeExtension.mapValueGroupWithZero_surjective_of_isScalarTower E
+      mapValueGroupWithZero_breve_surjective)
 
 /-- The normalized valuation of `Breve E` extends the normalized valuation of `E`. -/
 @[simp]

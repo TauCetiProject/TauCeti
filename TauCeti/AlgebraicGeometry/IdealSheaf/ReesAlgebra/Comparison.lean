@@ -73,6 +73,24 @@ instance isAffineHom_reesSpecMapOfLE : IsAffineHom (reesSpecMapOfLE h) := by
     infer_instance
   exact IsAffineHom.of_comp _ I.reesSpecToBase
 
+local notation "total" => GradedQuasicoherentAlgebra.toQuasicoherentAlgebra
+
+/-- Under the function algebra identifications, comparison pulls functions back by
+the inclusion of total Rees algebras. -/
+@[reassoc]
+theorem reesSpecPushforwardIso_hom_naturality :
+    I.reesSpecPushforwardIso.hom ≫
+      Hom.pushforwardStructureAlgebraMap (reesSpecMapOfLE h) (reesSpecMapOfLE_toBase h) =
+    ((total).map (reesAlgebraHomOfLE h)).hom ≫ J.reesSpecPushforwardIso.hom := by
+  let f := ((total).map (reesAlgebraHomOfLE h)).hom
+  have he : reesSpecMapOfLE h ≫ eqToHom I.reesSpec_def =
+      eqToHom J.reesSpec_def ≫ CommMon.relativeSpecMap f := by
+    simp [reesSpecMapOfLE_def, f]
+  rw [reesSpecPushforwardIso_hom, reesSpecPushforwardIso_hom, Category.assoc,
+    Iso.inv_comp_eq, ← CommMon.relativeSpecPushforwardIso_hom_naturality_assoc]
+  simp only [Iso.hom_inv_id_assoc, ← Hom.pushforwardStructureAlgebraMap_comp]
+  congr 1
+
 end
 
 end AlgebraicGeometry.Scheme.IdealSheafData

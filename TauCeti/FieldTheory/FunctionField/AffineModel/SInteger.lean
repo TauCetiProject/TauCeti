@@ -30,7 +30,7 @@ ring of any set of places finite on `R` is a ring of `S`-integers of `R`
 Rings of `T`-integers also exist intrinsically, without a model: for `T` finite and nonempty,
 `𝒪_{Tᶜ}` is itself an affine model, a finitely generated Dedekind domain
 (`TauCeti.isDedekindDomain_holomorphyRing_compl` and `TauCeti.finiteType_holomorphyRing_compl`,
-in `TauCeti/FieldTheory/FunctionField/AffineModel/IntegralClosure.lean`), so the results here
+in `TauCeti/FieldTheory/FunctionField/AffineModel/IntegralClosure/Basic.lean`), so the results here
 apply to it. No exactness hypothesis on the constant field is needed anywhere.
 
 ## Main results

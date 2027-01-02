@@ -6,16 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
-public import Mathlib.Topology.Path
 public import TauCeti.Topology.CWComplex.Regular.OfCells
 public import TauCeti.Topology.JordanCurve.Basic
 import Mathlib.Topology.Separation.Connected
-import Mathlib.Topology.Subpath
 import TauCeti.Topology.Connected.Arcwise
 import TauCeti.Topology.Frontier
 import TauCeti.Topology.JordanCurve.Path
 import TauCeti.Topology.Path.Arc
 import TauCeti.Topology.Path.Basic
+import TauCeti.Topology.UnitInterval.PathConnected
 
 /-!
 # Arcs as sets with two endpoints
@@ -36,10 +35,14 @@ arcs to a Jordan curve. The proofs translate the corresponding facts about injec
   there.
 * `TauCeti.IsArcBetween.exists_subset_union`: the union of an arc from `x` to `y` and an arc from
   `y` to `z ≠ x` contains an arc from `x` to `z`.
+* `TauCeti.IsArcBetween.inter_inter_nonempty`: in a Hausdorff space, if there is only one arc from
+  `x` to `z`, it has a common point with any two arcs from `x` to `y` and from `y` to `z`.
 * `TauCeti.IsArcBetween.isJordanCurve_union`: two arcs with the same endpoints and no other common
   point form a Jordan curve.
 * `TauCeti.IsArcBetween.minimal_isPreconnected`: in a Hausdorff space, an arc is minimal among the
   preconnected sets that contain both its endpoints.
+* `TauCeti.IsArcBetween.locallyPathConnectedSpace`: an arc that is Hausdorff as a subspace is
+  locally path-connected.
 * `TauCeti.IsArcBetween.isClosedCell`: an arc is a closed cell of dimension one.
 * `TauCeti.IsJordanCurve.exists_isArcBetween`: two points of a Jordan curve cut it into two arcs.
 * `TauCeti.IsJordanCurve.nontrivial_inter_frontier`: a Jordan curve that has points in the interior
@@ -125,6 +128,14 @@ theorem isConnected (h : IsArcBetween x y σ) : IsConnected σ := by
 /-- An arc in a T1 space has infinitely many points. -/
 theorem infinite [T1Space X] (h : IsArcBetween x y σ) : σ.Infinite :=
   h.isConnected.isPreconnected.infinite_of_nontrivial ⟨x, h.left_mem, y, h.right_mem, h.ne⟩
+
+/-- An arc that is Hausdorff as a subspace, for example any arc in a Hausdorff space, is locally
+path-connected, and so locally connected. -/
+theorem locallyPathConnectedSpace [T2Space σ] (h : IsArcBetween x y σ) :
+    LocallyPathConnectedSpace σ := by
+  obtain ⟨e, -⟩ := Path.exists_injective_path_range_eq_iff_exists_homeomorph.1
+    (isArcBetween_iff.1 h)
+  exact e.isOpenEmbedding.locallyPathConnectedSpace
 
 /-- **An arc is irreducible between its endpoints**: in a Hausdorff space it is minimal among the
 preconnected sets that contain both. By `Minimal.and_left` and `TauCeti.IsArcBetween.isClosed` it is
@@ -230,6 +241,16 @@ theorem exists_subset_union [T2Space X] (hσ : IsArcBetween x y σ) (hτ : IsArc
   refine ⟨_, union_subset_union hsub hρ, (isArcBetween_range hδ).union h ?_⟩
   exact Subset.antisymm (hmeet ▸ inter_subset_inter_right _ hρ)
     (singleton_subset_iff.2 ⟨δ.target_mem_range, h.left_mem⟩)
+
+/-- In a Hausdorff space let `ρ` be the only arc from `x` to `z`. Then `ρ`, an arc from `x` to `y`
+and an arc from `y` to `z` have a common point. -/
+theorem inter_inter_nonempty [T2Space X] {ρ : Set X} (hσ : IsArcBetween x y σ)
+    (hτ : IsArcBetween y z τ) (hρ : IsArcBetween x z ρ) (h : ∃! ρ', IsArcBetween x z ρ') :
+    (ρ ∩ (σ ∩ τ)).Nonempty := by
+  obtain ⟨ρ', hsub, hρ'⟩ := hσ.exists_subset_union hτ hρ.ne
+  obtain rfl := h.unique hρ' hρ
+  exact isPreconnected_closed_iff.1 hρ.isConnected.isPreconnected σ τ hσ.isClosed hτ.isClosed hsub
+    ⟨x, hρ.left_mem, hσ.left_mem⟩ ⟨z, hρ.right_mem, hτ.right_mem⟩
 
 end IsArcBetween
 

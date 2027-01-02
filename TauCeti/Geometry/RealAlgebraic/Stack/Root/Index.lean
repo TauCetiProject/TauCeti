@@ -34,6 +34,7 @@ Conversely, every stack section arises in this way from some member and rank.
 * `TauCeti.Delineation.rootOrderEmb`: their increasing enumeration.
 * `TauCeti.Delineation.rootOrderEmb_def`: `D.rootOrderEmb k` is `Finset.orderEmbOfFin` on
   `D.rootIndices k`.
+* `TauCeti.Delineation.rootIndices_eq_empty`: a nullified member has no root positions.
 * `TauCeti.Delineation.roots_toFinset_eq_image`: `(P k x).roots.toFinset` is the image of
   `D.rootIndices k` under `fun i ↦ D.root i x`.
 * `TauCeti.Delineation.exists_root_mem_roots_toFinset`: every stack value is a root of some
@@ -98,6 +99,10 @@ theorem multiplicity_rootOrderEmb_pos (k : ι) (b : Fin #(D.rootIndices k)) :
 theorem range_rootOrderEmb (k : ι) :
     Set.range (D.rootOrderEmb k) = D.rootIndices k := by
   rw [D.rootOrderEmb_def k, range_orderEmbOfFin]
+
+/-- A member that is the zero polynomial at some point of the base has no root positions. -/
+theorem rootIndices_eq_empty {k : ι} {x : X} (hk : P k x = 0) : D.rootIndices k = ∅ :=
+  filter_eq_empty_iff.2 fun i _ ↦ by simp [D.multiplicity_eq_zero hk i]
 
 /-- The finset `(P k x).roots.toFinset` (the distinct real roots when `P k x ≠ 0`, and `∅` when
 `P k x = 0` by `Polynomial.roots` convention) consists of the stack values at the root positions

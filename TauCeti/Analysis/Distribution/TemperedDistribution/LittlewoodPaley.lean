@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Distribution.Sobolev
 public import Mathlib.Analysis.Distribution.Support
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Enlarged
-public import TauCeti.Analysis.Fourier.LittlewoodPaley.Kernel
+public import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
 public import TauCeti.Analysis.Distribution.TemperedDistribution.ChangeOfVariables
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
@@ -82,11 +82,11 @@ estimate used for paraproducts and transport equations (Bahouri–Chemin–Danch
 
 In `L²` the blocks are Fourier multipliers by the real symbols `ψⱼ`. The blocks of an `L²`
 function are square summable, `∑ⱼ ‖Δⱼ f‖₂² ≤ C ‖f‖₂²`, by the `L²` Littlewood–Paley inequality
-`TauCeti.exists_sum_norm_fourierMultiplierCLM_sq_le`. Conversely, if the blocks `gⱼ = Δⱼ v` of a
-tempered distribution are `L²` functions, each `gⱼ` is fixed by the multiplier by the enlarged
-cutoff `Ψⱼ` (`ContDiffBump.enlargedLittlewoodPaley`), which annihilates `gₖ` for `k` far above
-`j`. That multiplier is self-adjoint, so `gⱼ` and `gₖ` are orthogonal, and when `∑ⱼ ‖gⱼ‖₂² < ∞`
-the series `∑ⱼ gⱼ` converges in `L²`; by reconstruction its sum is `v`.
+`TauCeti.IsDyadicFamily.exists_sum_norm_fourierMultiplierCLM_sq_le`. Conversely, if the blocks
+`gⱼ = Δⱼ v` of a tempered distribution are `L²` functions, each `gⱼ` is fixed by the multiplier
+by the enlarged cutoff `Ψⱼ` (`ContDiffBump.enlargedLittlewoodPaley`), which annihilates `gₖ` for
+`k` far above `j`. That multiplier is self-adjoint, so `gⱼ` and `gₖ` are orthogonal, and when
+`∑ⱼ ‖gⱼ‖₂² < ∞` the series `∑ⱼ gⱼ` converges in `L²`; by reconstruction its sum is `v`.
 
 This decomposition underlies the dyadic description of Besov spaces and of the Bessel-potential
 spaces `H^{s,p}`: the Besov norm of `u` is a weighted sequence norm of the `Lᵖ` norms of the
@@ -187,12 +187,6 @@ blocks `Δⱼ u`.
   (`SchwartzMap.toTemperedDistributionCLM_littlewoodPaleyLowPass`), have spectra in balls
   (`SchwartzMap.isVanishingOn_fourier_littlewoodPaleyLowPass`), and are bounded on `Lᵖ` uniformly
   in `j` (`SchwartzMap.eLpNorm_littlewoodPaleyLowPass_le`).
-* `TemperedDistribution.littlewoodPaleyBlockLp` and
-  `TemperedDistribution.toTemperedDistribution_littlewoodPaleyBlockLp`: the blocks as bounded
-  operators on `Lᵖ`, `1 ≤ p ≤ ∞`.
-* `TemperedDistribution.littlewoodPaleyBlockLp_ae_eq_fourierMultiplierCLM`: on a function in
-  `Lᵖ ∩ L²`, the block in `Lᵖ` agrees almost everywhere with the `L²` Fourier multiplier with
-  symbol `ψⱼ`.
 * `TemperedDistribution.littlewoodPaleyBlock_mem_closure_range_schwartz_toLp`: the blocks preserve
   the `Lᵖ` closure of the Schwartz functions.
 * `TemperedDistribution.ae_eq_convolution_of_littlewoodPaleyBlock_eq`: on `Lᵖ`, the block `Δⱼ` is
@@ -944,35 +938,38 @@ theorem exists_littlewoodPaleyBlock_eq_and_norm_le_of_lt [CompleteSpace F] {a : 
   set B : ℝ := 2 * φ.rOut / a with hB
   have hB0 : 0 < B := by positivity
   set A := max C₀ 0
-  refine ⟨A * (2 * B) ^ M, by positivity, fun {r} _ x j P hxP hsplit k hkj ↦ ?_⟩
+  refine ⟨A * max (2 * B) (2 ^ (0 : ℝ)) ^ M, by positivity, fun {r} _ x j P hxP hsplit k hkj ↦ ?_⟩
   have hP : 0 ≤ P := (norm_nonneg _).trans hxP
-  rw [abs_sub_comm, ← Real.pow_div_pow_pow_eq_rpow_of_le two_pos hkj.le]
-  set e : ℝ := 2 ^ k / 2 ^ j with he
-  -- Split at `t = B e`, unless this is large.
-  rcases le_or_gt (B * e) (1 / 2) with ht | ht
-  · obtain ⟨y, z, hxyz, hy, hz⟩ := hsplit (B * e) (by positivity) ht
-    obtain ⟨w, hw, hwn⟩ := hC₀ k y
+  have hA : 0 ≤ A := le_max_right _ _
+  have hC₀A (y : Lp F r (volume : Measure E)) : C₀ * ‖y‖ ≤ A * ‖y‖ := by
+    gcongr
+    exact le_max_left _ _
+  obtain ⟨w, hw, hwn⟩ := hC₀ k x
+  refine ⟨w, hw, Real.le_mul_max_pow_mul_rpow_neg_mul_abs_sub one_le_two hA hP (by positivity)
+    ((hwn.trans (hC₀A x)).trans (by gcongr)) (fun _ ht ↦ ?_) fun hjk ↦ ?_⟩
+  · -- Split at `t = B 2^{k - j}`.
+    set e : ℝ := 2 ^ ((k : ℝ) - j) with he
+    obtain ⟨y, z, hxyz, hy, hz⟩ := hsplit (B * e) (by positivity) (by linarith)
+    obtain ⟨w', hw', hwn'⟩ := hC₀ k y
     have hz0 : littlewoodPaleyBlock F φ k (z : 𝓢'(E, F)) = 0 := by
       refine littlewoodPaleyBlock_eq_zero_of_isVanishingOn φ hz
         ((φ.tsupport_inhomogeneousLittlewoodPaley_subset_closedBall k).trans
           (Metric.closedBall_subset_ball ?_))
       have : 2 ^ j * (a * (B * e)) = 2 * (2 ^ k * φ.rOut) := by
-        rw [hB, he]
+        rw [hB, he, Real.rpow_sub two_pos, Real.rpow_natCast, Real.rpow_natCast]
         field_simp
       rw [this]
       linarith [show 0 < 2 ^ k * φ.rOut by positivity]
-    refine ⟨w, by rw [hxyz, Lp.toTemperedDistribution_add, map_add, hz0, add_zero, hw],
-      hwn.trans ?_⟩
-    calc C₀ * ‖y‖ ≤ A * ((B * e) ^ M * P) :=
-          mul_le_mul (le_max_left _ _) hy (norm_nonneg _) (le_max_right _ _)
-      _ ≤ A * ((2 * B * e) ^ M * P) := by gcongr; linarith
-      _ = _ := by rw [mul_pow (2 * B)]; ring
-  · obtain ⟨w, hw, hwn⟩ := hC₀ k x
-    refine ⟨w, hw, hwn.trans ?_⟩
-    calc C₀ * ‖x‖ ≤ A * (1 * P) :=
-          mul_le_mul (le_max_left _ _) (by simpa using hxP) (norm_nonneg _) (le_max_right _ _)
-      _ ≤ A * ((2 * B * e) ^ M * P) := by gcongr; exact one_le_pow₀ (by linarith)
-      _ = _ := by rw [mul_pow (2 * B)]; ring
+    have hww' : (w : 𝓢'(E, F)) = w' := by
+      rw [← hw, hxyz, Lp.toTemperedDistribution_add, map_add, hz0, add_zero, hw']
+    obtain rfl := Lp.toTemperedDistribution_injective hww'
+    refine (hwn'.trans (hC₀A y)).trans ?_
+    gcongr
+    refine hy.trans ?_
+    gcongr
+    linarith
+  · have : (k : ℝ) < j := by exact_mod_cast hkj
+    linarith
 
 open Distribution in
 /-- **Decay of the blocks above the spectrum.** For `b : ℝ` and `M : ℕ` there is `C ≥ 0`, depending
@@ -988,21 +985,16 @@ theorem exists_littlewoodPaleyBlock_eq_and_norm_le_of_ge [CompleteSpace F] (b : 
   obtain ⟨L, hL⟩ :=
     exists_littlewoodPaleyBlock_eq_zero_of_isVanishingOn_compl_closedBall (F := F) φ b
   set A := max C₀ 0
-  refine ⟨A * (2 ^ L) ^ M, by positivity, fun {r} _ x j P hxP hxb k hjk ↦ ?_⟩
+  refine ⟨A * max 0 (2 ^ (L : ℝ)) ^ M, by positivity, fun {r} _ x j P hxP hxb k hjk ↦ ?_⟩
   have hP : 0 ≤ P := (norm_nonneg _).trans hxP
-  rw [← Real.pow_div_pow_pow_eq_rpow_of_le two_pos hjk]
-  rcases le_or_gt (j + L) k with hk | hk
-  · exact ⟨0, by rw [hL j k _ hxb hk, Lp.toTemperedDistribution_zero], by
-      rw [norm_zero]; positivity⟩
-  · obtain ⟨w, hw, hwn⟩ := hC₀ k x
-    refine ⟨w, hw, hwn.trans ?_⟩
-    have h1 : (1 : ℝ) ≤ 2 ^ L * (2 ^ j / 2 ^ k) := by
-      rw [← mul_div_assoc, one_le_div (by positivity), ← pow_add]
-      exact pow_le_pow_right₀ one_le_two (by omega)
-    calc C₀ * ‖x‖ ≤ A * (1 * P) :=
-          mul_le_mul (le_max_left _ _) (by simpa using hxP) (norm_nonneg _) (le_max_right _ _)
-      _ ≤ A * ((2 ^ L * (2 ^ j / 2 ^ k)) ^ M * P) := by gcongr; exact one_le_pow₀ h1
-      _ = _ := by rw [mul_pow (2 ^ L)]; ring
+  have hA : 0 ≤ A := le_max_right _ _
+  obtain ⟨w, hw, hwn⟩ := hC₀ k x
+  refine ⟨w, hw, Real.le_mul_max_pow_mul_rpow_neg_mul_abs_sub one_le_two hA hP le_rfl
+    (hwn.trans (mul_le_mul (le_max_left _ _) hxP (norm_nonneg _) hA))
+    (fun hkj ↦ absurd hkj (by exact_mod_cast hjk.not_gt)) fun hk ↦ ?_⟩
+  have hw0 : (w : 𝓢'(E, F)) = (0 : Lp F r (volume : Measure E)) := by
+    rw [← hw, hL j k _ hxb (by exact_mod_cast hk), Lp.toTemperedDistribution_zero]
+  exact norm_le_zero_iff.2 (Lp.toTemperedDistribution_injective hw0)
 
 open Distribution in
 /-- **Decay of the blocks away from an almost annular spectrum.** Let `a > 0`, `b : ℝ` and `M : ℕ`.
@@ -1030,36 +1022,6 @@ theorem exists_littlewoodPaleyBlock_eq_and_norm_le_of_eq_add [CompleteSpace F] {
   · obtain ⟨w, hw, hwn⟩ := h₂ x j P hxP hxb k hjk
     exact ⟨w, hw, hwn.trans (by gcongr; exact le_max_right _ _)⟩
 
-variable (F) in
-/-- The `j`-th Littlewood–Paley block as a bounded operator on `Lᵖ`, for `1 ≤ p ≤ ∞`. -/
-noncomputable def littlewoodPaleyBlockLp [CompleteSpace F] (p : ℝ≥0∞) [Fact (1 ≤ p)] (j : ℕ) :
-    Lp F p (volume : Measure E) →L[ℂ] Lp F p (volume : Measure E) :=
-  let hC := (exists_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ).choose_spec
-  let i : Lp F p (volume : Measure E) →ₗ[ℂ] 𝓢'(E, F) :=
-    (Lp.toTemperedDistributionCLM F volume p).toLinearMap
-  let B : Lp F p (volume : Measure E) →ₗ[ℂ] 𝓢'(E, F) :=
-    (littlewoodPaleyBlock F φ j).toLinearMap ∘ₗ i
-  have hmem : ∀ u, B u ∈ LinearMap.range i :=
-    fun u ↦ let ⟨g, hg, _⟩ := hC j u; ⟨g, hg.symm⟩
-  let T₀ := LinearMap.codRestrictOfInjective B i Lp.toTemperedDistribution_injective hmem
-  T₀.mkContinuous (exists_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ).choose fun u ↦ by
-    obtain ⟨g, hg, hgn⟩ := hC j u
-    have hT₀ : (T₀ u : 𝓢'(E, F)) = littlewoodPaleyBlock F φ j (u : 𝓢'(E, F)) :=
-      LinearMap.codRestrictOfInjective_comp_apply B i Lp.toTemperedDistribution_injective hmem u
-    have hug : T₀ u = g := Lp.toTemperedDistribution_injective (hT₀.trans hg)
-    simpa only [hug] using hgn
-
-/-- The tempered distribution of `littlewoodPaleyBlockLp F φ p j u` is
-`littlewoodPaleyBlock F φ j (u : 𝓢'(E, F))`. -/
-@[simp]
-theorem toTemperedDistribution_littlewoodPaleyBlockLp [CompleteSpace F] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (j : ℕ) (u : Lp F p (volume : Measure E)) :
-    (littlewoodPaleyBlockLp F φ p j u : 𝓢'(E, F)) =
-      littlewoodPaleyBlock F φ j (u : 𝓢'(E, F)) := by
-  dsimp only [littlewoodPaleyBlockLp]
-  exact LinearMap.codRestrictOfInjective_comp_apply _
-    (Lp.toTemperedDistributionCLM F volume p).toLinearMap Lp.toTemperedDistribution_injective _ u
-
 /-- **Littlewood–Paley blocks preserve the `Lᵖ` closure of Schwartz functions.** If `f ∈ Lᵖ` lies in
 the `Lᵖ` closure of the Schwartz functions and its block `Δⱼ f` is represented by `v ∈ Lᵖ`, then
 `v` also lies in the `Lᵖ` closure of the Schwartz functions. -/
@@ -1069,17 +1031,9 @@ theorem littlewoodPaleyBlock_mem_closure_range_schwartz_toLp [CompleteSpace F]
     {v : Lp F p (volume : Measure E)}
     (hv : littlewoodPaleyBlock F φ j (f : 𝓢'(E, F)) = v) :
     v ∈ closure (Set.range fun g : 𝓢(E, F) ↦ g.toLp p) := by
-  have hvT : v = littlewoodPaleyBlockLp F φ p j f :=
-    Lp.toTemperedDistribution_injective
-      (hv.symm.trans (toTemperedDistribution_littlewoodPaleyBlockLp φ j f).symm)
-  rw [hvT]
-  refine map_mem_closure (littlewoodPaleyBlockLp F φ p j).continuous hf fun _ ⟨g, hg⟩ ↦ ?_
-  refine ⟨SchwartzMap.fourierMultiplierCLM F
-    (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) g,
-    Lp.toTemperedDistribution_injective ?_⟩
-  dsimp only
-  rw [← hg, toTemperedDistribution_littlewoodPaleyBlockLp, Lp.toTemperedDistribution_toLp_eq,
-    Lp.toTemperedDistribution_toLp_eq, littlewoodPaleyBlock_toTemperedDistributionCLM_eq]
+  have hψ := φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily
+  rw [littlewoodPaleyBlock_apply] at hv
+  exact hψ.blockLp_eq_iff.2 hv ▸ hψ.blockLp_mem_closure_range_toLp j hf
 
 /-- **The low-pass truncations are bounded on `Lᵖ` uniformly in the scale.** For every
 `1 ≤ p ≤ ∞`, every `R ≠ 0` and every `f ∈ Lᵖ`, the truncation `𝓕⁻ (φ (R⁻¹ ·) • 𝓕 f)` is a
@@ -1090,10 +1044,8 @@ theorem exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le [CompleteSpace F] {p
     ∃ g : Lp F p (volume : Measure E),
       fourierMultiplierCLM F (fun ξ ↦ (φ (R⁻¹ • ξ) : ℂ)) (f : 𝓢'(E, F)) = g ∧
         ‖g‖ ≤ (∫ x, ‖𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x‖) * ‖f‖ := by
-  obtain ⟨g, hg, hgf⟩ := exists_fourierMultiplierCLM_eq_and_norm_le (φ.lowPassSchwartz hR) f
-  rw [φ.coe_lowPassSchwartz, TauCeti.integral_norm_fourierInv_comp_smul (fun ξ ↦ (φ ξ : ℂ))
-    (inv_ne_zero hR)] at hgf
-  exact ⟨g, by rw [← hg, φ.coe_lowPassSchwartz], hgf⟩
+  simpa [φ.coe_lowPassSchwartz] using exists_fourierMultiplierCLM_comp_smul_eq_and_norm_le
+    (φ.lowPassSchwartz one_ne_zero) (inv_ne_zero hR) f
 
 /-- **A low-pass truncation is absorbed by a narrower multiplier.** If the symbol `g`, of temperate
 growth, is supported in the ball of radius `R * φ.rIn`, `R > 0`, on which `φ (R⁻¹ ·)` equals `1`,
@@ -1167,15 +1119,9 @@ theorem exists_eLpNorm_littlewoodPaleyBlock_smul_sub_smul_le [CompleteSpace F] :
         littlewoodPaleyBlock F φ j (fg : 𝓢'(E, F)) = w →
         eLpNorm (fun x ↦ w x - f x • u x) p volume ≤
           C * (2 ^ j)⁻¹ * K * eLpNorm g p volume := by
-  obtain ⟨C, hC⟩ :=
-    φ.exists_ofReal_integral_norm_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_le
-  refine ⟨C, fun {p q r s} _ _ _ _ j f K hf g fg u w hfg hu hw ↦ ?_⟩
-  rw [littlewoodPaleyBlock_apply, ← φ.coe_inhomogeneousLittlewoodPaleySchwartz] at hu hw
-  refine (eLpNorm_sub_smul_le_of_fourierMultiplierCLM_eq hf hfg hu hw).trans ?_
-  -- The first moment of the kernel of `Δⱼ` is at most `C 2^{-j}`.
-  rw [φ.coe_inhomogeneousLittlewoodPaleySchwartz]
-  calc _ ≤ K * (C * (2 ^ j)⁻¹) * eLpNorm g p volume := by gcongr; exact hC j
-    _ = C * (2 ^ j)⁻¹ * K * eLpNorm g p volume := by ring
+  simpa only [littlewoodPaleyBlock_apply] using
+    φ.isDyadicPartition_inhomogeneousLittlewoodPaley
+      |>.exists_eLpNorm_fourierMultiplierCLM_smul_sub_smul_le (F := F)
 
 /-- **Bernstein's inequality for the Littlewood–Paley blocks.** For `1 ≤ p ≤ r ≤ ∞` there is `C`,
 depending only on `E`, `p`, `r` and `φ`, with the following property. If the block `Δⱼ u` of a
@@ -1236,24 +1182,6 @@ open scoped InnerProductSpace
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
-/-- **The `Lᵖ` and the `L²` Littlewood–Paley blocks agree.** If `f ∈ Lᵖ` and `f' ∈ L²` are
-almost everywhere equal, then the block `Δⱼ f` in `Lᵖ` is almost everywhere equal to the `L²`
-Fourier multiplier with symbol `ψⱼ` applied to `f'`. The symbol enters as any element of `L^∞`
-almost everywhere equal to `ψⱼ`. -/
-theorem littlewoodPaleyBlockLp_ae_eq_fourierMultiplierCLM {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ)
-    {m : Lp ℂ ∞ (volume : Measure E)}
-    (hm : m =ᵐ[volume] fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ))
-    {f : Lp H p (volume : Measure E)} {f' : Lp H 2 (volume : Measure E)}
-    (hf : f =ᵐ[volume] f') :
-    littlewoodPaleyBlockLp H φ p j f =ᵐ[volume] Lp.fourierMultiplierCLM H m f' := by
-  have hψ := φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley j volume
-  have hm' : m = hψ.toLp _ := Lp.ext (hm.trans hψ.coeFn_toLp.symm)
-  refine Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 ?_
-  rw [toTemperedDistribution_littlewoodPaleyBlockLp,
-    Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.2 hf, littlewoodPaleyBlock_apply,
-    Lp.fourierMultiplierCLM_toTemperedDistribution_eq f'
-      (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley j) hψ, ← hm']
-
 /-- **The Littlewood–Paley blocks of an `L²` function are square summable.** There is `C ≥ 0`,
 depending only on `H` and `φ`, such that the blocks `Δⱼ f` of every `f ∈ L²` are `L²` functions with
 `∑ⱼ ‖Δⱼ f‖² ≤ C ‖f‖²`. -/
@@ -1261,8 +1189,9 @@ theorem exists_littlewoodPaleyBlock_eq_and_sum_norm_sq_le :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ f : Lp H 2 (volume : Measure E), ∃ g : ℕ → Lp H 2 (volume : Measure E),
       (∀ j, littlewoodPaleyBlock H φ j (f : 𝓢'(E, H)) = g j) ∧
         ∀ t : Finset ℕ, ∑ j ∈ t, ‖g j‖ ^ 2 ≤ C * ‖f‖ ^ 2 := by
-  obtain ⟨C, hC0, hC⟩ := TauCeti.exists_sum_norm_fourierMultiplierCLM_sq_le (F := H) φ
-  have hm := fun j ↦ φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley j (volume : Measure E)
+  have hψ := φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily
+  obtain ⟨C, hC0, hC⟩ := hψ.exists_sum_norm_fourierMultiplierCLM_sq_le (F := H)
+  have hm := fun j ↦ hψ.memLp_top_ofReal j (volume : Measure E)
   refine ⟨C, hC0, fun f ↦ ⟨fun j ↦ Lp.fourierMultiplierCLM H ((hm j).toLp _) f, fun j ↦ ?_,
     hC _ (fun j ↦ (hm j).coeFn_toLp) f⟩⟩
   rw [littlewoodPaleyBlock_apply]

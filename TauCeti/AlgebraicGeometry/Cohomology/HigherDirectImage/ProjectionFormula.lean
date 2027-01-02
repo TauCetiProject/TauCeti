@@ -30,6 +30,12 @@ This is the tensor identity for right derived functors
 (`CategoryTheory.Adjunction.rightDerivedTensorIdentityIso`), for the adjunction between pullback and
 direct image. It applies because tensoring by a finite locally free sheaf is exact.
 
+The form `higherDirectImageTensorLeftModulesIso` uses the pullback of the underlying module.
+Its naturality in a bundle morphism is
+`whiskerRight_comp_higherDirectImageTensorLeftModulesIso_hom_app`.
+The bundled form `higherDirectImageTensorLeftIso` identifies this module with the underlying
+module of the pulled-back bundle via `higherDirectImageTensorLeftIso_def`.
+
 The structure-sheaf specialization computes the higher direct images of `f^*E` from those
 of `𝒪_X`. In particular, vanishing of `Rⁿf_*𝒪_X` implies vanishing of `Rⁿf_*(f^*E)`,
 a form used for pullbacks along contractions.
@@ -66,6 +72,57 @@ public section
 
 open CategoryTheory MonoidalCategory
 
+namespace AlgebraicGeometry.Scheme.Hom
+
+open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
+
+universe u
+
+noncomputable section
+
+variable {X Y : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y)
+
+/-- The higher projection formula with the pullback of the underlying module of `E`. -/
+def higherDirectImageTensorLeftModulesIso (n : ℕ) :
+    f.higherDirectImage n ⋙ tensorLeft E.obj ≅
+      tensorLeft ((Scheme.Modules.pullback f).obj E.obj) ⋙ f.higherDirectImage n := by
+  let F := Scheme.Modules.pullback f
+  let := exactPairingObjDual E
+  -- Tensoring with the pulled-back dual preserves monomorphisms, as it is finite locally free.
+  have : Limits.PreservesLimits (tensorLeft (F.obj (dual E).obj)) :=
+    SheafOfModules.preservesLimits_tensorLeft_of_isFiniteLocallyFree (F.obj (dual E).obj)
+      (pullback_obj_obj f (dual E) ▸ ((pullback f).obj (dual E)).property)
+  have := (Scheme.Modules.pushforward f).additive_of_preserves_binary_products
+  exact (Scheme.Modules.pullbackPushforwardAdjunction f).rightDerivedTensorIdentityIso
+      E.obj (dual E).obj n
+
+/-- The higher projection formula is natural in the finite locally free sheaf on `Y`. -/
+@[reassoc]
+theorem whiskerRight_comp_higherDirectImageTensorLeftModulesIso_hom_app
+    {E₁ E₂ : FiniteLocallyFreeSheaf Y}
+    (φ : E₁ ⟶ E₂) (n : ℕ) (F : X.Modules) :
+    φ.hom ▷ (f.higherDirectImage n).obj F ≫
+        (f.higherDirectImageTensorLeftModulesIso E₂ n).hom.app F =
+      (f.higherDirectImageTensorLeftModulesIso E₁ n).hom.app F ≫
+        (f.higherDirectImage n).map ((Scheme.Modules.pullback f).map φ.hom ▷ F) := by
+  let P := Scheme.Modules.pullback f
+  let := exactPairingObjDual E₁
+  let := exactPairingObjDual E₂
+  have hlim (E : FiniteLocallyFreeSheaf Y) :
+      Limits.PreservesLimits (tensorLeft (P.obj (dual E).obj)) :=
+    SheafOfModules.preservesLimits_tensorLeft_of_isFiniteLocallyFree (P.obj (dual E).obj)
+      (pullback_obj_obj f (dual E) ▸ ((pullback f).obj (dual E)).property)
+  have := hlim E₁
+  have := hlim E₂
+  -- Both comparisons are the derived tensor identities for pullback and pushforward,
+  -- before transport to the underlying modules of the bundled pullbacks.
+  exact (Scheme.Modules.pullbackPushforwardAdjunction f)
+    |>.whiskerRight_comp_rightDerivedTensorIdentityIso_hom_app (dual E₁).obj (dual E₂).obj φ.hom n F
+
+end
+
+end AlgebraicGeometry.Scheme.Hom
+
 namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
 
 open _root_.AlgebraicGeometry
@@ -80,17 +137,17 @@ variable {X Y : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y)
 `E ⊗ Rⁿf_* F ≅ Rⁿf_* (f^*E ⊗ F)`, naturally in every sheaf of modules `F` on `X`. -/
 def higherDirectImageTensorLeftIso (n : ℕ) :
     f.higherDirectImage n ⋙ tensorLeft E.obj ≅
-      tensorLeft ((pullback f).obj E).obj ⋙ f.higherDirectImage n := by
-  let F := Scheme.Modules.pullback f
-  let := exactPairingObjDual E
-  -- Tensoring with the pulled-back dual preserves monomorphisms, as it is finite locally free.
-  have : Limits.PreservesLimits (tensorLeft (F.obj (dual E).obj)) :=
-    SheafOfModules.preservesLimits_tensorLeft_of_isFiniteLocallyFree (F.obj (dual E).obj)
-      (pullback_obj_obj f (dual E) ▸ ((pullback f).obj (dual E)).property)
-  have := (Scheme.Modules.pushforward f).additive_of_preserves_binary_products
-  exact (Scheme.Modules.pullbackPushforwardAdjunction f).rightDerivedTensorIdentityIso
-      E.obj (dual E).obj n ≪≫
+      tensorLeft ((pullback f).obj E).obj ⋙ f.higherDirectImage n :=
+  f.higherDirectImageTensorLeftModulesIso E n ≪≫
     eqToIso (congrArg (fun M ↦ tensorLeft M ⋙ f.higherDirectImage n) (pullback_obj_obj f E).symm)
+
+/-- The bundled projection formula for a finite locally free sheaf is the module comparison
+transported along the identification of the two pullbacks. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.higherDirectImageTensorLeftIso_def (n : ℕ) :
+    higherDirectImageTensorLeftIso f E n = f.higherDirectImageTensorLeftModulesIso E n ≪≫
+      eqToIso (congrArg (fun M ↦ tensorLeft M ⋙ f.higherDirectImage n)
+        (pullback_obj_obj f E).symm) :=
+  (rfl)
 
 /-- The higher direct images of a pulled-back finite locally free sheaf are obtained by
 tensoring the higher direct images of the structure sheaf with that sheaf. -/

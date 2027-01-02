@@ -54,6 +54,8 @@ pair `(x, x)`.
   `b ⊕ (-b)`.
 * `TauCeti.ModuleWithInvolution.isLagrangian_metabolicForm`: the dual `DQ` is a Lagrangian of the
   metabolic form.
+* `TauCeti.ModuleWithInvolution.exists_add_apply_eq_metabolicForm_apply_self_iff`: a diagonal value
+  of the metabolic form of `ω` is a norm if and only if the corresponding one of `ω` is.
 
 ## References
 
@@ -205,6 +207,21 @@ noncomputable def metabolicForm : (Q × J.FormDual Q) ≃ₗ[R] J.FormDual (Q ×
 theorem metabolicForm_apply (x y : Q × J.FormDual Q) :
     metabolicForm h ω x y = x.2 y.1 + ω x.1 y.1 + J (y.2 x.1) := by
   simp [metabolicForm]
+
+/-- The diagonal value of the metabolic form of `ω` at `(q, f)` is a norm `a + J a` if and only if
+the diagonal value of `ω` at `q` is. -/
+theorem exists_add_apply_eq_metabolicForm_apply_self_iff (x : Q × J.FormDual Q) :
+    (∃ a, a + J a = metabolicForm h ω x x) ↔ ∃ a, a + J a = ω x.1 x.1 := by
+  constructor
+  · rintro ⟨a, ha⟩
+    refine ⟨a - x.2 x.1, ?_⟩
+    rw [metabolicForm_apply] at ha
+    rw [map_sub, sub_add_sub_comm, ha]
+    abel
+  · rintro ⟨a, ha⟩
+    refine ⟨a + x.2 x.1, ?_⟩
+    rw [metabolicForm_apply, ← ha, map_add]
+    abel
 
 /-- The metabolic form given by a symmetric pairing is symmetric. -/
 theorem formTranspose_metabolicForm (hω : J.formTranspose ω = ω) :

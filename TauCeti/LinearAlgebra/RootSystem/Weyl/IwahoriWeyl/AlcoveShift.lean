@@ -8,12 +8,12 @@ module
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism
 public import TauCeti.LinearAlgebra.AffineSpace.BaseChange
-public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Hom
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Length
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Parity
 import Mathlib.Data.ZMod.Basic
 import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism.Length
 import TauCeti.GroupTheory.Coxeter.StrongExchange
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.BaseChange
 
 /-!
 # The shift of the fundamental alcove along a root
@@ -49,6 +49,8 @@ then the codimension.
 ## Main results
 
 * `RootPairing.Base.root'_baseChange_apply_mem_Ioo`: the values of a positive root on `f(A)`.
+* `RootPairing.Base.alcoveShift_neg_iff`: the shift along `αⱼ` is negative exactly when an affine
+  root `αⱼ - k` separates `A` from `f(A)`.
 * `RootPairing.Base.alcoveShift_mul`: the cocycle relation.
 * `RootPairing.Base.alcoveShift_weylGroupToExtendedAffine_eq_zero_iff`: the roots along which an
   element of the finite Weyl group does not shift the alcove.
@@ -62,6 +64,8 @@ then the codimension.
   preserving the base preserves the length.
 * `RootPairing.Base.exists_diagramAut_eq_conj`: for a based automorphism `σ` and an element `ω` of
   length zero, `Ad(ω) ∘ σ` acts on the affine Weyl group as a diagram automorphism.
+* `RootPairing.Base.exists_conjExtendedAffineWeylGroup_inclusion_simple_eq`: a based automorphism
+  permutes the simple reflections of the affine Weyl group.
 * `RootPairing.Base.iwahoriWeylLength_ofIdx_mul` and
   `RootPairing.Base.iwahoriWeylLength_mul_ofIdx`: multiplication by a simple reflection of the
   finite Weyl group changes the length by `1`, with the sign given by a shift along the simple root.
@@ -199,10 +203,10 @@ theorem root'_baseChange_apply_mem_Ioo [Module.Free ℤ N] [Module.Finite ℤ N]
   set i := (P.weylGroupToPerm (P.extendedAffineWeylGroupToWeylGroup f)).symm j with hi
   have hf : (P.baseChange K).root' j (f.val.toAffineMap.baseChange K y) =
       (P.baseChange K).root' i y + P.root' j (f.val 0) := by
-    rw [AffineMap.baseChange_apply, map_add, baseChange_root'_tmul, one_mul, eq_intCast,
-      AffineEquiv.linear_toAffineMap, ← coweightEquiv_symm_extendedAffineWeylGroupToWeylGroup,
-      Equiv.root'_baseChange_coweightEquiv_symm_apply]
-    simp [hi]
+    refine (P.root'_baseChange_apply_eq_add K (f := f.val.toAffineMap) (fun x ↦ ?_) y).trans
+      (by rw [eq_intCast])
+    rw [AffineEquiv.coe_toAffineMap, f.val.apply_eq_linear_add, map_add,
+      root'_linear_extendedAffineWeylGroup]
   rw [hf, alcoveShift_def, ← hi]
   by_cases h : b.IsPos i
   · obtain ⟨h0, h1⟩ := hy i h
@@ -214,6 +218,42 @@ theorem root'_baseChange_apply_mem_Ioo [Module.Free ℤ N] [Module.Finite ℤ N]
     simp only [h, hj, ite_true, ite_false, mem_Ioo]
     push_cast
     constructor <;> linarith [h'.1, h'.2]
+
+/-- **Negative shifts and separating hyperplanes.** Let `y` and `z` lie in the alcove of `K ⊗ N` on
+which every positive root takes values in `(0, 1)`. Then `f` has a negative shift along `αⱼ` exactly
+when some affine root `αⱼ - k` separates `y` from `f z`. -/
+theorem alcoveShift_neg_iff [Module.Free ℤ N] [Module.Finite ℤ N]
+    {K : Type*} [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] {y z : K ⊗[ℤ] N}
+    (hy : ∀ i, b.IsPos i → (P.baseChange K).root' i y ∈ Ioo 0 1)
+    (hz : ∀ i, b.IsPos i → (P.baseChange K).root' i z ∈ Ioo 0 1) (f : P.extendedAffineWeylGroup)
+    (j : ι) : b.alcoveShift f j < 0 ↔
+      ∃ k, (j, k) ∈ (P.baseChange K).separatingAffineRoots y
+        (f.val.toAffineMap.baseChange K z) := by
+  simp only [mem_separatingAffineRoots]
+  let := P.indexNeg
+  by_cases hj : b.IsPos j
+  · obtain ⟨h0, h1⟩ := hy j hj
+    obtain ⟨h2, h3⟩ := b.root'_baseChange_apply_mem_Ioo hz f hj
+    refine ⟨fun h ↦ ⟨0, by simpa using h0, h3.trans_le (by exact_mod_cast h)⟩,
+      fun ⟨k, hk, hk'⟩ ↦ ?_⟩
+    have : k < 1 := by exact_mod_cast hk.trans h1
+    have : b.alcoveShift f j < k := by exact_mod_cast h2.trans hk'
+    omega
+  · have hj' := (IsPos.neg_iff_not b j).mpr hj
+    rw [P.indexNeg_neg] at hj'
+    have h := hy _ hj'
+    have h' := b.root'_baseChange_apply_mem_Ioo hz f hj'
+    rw [root'_baseChange_reflectionPerm_self, LinearMap.neg_apply, mem_Ioo] at h h'
+    rw [alcoveShift_reflectionPerm_self] at h'
+    push_cast at h'
+    refine ⟨fun h0 ↦ ⟨-1, by push_cast; linarith, ?_⟩, fun ⟨k, hk, hk'⟩ ↦ ?_⟩
+    · have : (b.alcoveShift f j : K) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt h0
+      push_cast
+      linarith
+    · have : k < 0 := by exact_mod_cast hk.trans (neg_pos.mp h.1)
+      have : (b.alcoveShift f j : K) - 1 < k := by linarith
+      have : b.alcoveShift f j - 1 < k := by exact_mod_cast this
+      omega
 
 /-- The shift of `sᵢ f` along `αⱼ`, for the reflection `sᵢ` in the root `αᵢ`, is the shift of `sᵢ`
 along `αⱼ` plus the shift of `f` along `sᵢ αⱼ`. -/
@@ -388,6 +428,18 @@ theorem exists_diagramAut_eq_conj (σ : b.basedAut) (ω : P.componentAlcoveStabi
         b.iwahoriWeylLength_conjExtendedAffineWeylGroup σ.property,
         iwahoriWeylLength_inclusion_affineWeylGroup]
   exact ⟨e, he, fun x ↦ by rw [← h, hψ]⟩
+
+variable {b} in
+/-- **A based automorphism permutes the simple reflections** of the affine Weyl group. -/
+theorem exists_conjExtendedAffineWeylGroup_inclusion_simple_eq (σ : b.basedAut)
+    (s : b.AffineDynkinNode) :
+    ∃ t, P.conjExtendedAffineWeylGroup σ
+        (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+          (b.componentAffineWeylCoxeterSystem.simple s)) =
+      Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple t) := by
+  obtain ⟨e, he, h⟩ := exists_diagramAut_eq_conj σ 1
+  exact ⟨e s, by simpa using (h (b.componentAffineWeylCoxeterSystem.simple s)).symm⟩
 
 /-- **Left multiplication by a simple reflection changes the length by one.** For a simple root `αᵢ`
 with reflection `s`, `ℓ(s f) = ℓ(f) + 1` if the shift of `f` along `αᵢ` is nonnegative, and

@@ -30,11 +30,19 @@ equivalent to
 * a one-dimensional representation `μ ∘ det`, which has the parameters of the block `(μ, 1)`;
 * a sum `χ₁ ⊞ χ₂`, in particular `χ ⊞ χ`, which has those of `{(χ₁, 0), (χ₂, 0)}`.
 
+In the first case the value of `μ` at each prime may be replaced by an arbitrary number
+(`TauCeti.Langlands.not_eventually_exists_map_unitaryEigenvalue_satakeParameters_eq_twistString`).
+
 This is strong multiplicity one for isobaric sums of `GL₂` over `ℚ`, for a newform against a sum of
 characters. It enters where the hypotheses of weak functoriality are shown to be necessary. A
 one-dimensional representation of the units of a quaternion algebra has the parameters of a block
 `(μ, 1)` at the split places, so it is not a transfer of `π_f`. The parameters of the lift of `χ`
 along the scalars `z ↦ diag(z, z)` are those of `χ ⊞ χ`, so no `π_f` is such a lift.
+
+The same argument shows that the two normalised parameters differ at infinitely many primes
+(see
+`TauCeti.Langlands.not_eventually_exists_map_unitaryEigenvalue_satakeParameters_eq_pair_self`),
+whether or not their common values at the other primes come from a Hecke character.
 
 ## The proof
 
@@ -91,16 +99,20 @@ private theorem re_le_one_of_le_norm_sq (f : Newform N k) {a A B : HeightOneSpec
     (Rat.HeightOneSpectrum.prime_absNorm_asIdeal v).ne_zero hvN hv
   exact hadd ▸ hav hmul
 
-/-- The parameters of a newform are not those of a one-dimensional representation `μ ∘ det`. -/
-private theorem not_eventually_eq_heckeSatake_block (f : Newform N k) (μ : HeckeCharacter ℚ) :
-    ¬ ∀ᶠ v : HeightOneSpectrum (𝓞 ℚ) in cofinite,
+/-- **The normalised Satake parameters of a newform are not a pair `c √p`, `c / √p`** at almost all
+primes `p`, for any choice of the numbers `c = c(p)`. For `c ≠ 0` such pairs are the Satake
+parameters of the unramified one-dimensional representations of `GL₂(ℚ_p)`. -/
+theorem not_eventually_exists_map_unitaryEigenvalue_satakeParameters_eq_twistString
+    (f : Newform N k) :
+    ¬ ∀ᶠ v : HeightOneSpectrum (𝓞 ℚ) in cofinite, ∃ c : ℂ,
       (f.satakeParameters (Ideal.absNorm v.asIdeal)).map
         (unitaryEigenvalue k (Ideal.absNorm v.asIdeal)) =
-      heckeSatake v {(μ, 1)} := by
+      (twistString 1).map fun j ↦ c * (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ j := by
   intro h
+  obtain ⟨c, h⟩ := h.choice
   have key := re_le_one_of_le_norm_sq f (hasPrimeDensity_const (K := ℚ) 2) (C := 2)
-    (A := fun v ↦ μ (primeIdeleClass ℚ v) * (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ))
-    (B := fun v ↦ μ (primeIdeleClass ℚ v) * (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ)⁻¹)
+    (A := fun v ↦ c v * (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ))
+    (B := fun v ↦ c v * (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ)⁻¹)
     (.of_forall fun _ ↦ by simp)
     (h.mono fun v hv ↦ hv.trans <| by
       rw [Multiset.pair_comm]
@@ -109,12 +121,12 @@ private theorem not_eventually_eq_heckeSatake_block (f : Newform N k) (μ : Heck
   · norm_num at key
   set r := Real.sqrt (Ideal.absNorm v.asIdeal)
   have hr : 0 < r := Real.sqrt_pos.mpr (by linarith [two_le_absNorm_asIdeal_real v])
-  have hμ : ‖(μ (primeIdeleClass ℚ v) : ℂ)‖ ^ 2 = 1 := by
+  have hc : ‖c v‖ ^ 2 = 1 := by
     rw [norm_mul, norm_mul, norm_inv, mul_mul_mul_comm,
       mul_inv_cancel₀ (by simpa using hr.ne'), mul_one] at hAB
     rwa [sq]
   have hrr : r * r⁻¹ = 1 := mul_inv_cancel₀ hr.ne'
-  rw [← mul_add, norm_mul, mul_pow, hμ, one_mul, ← Complex.ofReal_inv, ← Complex.ofReal_add,
+  rw [← mul_add, norm_mul, mul_pow, hc, one_mul, ← Complex.ofReal_inv, ← Complex.ofReal_add,
     Complex.norm_real, Real.norm_eq_abs, sq_abs, Complex.re_ofNat]
   nlinarith [sq_nonneg (r - r⁻¹)]
 
@@ -210,8 +222,25 @@ theorem not_eventually_map_unitaryEigenvalue_satakeParameters_eq_heckeSatake (f 
   have hcard := congrArg Multiset.card hv
   rw [Multiset.card_map, f.card_satakeParameters, card_heckeSatake] at hcard
   rcases card_isobaricTwists_eq_two_iff.mp hcard.symm with ⟨μ, rfl⟩ | ⟨χ₁, χ₂, rfl⟩
-  · exact not_eventually_eq_heckeSatake_block f μ h
+  · exact not_eventually_exists_map_unitaryEigenvalue_satakeParameters_eq_twistString f
+      (h.mono fun v hv ↦ ⟨_, hv.trans (heckeSatake_singleton v _)⟩)
   · exact not_eventually_eq_heckeSatake_pair f χ₁ χ₂ h
+
+/-- **The normalised Satake parameters of a newform are not almost always equal.** For a newform `f`
+of weight `k`, the two numbers `α / p ^ ((k - 1) / 2)`, for the Satake parameters `α` of `f` at `p`,
+are different at infinitely many primes `p`. -/
+theorem not_eventually_exists_map_unitaryEigenvalue_satakeParameters_eq_pair_self
+    (f : Newform N k) :
+    ¬ ∀ᶠ v : HeightOneSpectrum (𝓞 ℚ) in cofinite, ∃ c : ℂ,
+      (f.satakeParameters (Ideal.absNorm v.asIdeal)).map
+        (unitaryEigenvalue k (Ideal.absNorm v.asIdeal)) = {c, c} := by
+  intro h
+  obtain ⟨c, hc⟩ := h.choice
+  have key := re_le_one_of_le_norm_sq f (hasPrimeDensity_const (K := ℚ) 4) (C := 4)
+    (.of_forall fun _ ↦ by simp) hc (.of_forall fun v hv ↦ ?_)
+  · norm_num at key
+  · rw [← two_mul, norm_mul, mul_pow, sq ‖c v‖, hv]
+    norm_num
 
 /-! ### Check -/
 

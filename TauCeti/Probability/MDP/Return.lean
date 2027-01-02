@@ -34,7 +34,8 @@ first reward, as backward induction does.
 
 When every transition is deterministic, `trans s a = pure (f s a)`, the trajectory law follows
 the transitions almost surely. If moreover `f` and the reward ignore the action, every policy has
-the same `N`-step return, computed along the orbit `f^[n] s`.
+the same `N`-step return and the same expected discounted return, computed along the orbit
+`f^[n] s`.
 
 ## Main results
 
@@ -46,8 +47,9 @@ the same `N`-step return, computed along the orbit `f^[n] s`.
 * `MDP.finiteReturn_zero`: the `0`-step return is the terminal value at the initial state.
 * `MDP.expectedReturn_zero_discount`: at discount `0` the expected return is the mean reward of
   the first action.
-* `MDP.finiteReturn_eq_of_trans_eq_pure`: the `N`-step return along deterministic,
-  action-independent transitions.
+* `MDP.finiteReturn_eq_of_trans_eq_pure`, `MDP.expectedReturn_eq_tsum_of_trans_eq_pure`: the
+  `N`-step return and the expected discounted return along deterministic, action-independent
+  transitions.
 
 ## References
 
@@ -364,6 +366,20 @@ theorem finiteReturn_eq_of_trans_eq_pure {f : S → S}
     (M.trajLaw_ae_state_eq_iterate π s htrans).mono fun ω hω ↦ by
       simp only [finitePathReturn_def, hr, hω]
   rw [finiteReturn_def, integral_congr_ae h, integral_const]
+  simp
+
+/-- Under deterministic action-independent transitions `trans s a = pure (f s)` and an
+action-independent reward `r`, every policy has expected discounted return
+`∑' n, γ ^ n * r (f^[n] s)`, the discounted sum of the rewards along the orbit of `s`. -/
+theorem expectedReturn_eq_tsum_of_trans_eq_pure {f : S → S}
+    (htrans : ∀ s a, M.trans s a = PMF.pure (f s)) {r : S → ℝ} (hr : ∀ s a, M.reward s a = r s)
+    (γ : ℝ≥0) :
+    M.expectedReturn γ π s = ∑' n, (γ : ℝ) ^ n * r (f^[n] s) := by
+  have h : M.pathReturn γ =ᵐ[π.trajLaw M.transKernel s] fun _ ↦
+      ∑' n, (γ : ℝ) ^ n * r (f^[n] s) :=
+    (M.trajLaw_ae_state_eq_iterate π s htrans).mono fun ω hω ↦ by
+      simp only [pathReturn_def, hr, hω]
+  rw [expectedReturn_def, integral_congr_ae h, integral_const]
   simp
 
 end TauCeti.MDP

@@ -21,6 +21,8 @@ import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.IsPRadical.Basic
 import TauCeti.RingTheory.Perfect.Localization
+import TauCeti.RingTheory.Perfect.PerfectClosure
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Perfect algebras of characteristic `p`
@@ -60,6 +62,8 @@ along `x ↦ x ^ p`; neither `R` nor `A` has to have characteristic `p`.
   radical ideals and tensor products over a perfect algebra of characteristic `p`.
 * `TauCeti.CommAlgCat.PerfectFpAlgCat.exists_eq_mk_of_isField`: an object whose ring is a field
   comes from a type with a `Field` instance.
+* `TauCeti.CommAlgCat.PerfectFpAlgCat.exists_isField_ker_eq`: every prime ideal of a perfect algebra
+  is the kernel of a map to a perfect field.
 * `TauCeti.CommAlgCat.PerfectFpAlgCat.exists_isField_comp_eq_comp`: two perfect extension fields of
   a perfect field have a common perfect extension field.
 * `TauCeti.CommAlgCat.PerfectFpAlgCat.exists_isField_isPullback`: two perfect subfields of a perfect
@@ -75,6 +79,8 @@ along `x ↦ x ^ p`; neither `R` nor `A` has to have characteristic `p`.
   perfection, and the action of the perfection on maps, in terms of colimit perfections.
 * `TauCeti.CommAlgCat.isDomain_perfection_obj`: the perfection of `A` is a domain if `p`
   generates a prime ideal of `A`.
+* `TauCeti.CommAlgCat.connectedSpace_primeSpectrum_perfection_obj_iff`: the spectrum of the
+  perfection of `A` is connected exactly when the locus `p = 0` in the spectrum of `A` is.
 -/
 
 public section
@@ -98,6 +104,13 @@ variable {p}
 theorem isPerfectFpAlgebra_iff {S : CommAlgCat.{w} R} :
     isPerfectFpAlgebra p S ↔ PerfectRing S p ∧ (p : S) = 0 :=
   Iff.rfl
+
+variable (R) in
+/-- A perfect ring of characteristic `p` which is an `R`-algebra is a perfect `R`-algebra of
+characteristic `p`. -/
+theorem isPerfectFpAlgebra_of_perfectRing (S : Type w) [CommRing S] [Algebra R S] [CharP S p]
+    [PerfectRing S p] : isPerfectFpAlgebra p (CommAlgCat.of R S) :=
+  isPerfectFpAlgebra_iff.2 ⟨‹_›, CharP.cast_eq_zero S p⟩
 
 /-- Over a base ring of characteristic `p`, only the bijectivity of `x ↦ x ^ p` has to be
 checked. -/
@@ -243,6 +256,16 @@ theorem exists_eq_mk_of_isField {K : PerfectFpAlgCat.{w} p R} (hK : IsField K.ob
   -- The ring underlying `hK.toField` is the given one, so both sides have the same components.
   exact ⟨K.obj, hK.toField, K.property.charP_of_nontrivial, K.property.perfectRing,
     inferInstanceAs (Algebra R K.obj), K.property, rfl⟩
+
+/-- Every prime ideal of a perfect algebra `A` is the kernel of a map from `A` to a perfect field.
+-/
+theorem exists_isField_ker_eq (A : PerfectFpAlgCat.{w} p R) (P : Ideal A.obj) [P.IsPrime] :
+    ∃ (K : PerfectFpAlgCat.{w} p R) (_ : IsField K.obj) (φ : A ⟶ K),
+      RingHom.ker (φ.hom.hom : A.obj →+* K.obj) = P := by
+  obtain ⟨K, _, _, _, φ, hφ⟩ := P.exists_ringHom_perfectField_ker_eq A.property.natCast_eq_zero
+  let := (φ.comp (algebraMap R A.obj)).toAlgebra
+  exact ⟨⟨of R K, _root_.CommAlgCat.isPerfectFpAlgebra_iff.2 ⟨‹_›, CharP.cast_eq_zero K p⟩⟩,
+    Field.toIsField K, ObjectProperty.homMk (ofHom { φ with commutes' := fun _ ↦ rfl }), hφ⟩
 
 /-- **Amalgamation of perfect fields.** Two perfect extension fields `L` and `M` of a perfect field
 `K` have a common perfect extension field in which the two embeddings of `K` agree. -/
@@ -578,6 +601,37 @@ theorem isDomain_perfection_obj {A : CommAlgCat.{w} R} (hA : (Ideal.span {(p : A
     isReduced_of_perfectRing _ p
   have := IsPRadical.isDomain (ColimitPerfection.of _ p h) p
   exact (perfectionRingEquiv p A).toMulEquiv.isDomain _
+
+/-- The spectrum of the perfection of `A` is homeomorphic to the closed subset `p = 0` of the
+spectrum of `A`. -/
+noncomputable def _root_.CommAlgCat.primeSpectrumPerfectionObjHomeomorph (A : CommAlgCat.{w} R) :
+    PrimeSpectrum ((perfection p R).obj A).obj ≃ₜ PrimeSpectrum.zeroLocus {(p : A)} :=
+  have h0 := Ideal.Quotient.natCast_singleton_self (R := A) p
+  (PrimeSpectrum.homeomorphOfRingEquiv (perfectionRingEquiv p A)).trans <|
+    (IsPRadical.isHomeomorph_comap (ColimitPerfection.of _ p h0) p).homeomorph.trans <|
+      (PrimeSpectrum.quotientHomeomorphZeroLocus (Ideal.span {(p : A)})).trans
+        (Homeomorph.setCongr (PrimeSpectrum.zeroLocus_span _))
+
+/-- The homeomorphism `CommAlgCat.primeSpectrumPerfectionObjHomeomorph` sends a prime ideal of the
+perfection of `A` to its preimage under the canonical map from `A`. -/
+@[simp]
+theorem _root_.CommAlgCat.mem_primeSpectrumPerfectionObjHomeomorph_apply {A : CommAlgCat.{w} R}
+    {q : PrimeSpectrum ((perfection p R).obj A).obj} {a : A} :
+    a ∈ (primeSpectrumPerfectionObjHomeomorph A q).val.asIdeal ↔
+      dsimp% ((perfectionAdjunction p R).unit.app A).hom a ∈ q.asIdeal :=
+  -- The first two factors of the homeomorphism are defined as preimages under ring maps, and the
+  -- last one does not change the underlying point.
+  (iff_of_eq (congrArg (a ∈ ·.asIdeal)
+    (PrimeSpectrum.quotientHomeomorphZeroLocus_apply_coe _ _))).trans
+      (iff_of_eq (congrArg (· ∈ q.asIdeal) (perfectionRingEquiv_symm_of_mk A a)))
+
+/-- The spectrum of the perfection of `A` is connected exactly when the closed subset `p = 0` of the
+spectrum of `A` is connected. -/
+theorem connectedSpace_primeSpectrum_perfection_obj_iff {A : CommAlgCat.{w} R} :
+    ConnectedSpace (PrimeSpectrum ((perfection p R).obj A).obj) ↔
+      _root_.IsConnected (PrimeSpectrum.zeroLocus {(p : A)}) :=
+  (primeSpectrumPerfectionObjHomeomorph A).connectedSpace_iff.trans
+    isConnected_iff_connectedSpace.symm
 
 /-- The perfection of `φ : A ⟶ B` is the map of colimit perfections induced by `A ⧸ p → B ⧸ p`. -/
 @[simp]

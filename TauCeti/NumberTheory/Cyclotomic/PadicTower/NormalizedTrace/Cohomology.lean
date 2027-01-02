@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Cyclotomic.PadicTower.NormalizedTrace.Surjectivity
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Procyclic
+import TauCeti.Algebra.GroupAction.Trivial
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Topology.Algebra.Group.Subgroup
 
@@ -293,15 +294,6 @@ theorem forall_smul_eq_self_iff_of_smul_eq_restrictNormal_completion
   · rintro ⟨y, rfl⟩ a
     exact smul_levelToCompletion p hσ hg hgσ a y
 
-/-- The trivial action of `G` on a cyclotomic level. It is installed locally to compare the
-untwisted `H¹` of the completed tower with the continuous homomorphisms to that level. -/
-private abbrev levelTrivialAction (n : ℕ) : DistribMulAction G (K n) where
-  smul _ y := y
-  one_smul _ := rfl
-  mul_smul _ _ _ := rfl
-  smul_zero _ := rfl
-  smul_add _ _ _ := rfl
-
 /-- **Tate's first cohomology of the completed cyclotomic tower.** If a topological group acts
 continuously on the completed cyclotomic tower and an element with dense powers acts by `σ̂`, where
 `σ` has the successive-generator property at level `n`, then the completed normalized trace to
@@ -315,7 +307,7 @@ noncomputable def H1CompletionEquivContinuousMonoidHom {n : ℕ} {σ : Ω ≃ₐ
     (hg : Dense (Subgroup.zpowers g : Set G))
     (hgσ : ∀ x : Completion F, g • x = (σ.restrictNormal F).completion x) :
     H1 G (Completion F) ≃+ Additive (ContinuousMonoidHom G (Multiplicative (K n))) :=
-  letI := levelTrivialAction (G := G) p n
+  letI := trivialDistribMulAction G (K n)
   haveI : ContinuousSMul G (K n) := ⟨continuous_snd⟩
   (H1.equivOfSplitProjectionOfDenseZpowers hg
       { (normalizedTraceCompletionToLevel p n : Completion F →+ K n) with
@@ -328,7 +320,7 @@ noncomputable def H1CompletionEquivContinuousMonoidHom {n : ℕ} {σ : Ω ≃ₐ
         obtain ⟨m, hm⟩ := (normalizedTraceCompletionToLevelKerSub p n hσ).surjective
           ⟨x, LinearMap.mem_ker.mpr hx⟩
         exact ⟨m, by rw [hgσ, ← coe_normalizedTraceCompletionToLevelKerSub_apply p n hσ, hm]⟩).trans
-    -- `G` acts trivially on `K n` by definition of `levelTrivialAction`.
+    -- `G` acts trivially on `K n` by definition of `trivialDistribMulAction`.
     (H1EquivOfSmulEqSelf fun _ _ ↦ rfl)
 
 /-- The equivalence takes the class of a cocycle to its pointwise completed trace. -/
@@ -345,7 +337,7 @@ theorem H1CompletionEquivContinuousMonoidHom_mk {n : ℕ} {σ : Ω ≃ₐ[ℚ_[p
     H1.equivOfSplitProjectionOfDenseZpowers_apply, explicitCoeff1_mk, H1EquivOfSmulEqSelf_mk,
     Z1EquivOfSmulEqSelf_apply]
   -- The pulled-back cocycle lives in `Z1 G (K n)` for the trivial action used in the definition.
-  let := levelTrivialAction (G := G) p n
+  let := trivialDistribMulAction G (K n)
   refine congrArg Multiplicative.ofAdd ((cocyclesMap1_apply _ _ _ _ _ _ _ _ c a).trans ?_)
   -- The bundled projection is the completed trace, and `ContinuousMonoidHom.id G` fixes `a`.
   rfl

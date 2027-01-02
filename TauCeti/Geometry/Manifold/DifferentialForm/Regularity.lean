@@ -83,11 +83,13 @@ differentiation commutes with this extension.
   `mextDeriv α.1 x ![v, w]` with `(mextDerivₗ I 1 α).bilinFormAt x v w`.
 * `TauCeti.RoughForm.contDiffOn_indicator_inChartAt`,
   `TauCeti.IsSmoothForm.extDerivWithin_indicator_inChartAt`,
+  `TauCeti.IsSmoothForm.extDeriv_indicator_inChartAt`,
   `TauCeti.IsSmoothForm.contDiff_indicator_inChartAt`: extending the chart expression
   `φ.inChartAt α` of a form with compact `tsupport` inside `(extChartAt I α).source` by zero
   outside `(extChartAt I α).target` preserves `C^r` regularity on `range I`; on a `C²` manifold,
   `extDerivWithin` on `range I` of this extension agrees with the extension of the chart
-  expression of `mextDeriv φ` for a `C¹` form `φ`; and the extension is `C¹` on all of `E` when
+  expression of `mextDeriv φ` for a `C¹` form `φ`, and so does `extDeriv` when the model is
+  boundaryless; and the extension is `C¹` on all of `E` when
   moreover `tsupport φ` is disjoint from `I.boundary M`.
 
 ## References
@@ -298,19 +300,10 @@ hypotheses ensure additivity of the coordinate derivatives. -/
 theorem mextDeriv_sum [IsManifold I 1 M] {ι : Type*}
     (φ : ι → RoughForm I M F k) (s : Finset ι) (hφ : ∀ i ∈ s, IsSmoothForm I 1 (φ i)) :
     mextDeriv (∑ i ∈ s, φ i) = ∑ i ∈ s, mextDeriv (φ i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert i s hi ih =>
-    have hrest := fun j hj ↦ hφ j (Finset.mem_insert_of_mem hj)
-    rw [Finset.sum_insert hi, Finset.sum_insert hi]
-    funext x
-    have hi' := (hφ i (Finset.mem_insert_self i s)).contDiffWithinAt_inChartAt_self x
-    have hs' := (IsSmoothForm.sum φ s hrest).contDiffWithinAt_inChartAt_self x
-    rw [TauCeti.mextDeriv_add
-      (hi'.differentiableWithinAt one_ne_zero) (hs'.differentiableWithinAt one_ne_zero)]
-    exact congrArg (fun ψ : RoughForm I M F (k + 1) ↦ TauCeti.mextDeriv (φ i) x + ψ x)
-      (ih hrest)
+  funext x
+  rw [mextDeriv_sum_apply fun i hi ↦
+    ((hφ i hi).contDiffWithinAt_inChartAt_self x).differentiableWithinAt one_ne_zero,
+    Finset.sum_apply]
 
 /-- Exterior differentiation is additive on `C¹` forms. -/
 theorem IsSmoothForm.mextDeriv_add [IsManifold I 1 M] {φ ψ : RoughForm I M F k}
@@ -798,6 +791,19 @@ theorem IsSmoothForm.extDerivWithin_indicator_inChartAt [IsManifold I 2 M]
       (HasFDerivWithinAt.of_notMem_tsupport ℝ (s := range I) hn).fderivWithin
         (I.uniqueDiffOn z hz)]
     exact map_zero _
+
+/-- On a boundaryless model, the exterior derivative of the coordinate expression, extended by zero,
+of a form supported inside one chart is the coordinate expression, extended by zero, of its exterior
+derivative. This is `IsSmoothForm.extDerivWithin_indicator_inChartAt` without the model range. -/
+theorem IsSmoothForm.extDeriv_indicator_inChartAt [I.Boundaryless] [IsManifold I 2 M]
+    {φ : RoughForm I M F k} (hφ : IsSmoothForm I 1 φ) (α : M)
+    (hc : IsCompact (_root_.tsupport (α := E [⋀^Fin _]→L[ℝ] F) φ)) (hs :
+    (_root_.tsupport (α := E [⋀^Fin _]→L[ℝ] F) φ) ⊆ (extChartAt I α).source) :
+    extDeriv ((extChartAt I α).target.indicator (φ.inChartAt α)) =
+      (extChartAt I α).target.indicator ((TauCeti.mextDeriv φ).inChartAt α) := by
+  funext z
+  simpa only [I.range_eq_univ, extDerivWithin_univ] using
+    hφ.extDerivWithin_indicator_inChartAt α hc hs (I.range_eq_univ ▸ mem_univ z)
 
 /-- A compact chart-supported `C¹` form whose support avoids the boundary has a globally `C¹`
 coordinate extension by zero. No integration or finite-dimensional hypothesis is required. -/

@@ -51,6 +51,10 @@ For a map `Φ` of a set `s` into `M`, for any model, the image `Φ '' s` read in
 the image of the part of `s` over the chart source under `Φ` read in the chart
 (`image_extChartAt_comp`, `image_extChartAt_comp_eventuallyEqSet`), and a left inverse of `Φ` on `s`
 gives one of `Φ` read in the chart (`Set.LeftInvOn.comp_extChartAt_symm`).
+
+Any extended chart, for any model, maps a compact subset of its source to a compact subset of its
+target (`OpenPartialHomeomorph.isCompact_extend_image`,
+`OpenPartialHomeomorph.extend_image_subset_target`).
 -/
 
 public section
@@ -107,6 +111,18 @@ end WrittenInCharts
 variable {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [I.Boundaryless] [TopologicalSpace M]
   [ChartedSpace H M]
+
+omit [I.Boundaryless] [ChartedSpace H M] in
+/-- An extended chart maps a subset of its source into its target. -/
+theorem OpenPartialHomeomorph.extend_image_subset_target (e : OpenPartialHomeomorph M H)
+    {s : Set M} (hs : s ⊆ e.source) : e.extend I '' s ⊆ (e.extend I).target :=
+  ((e.extend I).mapsTo.mono_left (e.extend_source (I := I) ▸ hs)).image_subset
+
+omit [I.Boundaryless] [ChartedSpace H M] in
+/-- The image in an extended chart of a compact subset of its source is compact. -/
+theorem OpenPartialHomeomorph.isCompact_extend_image (e : OpenPartialHomeomorph M H) {s : Set M}
+    (hs : IsCompact s) (hse : s ⊆ e.source) : IsCompact (e.extend I '' s) :=
+  hs.image_of_continuousOn (e.continuousOn_extend.mono (e.extend_source (I := I) ▸ hse))
 
 /-- For a boundaryless model, the image in the extended chart at `x` of an open subset of its
 source is open. -/
@@ -272,6 +288,14 @@ omit [I.Boundaryless] in
     y ∈ chartPreimageDomain I J x₀ y₀ u ↔
       y ∈ (extChartAt I x₀).target ∧ u ((extChartAt I x₀).symm y) ∈ (extChartAt J y₀).source :=
   Iff.rfl
+
+omit [I.Boundaryless] in
+/-- A map into a normed space sends the whole target of a source chart into the chart of the normed
+space. -/
+@[simp] theorem chartPreimageDomain_modelWithCornersSelf {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] (u : M → F) (x₀ : M) (y₀ : F) :
+    chartPreimageDomain I 𝓘(𝕜, F) x₀ y₀ u = (extChartAt I x₀).target :=
+  ext fun y ↦ by simp
 
 omit [I.Boundaryless] in
 /-- The inverse chart at `x₀`, and `u` after it, send a point of `TauCeti.chartPreimageDomain`

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.LinearAlgebra.TensorProduct.Decomposition
 import TauCeti.RingTheory.Flat.FaithfullyFlat.Connected
 
@@ -51,6 +52,8 @@ For a chosen split maximal torus `T` (`TauCeti.SplitMaximalTorus`) and its base 
 * `Derivation.adjointWeightSpaceBaseChangeEquiv`: the linear equivalence
   `S ⊗[R] 𝔤_α ≃ₗ[S] 𝔤_{S,α}`.
 * `Derivation.finrank_adjointWeightSpace_baseChange`: a free weight space keeps its rank.
+* `Derivation.nontrivialAdjointWeights_baseChange_subset`: every nontrivial adjoint weight of `G_S`
+  is one of `G`, for every `R → S`.
 * `Derivation.nontrivialAdjointWeights_baseChange`: along an injective map `R → S`, the nontrivial
   adjoint weights are unchanged.
 * `BialgHom.nontrivialAdjointWeights_baseChange_of_preconnectedSpace`: over a base with connected
@@ -79,9 +82,7 @@ namespace Derivation
 
 open TauCeti
 
-universe u v
-
-variable {R S : Type u} {H : Type v} [CommRing R] [CommRing S] [Algebra R S] [CommRing H]
+variable {R S H : Type*} [CommRing R] [CommRing S] [Algebra R S] [CommRing H]
   [HopfAlgebra R H]
   [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
@@ -103,13 +104,9 @@ theorem adjointWeightSpace_eq_map_weightSpace (πS : S ⊗[R] H →ₐc[S] Monoi
   let _ := Comodule.baseChange (R := R) (H := H)
     (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
   -- The comparison of Lie algebras is a surjective comodule morphism.
-  let e : Comodule.Hom S (S ⊗[R] H) (S ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H))
-      (Module.Dual S (Bialgebra.CotangentSpace S (S ⊗[R] H))) :=
-    { toLinearMap := (cotangentDualBaseChangeEquiv R S H).toLinearMap
-      map_coact := map_coact_cotangentDualBaseChangeEquiv }
-  rw [adjointWeightSpace_eq_weightSpace]
-  exact DiagonalizableGroup.weightSpace_eq_map_of_surjective πS.toCoalgHom e
-    (cotangentDualBaseChangeEquiv R S H).surjective α
+  rw [adjointWeightSpace_eq_weightSpace, ← cotangentDualBaseChangeHom_toLinearMap]
+  exact DiagonalizableGroup.weightSpace_eq_map_of_surjective πS.toCoalgHom
+    (cotangentDualBaseChangeHom R S H) cotangentDualBaseChangeHom_bijective.surjective α
 
 /-- **Adjoint weight spaces commute with base change.** If `πS : S ⊗[R] H → S[M]` agrees with
 `π : H → R[M]` on `1 ⊗ h`, then the `α`-weight space of the Lie algebra of `Spec (S ⊗[R] H)` is
@@ -170,6 +167,17 @@ theorem finrank_adjointWeightSpace_baseChange [Nontrivial S]
     Module.finrank S (adjointWeightSpace πS α) = Module.finrank R (adjointWeightSpace π α) := by
   have : Nontrivial R := (algebraMap R S).domain_nontrivial
   rw [← (adjointWeightSpaceBaseChangeEquiv π πS hπ α).finrank_eq, Module.finrank_baseChange]
+
+/-- **Base change creates no nontrivial adjoint weights**: along every map `R → S`, the nontrivial
+adjoint weights after base change are nontrivial adjoint weights before it. Some can disappear if
+`R → S` is not injective; see `Derivation.nontrivialAdjointWeights_baseChange`. -/
+theorem nontrivialAdjointWeights_baseChange_subset (π : H →ₐc[R] MonoidAlgebra R M)
+    (πS : S ⊗[R] H →ₐc[S] MonoidAlgebra S M)
+    (hπ : ∀ h, πS (1 ⊗ₜ h) = MonoidAlgebra.mapAlgHom M (Algebra.ofId R S) (π h)) :
+    nontrivialAdjointWeights πS ⊆ nontrivialAdjointWeights π := fun α hα ↦ by
+  rw [mem_nontrivialAdjointWeights] at hα ⊢
+  refine hα.imp_right fun hne h ↦ hne ?_
+  rw [adjointWeightSpace_baseChange π πS hπ, h, Submodule.baseChange_bot, Submodule.map_bot]
 
 section PreconnectedSpace
 
@@ -242,16 +250,16 @@ theorem apply_mem_nontrivialAdjointWeights_iff_of_baseChange {N : Type*} [CommGr
   -- Relabelling the characters along `e` and back is the identity.
   have he (y : MonoidAlgebra S M) :
       MonoidAlgebra.domCongrBialgEquiv S S e.symm (MonoidAlgebra.domCongr S S e y) = y := by
-    -- `domCongrBialgEquiv` is by definition `domCongr` with its coalgebra compatibility.
-    change MonoidAlgebra.domCongr S S e.symm (MonoidAlgebra.domCongr S S e y) = y
+    rw [← BialgEquiv.coe_toBialgHom, ← BialgHom.coe_toAlgHom,
+      MonoidAlgebra.domCongrBialgEquiv_toAlgHom, AlgEquiv.coe_toAlgHom]
     rw [← MonoidAlgebra.domCongr_symm, AlgEquiv.symm_apply_apply]
   have hπ' (h : H) : π' (1 ⊗ₜ h) = MonoidAlgebra.mapAlgHom M (Algebra.ofId R S) (π h) := by
     simp only [π', BialgHom.comp_apply, BialgEquiv.coe_toBialgHom, hπ, he]
-  have hspace : adjointWeightSpace π' α = adjointWeightSpace πS (e α) := by
-    simpa only [MulEquiv.symm_apply_apply] using adjointWeightSpace_domCongr e.symm πS (e α)
-  rw [← nontrivialAdjointWeights_baseChange π π' hπ', mem_nontrivialAdjointWeights,
-    mem_nontrivialAdjointWeights, hspace]
-  exact and_congr_left' (not_congr e.map_eq_one_iff)
+  -- Transport weights as in `AbsoluteRootData/Comparison.lean`,
+  -- `nontrivialAdjointWeights_taggedTorusRestriction`.
+  rw [← nontrivialAdjointWeights_baseChange π π' hπ']
+  simpa only [MulEquiv.symm_apply_apply] using
+    (e.symm.mem_nontrivialAdjointWeights_domCongr_iff πS (e α)).symm
 
 end FaithfulSMul
 

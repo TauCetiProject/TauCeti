@@ -14,9 +14,12 @@ public import TauCeti.NumberTheory.NumberField.Quadratic.Norm
 public import TauCeti.NumberTheory.NumberField.WorkedExamples.GaussianRationals.Invariants
 public import TauCeti.RingTheory.RootsOfUnity.Basic
 import Mathlib.NumberTheory.SumTwoSquares
+import TauCeti.Data.Int.Round
 import TauCeti.NumberTheory.NumberField.Cyclotomic.InfinitePlace.PrimitiveRoot
+import TauCeti.NumberTheory.NumberField.Quadratic.Units
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
 import TauCeti.NumberTheory.NumberField.TotallyPositive
+import TauCeti.NumberTheory.NumberField.WorkedExamples.GaussianRationals.Units
 import TauCeti.RingTheory.Norm.Quadratic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 
@@ -24,10 +27,11 @@ import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 # Basic facts about the Gaussian integers as a ring of integers
 
 Let `K = ℚ(i)` be given as a number field with `IsCyclotomicExtension {4} ℚ K`, so that
-`𝓞 K = ℤ[i]` for a primitive fourth root of unity `i`. This file records the elementary facts
-about `ℤ[i]` that the primary normalisation of quartic reciprocity is computed with. The
-coordinates of `ℤ[i]` in the basis `1, i` are described for every quadratic cyclotomic field in
-`TauCeti.NumberTheory.NumberField.Cyclotomic.Quadratic`.
+`𝓞 K = ℤ[i]` for a primitive fourth root of unity `i`. This file records elementary facts about
+`ℤ[i]`: coordinates, norms, units, division with remainder, and the behaviour of rational primes.
+They are used for the primary normalisation of quartic reciprocity and for the tame kernel of
+`ℚ(i)`. The coordinates of `ℤ[i]` in the basis `1, i` are described for every quadratic cyclotomic
+field in `TauCeti.NumberTheory.NumberField.Cyclotomic.Quadratic`.
 
 * `TauCeti.one_add_pow_four_of_sq_eq_neg_one`: for a square root `x` of `-1` in a commutative
   ring, `(1 + x)⁴ = -4`;
@@ -50,6 +54,7 @@ coordinates of `ℤ[i]` in the basis `1, i` are described for every quadratic cy
   is odd exactly when `a + b` is;
 * `IsPrimitiveRoot.isUnit_intCast_add_intCast_mul_toInteger_iff_of_four`: `a + b i` is a unit
   exactly when `a² + b² = 1`;
+* `IsPrimitiveRoot.mem_zpowers_unit_toInteger_of_four`: every unit is a power of `i`;
 * `TauCeti.finrank_eq_two_of_isCyclotomicExtension_four`: `[K : ℚ] = 2`;
 * `TauCeti.card_infinitePlace_eq_one_of_four`: `K` has a single infinite place;
 * `TauCeti.exists_intCast_add_intCast_mul_I_eq_of_four`,
@@ -70,6 +75,10 @@ coordinates of `ℤ[i]` in the basis `1, i` are described for every quadratic cy
 * `TauCeti.absNorm_span_natCast_four`: the absolute norm of `q ℤ[i]` is `q²`;
 * `NumberField.RingOfIntegers.natCast_absNorm_span_singleton_of_four`: the absolute norm of
   `x ℤ[i]` is the norm of `x`;
+* `NumberField.RingOfIntegers.exists_two_mul_norm_sub_mul_le_of_four`: division in `ℤ[i]` with a
+  remainder of norm at most half the norm of the divisor;
+* `Ideal.absNorm_mod_four_ne_three_of_four`: the absolute norm of an ideal of `ℤ[i]` is not `3`
+  modulo `4`;
 * `TauCeti.prime_natCast_of_mod_four_eq_three`: a rational prime `q ≡ 3 (mod 4)` stays prime in
   `ℤ[i]`, and
   `TauCeti.idealQuotientMk_span_natCast_pow_eq_idealQuotientMk_apply_of_mod_four_eq_three`
@@ -208,6 +217,17 @@ theorem isUnit_intCast_add_intCast_mul_toInteger_iff_of_four {a b : ℤ} :
     have hsq := hζ.toInteger_isPrimitiveRoot.sq_eq_neg_one
     have h' : ((a : 𝓞 K)) ^ 2 + (b : 𝓞 K) ^ 2 = 1 := by exact_mod_cast h
     linear_combination (-(b : 𝓞 K) ^ 2) * hsq + h'
+
+/-- Every unit of `𝓞 K = ℤ[i]` is a power of `i`. -/
+theorem mem_zpowers_unit_toInteger_of_four (u : (𝓞 K)ˣ) :
+    u ∈ Subgroup.zpowers (hζ.toInteger_isPrimitiveRoot.isUnit four_ne_zero).unit := by
+  have := IsCyclotomicExtension.Rat.isTotallyComplex (n := 4) K (by norm_num)
+  rw [(hζ.toInteger_isPrimitiveRoot.isUnit_unit four_ne_zero).zpowers_eq,
+    ← GaussianRationals.torsionOrder_eq_four hζ.minpoly_toInteger_eq_X_sq_add_one
+      hζ.adjoin_toInteger_four, NumberField.Units.rootsOfUnity_eq_torsion,
+    Units.torsion_eq_top_of_isTotallyComplex
+      TauCeti.finrank_eq_two_of_isCyclotomicExtension_four]
+  exact Subgroup.mem_top u
 
 end IsPrimitiveRoot
 
@@ -375,7 +395,49 @@ theorem natCast_absNorm_span_singleton_of_four (x : 𝓞 K) :
   have := IsCyclotomicExtension.Rat.isTotallyComplex (n := 4) K (by norm_num)
   exact natCast_absNorm_span_singleton_of_isTotallyComplex x
 
+/-- **Division with the nearest remainder in `𝓞 K = ℤ[i]`**: modulo `y ≠ 0`, every element is
+congruent to one of norm at most half the norm of `y`. -/
+theorem exists_two_mul_norm_sub_mul_le_of_four (x : 𝓞 K) {y : 𝓞 K} (hy : y ≠ 0) :
+    ∃ z, 2 * Algebra.norm ℤ (x - z * y) ≤ Algebra.norm ℤ y := by
+  have hζ := IsCyclotomicExtension.zeta_spec 4 ℚ K
+  have hsq := hζ.toInteger_isPrimitiveRoot.sq_eq_neg_one
+  have hy' := Algebra.norm_ne_zero_iff (R := ℤ).2 hy
+  obtain ⟨a, b, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) x
+  obtain ⟨c, d, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) y
+  rw [hζ.norm_intCast_add_intCast_mul_toInteger_of_four] at hy' ⊢
+  set n := c ^ 2 + d ^ 2 with hn
+  have hn0 : 0 < n := (by positivity : 0 ≤ n).lt_of_ne' hy'
+  -- balanced division gives a multiple of `n` at distance at most `n / 2`
+  have key (A : ℤ) : ∃ m : ℤ, 4 * (A - m * n) ^ 2 ≤ n ^ 2 := by
+    obtain ⟨m, hm⟩ := Int.exists_two_mul_abs_sub_mul_le A hn0.ne'
+    have h := sq_le_sq.2 (show |2 * (A - m * n)| ≤ |n| by rwa [abs_mul, abs_two])
+    exact ⟨m, by linarith⟩
+  obtain ⟨m, hm⟩ := key (a * c + b * d)
+  obtain ⟨k, hk⟩ := key (b * c - a * d)
+  refine ⟨m + k * hζ.toInteger, ?_⟩
+  rw [show ((a : 𝓞 K) + b * hζ.toInteger) - (m + k * hζ.toInteger) * (c + d * hζ.toInteger) =
+      ((a - (m * c - k * d) : ℤ) : 𝓞 K) + (b - (m * d + k * c) : ℤ) * hζ.toInteger by
+    push_cast; linear_combination (-(k : 𝓞 K) * d) * hsq,
+    hζ.norm_intCast_add_intCast_mul_toInteger_of_four]
+  have hnorm : n * ((a - (m * c - k * d)) ^ 2 + (b - (m * d + k * c)) ^ 2) =
+      (a * c + b * d - m * n) ^ 2 + (b * c - a * d - k * n) ^ 2 := by rw [hn]; ring
+  nlinarith [hnorm]
+
 end NumberField.RingOfIntegers
+
+namespace Ideal
+
+variable {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {4} ℚ K]
+
+/-- The absolute norm of an ideal of `𝓞 K = ℤ[i]` is not `3` modulo `4`. -/
+theorem absNorm_mod_four_ne_three_of_four (I : Ideal (𝓞 K)) : absNorm I % 4 ≠ 3 := fun h ↦ by
+  -- an ideal of odd norm has norm `1` modulo `4`
+  have h1 := NumberField.absNorm_modEq_one (n := 4) (𝔞 := I) (by
+    rw [Nat.Coprime, Nat.gcd_comm, Nat.gcd_rec, h]
+    rfl)
+  simp [Nat.ModEq, h] at h1
+
+end Ideal
 
 namespace TauCeti
 
@@ -394,16 +456,13 @@ theorem prime_natCast_of_mod_four_eq_three {q : ℕ}
     rw [htop, absNorm_top] at hN
     nlinarith [hq.two_le]
   obtain ⟨P, hP, hle⟩ := exists_le_maximal _ hne
-  -- `N P ∣ q²`, and `N P ≠ q` since `4 ∣ N P - 1`, so `N P = q²` and `P = q 𝓞 K`.
+  -- `N P ∣ q²`, and `N P ≠ q` since `N P` is not `3` modulo `4`, so `N P = q²` and `P = q 𝓞 K`.
   have hPN : absNorm P = q ^ 2 := by
     obtain ⟨k, hk, hPk⟩ := (Nat.dvd_prime_pow hq).mp (hN ▸ absNorm_dvd_absNorm_of_le hle)
     interval_cases k
     · exact absurd (absNorm_eq_one_iff.mp (by rw [hPk, pow_zero])) hP.ne_top
     · rw [pow_one] at hPk
-      have h4 := NumberField.dvd_absNorm_sub_one (n := 4) (P := P) (by
-        rw [hPk, Nat.Coprime, Nat.gcd_comm, Nat.gcd_rec, hq3]
-        rfl)
-      omega
+      exact absurd (hPk ▸ hq3) (absNorm_mod_four_ne_three_of_four P)
     · exact hPk
   obtain ⟨C, hC⟩ := dvd_iff_le.mpr hle
   have hC1 : absNorm C = 1 := by

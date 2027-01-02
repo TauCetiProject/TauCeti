@@ -150,9 +150,8 @@ theorem charPoly_of_isEmpty {K ι d : Type*} [Field K] [IsEmpty ι] [Fintype d]
   have : Fintype ι := Fintype.ofIsEmpty
   -- The flat of `∅` is the whole space, whose direction is the whole space.
   have hV : Module.finrank K (vectorSpan K (A.flat ∅)) = Fintype.card d := by
-    rw [flat_empty, AffineSubspace.vectorSpan_eq_top_of_affineSpan_eq_top K _ _
-      (AffineSubspace.span_univ K _ _)]
-    simp
+    have h := finrank_vectorSpan_space (A := A)
+    rwa [IntersectionPoset.val_space, ofDual_toDual, ← flat_empty A] at h
   simp [charPoly_eq_sum, Subsingleton.elim (default : Finset ι) ∅, filter_singleton, hV]
 
 end TauCeti.Arrangement

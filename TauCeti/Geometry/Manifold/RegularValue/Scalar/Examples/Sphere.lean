@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Geometry.Manifold.Immersion.Diffeomorph
-public import TauCeti.Geometry.Manifold.Immersion.Differential
 public import TauCeti.Geometry.Manifold.RegularValue.NormSq
 public import TauCeti.Geometry.Manifold.RegularValue.Scalar.Boundary
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 
 /-!
 # The unit sphere as a regular level and as the boundary of the unit ball
@@ -128,8 +128,7 @@ noncomputable def normSqLevelDiffeomorphSphere :
     (isImmersionOfComplement_coe_regularLevel (m := ∞) (by simp)
       (fun _ _ ↦ (contDiff_norm_sq ℝ).contMDiff.contMDiffAt) (isRegularValue_norm_sq one_ne_zero)
       (finrank_sub_finrank_real_eq Fact.out)).isImmersion
-    (contMDiff_coe_sphere.isImmersion_of_injective_mfderiv (by simp)
-      injective_mvfderiv_subtypeVal_sphere) rfl
+    isSmoothEmbedding_coe_sphere.isImmersion rfl
 
 /-- `TauCeti.normSqLevelDiffeomorphSphere` is the identity of points. -/
 @[simp]

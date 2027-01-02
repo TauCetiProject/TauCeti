@@ -34,7 +34,8 @@ has unique factors over every value algebra: it is a monomorphism of schemes
 (`BialgHom.mono_specMap_bigCellCoordinateMap`), over any base ring. A point of the group factors
 through it exactly when it is a product of points of the two subgroups
 (`BialgHom.exists_comp_bigCellCoordinateMap_eq_iff`). The equality of dimensions
-makes this product dominant for smooth connected affine groups over fields. The same dimension
+makes this product dominant for smooth connected affine groups over fields, so its coordinate
+morphism is injective (`BialgHom.bigCellCoordinateMap_injective`). The same dimension
 argument applied to open subsets of the product shows that their images contain dense opens.
 Distinct components of the opposite parabolic would give disjoint opens in the ambient group. This
 gives geometric connectedness of the parabolic and, by the limit morphism onto the Levi, of the
@@ -270,11 +271,8 @@ theorem toConv_comp_tripleBigCellCoordinateMap {A : Type*} [CommRing A] [Algebra
         toConv (((f.comp Algebra.TensorProduct.includeLeft).comp
           Algebra.TensorProduct.includeRight).comp (Ideal.Quotient.mkₐ R _)) *
         toConv ((f.comp Algebra.TensorProduct.includeRight).comp (Ideal.Quotient.mkₐ R _)) := by
-  rw [tripleBigCellCoordinateMap, ← AlgHom.comp_assoc, AlgHom.toConv_comp_comulAlgHom]
-  simp only [AlgHom.comp_assoc, Algebra.TensorProduct.map_comp_includeLeft,
-    Algebra.TensorProduct.map_comp_includeRight]
-  rw [← AlgHom.comp_assoc, Bialgebra.toConv_comp_productCoordinateMap]
-  simp only [AlgHom.comp_assoc]
+  rw [tripleBigCellCoordinateMap, AlgHom.toConv_comp_map_comp_comulAlgHom,
+    Bialgebra.toConv_comp_productCoordinateMap]
 
 /-- The Levi decomposition `U_G(-λ) × Z_G(λ) ≃ P_G(-λ)`, times `U_G(λ)`, on coordinate
 rings: the coordinate ring of `P_G(-λ) × U_G(λ)` is that of `U_G(-λ) × Z_G(λ) × U_G(λ)`. -/
@@ -433,39 +431,23 @@ theorem isDominant_specMap_bigCellCoordinateMap [Algebra.Smooth k H]
     exact (ringKrullDim_lt_top_of_finiteType k H).ne
   · rw [topologicalKrullDim_Spec, topologicalKrullDim_Spec, l.ringKrullDim_bigCell]
 
-/-- The coordinate map of multiplication of the dynamic unipotent subgroup with the opposite
-dynamic parabolic is injective for a smooth connected affine group of finite type. -/
-theorem injective_map_unipotent_parabolic_oppositeCocharacter_comp_comul [Algebra.Smooth k H]
-    [ConnectedSpace (PrimeSpectrum H)] :
-    Function.Injective
-      (TensorProduct.map
-        (Ideal.Quotient.mkₐ k l.unipotentDefiningHopfIdeal.toIdeal).toLinearMap
-        (Ideal.Quotient.mkₐ k
-          (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal).toLinearMap ∘ₗ
-        Coalgebra.comul) := by
-  let : IsReduced H := isReduced_of_smooth k H
-  rw [← l.bigCellCoordinateMap_toLinearMap]
+/-- **The big cell of a smooth connected group is schematically dense**: a function on `G` is
+determined by its values on the product `U(λ) × P(λ⁻¹)`. -/
+theorem bigCellCoordinateMap_injective [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)] :
+    Function.Injective l.bigCellCoordinateMap := by
+  have : IsReduced H := isReduced_of_smooth k H
   exact (RingHom.denseRange_comap_iff_injective l.bigCellCoordinateMap.toRingHom).mp
     l.isDominant_specMap_bigCellCoordinateMap.denseRange
 
-/-- The product with the opposite dynamic parabolic first is also schematically dominant. -/
-theorem injective_map_parabolic_oppositeCocharacter_unipotent_comp_comul [Algebra.Smooth k H]
-    [ConnectedSpace (PrimeSpectrum H)] :
-    Function.Injective
-      (TensorProduct.map
-        (Ideal.Quotient.mkₐ k
-          (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal).toLinearMap
-        (Ideal.Quotient.mkₐ k l.unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
-        Coalgebra.comul) := by
-  rw [← l.parabolicBigCellCoordinateMap_toLinearMap]
-  have hinj := l.injective_map_unipotent_parabolic_oppositeCocharacter_comp_comul
-  rw [← l.bigCellCoordinateMap_toLinearMap] at hinj
+/-- The product `P(λ⁻¹) × U(λ)`, with the opposite dynamic parabolic first, is also schematically
+dense. -/
+theorem parabolicBigCellCoordinateMap_injective [Algebra.Smooth k H]
+    [ConnectedSpace (PrimeSpectrum H)] : Function.Injective l.parabolicBigCellCoordinateMap := by
   intro x y hxy
-  simp only [AlgHom.toLinearMap_apply,
-    ← l.bigCellInversionAlgEquiv_bigCellCoordinateMap_antipode] at hxy
+  simp only [← l.bigCellInversionAlgEquiv_bigCellCoordinateMap_antipode] at hxy
   exact (HopfAlgebra.antipodeAlgEquiv (R := k) (A := H)).injective <| by
     simpa only [HopfAlgebra.antipodeAlgEquiv_apply] using
-      hinj (l.bigCellInversionAlgEquiv.injective hxy)
+      l.bigCellCoordinateMap_injective (l.bigCellInversionAlgEquiv.injective hxy)
 
 /-- **The big cell of a cocharacter through a diagonalizable group is dense.** Let `G = Spec H` be a
 smooth connected affine group over a field, with a homomorphism `D(X) → G` whose coordinate map is
@@ -486,7 +468,8 @@ theorem injective_map_parabolic_cocharacter_inv_unipotent_comp_comul {X : Type*}
         (Ideal.Quotient.mkₐ k (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
           Coalgebra.comul) := by
     subst hm
-    exact (π.cocharacter ψ).injective_map_parabolic_oppositeCocharacter_unipotent_comp_comul
+    rw [← (π.cocharacter ψ).parabolicBigCellCoordinateMap_toLinearMap, AlgHom.coe_toLinearMap]
+    exact (π.cocharacter ψ).parabolicBigCellCoordinateMap_injective
   exact key _ (π.cocharacter_inv ψ)
 
 /-- Over an algebraically closed field, every nonempty open of the product of the dynamic

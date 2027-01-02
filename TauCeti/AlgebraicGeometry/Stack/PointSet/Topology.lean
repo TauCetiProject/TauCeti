@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Topology
 public import TauCeti.AlgebraicGeometry.Stack.Algebraic
 public import TauCeti.AlgebraicGeometry.Stack.Immersion
+public import TauCeti.AlgebraicGeometry.Stack.OfSheaf.SchemeMap
 public import TauCeti.AlgebraicGeometry.Stack.PointSet.OfHom
 import TauCeti.AlgebraicGeometry.Stack.PointSet.FiberProduct
 import TauCeti.Topology.Maps.OpenQuotient
@@ -52,6 +53,9 @@ quotient maps `V → |X|`, `U → |Y|` transfers the topological properties of `
 
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.pointSetMap_surjective_iff`: a morphism representable
   by algebraic spaces is surjective exactly when it is surjective on points.
+* `TauCeti.AlgebraicGeometry.RepresentableProperty.subsingleton_pointSet`,
+  `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.surjectiveOnPoints_of_subsingleton`: surjective
+  morphisms and stacks with at most one point.
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.isOpenMap_pointSetMap`: étale locally universally open
   morphisms are open on points.
 * `TauCeti.AlgebraicGeometry.SmoothAtlas.isOpenQuotientMap`: a smooth atlas induces an open
@@ -225,6 +229,14 @@ theorem pointSetMap_ofSheafMap_surjective_iff {F G : Sheaf Scheme.fppfTopology.{
     ← (Spaces.pointSet.ofStackEquiv F).surjective.of_comp_iff]
   exact iff_of_eq (congrArg _ h)
 
+/-- A morphism of schemes is surjective exactly when the morphism of stacks is surjective on
+points. -/
+@[simp]
+theorem pointSetMap_ofSchemeMap_surjective_iff {V : Scheme.{u}} {g : U ⟶ V} :
+    Function.Surjective (pointSetMap (ofSchemeMap g)) ↔ Function.Surjective g :=
+  pointSetMap_ofSheafMap_surjective_iff.trans
+    (Spaces.SurjectiveOnPoints.yoneda_map_iff.trans (surjective_iff g))
+
 /-- **Surjectivity on points**. A morphism `f : X ⟶ Y` representable by
 algebraic spaces is surjective, meaning that its base changes to schemes are, exactly when it is
 surjective on points. -/
@@ -232,9 +244,8 @@ theorem pointSetMap_surjective_iff {f : X ⟶ Y} (hf : IsRepresentableBySpaces f
     Function.Surjective (pointSetMap f) ↔ RepresentableProperty Spaces.SurjectiveOnPoints f := by
   constructor
   · refine fun h ↦ (representableProperty_iff _ f).2 ⟨hf, fun T y F φ α _ hα ↦ ?_⟩
-    have hfst : Function.Surjective (pointSetMap (twoFiberProduct.fst.{u + 1, u} y f)) := by
-      rw [← Set.range_eq_univ, range_pointSetMap_fst, h.range_eq, Set.preimage_univ]
-    have h' := hfst.comp (pointSetMap_bijective_of_isEquivalence φ).surjective
+    have h' := (pointSetMap_fst_surjective y h).comp
+      (pointSetMap_bijective_of_isEquivalence φ).surjective
     rw [← pointSetMap_comp, hα] at h'
     exact pointSetMap_ofSheafMap_surjective_iff.1 h'
   · intro h q
@@ -247,6 +258,20 @@ theorem pointSetMap_surjective_iff {f : X ⟶ Y} (hf : IsRepresentableBySpaces f
         ((congrArg (fun g ↦ pointSetMap g r) hα).trans hr)
     refine ⟨_, (pointSetMap_fst_eq_pointSetMap_snd y f (pointSetMap φ r)).symm.trans ?_⟩
     rw [hr', pointSetMap_schemeEquivPointSet]
+
+/-- If there is a surjective morphism `p : X ⟶ Y` from a stack with at most one point, for instance
+from the spectrum of a field, then `|Y|` has at most one point. -/
+theorem _root_.TauCeti.AlgebraicGeometry.RepresentableProperty.subsingleton_pointSet
+    [Subsingleton X.pointSet] {p : X ⟶ Y}
+    (hp : RepresentableProperty Spaces.SurjectiveOnPoints p) : Subsingleton Y.pointSet :=
+  ((pointSetMap_surjective_iff hp.isRepresentableBySpaces).2 hp).subsingleton
+
+/-- If `|Y|` has at most one point, every morphism `f : X ⟶ Y` representable by algebraic spaces
+from a stack with a point is surjective. -/
+theorem _root_.TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.surjectiveOnPoints_of_subsingleton
+    [Subsingleton Y.pointSet] [Nonempty X.pointSet] {f : X ⟶ Y} (hf : IsRepresentableBySpaces f) :
+    RepresentableProperty Spaces.SurjectiveOnPoints f :=
+  (pointSetMap_surjective_iff hf).1 (Function.surjective_to_subsingleton _)
 
 /-- **Images on points through a cover of a base change.** Let `f : X ⟶ Y` be a morphism,
 `y : h_T ⟶ Y` a morphism from a scheme, and `W` a scheme over `T ×_Y X` which is surjective on

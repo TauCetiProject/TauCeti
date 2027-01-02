@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
 import Mathlib.RingTheory.Noetherian.Basic
 import TauCeti.CategoryTheory.Exact.ExtOrthogonal
+import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
+import TauCeti.CategoryTheory.ObjectProperty.OfObjOn.Union
 
 /-!
 # Extensions and factors of finite flags
@@ -17,6 +19,10 @@ import TauCeti.CategoryTheory.Exact.ExtOrthogonal
 In an abelian category a nonzero extension from a filtered object is detected
 in the same degree on some allowed factor. The allowed class need not be
 closed under isomorphisms.
+
+For an indexed family, vanishing of first extensions across a cut lets one restrict
+a flag to the chosen indices by testing maps into the remaining family members.
+Here the flag may use any exact structure on the abelian category.
 
 In a linear abelian category, the groups `Extⁿ(X, M)` and `Extⁿ(M, Y)` are Noetherian modules for an
 object `M` with a finite flag if they are so for its factors.
@@ -65,6 +71,25 @@ lemma hasFiniteFlag.ext_eq_zero {C : Type*} [Category* C] [Abelian C] [HasExt.{t
     obtain ⟨X, hX, z, hz⟩ := hZ.exists_ext_ne_zero hy
     exact hz (h hX hY z)
   exact ObjectProperty.extRightOrthogonal_iff.mp (hasFiniteFlag_le he hle N hN) hM x
+
+/-- Restrict a flag to indices in `s` if maps to the excluded objects vanish and
+first extensions from the chosen objects to the excluded ones vanish. -/
+lemma hasFiniteFlag.restrict_of_hom_eq_zero {C : Type*} [Category* C] [Abelian C] [HasExt.{t} C]
+    {E : ExactStructure C} {I : Type*} {V : I → C} {s : Set I} {M : C}
+    (hM : E.hasFiniteFlag (ObjectProperty.ofObjOn V Set.univ) M)
+    (he : ∀ i ∈ s, ∀ j ∉ s, ∀ x : Ext.{t} (V i) (V j) 1, x = 0)
+    (hh : ∀ j ∉ s, ∀ f : M ⟶ V j, f = 0) :
+    E.hasFiniteFlag (ObjectProperty.ofObjOn V s) M := by
+  rw [ObjectProperty.ofObjOn_univ_eq_sup_compl V s] at hM
+  refine hM.of_leftOrthogonal ?_ ?_
+  · intro Y f hY
+    obtain ⟨j, hj, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff V).mp hY
+    exact (Limits.comp_eq_zero_iff_of_mono e.hom).mp (hh j hj _)
+  · intro S hS h₃ Y hY f
+    obtain ⟨i, hi, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff V).mp h₃
+    obtain ⟨j, hj, ⟨d⟩⟩ := (ObjectProperty.ofObjOn_iff V).mp hY
+    refine (E.shortExact_of_conflation hS).exists_f_comp_eq_of_ext_eq_zero ?_ f
+    exact fun x ↦ (extAddEquivOfIso e d 1).map_eq_zero_iff.mp (he i hi j hj _)
 
 section Linear
 

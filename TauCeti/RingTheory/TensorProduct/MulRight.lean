@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.RingTheory.TensorProduct.Basic
 
+import TauCeti.LinearAlgebra.TensorProduct.Basic
+
 /-!
 # Multiplication in a tensor product of algebras
 
@@ -15,6 +17,13 @@ In the tensor product `A ⊗[R] B` of `R`-algebras, right multiplication by `a �
 tensor product of right multiplication by `a` on `A` with the identity of `B`
 (`LinearMap.rTensor_mulRight_apply`). Together with flatness of `B` this transfers injectivity of
 multiplication by `a` from `A` to `A ⊗[R] B`.
+
+For modules `M` and `N` and an algebra `A`, not necessarily commutative, a linear map
+`φ : M → N ⊗[R] A` extends uniquely to a map `M ⊗[R] A → N ⊗[R] A` that commutes with right
+multiplication by `A`, namely `m ⊗ₜ a ↦ φ m * a` (`LinearMap.extendMulRight`,
+`LinearMap.eq_extendMulRight_iff`). The formula makes sense without a unit in `A`. For `A` an
+exterior algebra this is the wedge product of forms with values in `Hom(M, N)` with forms with
+values in `M`.
 
 An `S`-algebra isomorphism `e : S ⊗[R] A ≃ₐ[S] B` turns the base change to `S` of left
 multiplication by `a` on `A` into left multiplication by `e (1 ⊗ₜ a)` on `B`
@@ -44,6 +53,8 @@ open scoped Polynomial TensorProduct
 
 namespace LinearMap
 
+section Algebra
+
 variable {R A B : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
 
 /-- Right multiplication by `a ⊗ₜ 1` in `A ⊗[R] B` is the tensor product of right multiplication
@@ -52,6 +63,111 @@ theorem rTensor_mulRight_apply (a : A) (x : A ⊗[R] B) :
     (LinearMap.mulRight R a).rTensor B x = x * (a ⊗ₜ[R] 1) := by
   simpa [LinearMap.mulRight_one, LinearMap.rTensor_def] using
     (LinearMap.congr_fun (LinearMap.mulRight_tmul (R := R) a (1 : B)) x).symm
+
+end Algebra
+
+section ExtendMulRight
+
+variable {R A M N P : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+  [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R P]
+
+section NonUnitalNonAssocSemiring
+
+variable [NonUnitalNonAssocSemiring A] [Module R A] [SMulCommClass R A A] [IsScalarTower R A A]
+
+/-- The extension of a linear map `φ : M → N ⊗[R] A` to `M ⊗[R] A` by right multiplication:
+`m ⊗ₜ a ↦ φ m * a`, where `A` acts on the right factor of `N ⊗[R] A`
+(`LinearMap.extendMulRight_tmul`). It is linear in `φ`. If `A` has a unit, it extends `φ` along
+`m ↦ m ⊗ₜ 1` (`LinearMap.extendMulRight_tmul_one`). -/
+def extendMulRight : (M →ₗ[R] N ⊗[R] A) →ₗ[R] M ⊗[R] A →ₗ[R] N ⊗[R] A :=
+  TensorProduct.uncurry (.id R) M A (N ⊗[R] A) ∘ₗ
+    llcomp R M (N ⊗[R] A) (A →ₗ[R] N ⊗[R] A) (lTensorHom N ∘ₗ (LinearMap.mul R A).flip).flip
+
+@[simp]
+theorem extendMulRight_tmul (φ : M →ₗ[R] N ⊗[R] A) (m : M) (a : A) :
+    extendMulRight φ (m ⊗ₜ a) = (mulRight R a).lTensor N (φ m) := by
+  have h : (LinearMap.mul R A).flip a = mulRight R a := by
+    ext b
+    simp
+  simp [extendMulRight, h]
+
+theorem extendMulRight_rTensor_comp (f : N →ₗ[R] P) (φ : M →ₗ[R] N ⊗[R] A) :
+    extendMulRight (f.rTensor A ∘ₗ φ) = f.rTensor A ∘ₗ extendMulRight φ := by
+  ext m a : 3
+  simp [lTensor_rTensor_comm]
+
+theorem extendMulRight_comp (φ : N →ₗ[R] P ⊗[R] A) (f : M →ₗ[R] N) :
+    extendMulRight (φ ∘ₗ f) = extendMulRight φ ∘ₗ f.rTensor A := by
+  ext m a : 3
+  simp
+
+/-- A multiplicative linear map `g : A → B`, such as an algebra homomorphism, carries the extension
+of `φ` to the extension of `(id ⊗ g) ∘ φ`. -/
+theorem lTensor_extendMulRight {B : Type*} [NonUnitalNonAssocSemiring B] [Module R B]
+    [SMulCommClass R B B] [IsScalarTower R B B] (g : A →ₗ[R] B)
+    (hg : ∀ a b, g (a * b) = g a * g b) (φ : M →ₗ[R] N ⊗[R] A) (x : M ⊗[R] A) :
+    g.lTensor N (extendMulRight φ x) = extendMulRight (g.lTensor N ∘ₗ φ) (g.lTensor M x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul m a =>
+    have h : g ∘ₗ mulRight R a = mulRight R (g a) ∘ₗ g := by
+      ext b
+      simp [hg]
+    simp [← lTensor_comp_apply, h]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+end NonUnitalNonAssocSemiring
+
+section NonUnitalSemiring
+
+variable [NonUnitalSemiring A] [Module R A] [SMulCommClass R A A] [IsScalarTower R A A]
+
+/-- The map `extendMulRight φ` commutes with right multiplication by elements of `A`. -/
+@[simp]
+theorem extendMulRight_lTensor_mulRight (φ : M →ₗ[R] N ⊗[R] A) (a : A) (x : M ⊗[R] A) :
+    extendMulRight φ ((mulRight R a).lTensor M x) =
+      (mulRight R a).lTensor N (extendMulRight φ x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul m b => simp [mulRight_mul, lTensor_comp]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- Extending by right multiplication respects composition. -/
+theorem extendMulRight_extendMulRight_comp (ψ : N →ₗ[R] P ⊗[R] A) (φ : M →ₗ[R] N ⊗[R] A) :
+    extendMulRight (extendMulRight ψ ∘ₗ φ) = extendMulRight ψ ∘ₗ extendMulRight φ := by
+  ext m a : 3
+  simp
+
+end NonUnitalSemiring
+
+section NonAssocSemiring
+
+variable [NonAssocSemiring A] [Module R A] [SMulCommClass R A A] [IsScalarTower R A A]
+
+/-- The map `extendMulRight φ` extends `φ` along `m ↦ m ⊗ₜ 1`. -/
+theorem extendMulRight_tmul_one (φ : M →ₗ[R] N ⊗[R] A) (m : M) :
+    extendMulRight φ (m ⊗ₜ 1) = φ m := by
+  simp
+
+/-- The extension of `m ↦ f m ⊗ₜ 1` is `f ⊗ id`. -/
+@[simp]
+theorem extendMulRight_flip_mk_one_comp (f : M →ₗ[R] N) :
+    extendMulRight ((TensorProduct.mk R N A).flip 1 ∘ₗ f) = f.rTensor A := by
+  ext m a : 3
+  simp
+
+end NonAssocSemiring
+
+/-- The map `extendMulRight φ` is the only linear map that extends `φ` along `m ↦ m ⊗ₜ 1` and
+commutes with right multiplication by elements of `A`. -/
+theorem eq_extendMulRight_iff [Semiring A] [Algebra R A] {φ : M →ₗ[R] N ⊗[R] A}
+    {F : M ⊗[R] A →ₗ[R] N ⊗[R] A} :
+    F = extendMulRight φ ↔ (∀ m, F (m ⊗ₜ 1) = φ m) ∧
+      ∀ a x, F ((mulRight R a).lTensor M x) = (mulRight R a).lTensor N (F x) := by
+  refine ⟨?_, fun ⟨h₁, h⟩ ↦ TensorProduct.ext' fun m a ↦ ?_⟩
+  · rintro rfl
+    simp
+  · simpa [h₁] using h a (m ⊗ₜ 1)
+
+end ExtendMulRight
 
 end LinearMap
 

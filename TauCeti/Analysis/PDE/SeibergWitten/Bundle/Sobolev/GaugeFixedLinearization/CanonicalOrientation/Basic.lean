@@ -32,8 +32,11 @@ is `TauCeti.SpinCStructure.abelianDeformationCanonicalOrientation`. The main res
 `detLineSign_gaugeFixedLinearizationCanonicalOrientation_eq_gaugeFixedLinearizationOrientation`)
 says that **the two orientations of `det ℒ_ψ` give the same sign when `x` lies in this canonical
 orientation of `det T`**. So a sign computed with `j` is the sign for the homology orientation given
-by `j` through `T₁`. Its identification with `TauCeti.SeibergWitten.canonicalHomologyOrientation` is
-not proved here.
+by `j` through `T₁`. This is Taubes's canonical homology orientation
+`TauCeti.SeibergWitten.canonicalHomologyOrientation`, by
+`TauCeti.SpinCStructure.map_abelianDeformationCanonicalOrientation_eq_canonicalHomologyOrientation`
+in `TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.GaugeFixedLinearization.`
+`CanonicalOrientation.HomologyOrientation`.
 
 The two orientations are defined on different realizations of `ℒ_ψ`: the first on pairs of Sobolev
 sections of `Λ¹` and `W⁺`, the second on Sobolev sections of `Λ¹ ⊕ W⁺`. They are compared through
@@ -187,8 +190,10 @@ theorem isCompactOperator_sobolevAbelianDeformationL_sub (h : t + (1 : ℕ) ≤ 
 given by an almost complex structure `j`: the operator `T θ = (2 div θ♯, d⁺θ)` on Sobolev spaces is
 a compact perturbation of the operator `T₁` at the end of Taubes's homotopy, which is complex linear
 and Fredholm, and the complex orientation of `det T₁` is transported to `det T`. Since `dim ker T =
-b₁` and `dim coker T = b₀ + b₂⁺`, this is a homology orientation given by `j` through `T₁`; its
-identification with `TauCeti.SeibergWitten.canonicalHomologyOrientation` is not proved here. -/
+b₁` and `dim coker T = b₀ + b₂⁺`, this is a homology orientation given by `j` through `T₁`. It
+is `TauCeti.SeibergWitten.canonicalHomologyOrientation`, by
+`TauCeti.SpinCStructure.map_abelianDeformationCanonicalOrientation_eq_canonicalHomologyOrientation`.
+-/
 def abelianDeformationCanonicalOrientation (h : t + (1 : ℕ) = r) :
     ContinuousLinearMap.DetLineOrientation (E := P₁.sobolevSpace r) (F := P₃.sobolevSpace t)
       (s.sobolevAbelianDeformationL hs P₁ P₃ h.le) :=

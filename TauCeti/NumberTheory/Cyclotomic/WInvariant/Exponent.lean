@@ -52,8 +52,8 @@ all roots of unity of `K`, and `F(μ_n)` is any `n`-th cyclotomic extension of `
   `[F(μ_ℓ) : F]` does not divide `i`.
 * `TauCeti.WInvariant.primary_ne_bot_of_isPrimitiveRoot`: the `ℓ`-primary part is nontrivial when
   `F` contains a primitive `ℓ`-th root of unity and `ℓ > 1`.
-* `TauCeti.WInvariant.infinite_primary`: the `ℓ`-primary part is infinite when `[F(μ_ℓ) : F]`
-  divides `i` and `F(μ_ℓ)` contains all roots of unity of `ℓ`-power order.
+* `TauCeti.WInvariant.infinite_primary`: the `ℓ`-primary part is infinite when the degree of some
+  extension of `F` containing all roots of unity of `ℓ`-power order divides `i`.
 
 ## References
 
@@ -302,31 +302,19 @@ theorem primary_ne_bot_of_isPrimitiveRoot (hℓ : 1 < ℓ) {ζ : F} (hζ : IsPri
   rw [h, Submodule.mem_bot, Submodule.mk_eq_zero] at hxP
   exact hℓ.ne' (hord.symm.trans (by rw [hxP, addOrderOf_zero]))
 
-/-- **Unbounded roots of unity.** Let `E` be an `ℓ`-th cyclotomic extension of `F` containing
-primitive `ℓ ^ a`-th roots of unity for all `a`. If `[E : F]` divides `i`, the `ℓ`-primary part of
-`W_i(F)` is infinite. -/
-theorem infinite_primary [Fact ℓ.Prime] [HasEnoughRootsOfUnity K ℓ]
-    (E : Type*) [Field E] [Algebra F E] [IsCyclotomicExtension {ℓ} F E]
-    (hE : ∀ a, ∃ ζ : E, IsPrimitiveRoot ζ (ℓ ^ a)) (h : (Module.finrank F E : ℤ) ∣ i) :
-    Infinite (primary F K i ℓ) := by
+/-- **Unbounded roots of unity.** Let `E` be an extension of `F` containing primitive `ℓ ^ a`-th
+roots of unity for all `a`. If `[E : F]` divides `i`, the `ℓ`-primary part of `W_i(F)` is
+infinite. -/
+theorem infinite_primary [Fact ℓ.Prime] [∀ n, HasEnoughRootsOfUnity K (ℓ ^ n)]
+    (E : Type*) [Field E] [Algebra F E] (hE : ∀ a, ∃ ζ : E, IsPrimitiveRoot ζ (ℓ ^ a))
+    (h : (Module.finrank F E : ℤ) ∣ i) : Infinite (primary F K i ℓ) := by
   refine not_finite_iff_infinite.1 fun hfin ↦ ?_
-  obtain ⟨c, hc⟩ : ∃ c, Nat.card (primary F K i ℓ) = c := ⟨_, rfl⟩
-  obtain ⟨ζ, hζ⟩ := hE (c + 1)
-  -- The extension `E` is also an `ℓ ^ (c + 1)`-th cyclotomic extension.
-  have : IsCyclotomicExtension {ℓ ^ (c + 1)} F E := by
-    have := IsCyclotomicExtension.union_of_isPrimitiveRoot {ℓ} F E hζ
-    rwa [Set.union_comm, ← IsCyclotomicExtension.iff_union_of_dvd] at this
-    exact ⟨_, rfl, NeZero.ne _, dvd_pow_self ℓ c.succ_ne_zero⟩
-  -- As `E` embeds in `K`, there are `ℓ ^ (c + 1)`-th roots of unity in `K`, so `ℓ ^ (c + 1) ∣ c`.
-  obtain ⟨e⟩ := IsCyclotomicExtension.nonempty_algEquiv_adjoin_of_exists_isPrimitiveRoot {ℓ} F E K
-    fun _ hm _ ↦ Set.mem_singleton_iff.1 hm ▸ HasEnoughRootsOfUnity.exists_isPrimitiveRoot K ℓ
-  have : HasEnoughRootsOfUnity K (ℓ ^ (c + 1)) :=
-    ⟨⟨_, (hζ.map_of_injective e.injective).map_of_injective (algebraMap _ K).injective⟩,
-      rootsOfUnity.isCyclic K _⟩
-  have hdvd := (pow_dvd_natCard_primary_iff_torsionBy_le (c + 1)).2
-    (torsionBy_le_of_finrank_dvd (K := K) (n := ℓ ^ (c + 1)) E h)
-  exact (hc ▸ Nat.le_of_dvd Nat.card_pos hdvd).not_gt <|
-    (Nat.lt_pow_self (Fact.out : ℓ.Prime).one_lt).trans' c.lt_succ_self
+  obtain ⟨n, hn⟩ := finite_primary_iff.1 hfin
+  obtain ⟨ζ, hζ⟩ := hE n
+  let L := IntermediateField.adjoin F {ζ}
+  have : IsCyclotomicExtension {ℓ ^ n} F L := hζ.intermediateField_adjoin_isCyclotomicExtension F
+  have hL : Module.finrank F L ∣ Module.finrank F E := ⟨_, (Module.finrank_mul_finrank F L E).symm⟩
+  exact hn (torsionBy_le_of_finrank_dvd L ((Int.natCast_dvd_natCast.2 hL).trans h))
 
 end Primary
 

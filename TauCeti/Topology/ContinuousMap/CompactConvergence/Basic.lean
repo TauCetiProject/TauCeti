@@ -31,6 +31,8 @@ parameter on a set `s ⊆ X` gives a continuous family of restrictions in `C(s, 
 * `ContinuousMap.continuous_of_forall_tendstoLocallyUniformlyOn`: a family of maps whose
   restrictions to `s` are continuous, and which depends locally uniformly on its parameter on `s`,
   is continuous as a family in `C(s, E)`.
+* `ContinuousMap.exists_tendsto_of_tendstoLocallyUniformlyOn`: if maps whose restrictions to `s` are
+  continuous converge locally uniformly on `s`, their restrictions converge in `C(s, E)`.
 -/
 
 public section
@@ -72,3 +74,17 @@ theorem ContinuousMap.continuous_of_forall_tendstoLocallyUniformlyOn {A X E : Ty
   continuous_iff_continuousAt.2 fun a ↦ tendsto_of_tendstoLocallyUniformly <|
     ((tendstoLocallyUniformlyOn_iff_tendstoLocallyUniformly_comp_coe.1 (hg a)).congr
       fun a' x ↦ (hF a' x).symm).congr_right fun x ↦ (hF a x).symm
+
+/-- **Locally uniform limits on a set as limits of continuous maps.** Let `f k ∈ C(s, E)` be the
+restrictions to `s` of maps `w k : X → E` which converge to `v` locally uniformly on `s`. Then the
+restriction of `v` to `s` is continuous, and the `f k` converge to it for compact convergence. -/
+theorem ContinuousMap.exists_tendsto_of_tendstoLocallyUniformlyOn {X E ι : Type*}
+    [TopologicalSpace X] [UniformSpace E] {s : Set X} {l : Filter ι} [l.NeBot] {f : ι → C(s, E)}
+    {w : ι → X → E} (hfw : ∀ k (x : s), f k x = w k x) {v : X → E}
+    (h : TendstoLocallyUniformlyOn w v l s) :
+    ∃ g : C(s, E), (∀ x : s, g x = v x) ∧ Filter.Tendsto f l (𝓝 g) := by
+  have h' : TendstoLocallyUniformly (fun k x ↦ f k x) (v ∘ ((↑) : s → X)) l :=
+    (tendstoLocallyUniformlyOn_iff_tendstoLocallyUniformly_comp_coe.1 h).congr
+      fun k x ↦ (hfw k x).symm
+  exact ⟨⟨_, h'.continuous (.of_forall fun k ↦ (f k).continuous)⟩, fun _ ↦ rfl,
+    tendsto_of_tendstoLocallyUniformly h'⟩

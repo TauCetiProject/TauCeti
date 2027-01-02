@@ -12,7 +12,6 @@ public import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
 public import TauCeti.LinearAlgebra.JordanChevalley.ScalarExtension
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.Product.Homomorphism
-import TauCeti.Algebra.Coalgebra.Comodule.LocallyFinite
 import TauCeti.Algebra.Coalgebra.Comodule.Transport
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointsAction
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
@@ -63,7 +62,8 @@ invariant under conjugation.
   bialgebra isomorphisms.
 * `TauCeti.HopfAlgebra.isSemisimplePoint_pointsMulEquiv_iff`: over a perfect field, a point of a
   product affine group is semisimple if and only if both component points are semisimple.
-* `TauCeti.HopfAlgebra.isSemisimplePoint_conj_iff`: invariance under conjugation.
+* `TauCeti.HopfAlgebra.isSemisimplePoint_conj_iff`,
+  `TauCeti.HopfAlgebra.isSemisimplePoint_iff_of_isConj`: invariance under conjugation.
 
 ## References
 
@@ -165,8 +165,8 @@ theorem IsSemisimplePoint.mapValue {g : WithConv (H →ₐ[k] K)}
             Module.End L (L ⊗[k] M)) =
           Comodule.endOfPoint M (AlgHom.mapValue (H := H) f g).ofConv :=
         Comodule.pointsAction_toLinearMap M _
-      _ = Module.End.mapValue f (Comodule.endOfPoint M g.ofConv) := by
-        apply Module.End.eq_mapValue
+      _ = LinearMap.mapValue f (Comodule.endOfPoint M g.ofConv) := by
+        apply LinearMap.eq_mapValue
         simpa only [AlgHom.mapValue_apply, WithConv.ofConv_toConv] using
           (Comodule.rTensor_comp_endOfPoint (M : Type u) f g.ofConv).symm
       _ = (Module.End.mapValueGL f
@@ -354,6 +354,12 @@ theorem isSemisimplePoint_conj_iff (g h : WithConv (H →ₐ[k] K)) :
     LinearMap.GeneralLinearGroup.ofLinearEquiv_inv,
     GeneralLinearGroup.isSemisimple_conj_iff]
 
+/-- Semisimplicity of a point only depends on its conjugacy class. -/
+theorem isSemisimplePoint_iff_of_isConj {g h : WithConv (H →ₐ[k] K)} (hc : IsConj g h) :
+    IsSemisimplePoint g ↔ IsSemisimplePoint h := by
+  obtain ⟨c, rfl⟩ := isConj_iff.1 hc
+  exact (isSemisimplePoint_conj_iff g c).symm
+
 section PerfectField
 
 variable [PerfectField K]
@@ -423,13 +429,10 @@ theorem isSemisimple_basePointsRepresentation {g : WithConv (H →ₐ[k] k)}
 comodule. -/
 theorem iSup_eigenspace_basePointsRepresentation_eq_top [IsAlgClosed k]
     {g : WithConv (H →ₐ[k] k)} (hg : IsSemisimplePoint g) :
-    ⨆ μ : k, (Comodule.basePointsRepresentation M g).eigenspace μ = ⊤ := by
-  have hlocal : LinearMap.IsLocallyFinite (Comodule.basePointsRepresentation M g) :=
-    (Module.End.isLocallyFinite_bot_iff_linearMapIsLocallyFinite.mp
-      (Comodule.isLocallyFinite_endOfPoint g.ofConv)).of_surjective
-        (TensorProduct.lid k M).surjective (Comodule.lid_endOfPoint g)
-  exact (Module.End.IsSemisimple.iSup_maxGenEigenspace_eq_top_iff
-    (hg.isSemisimple_basePointsRepresentation (M := M))).mp hlocal.iSup_maxGenEigenspace_eq_top
+    ⨆ μ : k, (Comodule.basePointsRepresentation M g).eigenspace μ = ⊤ :=
+  (Module.End.IsSemisimple.iSup_maxGenEigenspace_eq_top_iff
+    (hg.isSemisimple_basePointsRepresentation (M := M))).mp
+      (Comodule.isLocallyFinite_basePointsRepresentation g).iSup_maxGenEigenspace_eq_top
 
 end HopfAlgebra.IsSemisimplePoint
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.SecondOrderArithmetic.Subsystems.Basic
 import Mathlib.Algebra.Order.Monoid.Canonical.Basic
+import Mathlib.Algebra.Order.Ring.Canonical
 import TauCeti.ModelTheory.Semantics
 
 /-!
@@ -50,6 +51,8 @@ ordered-semiring and canonical-addition API (`L2.isStrictOrderedRing`,
 * `L2.exists_eq_mul_add`, `L2.eq_and_eq_of_mul_add_eq_mul_add`, and
   `L2.existsUnique_eq_mul_add`: existence (with quotient bound `q ≤ a`) and uniqueness of
   quotient and remainder.
+* `L2.add_self_eq_two_mul`, `L2.add_self_inj`, `L2.add_self_ne_add_self_add_one`, and
+  `L2.add_self_add_one_inj`: doubling and parity injectivity/disjointness.
 * `L2.commSemiring`, `L2.linearOrder`, `L2.isStrictOrderedRing`, and `L2.canonicallyOrderedAdd`:
   local Mathlib ordered-semiring and canonical-addition structures on `N`.
 * `TauCeti.SecondOrderArithmetic.exists_least_of_induction`: predicate-level minimization
@@ -576,6 +579,35 @@ theorem existsUnique_eq_mul_add {b : N} (hb : b ≠ zero) (a : N) :
   obtain ⟨rfl, rfl⟩ := eq_and_eq_of_mul_add_eq_mul_add hB hI hr' hr (ha'.symm.trans ha)
   rfl
 
+/-- `x + x = (1 + 1) · x`. -/
+theorem add_self_eq_two_mul (x : N) :
+    add x x = mul (add one one) x := by
+  rw [add_mul hB hI, one_mul hB hI]
+
+/-- Doubling is injective: `x + x = y + y ↔ x = y`. -/
+theorem add_self_inj {x y : N} : add x x = add y y ↔ x = y := by
+  refine ⟨fun h => ?_, fun h => h ▸ rfl⟩
+  rw [add_self_eq_two_mul hB hI x, add_self_eq_two_mul hB hI y] at h
+  exact mul_left_cancel₀ hB hI (add_one_ne_zero hB one) h
+
+/-- An even number cannot equal an odd number: `x + x ≠ (u + u) + 1`. -/
+theorem add_self_ne_add_self_add_one (x u : N) :
+    add x x ≠ add (add u u) one := by
+  intro h
+  have htwo : lt (one : N) (add one one) := lt_add_one hB one
+  have hzero : lt zero (add one one) :=
+    lt_trans hB hI (zero_lt_one hB hI) htwo
+  have hdiv : add (mul (add one one) x) zero =
+      add (mul (add one one) u) one := by
+    rw [add_zero hB, ← add_self_eq_two_mul hB hI x, ← add_self_eq_two_mul hB hI u, h]
+  have ⟨_, hrem⟩ := eq_and_eq_of_mul_add_eq_mul_add hB hI hzero htwo hdiv
+  exact one_ne_zero hB hrem.symm
+
+/-- `u ↦ (u + u) + 1` is injective: `(u + u) + 1 = (v + v) + 1 ↔ u = v`. -/
+theorem add_self_add_one_inj {u v : N} :
+    add (add u u) one = add (add v v) one ↔ u = v :=
+  ⟨fun h => (add_self_inj hB hI).mp (add_one_injective hB h), fun h => h ▸ rfl⟩
+
 end Division
 
 section Instances
@@ -682,6 +714,36 @@ theorem lt_or_exists_add_of_lt_add {i a b : N} (h : lt i (add a b)) :
 end Instances
 
 end TauCeti.SecondOrderArithmetic.L2
+
+namespace FirstOrder.Language.Term
+
+open TauCeti.SecondOrderArithmetic
+open scoped FirstOrder TauCeti.SecondOrder
+
+/-- An arithmetic term whose last variable ranges up to `t` admits a term bound independent
+of that variable, uniform over all models of basic arithmetic and bounded induction. -/
+theorem exists_uniform_bound_l2 {α : Type u'} {n : ℕ}
+    (t : L2.Term (α ⊕ Fin n)) (u : L2.Term (α ⊕ Fin (n + 1))) :
+    ∃ b : L2.Term (α ⊕ Fin n), ∀ {N : Type w} [L2.Structure N] {M : TauCeti.SecondOrder.Model N},
+      M ⊨ basicAxioms → M ⊨ sigma0kInd 0 → ∀ (v : α → N) (xs : Fin n → N) (x : N),
+      L2.le x (t.realize (Sum.elim v xs)) →
+      L2.le (u.realize (Sum.elim v (Fin.snoc xs x))) (b.realize (Sum.elim v xs)) := by
+  let σ : Fin (n + 1) → L2.Term (α ⊕ Fin n) := Fin.snoc (fun i => &i) t
+  refine ⟨u.subst (Sum.elim (Term.var ∘ Sum.inl) σ), ?_⟩
+  intro N _ M hB hI v xs x hx
+  let := L2.commSemiring hB hI
+  let := L2.linearOrder hB hI
+  have := L2.canonicallyOrderedAdd hB hI
+  let : L2.CompatibleArith N := L2.compatibleArithOfStructure (N := N)
+  rw [Term.realize_subst, Term.realize_sumElim_var_inl, L2.le_iff]
+  refine u.monotone_realize_l2 ?_
+  rintro (a | i)
+  · exact le_rfl
+  · induction i using Fin.lastCases with
+    | last => simpa [σ] using (L2.le_iff _ _).mp hx
+    | cast i => simp [σ]
+
+end FirstOrder.Language.Term
 
 namespace TauCeti.SecondOrderArithmetic
 

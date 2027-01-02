@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.GroupTheory.Index.Ratio
-public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
+public import TauCeti.Topology.Algebra.Group.ContinuousAut.Congr
 import Mathlib.Algebra.Order.Field.Rat
+import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # The modulus of an automorphism of a locally profinite group
@@ -40,6 +42,13 @@ coefficients in any ring in which the indices are invertible.
 
 * `TauCeti.ContinuousAut.modulus_apply_eq_indexRatio`: the modulus can be computed with any compact
   open subgroup.
+* `ContinuousMulEquiv.modulus_eq_modulus_of_forall_apply_eq`: automorphisms that correspond under an
+  isomorphism of topological groups have the same modulus;
+  `ContinuousMulEquiv.modulus_congr` is the form for `TauCeti.ContinuousAut.congr`.
+* `TauCeti.ContinuousAut.modulus_apply_eq_one_of_compactSpace`: automorphisms of a compact group
+  have modulus `1`.
+* `TauCeti.ContinuousAut.modulus_conj_eq_one_of_mem_center`: conjugation by a central element has
+  modulus `1`.
 * `Subgroup.conjModulus_apply_eq_indexRatio`:
   `mod_N(m) = [m U m⁻¹ : m U m⁻¹ ∩ U] / [U : m U m⁻¹ ∩ U]`, for every compact open subgroup `U` of
   `N`.
@@ -47,6 +56,10 @@ coefficients in any ring in which the indices are invertible.
 * `Subgroup.conjModulus_apply_eq_one_of_mem`: `mod_N` is trivial on the elements of `N` that lie in
   a compact open subgroup of `N`.
 * `Subgroup.isOpen_ker_conjModulus`: the kernel of `mod_N` is open.
+* `ContinuousMulEquiv.conjModulus_eq_conjModulus`: `mod_N` is invariant under isomorphisms of the
+  ambient topological group.
+* `Subgroup.conjModulus_apply_eq_one_of_isCompact`: `mod_N` is trivial on every compact subgroup of
+  the normalizer.
 
 ## References
 
@@ -134,6 +147,46 @@ theorem modulus_apply_pos (φ : ContinuousAut N) : 0 < modulus N φ :=
 theorem modulus_apply_symm (φ : ContinuousAut N) : modulus N φ.symm = (modulus N φ)⁻¹ := by
   rw [← inv_def, map_inv]
 
+/-- **The modulus is invariant under isomorphisms of topological groups**: automorphisms `φ` of `N`
+and `ψ` of `N'` that correspond under an isomorphism `e : N ≃ₜ* N'` have the same modulus. -/
+theorem _root_.ContinuousMulEquiv.modulus_eq_modulus_of_forall_apply_eq {N' : Type*}
+    [Group N'] [TopologicalSpace N'] [NonarchimedeanGroup N'] [WeaklyLocallyCompactSpace N']
+    (e : N ≃ₜ* N') {φ : ContinuousAut N} {ψ : ContinuousAut N'} (h : ∀ x, e (φ x) = ψ (e x)) :
+    modulus N φ = modulus N' ψ := by
+  obtain ⟨U⟩ : Nonempty (CompactOpenSubgroup N) := inferInstance
+  let f : N →* N' := e.toMulEquiv.toMonoidHom
+  let V := e.compactOpenSubgroupOrderIso U
+  have hmap : (U.toSubgroup.map f).map ψ.toMulEquiv.toMonoidHom =
+      (U.toSubgroup.map φ.toMulEquiv.toMonoidHom).map f := by
+    rw [Subgroup.map_map, Subgroup.map_map]
+    exact congrArg (U.toSubgroup.map ·) (MonoidHom.ext fun x ↦ (h x).symm)
+  rw [modulus_apply_eq_indexRatio φ U.isOpen U.isCompact,
+    modulus_apply_eq_indexRatio ψ V.isOpen V.isCompact,
+    e.compactOpenSubgroupOrderIso_apply_toSubgroup, hmap,
+    Subgroup.indexRatio_map_map_of_injective e.injective]
+
+/-- Transport along an isomorphism of topological groups preserves the modulus. -/
+@[simp]
+theorem _root_.ContinuousMulEquiv.modulus_congr {N' : Type*} [Group N'] [TopologicalSpace N']
+    [NonarchimedeanGroup N'] [WeaklyLocallyCompactSpace N'] (e : N ≃ₜ* N') (φ : ContinuousAut N) :
+    modulus N' (congr e φ) = modulus N φ :=
+  (e.modulus_eq_modulus_of_forall_apply_eq fun x ↦ by
+    rw [congr_apply_apply, e.symm_apply_apply]).symm
+
+/-- Every automorphism of a compact nonarchimedean group has modulus `1`. -/
+@[simp]
+theorem modulus_apply_eq_one_of_compactSpace {C : Type*} [Group C] [TopologicalSpace C]
+    [NonarchimedeanGroup C] [CompactSpace C] (φ : ContinuousAut C) : modulus C φ = 1 :=
+  modulus_apply_eq_one φ (U := ⊤) isOpen_univ isCompact_univ
+    (Subgroup.map_top_of_surjective _ φ.surjective)
+
+/-- Conjugation by a central element has modulus `1`, because it is the identity. -/
+@[simp]
+theorem modulus_conj_eq_one_of_mem_center {z : N} (hz : z ∈ Subgroup.center N) :
+    modulus N (conj z) = 1 := by
+  rw [← ker_conj, MonoidHom.mem_ker] at hz
+  rw [hz, map_one]
+
 end TauCeti.ContinuousAut
 
 namespace Subgroup
@@ -200,6 +253,20 @@ theorem conjModulus_apply_eq_one_of_mem (m : normalizer (N : Set G)) {U : Subgro
   conjModulus_apply_eq_one m hUN ho hc
     (mem_normalizer_iff_map_conj_eq.1 (le_normalizer hm))
 
+/-- **The conjugation modulus is invariant under isomorphisms.** Let `e : G ≃ₜ* G'` carry the
+subgroup `N` onto `N'`. Then `mod_{N'}(e(m)) = mod_N(m)` for `m` in the normalizer of `N`. -/
+theorem _root_.ContinuousMulEquiv.conjModulus_eq_conjModulus {G' : Type*} [Group G']
+    [TopologicalSpace G'] [SeparatelyContinuousMul G'] {N' : Subgroup G'}
+    [NonarchimedeanGroup N'] [WeaklyLocallyCompactSpace N'] (e : G ≃ₜ* G')
+    (he : N.map ((e : G ≃* G') : G →* G') = N') {m : normalizer (N : Set G)}
+    {m' : normalizer (N' : Set G')} (hm : e m = m') :
+    N'.conjModulus m' = N.conjModulus m := by
+  subst he
+  rw [conjModulus_apply, conjModulus_apply]
+  refine ((e.subgroupMap N).modulus_eq_modulus_of_forall_apply_eq fun x ↦ Subtype.ext ?_).symm
+  simp only [ContinuousMulEquiv.coe_subgroupMap_apply, coe_normalizerConj_apply, coe_inv,
+    map_mul, map_inv, hm]
+
 end SeparatelyContinuousMul
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
@@ -209,21 +276,19 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 open subgroup of `N`. -/
 theorem isOpen_ker_conjModulus : IsOpen (N.conjModulus.ker : Set (normalizer (N : Set G))) := by
   obtain ⟨U⟩ : Nonempty (CompactOpenSubgroup N) := inferInstance
-  have hcont : Continuous fun p : normalizer (N : Set G) × N ↦ N.normalizerConj p.1 p.2 := by
-    refine continuous_induced_rng.2 ?_
-    simp only [Function.comp_def, coe_normalizerConj_apply]
-    fun_prop
-  -- By compactness of `U`, the elements close to `1` conjugate `U` into itself.
-  have h₁ : ∀ᶠ m in 𝓝 (1 : normalizer (N : Set G)), ∀ u ∈ (U : Set N), N.normalizerConj m u ∈ U :=
-    U.isCompact.eventually_forall_of_forall_eventually fun u hu ↦
-      hcont.continuousAt.eventually_mem (U.isOpen.mem_nhds (by simpa using hu))
-  have h₂ := (continuous_inv.tendsto' (1 : normalizer (N : Set G)) 1 inv_one).eventually h₁
   refine isOpen_of_mem_nhds _ (g := 1) ?_
-  filter_upwards [h₁, h₂] with m hm hm'
+  filter_upwards [U.eventually_normalizerConj_smul_eq] with m hm
   refine MonoidHom.mem_ker.2 ((N.conjModulus_apply m).trans <|
-    ContinuousAut.modulus_apply_eq_one _ U.isOpen U.isCompact
-      (le_antisymm (map_le_iff_le_comap.2 hm) fun u hu ↦ ?_))
-  refine ⟨_, hm' u hu, Subtype.ext ?_⟩
-  simp [mul_assoc]
+    ContinuousAut.modulus_apply_eq_one _ U.isOpen U.isCompact ?_)
+  rw [← ContinuousAut.smul_compactOpenSubgroup_toSubgroup, hm]
+
+/-- **The conjugation modulus is trivial on every compact subgroup** of the normalizer: its image
+there is a finite group of positive rational numbers. -/
+theorem conjModulus_apply_eq_one_of_isCompact {K : Subgroup (normalizer (N : Set G))}
+    (hK : IsCompact (K : Set (normalizer (N : Set G)))) {m : normalizer (N : Set G)} (hm : m ∈ K) :
+    N.conjModulus m = 1 := by
+  obtain ⟨n, hn, -, h⟩ := exists_pow_mem_of_relIndex_ne_zero
+    (relIndex_ne_zero_of_isOpen_of_isCompact N.isOpen_ker_conjModulus hK) hm
+  exact (pow_eq_one_iff_of_nonneg zero_le hn.ne').mp ((map_pow N.conjModulus m n).symm.trans h.1)
 
 end Subgroup

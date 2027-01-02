@@ -36,10 +36,14 @@ Here the point is existentially quantified, and there are two subgroups.
 * `BialgHom.isConjugationEquiv_refl`, `BialgHom.IsConjugationEquiv.symm` and
   `BialgHom.IsConjugationEquiv.trans`: these isomorphisms form a groupoid.
 * `BialgHom.IsConjugationEquiv.comp_right`: homomorphisms of affine groups preserve them.
+* `BialgHom.IsConjugationEquiv.exists_conjCocharacter_cocharacter_eq`: they match the cocharacters
+  of the two subgroups up to conjugation in `G`.
 * `BialgHom.exists_isConjugationEquiv`: they exist for conjugate closed diagonalizable
   subgroups over a base with connected spectrum.
 * `BialgHom.isConjugationEquiv_self_iff`: for one subgroup they are the Weyl group.
 * `BialgHom.IsConjugationEquiv.symm_trans_trans_mem_weylGroup_iff`: they match the Weyl groups.
+* `BialgHom.symm_trans_trans_mem_weylGroup_iff_of_comp_eq`: an isomorphism of groups matches the
+  Weyl groups of corresponding closed diagonalizable subgroups.
 * `BialgHom.IsConjugationEquiv.apply_mem_nontrivialAdjointWeights_iff`: they match the nontrivial
   adjoint weights.
 
@@ -132,6 +136,27 @@ theorem isConjugationEquiv_comp_of_toAlgHom_eq {c : H →ₐc[R] H} {g : WithCon
 
 end Groupoid
 
+section Cocharacter
+
+variable {R H X Y : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X] [CommGroup Y]
+  {π : H →ₐc[R] MonoidAlgebra R X} {ρ : H →ₐc[R] MonoidAlgebra R Y}
+
+/-- **Isomorphisms induced by conjugation match the cocharacters up to conjugation in `G`**: if `u`
+is induced by conjugation, then one rational point of `G` conjugates the cocharacter `ψ` of `D(Y)`
+to the cocharacter `ψ ∘ u` of `D(X)`, for all `ψ`. -/
+theorem IsConjugationEquiv.exists_conjCocharacter_cocharacter_eq {u : X ≃* Y}
+    (h : π.IsConjugationEquiv ρ u) :
+    ∃ g : WithConv (H →ₐ[R] R), ∀ ψ : Y →* Multiplicative ℤ,
+      (ρ.cocharacter ψ).conjCocharacter g = π.cocharacter (ψ.comp u.toMonoidHom) := by
+  obtain ⟨g, hg⟩ := h
+  refine ⟨g, fun ψ ↦ ?_⟩
+  rw [conjCocharacter_def]
+  refine cocharacter_comp_of_comp_eq _ (coe_toAlgHom_injective ?_) ψ
+  rw [comp_toAlgHom, comp_toAlgHom, HopfAlgebra.pointConjugationBialgEquiv_toAlgHom, hg,
+    ← MonoidAlgebra.domCongrBialgEquiv_toAlgHom, MonoidAlgebra.domCongrBialgEquiv_toBialgHom]
+
+end Cocharacter
+
 section Existence
 
 variable {R H X Y : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X] [CommGroup Y]
@@ -188,6 +213,23 @@ theorem IsConjugationEquiv.symm_trans_trans_mem_weylGroup_iff (hπ : Function.Su
     ext1
     simp
   exact hw ▸ (hu.trans h).trans hu.symm
+
+/-- **An isomorphism of groups matches the Weyl groups of corresponding closed diagonalizable
+subgroups.** Let `f` be an isomorphism of groups which restricts to an isomorphism of `D(X)` and
+`D(Y)`, given by `u : X ≃* Y` on the characters. Then conjugation by `u` matches the two Weyl
+groups. -/
+theorem symm_trans_trans_mem_weylGroup_iff_of_comp_eq {L : Type*} [CommRing L] [HopfAlgebra R L]
+    {σ : L →ₐc[R] MonoidAlgebra R Y} (hπ : Function.Surjective π) (hσ : Function.Surjective σ)
+    {f : H ≃ₐc[R] L} {u : X ≃* Y}
+    (h : σ.comp f.toBialgHom = (MonoidAlgebra.domCongrBialgEquiv R R u).toBialgHom.comp π)
+    {w : MulAut X} : (u.symm.trans w).trans u ∈ weylGroup σ hσ ↔ w ∈ weylGroup π hπ := by
+  have hσf : Function.Surjective (σ.comp f.toBialgHom) := hσ.comp f.surjective
+  have hf : Function.Surjective (f.toBialgHom.mapDomain (A := R)) := fun g ↦
+    ⟨f.symm.toBialgHom.mapDomain g, by rw [← MonoidHom.comp_apply, ← mapDomain_comp]; simp⟩
+  have hu : π.IsConjugationEquiv (σ.comp f.toBialgHom) u := h ▸ isConjugationEquiv_domCongr π u
+  rw [← hu.symm_trans_trans_mem_weylGroup_iff hπ hσf, mem_weylGroup_iff_exists_conjugatesBy,
+    mem_weylGroup_iff_exists_conjugatesBy, hf.exists]
+  exact exists_congr fun g ↦ (conjugatesBy_comp_iff f.surjective).symm
 
 end WeylGroup
 

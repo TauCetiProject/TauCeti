@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Equiv.Basic
-public import Mathlib.Algebra.Module.Pi
-public import Mathlib.Algebra.Module.Prod
+public import Mathlib.LinearAlgebra.Pi
 public import TauCeti.Algebra.Group.Equiv.Pi
 
 /-!
@@ -22,6 +20,10 @@ It sends a one-point family of pairs to the pair of one-point families
 Similarly, a function on a product `Y × X` is a function of `x` with values functions of `y`:
 `φ ↦ fun x y ↦ φ (y, x)` is the linear equivalence `LinearEquiv.curryProdComm`, Mathlib's
 `LinearEquiv.curry` after swapping the factors.
+
+A family `x` indexed by `Option ι` is the pair of `x none` and the family `fun i ↦ x (some i)`. This
+is Mathlib's `LinearEquiv.piOptionEquivProd`; its values and those of its inverse are given here
+(`LinearEquiv.piOptionEquivProd_apply`), and its values on one-point families.
 -/
 
 public section
@@ -87,5 +89,42 @@ theorem curryProdComm_apply (φ : Y × X → M) :
 theorem curryProdComm_symm_apply (ψ : X → Y → M) :
     (curryProdComm R M X Y).symm ψ = fun p ↦ ψ p.2 p.1 :=
   (rfl)
+
+section Option
+
+variable (R : Type*) [Semiring R] {ι : Type*} {M : Option ι → Type*} [∀ i, AddCommMonoid (M i)]
+  [∀ i, Module R (M i)]
+
+@[simp]
+theorem piOptionEquivProd_apply (x : ∀ i, M i) :
+    piOptionEquivProd R x = (x none, fun i ↦ x (some i)) :=
+  (rfl)
+
+@[simp]
+theorem piOptionEquivProd_symm_apply_none (x : M none × ∀ i, M (some i)) :
+    (piOptionEquivProd R).symm x none = x.1 :=
+  (rfl)
+
+@[simp]
+theorem piOptionEquivProd_symm_apply_some (x : M none × ∀ i, M (some i)) (i : ι) :
+    (piOptionEquivProd R).symm x (some i) = x.2 i :=
+  (rfl)
+
+variable [DecidableEq ι]
+
+/-- A one-point family at `some i` is `0` at `none` and a one-point family on `ι`. This is not a
+simp lemma: `LinearEquiv.piOptionEquivProd_apply` already rewrites its left-hand side. -/
+theorem piOptionEquivProd_single_some (i : ι) (m : M (some i)) :
+    piOptionEquivProd R (Pi.single (some i) m) = (0, Pi.single i m) :=
+  Prod.ext (Pi.single_eq_of_ne (Option.some_ne_none i).symm m) <|
+    funext (Function.update_apply_of_injective (0 : ∀ i, M i) (Option.some_injective ι) i m)
+
+/-- A one-point family at `none` is `0` on `ι`. This is not a simp lemma:
+`LinearEquiv.piOptionEquivProd_apply` already rewrites its left-hand side. -/
+theorem piOptionEquivProd_single_none (m : M none) :
+    piOptionEquivProd R (Pi.single none m) = (m, 0) :=
+  Prod.ext (Pi.single_eq_same none m) (funext fun i ↦ Pi.single_eq_of_ne (Option.some_ne_none i) m)
+
+end Option
 
 end LinearEquiv

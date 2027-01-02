@@ -114,4 +114,26 @@ theorem sum_ncard_mul_reducedCharacteristicPolynomial_contract :
       simpa only [Flat.coe_closure, eRk_closure_eq, M.eRk_singleton_eq heE, ENat.toNat_one] using
         sum_Ico_reducedCharacteristicPolynomial_contract (Flat.closure M {e})
 
+/-- At `1`, the reduced characteristic polynomials of a loopless matroid and of its contractions
+by nonempty proper flats sum to its rank. -/
+theorem eval_one_reducedCharacteristicPolynomial_add_sum_contract :
+    M.reducedCharacteristicPolynomial.eval 1 +
+      ∑ F ∈ Ioo (⊥ : M.Flat) ⊤, (M ／ (F : Set α)).reducedCharacteristicPolynomial.eval 1 =
+        (M.eRank.toNat : ℤ) := by
+  have h := congrArg (eval (1 : ℤ)) M.reducedCharacteristicPolynomial_eq_geom_sum_sub_sum_contract
+  simp only [eval_sub, eval_finsetSum, eval_pow, eval_X, one_pow, sum_const, card_range,
+    nsmul_eq_mul, mul_one] at h
+  rw [h, sub_add_cancel]
+
+/-- At `1`, the reduced characteristic polynomials of the contractions by nonempty proper flats,
+each weighted by the size of its flat, sum to the size of the ground set times one less than
+the rank. -/
+theorem sum_ncard_mul_eval_one_reducedCharacteristicPolynomial_contract :
+    ∑ F ∈ Ioo (⊥ : M.Flat) ⊤,
+      ((F : Set α).ncard : ℤ) * (M ／ (F : Set α)).reducedCharacteristicPolynomial.eval 1 =
+        (M.E.ncard : ℤ) * ((M.eRank.toNat - 1 : ℕ) : ℤ) := by
+  simpa only [eval_finsetSum, eval_mul, eval_natCast, eval_pow, eval_X, one_pow, sum_const,
+    card_range, nsmul_eq_mul, mul_one] using
+    congrArg (eval (1 : ℤ)) (sum_ncard_mul_reducedCharacteristicPolynomial_contract (M := M))
+
 end Matroid

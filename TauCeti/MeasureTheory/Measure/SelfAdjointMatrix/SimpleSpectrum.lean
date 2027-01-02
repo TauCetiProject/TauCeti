@@ -45,6 +45,8 @@ theorem ae_injective_eigenvalues_selfAdjoint [MeasurableSpace 𝕜] [BorelSpace 
   have hD : (D : Matrix (Fin n) (Fin n) 𝕜).discr ≠ 0 := by
     rw [TauCeti.coe_selfAdjointDiagonal, Matrix.discr_diagonal_ne_zero_iff]
     exact RCLike.ofReal_injective.comp (Nat.cast_injective.comp Fin.val_injective)
+  have : IsModuleTopology ℝ (selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜)) :=
+    isModuleTopologyOfFiniteDimensional
   filter_upwards [ae_discr_affineMap_apply_ne_zero μ hμ
     (selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜)).subtype.toAffineMap hD] with A hA
   exact (selfAdjoint.isHermitian_coe A).discr_ne_zero_iff.mp hA

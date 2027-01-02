@@ -28,7 +28,7 @@ example : divisibleSubgroup ℚ = ⊤ := divisibleSubgroup_eq_top
 
 example : divisibleSubgroup (AddCircle (1 : ℚ)) = ⊤ := divisibleSubgroup_eq_top
 
-example : divisibleSubgroup ℤ = ⊥ := divisibleSubgroup_int
+example : divisibleSubgroup ℤ = ⊥ := by simp
 
 example : divisibleSubgroup (ZMod 4) = ⊥ := divisibleSubgroup_eq_bot_of_residuallyFinite
 

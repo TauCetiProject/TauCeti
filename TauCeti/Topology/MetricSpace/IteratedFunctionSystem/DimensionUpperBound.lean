@@ -26,7 +26,9 @@ dimension (`TauCeti.IFS.IsAttractor.dimH_le`); its `s`-dimensional Hausdorff mea
 The last bound is the case of the cover of `K` by itself in a bound by every cover: if countably
 many sets `t n`, of any diameters, cover a subset `A` of `K`, then `μH[s] A ≤ ∑ (diam (t n)) ^ s`
 (`TauCeti.IFS.IsAttractor.hausdorffMeasure_le_tsum`). So on subsets of an attractor the Hausdorff
-measure in the dimension `s` does not require covers by small sets. A second consequence of
+measure in the dimension `s` does not require covers by small sets. In particular the part of `K` in
+any set `t` has measure at most `(diam t) ^ s`
+(`TauCeti.IFS.IsAttractor.hausdorffMeasure_inter_le`). A second consequence of
 `∑ i, F.ratio i ^ s = 1` is that the images of `K` under two words neither of which is a prefix of
 the other overlap in a set of `s`-dimensional Hausdorff measure zero
 (`TauCeti.IFS.IsAttractor.hausdorffMeasure_wordMap_image_inter_eq_zero`), in particular its images
@@ -233,6 +235,17 @@ theorem hausdorffMeasure_le_tsum (hK : F.IsAttractor K) (hs : ∑ i, F.ratio i ^
       simp [ediam_closure]
     _ ≤ (∑' n, ⨆ _ : (t n).Nonempty, ediam (t n) ^ s) + (μH[s] (K \ O) + η) := by gcongr
     _ = _ := by ring
+
+/-- **Mass bound for the Hausdorff measure on an attractor.** If `K` is an attractor of a system
+with finitely many maps and `∑ i, F.ratio i ^ s = 1`, then the part of `K` in any set `t` has
+`s`-dimensional Hausdorff measure at most `(diam t) ^ s`. -/
+theorem hausdorffMeasure_inter_le (hK : F.IsAttractor K) (hs : ∑ i, F.ratio i ^ s = 1) (t : Set X) :
+    μH[s] (t ∩ K) ≤ ediam t ^ s := by
+  -- The single set `t` covers `t ∩ K`.
+  refine (hK.hausdorffMeasure_le_tsum hs inter_subset_right (t := fun _ : Unit ↦ t)
+    (subset_iUnion_of_subset () inter_subset_left)).trans ?_
+  rw [tsum_fintype, Fintype.sum_unique]
+  exact iSup_le fun _ ↦ le_rfl
 
 /-- The images of an attractor under two distinct words of the same length overlap in a null
 set. -/

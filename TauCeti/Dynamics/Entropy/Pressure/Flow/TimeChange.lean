@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Entropy.Pressure.Flow.Bowen.Basic
 import Mathlib.Algebra.Order.GroupWithZero.OrderIso
 import TauCeti.Data.EReal.Operations
+import TauCeti.Dynamics.Flow.Orbit.Integral
 
 /-!
 # Pressure of time changes and of time-`t` maps of a flow
@@ -59,7 +60,7 @@ theorem flowPressureNetSum_timeChange [TopologicalSpace X] (ϕ : Flow ℝ X) (F 
     (U : SetRel X X) {c : ℝ} (hc : 0 < c) (t : ℝ) :
     flowPressureNetSum (ϕ.timeChange c) (c • F) U t = flowPressureNetSum ϕ F U (c * t) := by
   simp only [flowPressureNetSum_def, flowBowenEntourage_timeChange ϕ U hc,
-    TauCeti.intervalIntegral_comp_timeChange]
+    smul_apply, ϕ.intervalIntegral_comp_timeChange (⇑F), mul_zero]
 
 end Flow
 

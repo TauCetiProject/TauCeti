@@ -38,6 +38,8 @@ with zero and divisibility rigidity in discrete archimedean ordered groups with 
 
 ## Main results
 
+* `TauCeti.pow_le_max_pow_pow`: `t ^ n ≤ max (t ^ p) (t ^ q)` for `0 ≤ t` and
+  `min p q ≤ n ≤ max p q`.
 * `TauCeti.pow_le_pow_iff_of_mul_eq`: `x ^ m ≤ y ^ n ↔ x ^ m' ≤ y ^ n'` when the exponent pairs
   `(m, n)` and `(m', n')` are proportional.
 * `TauCeti.mul_lt_pow_of_pow_le`: if `a < 1`, `w < p` and `0 < a ^ w`, then
@@ -130,6 +132,24 @@ theorem exists_forall_pow_le_pow_and_forall_lt_pow_lt_pow {ι M₀ : Type*} [Lin
   simp only [Finset.mem_filter_univ, id] at hi₀ hmin
   exact ⟨i₀, fun i => (key i i₀).2 (hi₀ i), fun i hi => lt_of_not_ge fun h =>
     hi.not_ge (hmin i fun l => (hi₀ l).trans ((key i₀ i).1 h))⟩
+
+/-- For a nonnegative base, a power is bounded by the larger of the two endpoint powers. -/
+theorem pow_le_max_pow_pow {M₀ : Type*} [MonoidWithZero M₀] [LinearOrder M₀] [PosMulMono M₀]
+    {t : M₀} (ht : 0 ≤ t) {p q n : ℕ} (h₁ : min p q ≤ n)
+    (h₂ : n ≤ max p q) : t ^ n ≤ max (t ^ p) (t ^ q) := by
+  rcases le_total t 1 with h | h
+  · rcases min_le_iff.1 h₁ with hp | hq
+    · exact le_max_of_le_left (pow_le_pow_of_le_one ht h hp)
+    · exact le_max_of_le_right (pow_le_pow_of_le_one ht h hq)
+  · have hmono : Monotone (fun k : ℕ ↦ t ^ k) := by
+      apply monotone_nat_of_le_succ
+      intro k
+      induction k with
+      | zero => simpa using h
+      | succ k ih =>
+        rw [pow_succ' t k, pow_succ' t (k + 1)]
+        exact mul_le_mul_of_nonneg_left ih ht
+    exact (hmono h₂).trans hmono.map_max.le
 
 /-- For a nonnegative element `c` of a linearly ordered monoid with zero and exponents `m ≤ n`,
 `c ^ m ≤ max 1 c ^ n`. -/

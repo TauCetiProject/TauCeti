@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz
+public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz.Basic
 public import TauCeti.Geometry.Manifold.Instances.EuclideanProd
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Prod
 import TauCeti.Analysis.Distribution.TestFunction.LinearEquiv

@@ -18,6 +18,7 @@ import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.GroupTheory.GroupAction.Effective
+import TauCeti.RingTheory.FiniteType.AlgHom
 
 /-!
 # Openness, local constancy and conjugation for the Krull topology
@@ -72,9 +73,10 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
   `Field.absoluteGaloisGroup K`, and
   `RingEquiv.topologicalAbelianizationCongr_algAutCongrContinuousMulEquiv_mk` for its action on
   classes in the topological abelianization.
-* `RingEquiv.conjAbsoluteGaloisGroup`: that conjugation for a ring automorphism of
-  `AlgebraicClosure F` preserving `F`, as an automorphism of `Field.absoluteGaloisGroup F`, with
-  inverse `RingEquiv.conjAbsoluteGaloisGroup_symm`.
+* `RingEquiv.conjAbsoluteGaloisGroup`: that conjugation for a ring isomorphism
+  `AlgebraicClosure F ≃+* AlgebraicClosure F'` carrying `F` onto `F'`, as an isomorphism
+  `Field.absoluteGaloisGroup F ≃ₜ* Field.absoluteGaloisGroup F'`, with inverse
+  `RingEquiv.conjAbsoluteGaloisGroup_symm`.
 * `AlgEquiv.eq_of_eq_on_basis`: a `K`-algebra automorphism of `E` fixing `algebraMap F E (b i)`
   for every vector of a `K`-basis `b` of `F` fixes `algebraMap F E` pointwise.
 * `AlgEquiv.eventually_fix_algebraMap_of_finite`: for a finite-dimensional extension `F/K` inside
@@ -160,14 +162,11 @@ the images of finitely many generators of `A`. The extension `L/K` may be transc
 theorem AlgHom.stabilizer_isOpen_of_finiteType {A : Type*} [Semiring A] [Algebra K A]
     [Algebra.FiniteType K A] (φ : A →ₐ[K] L) (hφ : ∀ a, IsIntegral K (φ a)) :
     IsOpen (MulAction.stabilizer Gal(L/K) φ : Set Gal(L/K)) := by
-  classical
-  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := K) (A := A)
-  have h : IsLocallyConstant fun σ : Gal(L/K) ↦ σ • φ := by
-    refine IsLocallyConstant.of_mul_eq_of_fixes (s.image φ)
-      (Finset.forall_mem_image.2 fun a _ ↦ hφ a) fun σ τ hτ ↦ ?_
-    rw [mul_smul, AlgHom.ext_of_adjoin_eq_top hs (φ₁ := τ • φ) (φ₂ := φ) fun a ha ↦
-      (AlgEquiv.smul_algHom_apply τ φ a).trans (hτ _ (Finset.mem_image_of_mem _ ha))]
-  exact h.isOpen_fiber φ
+  convert φ.isOpen_setOf_eq_of_finiteType (f := fun σ : Gal(L/K) ↦ σ • φ) fun a ↦ by
+    simpa only [AlgEquiv.smul_algHom_apply] using
+      (hφ a).isLocallyConstant_apply.isOpen_fiber (φ a) using 1
+  ext σ
+  simp [MulAction.mem_stabilizer_iff]
 
 /-- **The stabilizer of a point of a finite algebra is open.** For a finite-dimensional algebra
 `A` over `K`, the subgroup of `Gal(L/K)` fixing a point `φ : A →ₐ[K] L` is open in the Krull
@@ -281,14 +280,14 @@ theorem RingEquiv.algAutCongrContinuousMulEquiv_absoluteGaloisGroup_apply {K' : 
       algAutCongr e eL heL σ :=
   (rfl)
 
-/-- Conjugation `g ↦ σ g σ⁻¹` of `G_F` by a ring automorphism `σ` of `F^alg` restricting to an
-automorphism `τ` of `F`, as an isomorphism of topological groups. This is
-`RingEquiv.algAutCongrContinuousMulEquiv τ σ hσ`, typed as an automorphism of
-`Field.absoluteGaloisGroup F`. -/
-noncomputable abbrev RingEquiv.conjAbsoluteGaloisGroup {F : Type*} [Field F]
-    (τ : F ≃+* F) (σ : AlgebraicClosure F ≃+* AlgebraicClosure F)
-    (hσ : ∀ x : F, σ (algebraMap F (AlgebraicClosure F) x) = algebraMap F _ (τ x)) :
-    Field.absoluteGaloisGroup F ≃ₜ* Field.absoluteGaloisGroup F :=
+/-- Conjugation `g ↦ σ g σ⁻¹` from `G_F` to `G_F'` by a ring isomorphism `σ : F^alg ≃+* F'^alg`
+restricting to an isomorphism `τ : F ≃+* F'`, as an isomorphism of topological groups. This is
+`RingEquiv.algAutCongrContinuousMulEquiv τ σ hσ`, typed as an isomorphism from
+`Field.absoluteGaloisGroup F` to `Field.absoluteGaloisGroup F'`. -/
+noncomputable abbrev RingEquiv.conjAbsoluteGaloisGroup {F F' : Type*} [Field F] [Field F']
+    (τ : F ≃+* F') (σ : AlgebraicClosure F ≃+* AlgebraicClosure F')
+    (hσ : ∀ x : F, σ (algebraMap F (AlgebraicClosure F) x) = algebraMap F' _ (τ x)) :
+    Field.absoluteGaloisGroup F ≃ₜ* Field.absoluteGaloisGroup F' :=
   algAutCongrContinuousMulEquiv τ σ hσ
 
 /-- The underlying `MulEquiv` of `RingEquiv.algAutCongrContinuousMulEquiv` is
@@ -310,11 +309,11 @@ theorem RingEquiv.algAutCongrContinuousMulEquiv_symm {K' L' : Type*} [Field K'] 
       algAutCongrContinuousMulEquiv e.symm eL.symm (symm_apply_algebraMap_of_compat heL) :=
   ContinuousMulEquiv.ext fun g ↦ DFunLike.congr_fun (algAutCongr_symm e eL heL) g
 
-/-- The inverse of the conjugation by `σ` on `G_F` is the conjugation by `σ⁻¹`. -/
+/-- The inverse of the conjugation `G_F ≃ₜ* G_F'` by `σ` is the conjugation by `σ⁻¹`. -/
 @[simp]
-theorem RingEquiv.conjAbsoluteGaloisGroup_symm {F : Type*} [Field F]
-    (τ : F ≃+* F) (σ : AlgebraicClosure F ≃+* AlgebraicClosure F)
-    (hσ : ∀ x : F, σ (algebraMap F (AlgebraicClosure F) x) = algebraMap F _ (τ x)) :
+theorem RingEquiv.conjAbsoluteGaloisGroup_symm {F F' : Type*} [Field F] [Field F']
+    (τ : F ≃+* F') (σ : AlgebraicClosure F ≃+* AlgebraicClosure F')
+    (hσ : ∀ x : F, σ (algebraMap F (AlgebraicClosure F) x) = algebraMap F' _ (τ x)) :
     (conjAbsoluteGaloisGroup τ σ hσ).symm =
       conjAbsoluteGaloisGroup τ.symm σ.symm (symm_apply_algebraMap_of_compat hσ) :=
   algAutCongrContinuousMulEquiv_symm τ σ hσ

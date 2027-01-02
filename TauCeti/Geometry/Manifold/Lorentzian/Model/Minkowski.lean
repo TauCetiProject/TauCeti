@@ -40,6 +40,9 @@ component is positive at one point, and every time orientation is `[∂_t]` or `
 
 * `TauCeti.Manifold.toBilinForm_minkowskiMetric`: at every point the metric is the Minkowski
   form, and `TauCeti.Manifold.signature_minkowskiMetric`: its signature is `(dim E, 1)`.
+* `TauCeti.Manifold.val_minkowskiMetric_apply`: the metric has constant coefficients,
+  and `TauCeti.Manifold.sharp_minkowskiMetric_of_forall_apply_eq`: the sharp of the covector
+  `(s, y) ↦ a s + ⟪b, y⟫` is `(-a, b)`.
 * `TauCeti.Manifold.isFutureTimelike_minkowskiTimeOrientation_iff` and
   `TauCeti.Manifold.isFutureCausal_minkowskiTimeOrientation_iff`: the future-directed timelike
   and causal vectors, with the past-directed versions
@@ -65,7 +68,7 @@ public section
 
 noncomputable section
 
-open scoped ContDiff Manifold
+open scoped ContDiff InnerProductSpace Manifold
 
 namespace TauCeti.Manifold
 
@@ -100,6 +103,25 @@ the pairing is `−ts + ⟪x, y⟫`. -/
 theorem minkowskiMetric_apply_eq_inner (p v w : ℝ × E) :
     minkowskiMetric E k p v w = -(v.1 * w.1) + inner ℝ v.2 w.2 :=
   (minkowskiMetric_apply p v w).trans (minkowskiForm_apply v w)
+
+/-- **The Minkowski metric has constant coefficients**: on tangent vectors given as elements of
+`ℝ × E` its value at every point is the continuous bilinear form `TauCeti.lorentzForm`. -/
+theorem val_minkowskiMetric_apply (p v w : ℝ × E) :
+    (minkowskiMetric E k).val p v w = lorentzForm v w := by
+  rw [val_apply]
+  refine (minkowskiMetric_apply p v w).trans ?_
+  rw [← toBilinForm_lorentzForm, ContinuousLinearMap.toBilinForm_apply]
+
+/-- **The sharp map on Minkowski space.** The covector `(s, y) ↦ a s + ⟪b, y⟫` has sharp
+`(-a, b)`. -/
+theorem sharp_minkowskiMetric_of_forall_apply_eq {p : ℝ × E} {a : ℝ} {b : E}
+    {φ : ℝ × E →L[ℝ] ℝ} (hφ : ∀ v : ℝ × E, φ v = a * v.1 + ⟪b, v.2⟫_ℝ) :
+    (minkowskiMetric E k).val.sharp p (φ : ℝ × E →ₗ[ℝ] ℝ) = ((-a, b) : ℝ × E) := by
+  refine (((minkowskiMetric E k).val.eq_sharp_iff p _ _).2 fun w ↦ ?_).symm
+  rw [val_apply]
+  -- Read the tangent vector `w` as an element of `ℝ × E`.
+  have key (v : ℝ × E) : minkowskiForm E (-a, b) v = φ v := by simp [hφ]
+  exact (minkowskiMetric_apply p _ w).trans (key w)
 
 /-- At every point, the bilinear form of the Minkowski metric is the Minkowski form. -/
 @[simp]

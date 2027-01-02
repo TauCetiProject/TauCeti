@@ -35,10 +35,11 @@ forests.
   `μ = x¹⁰ - 15x⁸ + 75x⁶ - 145x⁴ + 90x² - 6` in the coefficients of `x¹⁰, …, x⁶` and differs from
   it in every coefficient of `x⁵, …, x⁰`, beginning with `-24x⁵`.
 
-In the three graphs with a cycle the first difference sits at `x^(n - g)`, where `g` is the length
-of a shortest cycle, and equals `-2c`, where `c` is the number of cycles of length `g`: `c = 1`
-for the `4`-cycle (`g = 4`), `c = 4` triangles in `K₄` (`g = 3`) and `c = 12` pentagons in the
-Petersen graph (`g = 5`).
+In the four graphs on `n` vertices with a cycle, the triangle, the `4`-cycle, `K₄` and the Petersen
+graph, the first coefficient of `det(xI - A) - μ` that is not zero sits at `x^(n - g)`, where `g` is
+the length of a shortest cycle, and equals `-2c`, where `c` is the number of cycles of length `g`:
+`c = 1` for the triangle (`g = 3`) and for the `4`-cycle (`g = 4`), `c = 4` triangles in `K₄`
+(`g = 3`) and `c = 12` pentagons in the Petersen graph (`g = 5`).
 
 ## References
 

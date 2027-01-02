@@ -58,9 +58,6 @@ superharmonic representative of a limit in `L¹_loc`, thus yield subharmonic fun
 
 ## Main declarations
 
-* `TauCeti.mul_le_erealIntegral_toSphere_of_forall_le_of_harmonicOnNhd`: an upper semicontinuous
-  function, never `⊤` on a sphere, that lies at the centre below every harmonic function dominating
-  it on the sphere satisfies the sub-mean-value inequality on that sphere.
 * `UpperSemicontinuousOn.le_of_le_sphere_of_frequently_mul_le_erealIntegral_ball`: the comparison
   principle on a ball for an upper semicontinuous function with the sub-mean-value inequality on
   small balls.
@@ -86,20 +83,6 @@ open InnerProductSpace Laplacian MeasureTheory Metric Set Filter Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {u : E → EReal} {U : Set E}
-
-/-- **The sub-mean-value inequality on a sphere from harmonic majorants.** Let `u : E → EReal` be
-upper semicontinuous on `sphere x r`, `0 < r`, and never `⊤` there. If `u x ≤ h x` for every
-function `h` harmonic on `ball x r` and continuous on `closedBall x r` that dominates `u` on the
-sphere, then `u` satisfies the sub-mean-value inequality on the sphere of radius `r` about `x`. -/
-theorem mul_le_erealIntegral_toSphere_of_forall_le_of_harmonicOnNhd {x : E} {r : ℝ} (hr : 0 < r)
-    (hu : UpperSemicontinuousOn u (sphere x r)) (htop : ∀ y ∈ sphere x r, u y ≠ ⊤)
-    (hcomp : ∀ h : E → ℝ, HarmonicOnNhd h (ball x r) → ContinuousOn h (closedBall x r) →
-      (∀ y ∈ sphere x r, u y ≤ h y) → u x ≤ h x) :
-    ((volume : Measure E).toSphere.real univ : EReal) * u x ≤
-      erealIntegral (volume : Measure E).toSphere fun θ ↦ u (x + r • (θ : E)) :=
-  le_erealIntegral_toSphere_of_forall_harmonicOnNhd hr hu htop fun h hh hhc hle ↦ by
-    rw [EReal.coe_mul]
-    exact mul_le_mul_of_nonneg_left (hcomp h hh hhc hle) (EReal.coe_nonneg.2 measureReal_nonneg)
 
 /-- A function lying below `h - ε ‖· - c‖²` on `ball z₀ ρ`, with `h` harmonic and `ε > 0`, and
 equal to it at `z₀`, violates the sub-mean-value inequality on that ball: the quadratic term has

@@ -17,7 +17,7 @@ import TauCeti.Analysis.Matrix.GramFactorization.Uniqueness
 import TauCeti.LinearAlgebra.Matrix.Antitranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Iwasawa
 import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.LLL
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.CompactPowers
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Compact.Powers
 
 /-!
 # Standard Siegel domains in `GLₙ(ℝ)`
@@ -42,6 +42,9 @@ matrices. Applied to an integral change of variables that reduces the form of th
   decomposition.
 * `TauCeti.RealSiegel.mul_mem_standardDomain_iff`: invariance under right translation by orthogonal
   matrices.
+* `TauCeti.RealSiegel.diagonal_mul_mem_standardDomain_iff`: invariance under left translation by
+  diagonal matrices with entries `±1`.
+* `TauCeti.RealSiegel.isClosed_standardDomain`: Siegel domains are closed.
 * `TauCeti.RealSiegel.exists_isCompact_iwasawa_factors`: for `g = v * a * k` in
   `Σₙ(u, t)` with `t > 0`, the factor `k` and the conjugates `a⁻ᵉ * v * aᵉ` with `e ≤ N` stay in a
   compact subset of `GLₙ(ℝ)`.
@@ -113,6 +116,58 @@ theorem mul_mem_standardDomain_iff {k : GL (Fin n) ℝ}
   simp only [RCLike.ofReal_real_eq_id, id] at hg
   rw [mem_standardDomain_iff_of_eq hv ha hl hg, mem_standardDomain_iff_of_eq hv ha (mul_mem hl hk)
     (by rw [Units.val_mul, hg, Matrix.mul_assoc])]
+
+/-- A Siegel domain is invariant under left translation by diagonal matrices with entries `±1`. -/
+theorem diagonal_mul_mem_standardDomain_iff {s : Fin n → ℝˣ} (hs : ∀ i, |(s i : ℝ)| = 1) :
+    GeneralLinearGroup.diagonal s * g ∈ standardDomain n u t ↔ g ∈ standardDomain n u t := by
+  obtain ⟨v, a, k, hv, ha, hk, hg⟩ := g.exists_eq_mul_diagonal_mul
+  simp only [RCLike.ofReal_real_eq_id, id] at hg
+  let D : Matrix (Fin n) (Fin n) ℝ := diagonal fun i ↦ (s i : ℝ)
+  have hs' (i) : (s i : ℝ) * s i = 1 := by rw [← abs_mul_abs_self, hs, one_mul]
+  have hD : D * D = 1 := by simp [D, diagonal_mul_diagonal, hs']
+  have hv' : (D * v * D).IsUpperUnitriangular := hv.diagonal_mul_mul_diagonal hs'
+  have hk' : D * k ∈ orthogonalGroup (Fin n) ℝ :=
+    mul_mem (by rw [mem_orthogonalGroup_iff]; simpa [D] using hD) hk
+  rw [mem_standardDomain_iff_of_eq hv ha hk hg, mem_standardDomain_iff_of_eq hv' ha hk' ?_]
+  · simp [D, abs_mul, hs]
+  · rw [Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, hg]
+    have hc : D * diagonal a = diagonal a * D := by simp [D, mul_comm]
+    calc D * (v * diagonal a * k) = D * v * (D * D) * diagonal a * k := by
+          simp [hD, Matrix.mul_assoc]
+      _ = D * v * D * (D * diagonal a) * k := by simp only [Matrix.mul_assoc]
+      _ = _ := by rw [hc]; simp only [Matrix.mul_assoc]
+
+/-- Siegel domains are closed. -/
+theorem isClosed_standardDomain (n : ℕ) (u t : ℝ) : IsClosed (standardDomain n u t) := by
+  -- The Iwasawa factors of `g⁻¹` are continuous functions of `g`, and the bounds are closed
+  -- conditions on them.
+  let F (g : GL (Fin n) ℝ) := (iwasawaHomeomorph ℝ n).symm g⁻¹
+  have hF : Continuous F := (iwasawaHomeomorph ℝ n).symm.continuous.comp continuous_inv
+  let v (g : GL (Fin n) ℝ) : GL (Fin n) ℝ := (F g).2.2⁻¹
+  let a (g : GL (Fin n) ℝ) : GL (Fin n) ℝ := (F g).2.1⁻¹
+  have hv : Continuous v := by fun_prop
+  have ha : Continuous a := by fun_prop
+  have ha_mem (g) : a g ∈ posDiagonalSubgroup (Fin n) ℝ := inv_mem (F g).2.1.property
+  have ha₀ (g i) : 0 < a g i i := apply_diag_pos_of_mem_posDiagonalSubgroup (ha_mem g) i
+  have h : standardDomain n u t = {g | (∀ i j, i < j → |v g i j| ≤ u) ∧
+      ∀ i j, i ⋖ j → t ≤ a g i i / a g j j} := by
+    ext g
+    refine mem_standardDomain_iff_of_eq (k := ((F g).1⁻¹ : GL (Fin n) ℝ)) ?_ (ha₀ g) ?_ ?_
+    · exact UpperUnitriangularGroup.mem_iff.1 (inv_mem (F g).2.2.property)
+    · exact mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 (inv_mem (F g).1.property)
+    · have h_inv : ((F g).1 * (F g).2.1 * (F g).2.2 : GL (Fin n) ℝ) = g⁻¹ := by
+        simpa only [iwasawaHomeomorph_apply, Algebra.algebraMap_self, GeneralLinearGroup.map_id,
+          MonoidHom.id_apply] using (iwasawaHomeomorph ℝ n).apply_symm_apply g⁻¹
+      have hg : g = v g * a g * ((F g).1 : GL (Fin n) ℝ)⁻¹ :=
+        calc g = ((F g).1 * (F g).2.1 * (F g).2.2 : GL (Fin n) ℝ)⁻¹ := by rw [h_inv, inv_inv]
+          _ = _ := by simp only [v, a, _root_.mul_inv_rev, mul_assoc]
+      rw [← coe_eq_diagonal_of_mem_posDiagonalSubgroup (ha_mem g), ← Units.val_mul, ← Units.val_mul,
+        ← hg]
+  simp only [h, Set.ofPred_and, Set.ofPred_forall]
+  refine .inter (isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦ ?_)
+    (isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦ ?_)
+  · exact isClosed_le (by fun_prop) continuous_const
+  · exact isClosed_le continuous_const (.div (by fun_prop) (by fun_prop) fun g ↦ (ha₀ g j).ne')
 
 /-- For `n ≤ 1` every standard Siegel domain is the whole group, whatever the bounds. In rank one
 this includes the negative scalars, through the orthogonal factor `-1`. -/

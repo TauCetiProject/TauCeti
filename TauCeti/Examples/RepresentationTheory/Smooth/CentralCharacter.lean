@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
-public import TauCeti.Analysis.Complex.Cardinality
 public import TauCeti.RepresentationTheory.Smooth.CentralCharacter
 
 /-!
@@ -70,12 +68,5 @@ example (e : ρ.Equiv (charTwist (χ.comp GeneralLinearGroup.det) ρ)) :
   simp [this]
 
 end GeneralLinear
-
-/-- The irreducible smooth complex representations of a commutative group whose open subgroups
-have countable index, such as `Fˣ` for a nonarchimedean local field `F`, are lines. -/
-example {G V : Type*} [CommGroup G] [TopologicalSpace G] [AddCommGroup V] [Module ℂ V]
-    (hG : ∀ U : Subgroup G, IsOpen (U : Set G) → Countable (G ⧸ U))
-    (ρ : Representation ℂ G V) [ρ.IsIrreducible] [ρ.IsSmooth] : Module.finrank ℂ V = 1 :=
-  IsIrreducible.finrank_eq_one_of_isMulCommutative_of_isSmooth ρ hG
 
 end Representation

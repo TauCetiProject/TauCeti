@@ -32,6 +32,7 @@ When `F` has genus one, the ladder `ℓ(n P) = n deg P` of Riemann–Roch spaces
 
 All in the namespace `TauCeti.AlgebraicGeometry`:
 
+* `twoChartModel.genus_functionField`: the function field of `X_F` has genus `g(F)`.
 * `twoChartModel.genus_eq_genus`: the genus `dim_k H¹(X_F, 𝒪_{X_F})` of `X_F` is `g(F)`.
 * `twoChartModel.finrank_cohomology_zero_sheaf_natCast_zsmul_ofPoint_of_genus_eq_one`: in genus
   one, `dim_k H⁰(X_F, 𝒪_{X_F}(n P)) = n deg P` for every place `P` of `F` and `n ≥ 1`.
@@ -54,6 +55,13 @@ universe u
 variable {k F : Type u} [Field k] [Field F] [Algebra k F] {hF : IsFunctionField k F} {x : F}
   {hx : x ≠ 0}
 
+/-- The function field of the two-chart model has the genus of `F`, for `x` transcendental over
+`k`: the two fields are `k`-isomorphic (`twoChartModel.functionFieldEquiv`). -/
+theorem genus_functionField (hxt : Transcendental k x) :
+    genus k (twoChartModel hF hx).functionField = genus k F :=
+  (genus_eq_of_ringEquiv (RingEquiv.refl k) (functionFieldEquiv hxt).toRingEquiv
+    (functionFieldEquiv hxt).commutes).symm
+
 /-- **The genus of the two-chart model is the genus of the function field.** For `x`
 transcendental over `k` and `k` the exact constant field of `F`, the genus
 `dim_k H¹(X_F, 𝒪_{X_F})` of `X_F` is `g(F)`. -/
@@ -64,8 +72,7 @@ theorem genus_eq_genus (hxt : Transcendental k x) (hk : IsIntegrallyClosedIn k F
   rw [SchemeWeilDivisor.genus_eq_genus_functionField (valuativeCriterion_existence hF hx)
     coheight_le_one (isFunctionField_functionField hxt)
     (isIntegrallyClosedIn_functionField hxt hk)]
-  exact (genus_eq_of_ringEquiv (RingEquiv.refl k) (functionFieldEquiv hxt).toRingEquiv
-    (functionFieldEquiv hxt).commutes).symm
+  exact genus_functionField hxt
 
 /-- **The section-dimension ladder on the two-chart model of a genus-one function field.** For `x`
 transcendental over `k`, `k` the exact constant field of `F`, and `F` of genus one, every place

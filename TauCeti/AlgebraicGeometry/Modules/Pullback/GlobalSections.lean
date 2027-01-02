@@ -43,6 +43,8 @@ it with the map adjoint to pulling back global sections.
 
 Both the affine base-change comparison `moduleSpecΓPullback φ` and the sheafification
 comparison `tildeFunctorCompPullbackIso φ` respect monoidal structures.
+The comparison `moduleSpecΓPullbackTildeIso φ M` identifies
+`S ⊗_R M` with the global sections of the pullback of `M~`, for an arbitrary `R`-module `M`.
 
 ## References
 
@@ -54,7 +56,7 @@ comparison `tildeFunctorCompPullbackIso φ` respect monoidal structures.
 public section
 
 open CategoryTheory Functor AlgebraicGeometry
-open scoped ChangeOfRings
+open scoped ChangeOfRings TensorProduct
 open TauCeti.AlgebraicGeometry AlgebraicGeometry.Scheme.Modules
 
 namespace CommRingCat.Hom
@@ -213,6 +215,64 @@ lemma moduleSpecΓPullbackIso_hom_one_tmul {A B : CommRingCat.{u}} (φ : A ⟶ B
     ((AlgebraicGeometry.moduleSpecΓFunctor_map_apply _ _).trans
       (Scheme.Hom.pullbackSections_apply (Spec.map φ) M ⊤ m).symm)
 
+/-- The comparison of the extension of scalars of an arbitrary `R`-module `M` with the global
+sections of the pullback of `M~` along `Spec S ⟶ Spec R`. -/
+noncomputable def moduleSpecΓPullbackTildeIso (M : ModuleCat.{u} R) :
+    letI : Algebra R S := φ.hom.toAlgebra
+    ModuleCat.of S (S ⊗[R] M) ≅
+      (moduleSpecΓFunctor (R := S)).obj ((pullback (Spec.map φ)).obj (tilde M)) := by
+  letI : Algebra R S := φ.hom.toAlgebra
+  let tildeIso : M ≅ (moduleSpecΓFunctor (R := R)).obj (tilde M) :=
+    (tilde.toTildeΓNatIso (R := R)).app M
+  exact (ModuleCat.extendScalarsAlgebraMapIso (R := R) (S := S) M).symm ≪≫
+    (ModuleCat.extendScalars φ.hom).mapIso tildeIso ≪≫
+    φ.moduleSpecΓPullbackIso (tilde M)
+
+/-- The forward map of `moduleSpecΓPullbackTildeIso` is the scalar-extension comparison followed
+by the scalar extension of the unit `M ≅ Γ(M~)` and the pullback comparison of global sections of
+the tilde of `M`. -/
+lemma moduleSpecΓPullbackTildeIso_hom (M : ModuleCat.{u} R) :
+    letI : Algebra R S := φ.hom.toAlgebra
+    let tildeIso : M ≅ (moduleSpecΓFunctor (R := R)).obj (tilde M) :=
+      (tilde.toTildeΓNatIso (R := R)).app M
+    (φ.moduleSpecΓPullbackTildeIso M).hom =
+      (ModuleCat.extendScalarsAlgebraMapIso (R := R) (S := S) M).inv ≫
+        ((ModuleCat.extendScalars φ.hom).map tildeIso.hom ≫
+          (φ.moduleSpecΓPullbackIso (tilde M)).hom) := by
+  let := φ.hom.toAlgebra
+  -- Here `algebraMap R S = φ.hom` by `RingHom.algebraMap_toAlgebra`, so the scalar
+  -- extension functor in `extendScalarsAlgebraMapIso` agrees with `extendScalars φ.hom`.
+  rw [moduleSpecΓPullbackTildeIso]
+  simp only [Iso.trans_hom, Iso.symm_hom]
+  erw [Functor.mapIso_hom]
+
+/-- The forward map of `moduleSpecΓPullbackTildeIso` sends `1 ⊗ m` to the pullback of the
+associated global section of `m`. -/
+@[simp]
+lemma moduleSpecΓPullbackTildeIso_hom_one_tmul (M : ModuleCat.{u} R) (m : M) :
+    letI : Algebra R S := φ.hom.toAlgebra
+    (φ.moduleSpecΓPullbackTildeIso M).hom ((1 : S) ⊗ₜ[R] m) =
+      (Spec.map φ).pullbackSections (tilde M) ⊤
+        ((tilde.toTildeΓNatIso (R := R)).hom.app M m :
+          (moduleSpecΓFunctor (R := R)).obj (tilde M)) := by
+  let := φ.hom.toAlgebra
+  let tildeIso : M ≅ (moduleSpecΓFunctor (R := R)).obj (tilde M) :=
+    (tilde.toTildeΓNatIso (R := R)).app M
+  have hstep : (φ.moduleSpecΓPullbackTildeIso M).hom ((1 : S) ⊗ₜ[R] m) =
+      (φ.moduleSpecΓPullbackIso (tilde M)).hom
+        (ModuleCat.ExtendScalars.oneTmul φ.hom
+          ((moduleSpecΓFunctor (R := R)).obj (tilde M)) (tildeIso.hom m)) := by
+    rw [moduleSpecΓPullbackTildeIso_hom, ModuleCat.comp_apply, ModuleCat.comp_apply]
+    have hinv : (ModuleCat.extendScalarsAlgebraMapIso (R := R) (S := S) M).inv
+        ((1 : S) ⊗ₜ[R] m) =
+        ModuleCat.ExtendScalars.oneTmul φ.hom M m := by
+      rw [ModuleCat.extendScalarsAlgebraMapIso_inv_tmul,
+        ModuleCat.ExtendScalars.oneTmul_apply]
+    rw [hinv, ← ModuleCat.ExtendScalars.map_oneTmul]
+  refine hstep.trans ?_
+  rw [ModuleCat.ExtendScalars.oneTmul_apply]
+  exact CommRingCat.Hom.moduleSpecΓPullbackIso_hom_one_tmul φ (tilde M) (tildeIso.hom m)
+
 /-- A morphism `e : φ^* N ⟶ N'` of modules on `Spec S`, read on global sections as an `R`-linear
 map `Γ(N) ⟶ Γ(N')`: the map adjoint to the base change `S ⊗_R Γ(N) ⟶ Γ(φ^* N)` followed by
 `Γ(e)`. It sends a section to its pullback followed by `e` (`moduleSpecΓPullbackAdjoint_apply`). -/
@@ -348,8 +408,10 @@ instance isMonoidal_tildeFunctorCompPullbackIso_hom (φ : R ⟶ S) :
   let e := (tildeFunctorCompPullbackIso φ).symm
   have : NatTrans.IsMonoidal e.hom :=
     NatTrans.IsMonoidal.of_oplax _
-      (Adjunction.app_tensorUnit_comp_η_of_conjugateEquiv adj₁ adj₂ hconj)
-      (Adjunction.app_tensor_comp_δ_of_conjugateEquiv adj₁ adj₂ hconj)
+      (Adjunction.app_tensorUnit_comp_η_of_conjugateEquiv adj₁ adj₂ hconj
+        NatTrans.IsMonoidal.unit)
+      fun X Y ↦ Adjunction.app_tensor_comp_δ_of_conjugateEquiv adj₁ adj₂ hconj X Y
+        (NatTrans.IsMonoidal.tensor _ _)
   exact Iso.instIsMonoidalInvFunctor e
 
 /-- Affine base change of global sections `moduleSpecΓPullback φ` is monoidal. -/

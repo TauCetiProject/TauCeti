@@ -15,7 +15,7 @@ import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.SeparatedVariables
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.Calculus.BumpFunction.LpNorm

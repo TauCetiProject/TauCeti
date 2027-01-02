@@ -45,7 +45,8 @@ If `φ` is left invariant under a subgroup `Γ`, for instance under the rational
 * `TauCeti.AdelicSchwartzFunction.integrable_mul_comp_mul_left`: absolute convergence.
 * `TauCeti.AdelicSchwartzFunction.smoothing_mem_level`: the level of `R(Φ) φ`.
 * `TauCeti.AdelicSchwartzFunction.derivedAction_one_tmul_smoothing`: the first derivative.
-* `TauCeti.AdelicSchwartzFunction.exists_forall_norm_smoothing_le`,
+* `TauCeti.AdelicSchwartzFunction.exists_forall_norm_smoothing_le_integral`,
+  `TauCeti.AdelicSchwartzFunction.exists_forall_norm_smoothing_le`,
   `TauCeti.AdelicSchwartzFunction.isBigO_smoothing`: the growth of `R(Φ) φ`.
 * `TauCeti.AdelicSchwartzFunction.rightTranslate_smoothing`: `R(y) R(Φ) φ = R(Φ (y⁻¹ ·)) φ`.
 * `TauCeti.AdelicSchwartzFunction.smoothing_mem_leftInvariant`: preservation of left invariance.
@@ -156,6 +157,7 @@ end Convergence
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsFiniteMeasureOnCompacts m]
 
+omit [SFinite m] in
 include hK in
 /-- Smoothness and the first derivatives of `R(Φ) φ` in the archimedean variable. -/
 private theorem contMDiff_integral_and_frameDeriv (Φ : AdelicSchwartzFunction I K.restrictFst Gf)
@@ -285,18 +287,18 @@ theorem derivedAction_one_tmul_smoothing (X : GroupLieAlgebra I G) :
 
 /-! ### Growth -/
 
-/-- **Growth of `R(Φ) φ`, with uniform constants.** For every real exponent `N` there is a constant
-`C`, depending on `Φ` and `N` but not on `φ`, such that `‖φ‖ ≤ A * K ^ N` implies
-`‖R(Φ) φ‖ ≤ C * A * K ^ N`. -/
-theorem exists_forall_norm_smoothing_le (N : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (φ : K.moderateGrowthSubmodule ℂ ℂ (μ.prod m)) (A : ℝ),
-      (∀ p, ‖φ.val p‖ ≤ A * K p ^ N) →
-        ∀ x, ‖(smoothing hK Φ φ).val x‖ ≤ C * A * K x ^ N := by
+variable (I m) in
+/-- **Growth of `R(Φ) φ`, with constants uniform in `Φ` and `φ`.** For every real exponent `N` there
+are a constant `C` and a natural number `k` such that `‖φ‖ ≤ A * K ^ N` implies
+`‖R(Φ) φ‖ ≤ C * (∫ K ^ k * ‖Φ‖) * A * K ^ N`, for all `Φ` and `φ`. -/
+theorem exists_forall_norm_smoothing_le_integral (N : ℝ) :
+    ∃ (C : ℝ) (k : ℕ), 0 ≤ C ∧ ∀ (Φ : AdelicSchwartzFunction I K.restrictFst Gf)
+      (φ : K.moderateGrowthSubmodule ℂ ℂ (μ.prod m)) (A : ℝ), (∀ p, ‖φ.val p‖ ≤ A * K p ^ N) →
+        ∀ x, ‖(smoothing hK Φ φ).val x‖ ≤
+          C * (∫ p, K p ^ k * ‖Φ p‖ ∂μ.prod m) * A * K x ^ N := by
   obtain ⟨C, k, hC, hmul⟩ := K.exists_mul_rpow_le N
+  refine ⟨C, k, hC.le, fun Φ φ A hA x ↦ ?_⟩
   have hi := integrable_pow_mul_norm hK Φ k (m := m)
-  have hint : 0 ≤ ∫ p, K p ^ k * ‖Φ p‖ ∂μ.prod m :=
-    integral_nonneg fun p ↦ mul_nonneg (pow_nonneg (K.nonneg p) k) (norm_nonneg _)
-  refine ⟨C * ∫ p, K p ^ k * ‖Φ p‖ ∂μ.prod m, by positivity, fun φ A hA x ↦ ?_⟩
   have hA₀ : 0 ≤ A := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hA 1))
     (Real.rpow_pos_of_pos (K.pos 1) N)
   rw [smoothing_apply]
@@ -309,6 +311,17 @@ theorem exists_forall_norm_smoothing_le (N : ℝ) :
       _ = C * A * K x ^ N * (K p ^ k * ‖Φ p‖) := by ring
   · rw [integral_const_mul]
     ring
+
+/-- **Growth of `R(Φ) φ`, with uniform constants.** For every real exponent `N` there is a constant
+`C`, depending on `Φ` and `N` but not on `φ`, such that `‖φ‖ ≤ A * K ^ N` implies
+`‖R(Φ) φ‖ ≤ C * A * K ^ N`. -/
+theorem exists_forall_norm_smoothing_le (N : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (φ : K.moderateGrowthSubmodule ℂ ℂ (μ.prod m)) (A : ℝ),
+      (∀ p, ‖φ.val p‖ ≤ A * K p ^ N) →
+        ∀ x, ‖(smoothing hK Φ φ).val x‖ ≤ C * A * K x ^ N :=
+  have ⟨C, k, hC, h⟩ := exists_forall_norm_smoothing_le_integral I m hK N
+  ⟨C * ∫ p, K p ^ k * ‖Φ p‖ ∂μ.prod m, mul_nonneg hC <| integral_nonneg fun p ↦
+    mul_nonneg (pow_nonneg (K.nonneg p) k) (norm_nonneg _), h Φ⟩
 
 /-- **`R(Φ)` does not raise the growth exponent.** If `φ = O(K ^ N)`, then `R(Φ) φ = O(K ^ N)`. -/
 theorem isBigO_smoothing {N : ℝ} (hφ : φ.val =O[⊤] fun p ↦ K p ^ N) :

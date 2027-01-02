@@ -19,14 +19,15 @@ The contact scattering `σ_M` (`TauCeti.HardSphere.contactScatter`) changes velo
 configurations with a contact pair, `‖x_i − x_j‖ = ε` for some `i ≠ j`. When the position spheres
 of radius `ε` are null (for the volume of a flat position space: `0 < ε` below the injectivity
 radius), these configurations form a null set of the product phase measure
-`P = ⨂_i μ ⊗ ν_i` (`MeasureTheory.Measure.pi_anyContact_eq_zero`). Hence, almost everywhere,
+`P = ⨂_i (μ ⊗ ν)`, in which all particles have the same σ-finite position law `μ` and the same
+σ-finite velocity law `ν` (`MeasureTheory.Measure.pi_anyContact_eq_zero`). Hence, almost everywhere,
 
 * `σ_M = id`, and
 * the reversal `ℛ(X, V) = (X, −σ_M V)` (`TauCeti.HardSphere.reversal`) is the velocity
   negation `(X, V) ↦ (X, −V)` (`TauCeti.HardSphere.negVelocities`).
 
 Hence `σ_M` preserves every measure absolutely continuous with respect to `P`, in particular the
-restriction of `P` to the closed hard-core set `hardCoreSet ε N`. When the velocity law is
+restriction of `P` to the closed hard-core set `hardCoreSet ε N`. When the velocity law `ν` is
 invariant under `v ↦ −v`, such as Lebesgue measure, `ℛ` preserves `P` and its restriction to
 `hardCoreSet ε N`. The maps `σ_M` and `ℛ` are only shown almost-everywhere measurable, which is
 what the image-measure statements need.
@@ -34,10 +35,13 @@ what the image-measure statements need.
 ## Main declarations
 
 * `TauCeti.HardSphere.contactScatter_ae_eq_id`, `TauCeti.HardSphere.reversal_ae_eq_negVelocities`:
-  `σ_M = id` and `ℛ = (X, −V)` off a null set.
+  `σ_M = id` and `ℛ = (X, −V)` off a null set of `P`, if the position spheres of radius `ε` are
+  null.
 * `TauCeti.HardSphere.map_contactScatter_eq_self`,
-  `TauCeti.HardSphere.map_reversal_restrict_hardCoreSet_eq_self`: `σ_M` and `ℛ` preserve the
-  phase measure and its restriction to `hardCoreSet ε N`.
+  `TauCeti.HardSphere.map_reversal_eq_self`,
+  `TauCeti.HardSphere.map_reversal_restrict_hardCoreSet_eq_self`: under the same hypothesis `σ_M`
+  preserves every measure absolutely continuous with respect to `P`, and `ℛ` preserves `P` and its
+  restriction to `hardCoreSet ε N` if `ν` is invariant under `v ↦ −v`.
 * `TauCeti.HardSphere.volume_pairContact_eq_zero`: in a flat position space of positive
   dimension, a contact of two given particles at a distance `ε` below the injectivity radius
   is null.
@@ -90,8 +94,9 @@ theorem reversal_ae_eq_negVelocities (hSphere : ∀ x, μ (sphere x ε) = 0) :
 
 variable {μ ν}
 
-/-- The contact scattering is almost-everywhere measurable for every measure absolutely
-continuous with respect to the phase measure. -/
+/-- If the position spheres of radius `ε` are null, then the contact scattering is
+almost-everywhere measurable for every measure absolutely continuous with respect to the phase
+measure. -/
 theorem aemeasurable_contactScatter (hSphere : ∀ x, μ (sphere x ε) = 0)
     {m : Measure (Fin N → X × EuclideanSpace ℝ (Fin d))}
     (hm : m ≪ Measure.pi fun _ : Fin N ↦ μ.prod ν) : AEMeasurable (contactScatter d ε) m :=
@@ -99,22 +104,22 @@ theorem aemeasurable_contactScatter (hSphere : ∀ x, μ (sphere x ε) = 0)
     (Filter.EventuallyEq.symm (hm.ae_le (contactScatter_ae_eq_id μ ν hSphere)))
 
 /-- **The contact scattering preserves the phase measure**, and every measure absolutely
-continuous with respect to it. -/
+continuous with respect to it, if the position spheres of radius `ε` are null. -/
 theorem map_contactScatter_eq_self (hSphere : ∀ x, μ (sphere x ε) = 0)
     {m : Measure (Fin N → X × EuclideanSpace ℝ (Fin d))}
     (hm : m ≪ Measure.pi fun _ : Fin N ↦ μ.prod ν) : m.map (contactScatter d ε) = m := by
   rw [Measure.map_congr (hm.ae_le (contactScatter_ae_eq_id μ ν hSphere)), Measure.map_id]
 
-/-- The reversal is almost-everywhere measurable for every measure absolutely continuous with
-respect to the phase measure. -/
+/-- If the position spheres of radius `ε` are null, then the reversal is almost-everywhere
+measurable for every measure absolutely continuous with respect to the phase measure. -/
 theorem aemeasurable_reversal (hSphere : ∀ x, μ (sphere x ε) = 0)
     {m : Measure (Fin N → X × EuclideanSpace ℝ (Fin d))}
     (hm : m ≪ Measure.pi fun _ : Fin N ↦ μ.prod ν) : AEMeasurable (reversal d ε) m :=
   measurable_negVelocities.aemeasurable.congr
     (Filter.EventuallyEq.symm (hm.ae_le (reversal_ae_eq_negVelocities μ ν hSphere)))
 
-/-- **The reversal preserves the phase measure** when the velocity law is invariant under
-`v ↦ −v`. -/
+/-- **The reversal preserves the phase measure** when the position spheres of radius `ε` are null
+and the velocity law is invariant under `v ↦ −v`. -/
 theorem map_reversal_eq_self [ν.IsNegInvariant] (hSphere : ∀ x, μ (sphere x ε) = 0) :
     (Measure.pi fun _ : Fin N ↦ μ.prod ν).map (reversal d ε) =
       Measure.pi fun _ : Fin N ↦ μ.prod ν := by
@@ -122,7 +127,7 @@ theorem map_reversal_eq_self [ν.IsNegInvariant] (hSphere : ∀ x, μ (sphere x 
     (measurePreserving_negVelocities μ fun _ ↦ ν).map_eq]
 
 /-- **The reversal preserves the phase measure restricted to the closed hard-core set** when the
-velocity law is invariant under `v ↦ −v`. -/
+position spheres of radius `ε` are null and the velocity law is invariant under `v ↦ −v`. -/
 theorem map_reversal_restrict_hardCoreSet_eq_self [ν.IsNegInvariant]
     (hSphere : ∀ x, μ (sphere x ε) = 0) :
     ((Measure.pi fun _ : Fin N ↦ μ.prod ν).restrict (hardCoreSet ε N)).map (reversal d ε) =
@@ -160,8 +165,8 @@ theorem volume_pairContact_eq_zero (hd : 0 < d) (hρ : ENNReal.ofReal ε < radiu
   · exact volume_sphere_eq_zero x hε hρ
 
 variable (d N) in
-/-- Below the injectivity radius, the contact scattering is the identity off a null set of
-phase volume. -/
+/-- For `0 < ε` below the injectivity radius, the contact scattering is the identity off a null set
+of phase volume. -/
 theorem contactScatter_ae_eq_id_volume (hε : 0 < ε) (hρ : ENNReal.ofReal ε < radius d X) :
     contactScatter (N := N) (X := X) d ε =ᵐ[volume] id := by
   have := sigmaFinite_volume (d := d) (X := X)
@@ -169,8 +174,8 @@ theorem contactScatter_ae_eq_id_volume (hε : 0 < ε) (hρ : ENNReal.ofReal ε <
   exact contactScatter_ae_eq_id volume volume fun x ↦ volume_sphere_eq_zero x hε hρ
 
 variable (d N) in
-/-- Below the injectivity radius, the reversal agrees with `(X, V) ↦ (X, −V)` off a null set of
-phase volume. -/
+/-- For `0 < ε` below the injectivity radius, the reversal agrees with `(X, V) ↦ (X, −V)` off a null
+set of phase volume. -/
 theorem reversal_ae_eq_negVelocities_volume (hε : 0 < ε) (hρ : ENNReal.ofReal ε < radius d X) :
     reversal (N := N) (X := X) d ε =ᵐ[volume] negVelocities := by
   have := sigmaFinite_volume (d := d) (X := X)

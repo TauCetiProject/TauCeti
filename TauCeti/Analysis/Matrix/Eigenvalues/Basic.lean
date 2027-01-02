@@ -43,7 +43,8 @@ preserves its membership in `[c, ∞)`. Thus perturbations smaller than a spectr
 preserve the number of eigenvalues above the threshold, counted with multiplicity.
 This is the rank stability used when selecting a spectral subspace by a fixed threshold.
 The norm in these threshold results is the Euclidean operator norm, selected by
-`Matrix.Norms.L2Operator`.
+`Matrix.Norms.L2Operator`. An interval that contains a sorted eigenvalue but not its neighbours in
+the list contains at most one eigenvalue (`Matrix.IsHermitian.card_eigenvalues_mem_le_one`).
 
 The decreasing eigenvalue list is determined by the characteristic polynomial
 (`Matrix.IsHermitian.eigenvalues₀_eq_eigenvalues₀_iff`), so it is unchanged by unitary
@@ -101,13 +102,16 @@ The perturbation estimate combines the operator Weyl inequality in
 
 Weyl's additive inequalities `λₖ(A + B) ≤ λᵢ(A) + λⱼ(B)` for `i + j ≤ k`, and their lower
 counterpart, are the matrix forms of the operator inequalities in
-`TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic`. A Hermitian matrix of rank at most `r`
-has
-at most `r` positive eigenvalues, so a perturbation `A - B` of rank at most `r` gives the rank
-interlacing `λ_{i+r}(A) ≤ λᵢ(B)`. Consequently the numbers of eigenvalues of `A` and `B` in
+`TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic`. If `A - B` has at most `r` positive
+eigenvalues, for instance if its rank is at most `r`, they give the interlacing
+`λ_{i+r}(A) ≤ λᵢ(B)`. Consequently the numbers of eigenvalues of `A` and `B` in
 `(-∞, t]`, counted with multiplicity, differ by at most `rank (A - B)` for every `t`. Divided by
 the size, this is the uniform bound on the difference of the distribution functions of the
-empirical spectral measures that drives truncation arguments for random matrices.
+empirical spectral measures that drives truncation arguments for random matrices. Along a filter, if
+the eigenvalues of `B` eventually lie below every `y > b`, if eventually at most `r` eigenvalues of
+`A - B` and at most `d` eigenvalues of `B - A` are positive, and if for every `y < b` eventually
+more than `r + d` eigenvalues of `B` lie above `y`, then `λ_r(A) → b`
+(`Matrix.tendsto_eigenvalues₀_of_card_pos_eigenvalues₀_sub_le`).
 
 ## References
 
@@ -566,6 +570,25 @@ theorem IsHermitian.card_eigenvalues_eq_card_eigenvalues₀ (hA : A.IsHermitian)
   exact hA.sum_comp_eigenvalues (M := ℕ) fun t ↦ if p t then 1 else 0
 
 open Finset in
+/-- If an interval `O` contains the eigenvalue with index `j`, in decreasing order, but not the
+eigenvalues with the neighbouring indices, then it contains at most one eigenvalue. -/
+theorem IsHermitian.card_eigenvalues_mem_le_one (hA : A.IsHermitian) {O : Set ℝ}
+    [DecidablePred (· ∈ O)] (hO : O.OrdConnected) {j : Fin (Fintype.card ι)}
+    (hj : hA.eigenvalues₀ j ∈ O)
+    (hout : ∀ m : Fin (Fintype.card ι), (m : ℕ) + 1 = j ∨ (m : ℕ) = j + 1 →
+      hA.eigenvalues₀ m ∉ O) : #{i | hA.eigenvalues i ∈ O} ≤ 1 := by
+  have hmem (m : Fin (Fintype.card ι)) (hm : hA.eigenvalues₀ m ∈ O) : m = j := by
+    rcases lt_trichotomy m j with h | h | h
+    · refine absurd (hO.out hj hm ⟨hA.eigenvalues₀_antitone ?_, hA.eigenvalues₀_antitone ?_⟩)
+        (hout ⟨j - 1, by omega⟩ (.inl ?_)) <;> simp only [Fin.le_def, Fin.lt_def] at h ⊢ <;> omega
+    · exact h
+    · refine absurd (hO.out hm hj ⟨hA.eigenvalues₀_antitone ?_, hA.eigenvalues₀_antitone ?_⟩)
+        (hout ⟨j + 1, by omega⟩ (.inr rfl)) <;> simp only [Fin.le_def, Fin.lt_def] at h ⊢ <;> omega
+  rw [← Fintype.card_subtype, hA.card_eigenvalues_eq_card_eigenvalues₀ (· ∈ O)]
+  refine Finset.card_le_one.2 fun m hm m' hm' ↦ ?_
+  rw [hmem m (by simpa using hm), hmem m' (by simpa using hm')]
+
+open Finset in
 /-- For a Hermitian matrix, the multiplicity of the eigenvalue `0` plus the rank is the size of
 the matrix. -/
 theorem IsHermitian.card_eigenvalues₀_eq_zero_add_rank (hA : A.IsHermitian) :
@@ -857,22 +880,29 @@ theorem IsHermitian.eigenvalues₀_nonpos_of_rank_le (hA : A.IsHermitian) {r : �
     exact hj.ne'
   omega
 
+open Finset in
+/-- **One-sided interlacing.** If `A - B` has at most `r` positive eigenvalues, counted with
+multiplicity, then `λ_{i+r}(A) ≤ λᵢ(B)`. The negative eigenvalues of `A - B` do not matter. -/
+theorem IsHermitian.eigenvalues₀_le_of_card_pos_eigenvalues₀_sub_le (hA : A.IsHermitian)
+    (hB : B.IsHermitian) {r : ℕ} (h : #{j | 0 < (hA.sub hB).eigenvalues₀ j} ≤ r)
+    {i k : Fin (Fintype.card ι)} (hk : (i : ℕ) + r ≤ k) :
+    hA.eigenvalues₀ k ≤ hB.eigenvalues₀ i := by
+  have hr : r < Fintype.card ι := by omega
+  have hC : (hA.sub hB).eigenvalues₀ ⟨r, hr⟩ ≤ 0 := not_lt.1 fun hpos ↦ h.not_gt
+    ((Tuple.lt_card_gt_iff_apply_gt_of_antitone (hA.sub hB).eigenvalues₀_antitone).2 hpos)
+  rw [IsHermitian.eigenvalues₀_congr (add_sub_cancel B A).symm hA (hB.add (hA.sub hB))]
+  exact (hB.eigenvalues₀_add_le (hA.sub hB) hk).trans (add_le_of_nonpos_right hC)
+
+open Finset in
 /-- **Rank interlacing.** If `A - B` has rank at most `r`, then `λ_{i+r}(A) ≤ λᵢ(B)`: a
 Hermitian perturbation of rank at most `r` raises each sorted eigenvalue no higher than the one
 `r` places before it. -/
 theorem IsHermitian.eigenvalues₀_le_of_rank_sub_le (hA : A.IsHermitian)
     (hB : B.IsHermitian) {r : ℕ} (hrank : (A - B).rank ≤ r) {i k : Fin (Fintype.card ι)}
     (hk : (i : ℕ) + r ≤ k) : hA.eigenvalues₀ k ≤ hB.eigenvalues₀ i := by
-  obtain ⟨C, rfl⟩ : ∃ C, A = B + C := ⟨A - B, (add_sub_cancel B A).symm⟩
-  have hC : C.IsHermitian := by simpa using hA.sub hB
-  rw [add_sub_cancel_left] at hrank
-  have hr : r < Fintype.card ι := by omega
-  calc hA.eigenvalues₀ k
-      -- Both sides enumerate the eigenvalues of `B + C`; only the Hermitian proofs differ.
-      = (hB.add hC).eigenvalues₀ k := rfl
-    _ ≤ hB.eigenvalues₀ i + hC.eigenvalues₀ ⟨r, hr⟩ := hB.eigenvalues₀_add_le hC hk
-    _ ≤ hB.eigenvalues₀ i :=
-        add_le_of_nonpos_right (hC.eigenvalues₀_nonpos_of_rank_le hrank _ le_rfl)
+  rw [(hA.sub hB).rank_eq_card_non_zero_eigenvalues₀, Fintype.card_subtype] at hrank
+  exact hA.eigenvalues₀_le_of_card_pos_eigenvalues₀_sub_le hB
+    ((card_le_card (monotone_filter_right _ fun _ _ h ↦ h.ne')).trans hrank) hk
 
 open Finset in
 /-- **Rank perturbation of eigenvalue counts.** Passing from `B` to `A` increases the number of
@@ -915,6 +945,49 @@ theorem IsHermitian.abs_card_eigenvalues₀_le_sub_card_le_rank (hA : A.IsHermit
   rw [← neg_sub, Matrix.rank_neg] at hBA
   rw [abs_le]
   constructor <;> omega
+
+section InterlacingLimits
+
+open Filter Finset Topology
+
+variable {κ : Type*} {l : Filter κ} {n : κ → Type*} [∀ k, Fintype (n k)] [∀ k, DecidableEq (n k)]
+  {H B : ∀ k, Matrix (n k) (n k) 𝕜} (hH : ∀ k, (H k).IsHermitian) (hB : ∀ k, (B k).IsHermitian)
+  {r d : ℕ} {μ : κ → ℝ}
+  (hμ : ∀ᶠ k in l, ∃ h : r < Fintype.card (n k), (hB k).eigenvalues₀ ⟨r, h⟩ = μ k)
+  (hd : ∀ᶠ k in l, #{j | 0 < ((hH k).sub (hB k)).eigenvalues₀ j} ≤ d)
+
+include hμ hd
+
+/-- **A lower bound for the eigenvalues of perturbations.** If eventually `H k - B k` has at most
+`d` positive eigenvalues and more than `r + d` eigenvalues of `H k` lie above `a`, then the
+eigenvalue `μ k` with index `r` of `B k`, in decreasing order, eventually lies above `a`. Here `μ k`
+need only be this eigenvalue eventually. -/
+theorem eventually_lt_eigenvalues₀_of_card_pos_eigenvalues₀_sub_le {a : ℝ}
+    (hbulk : ∀ᶠ k in l, r + d < #{j | a < (hH k).eigenvalues₀ j}) : ∀ᶠ k in l, a < μ k := by
+  filter_upwards [hμ, hd, hbulk] with k ⟨hr, hμk⟩ hdk hk
+  have hrd := hk.trans_le ((card_le_univ _).trans_eq (Fintype.card_fin _))
+  exact ((Tuple.lt_card_gt_iff_apply_gt_of_antitone (j := ⟨r + d, hrd⟩)
+    (hH k).eigenvalues₀_antitone).1 hk).trans_le
+      (((hH k).eigenvalues₀_le_of_card_pos_eigenvalues₀_sub_le (hB k) hdk le_rfl).trans_eq hμk)
+
+/-- **Eigenvalues that a perturbation leaves at the edge.** Let the eigenvalues of the Hermitian
+matrices `H k` eventually lie below every `y > b`, and for every `y < b` let eventually more than
+`r + d` of them be greater than `y`. If eventually `B k - H k` has at most `r` and `H k - B k` at
+most `d` positive eigenvalues, then the eigenvalue `μ k` with index `r` of `B k`, in decreasing
+order, tends to `b`. Here `μ k` need only be this eigenvalue eventually. -/
+theorem tendsto_eigenvalues₀_of_card_pos_eigenvalues₀_sub_le {b : ℝ}
+    (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y)
+    (hbulk : ∀ y, y < b → ∀ᶠ k in l, r + d < #{j | y < (hH k).eigenvalues₀ j})
+    (hr : ∀ᶠ k in l, #{j | 0 < ((hB k).sub (hH k)).eigenvalues₀ j} ≤ r) : Tendsto μ l (𝓝 b) := by
+  refine tendsto_order.2 ⟨fun a ha ↦ eventually_lt_eigenvalues₀_of_card_pos_eigenvalues₀_sub_le
+    hH hB hμ hd (hbulk a ha), fun a ha ↦ ?_⟩
+  filter_upwards [hμ, hr, hb a ha] with k ⟨hrk, hμk⟩ hk hak
+  refine hμk.symm.trans_lt (((hB k).eigenvalues₀_le_of_card_pos_eigenvalues₀_sub_le (hH k) hk
+    (i := ⟨0, r.zero_le.trans_lt hrk⟩) (Nat.zero_add r).le).trans_lt ?_)
+  rw [← (hH k).eigenvalues_apply_equivOfCardEq]
+  exact hak _
+
+end InterlacingLimits
 
 /-- Mathlib's eigenvalue family of a Hermitian matrix indexed by `Fin n` is a reindexing of its
 decreasing eigenvalues by a permutation of `Fin n`. -/
@@ -982,6 +1055,23 @@ theorem orderedEigenvalues_antitone (A : selfAdjoint.submodule ℝ (Matrix (Fin 
     Subsingleton.elim (Fintype.orderIsoFinOfCardEq (Fin n) rfl)
       (Fin.castOrderIso (Fintype.card_fin n))] using
         congrFun he (Fin.cast (Fintype.card_fin n).symm i)
+
+/-- The ordered eigenvalues of a real diagonal matrix do not depend on the order of its entries. -/
+@[simp] theorem orderedEigenvalues_selfAdjointDiagonal_comp_perm (d : Fin n → ℝ)
+    (σ : Equiv.Perm (Fin n)) :
+    orderedEigenvalues (TauCeti.selfAdjointDiagonal (𝕜 := 𝕜) (d ∘ σ)) =
+      orderedEigenvalues (TauCeti.selfAdjointDiagonal (𝕜 := 𝕜) d) := by
+  refine congrArg (· ∘ Fin.cast (Fintype.card_fin n).symm)
+    (((isHermitian_coe _).eigenvalues₀_eq_eigenvalues₀_iff (isHermitian_coe _)).2 ?_)
+  rw [TauCeti.coe_selfAdjointDiagonal, TauCeti.coe_selfAdjointDiagonal, charpoly_diagonal,
+    charpoly_diagonal]
+  exact Equiv.prod_comp σ fun i ↦ Polynomial.X - Polynomial.C (d i : 𝕜)
+
+/-- The ordered eigenvalues of a self-adjoint matrix sum to the real part of its trace. -/
+theorem sum_orderedEigenvalues (A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜)) :
+    ∑ i, orderedEigenvalues A i = RCLike.re (A : Matrix (Fin n) (Fin n) 𝕜).trace := by
+  rw [← (isHermitian_coe A).sum_eigenvalues₀_eq_re_trace]
+  exact Fintype.sum_equiv (finCongr (Fintype.card_fin n).symm) _ _ fun _ ↦ rfl
 
 open scoped TauCeti.SelfAdjointMatrix in
 /-- The squares of the ordered eigenvalues of a self-adjoint matrix sum to its squared Frobenius

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.DiagramAutomorphism
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Word
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.DiagramAutomorphism.Orbit
 
@@ -34,6 +35,8 @@ well as the torus.
   the positive roots onto themselves.
 * `TauCeti.DynkinType.diagramRootPerm_mem_posRoots_iff` and
   `TauCeti.DynkinType.isPos_diagramRootPerm_iff`: a root is positive exactly when its image is.
+* `TauCeti.DynkinType.weylGroupEquiv_diagramAut_simplyConnectedWeylWordProd`: the action of the
+  diagram automorphism on the Weyl group permutes the letters of a word in the simple reflections.
 
 ## References
 
@@ -88,5 +91,15 @@ theorem diagramRootPerm_mem_posRoots_iff {k : Fin t.numRoots} :
     (t.rationalBase ht).IsPos (diagramRootPerm ht hσ k) ↔ (t.rationalBase ht).IsPos k := by
   simp only [← mem_posRoots]
   exact diagramRootPerm_mem_posRoots_iff ht hσ
+
+/-- The action of the diagram automorphism on the Weyl group permutes the letters of a word in the
+simple reflections. -/
+@[simp]
+theorem weylGroupEquiv_diagramAut_simplyConnectedWeylWordProd (l : List (Fin t.rank)) :
+    (t.diagramAut ht hσ).weylGroupEquiv (t.simplyConnectedWeylWordProd ht l) =
+      t.simplyConnectedWeylWordProd ht (l.map σ) := by
+  simp only [simplyConnectedWeylWordProd_eq_prod_map, map_list_prod, List.map_map,
+    Function.comp_def, RootPairing.Equiv.weylGroupEquiv_ofIdx, diagramAut_indexEquiv,
+    diagramRootPerm_simpleIndex]
 
 end TauCeti.DynkinType

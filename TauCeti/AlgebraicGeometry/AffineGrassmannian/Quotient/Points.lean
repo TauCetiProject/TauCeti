@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Basic
 import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Descent
+import TauCeti.CategoryTheory.Sites.Subsheaf
 
 /-!
 # Points of the loop Grassmannian over an algebra
@@ -25,11 +26,16 @@ coefficients as algebra homomorphisms `R → S`.
   loops `H → R⸨t⸩`.
 * `TauCeti.HopfAlgebra.loopGrassmannianMapValue f`: the map `Gr_G(R) → Gr_G(S)` of a homomorphism
   `f : R →ₐ[k] S`.
+* `TauCeti.HopfAlgebra.loopGrassmannianTranslation x`: translation of `Gr_G` by a loop `x` over `k`.
 
 ## Main results
 
 * `TauCeti.HopfAlgebra.exists_faithfullyFlat_loopGrassmannianMapValue_eq_loopGrassmannianClass`:
   every point becomes the class of a loop over one faithfully flat algebra.
+* `TauCeti.HopfAlgebra.le_of_forall_loopGrassmannianClass_mem`: inclusions into an fpqc subsheaf of
+  the loop Grassmannian are tested on classes of loops.
+* `CommHopfAlgCat.Hom.loopGrassmannianMap_app_loopGrassmannianMapValue`: the map of loop
+  Grassmannians of a homomorphism of affine groups is natural in the coefficient algebra.
 
 ## References
 
@@ -44,9 +50,9 @@ open scoped LaurentSeries PowerSeries
 -- The coefficientwise `k`-algebra structure on Laurent series, as in `loopGroup`.
 attribute [local instance 1100] HahnSeries.instAlgebra
 
-namespace TauCeti.HopfAlgebra
-
 universe u v
+
+namespace TauCeti.HopfAlgebra
 
 noncomputable section
 
@@ -214,8 +220,97 @@ theorem loopGrassmannianMapValue_mem {Z : Subfunctor (loopGrassmannian k H).obj}
     loopGrassmannianMapValue f z ∈ Z.obj (op (op (CommAlgCat.of k S))) :=
   loopGrassmannianMapValue_def f z ▸ Z.map _ hz
 
+/-- Membership in an fpqc subsheaf `Z` of `Gr_G` can be tested after a faithfully flat extension. -/
+theorem loopGrassmannianMapValue_mem_iff_of_faithfullyFlat
+    {Z : Subfunctor (loopGrassmannian k H).obj}
+    (hZ : Presieve.IsSheaf (CommAlgCat.fpqcTopology k) Z.toFunctor) {f : R →ₐ[k] S}
+    (hf : f.toRingHom.FaithfullyFlat) {z : LoopGrassmannianPoints k H R} :
+    loopGrassmannianMapValue f z ∈ Z.obj (op (op (CommAlgCat.of k S))) ↔
+      z ∈ Z.obj (op (op (CommAlgCat.of k R))) := by
+  rw [loopGrassmannianMapValue_def]
+  exact (Z.mem_obj_iff_of_covering_singleton
+    ((isSheaf_iff_isSheaf_of_type _ _).mp (loopGrassmannian k H).property) hZ _
+    (CommAlgCat.generate_singleton_op_mem_fpqcTopology (CommAlgCat.ofHom f) hf) z).symm
+
 end MapValue
+
+/-- **Inclusions between subfunctors of the loop Grassmannian are tested on classes of loops.** If
+the subfunctor `Z'` of `Gr_G` is an fpqc sheaf, then a subfunctor `Z` is contained in `Z'` as soon
+as every class of a loop which lies in `Z` lies in `Z'`. -/
+theorem le_of_forall_loopGrassmannianClass_mem {Z Z' : Subfunctor (loopGrassmannian k H).obj}
+    (hZ' : Presieve.IsSheaf (CommAlgCat.fpqcTopology k) Z'.toFunctor)
+    (h : ∀ (S : Type u) [CommRing S] [Algebra k S] (g : WithConv (H →ₐ[k] S⸨X⸩)),
+      loopGrassmannianClass g ∈ Z.obj (op (op (.of k S))) →
+        loopGrassmannianClass g ∈ Z'.obj (op (op (.of k S)))) : Z ≤ Z' := by
+  rintro ⟨⟨A⟩⟩ z hz
+  obtain ⟨S, _, _, f, hf, g, hg⟩ :=
+    exists_faithfullyFlat_loopGrassmannianMapValue_eq_loopGrassmannianClass (R := A) z
+  refine (Subfunctor.mem_obj_iff_of_covering_singleton _
+    ((isSheaf_iff_isSheaf_of_type _ _).mp (loopGrassmannian k H).property) hZ' _
+    (CommAlgCat.generate_singleton_op_mem_fpqcTopology (CommAlgCat.ofHom f) hf) z).2 ?_
+  have hz' := loopGrassmannianMapValue_mem f hz
+  rw [hg] at hz'
+  exact ((loopGrassmannianMapValue_def f z).symm.trans hg) ▸ h S g hz'
+
+/-! ### Translation by a loop over the base ring -/
+
+/-- Translation by a loop `x` over `k`, as an endomorphism of `Gr_G`. -/
+def loopGrassmannianTranslation (x : WithConv (H →ₐ[k] k⸨X⸩)) :
+    (loopGrassmannian k H).obj ⟶ (loopGrassmannian k H).obj where
+  app A := TypeCat.ofHom fun z : LoopGrassmannianPoints k H A.unop.unop ↦
+    extendLoop A.unop.unop x • z
+  naturality A B f := by
+    ext z
+    have h := loopGrassmannianMapValue_smul f.unop.unop.hom (extendLoop A.unop.unop x) z
+    rw [mapValue_extendLoop, loopGrassmannianMapValue_def, loopGrassmannianMapValue_def] at h
+    -- `exact`, not `rw`: `f` is `(CommAlgCat.ofHom f.unop.unop.hom).op.op`, and the two composites
+    -- are evaluated at `z`, by definition.
+    exact h.symm
+
+/-- Translation by `x` acts on the points over `A` through the extension of `x` to `A`. -/
+@[simp]
+theorem loopGrassmannianTranslation_app (x : WithConv (H →ₐ[k] k⸨X⸩))
+    (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) (z : LoopGrassmannianPoints k H A.unop.unop) :
+    dsimp% (loopGrassmannianTranslation x).app A z = extendLoop A.unop.unop x • z :=
+  (rfl)
+
+variable (k H) in
+/-- Translation by the trivial loop is the identity. -/
+@[simp]
+theorem loopGrassmannianTranslation_one :
+    loopGrassmannianTranslation (1 : WithConv (H →ₐ[k] k⸨X⸩)) = 𝟙 _ := by
+  ext A : 2
+  refine ConcreteCategory.hom_ext _ _ fun z ↦ (loopGrassmannianTranslation_app 1 A z).trans ?_
+  rw [map_one, one_smul, NatTrans.id_app, ConcreteCategory.id_apply]
+
+/-- Translation by `x * y` is translation by `y` followed by translation by `x`. -/
+theorem loopGrassmannianTranslation_mul (x y : WithConv (H →ₐ[k] k⸨X⸩)) :
+    loopGrassmannianTranslation (x * y) =
+      loopGrassmannianTranslation y ≫ loopGrassmannianTranslation x := by
+  ext A : 2
+  refine ConcreteCategory.hom_ext _ _ fun z ↦
+    (loopGrassmannianTranslation_app (x * y) A z).trans ?_
+  rw [map_mul, mul_smul, NatTrans.comp_app_apply]
+  exact ((loopGrassmannianTranslation_app x A _).trans
+    (congrArg _ (loopGrassmannianTranslation_app y A z))).symm
 
 end
 
 end TauCeti.HopfAlgebra
+
+namespace CommHopfAlgCat.Hom
+
+open TauCeti.HopfAlgebra
+
+/-- The map `Gr_G ⟶ Gr_G'` of a homomorphism of affine groups is natural in the coefficient
+algebra: it commutes with the maps `Gr(R) → Gr(S)` of a homomorphism `f : R →ₐ[k] S`. -/
+@[simp]
+theorem loopGrassmannianMap_app_loopGrassmannianMapValue {k : Type u} [CommRing k]
+    {H K : CommHopfAlgCat.{v} k} (φ : H ⟶ K) {R S : Type u} [CommRing R] [Algebra k R] [CommRing S]
+    [Algebra k S] (f : R →ₐ[k] S) (z : LoopGrassmannianPoints k K R) :
+    φ.loopGrassmannianMap.hom.app (op (op (.of k S))) (loopGrassmannianMapValue f z) =
+      loopGrassmannianMapValue f (φ.loopGrassmannianMap.hom.app (op (op (.of k R))) z) := by
+  rw [loopGrassmannianMapValue_def, loopGrassmannianMapValue_def]
+  exact NatTrans.naturality_apply _ _ _
+
+end CommHopfAlgCat.Hom

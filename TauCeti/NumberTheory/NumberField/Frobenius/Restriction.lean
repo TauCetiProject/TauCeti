@@ -190,26 +190,12 @@ theorem restrictRestrictAlgEquivMapHom_eq_pow_inertiaDeg [NumberField F] [Number
   -- The residue field of `Q ∩ 𝓞 K` has `N𝔭 ^ f` elements, `𝔭 = Q ∩ 𝓞 F`.
   have hcard := Ideal.natCard_quotient_eq_pow_inertiaDeg (Q.under (𝓞 F)) (Q.under (𝓞 K))
   have hunder : (Q.under (𝓞 H)).under (𝓞 F) = Q.under (𝓞 F) := Ideal.under_under _
-  -- Both `σ|_H` and `τ ^ f` act on the residues modulo `Q ∩ 𝓞 H` by `x ↦ x ^ (N𝔭 ^ f)`.
-  have hres (x : 𝓞 H) : Ideal.Quotient.mk (Q.under (𝓞 H))
-      (restrictRestrictAlgEquivMapHom F H K L σ • x) =
-        Ideal.Quotient.mk (Q.under (𝓞 H)) x ^ Nat.card (𝓞 F ⧸ Q.under (𝓞 F)) ^
-          (Q.under (𝓞 K)).inertiaDeg (𝓞 F) := by
-    rw [restrictRestrictAlgEquivMapHom_eq_restrictNormal, ← hcard]
-    refine forall_quotient_mk_restrictNormal_smul_eq_pow (fun y ↦ ?_) x
-    rw [AlgEquiv.restrictScalars_smul_ringOfIntegers]
-    exact hσ.mk_apply y
-  have hpow (x : 𝓞 H) : Ideal.Quotient.mk (Q.under (𝓞 H))
-      ((τ ^ (Q.under (𝓞 K)).inertiaDeg (𝓞 F)) • x) =
-        Ideal.Quotient.mk (Q.under (𝓞 H)) x ^ Nat.card (𝓞 F ⧸ Q.under (𝓞 F)) ^
-          (Q.under (𝓞 K)).inertiaDeg (𝓞 F) := by
-    rw [hτ.mk_pow_smul, hunder]
-  -- Their quotient acts trivially on residues, so it is inertia, which is trivial.
+  -- So `σ|_H` is `τ ^ f` up to inertia, which is trivial.
   have hmem : restrictRestrictAlgEquivMapHom F H K L σ *
       (τ ^ (Q.under (𝓞 K)).inertiaDeg (𝓞 F))⁻¹ ∈ (Q.under (𝓞 H)).inertia (H ≃ₐ[F] H) := by
-    rw [Ideal.mem_inertia]
-    intro x
-    rw [← Ideal.Quotient.eq, mul_smul, hres, ← hpow, smul_inv_smul]
+    refine hτ.mul_inv_pow_mem_inertia_comap hσ (fun x ↦ ?_) (hcard.trans (by rw [← hunder]))
+    rw [restrictRestrictAlgEquivMapHom_eq_restrictNormal, algebraMap_restrictNormal_smul,
+      AlgEquiv.restrictScalars_smul_ringOfIntegers]
   rw [(Ideal.isUnramifiedAt_iff_inertia_eq_bot (K := F) (Q.under (𝓞 H))).mp ‹_›,
     Subgroup.mem_bot, mul_inv_eq_one] at hmem
   exact hmem

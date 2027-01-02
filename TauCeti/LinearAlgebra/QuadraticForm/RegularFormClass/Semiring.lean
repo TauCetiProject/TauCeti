@@ -25,6 +25,8 @@ composition.
 * `TauCeti.RegularFormClass.rankHom`: rank as a semiring homomorphism to `ℕ`.
 * `TauCeti.RegularFormClass.mk_const_one`: the diagonal form `⟨1, …, 1⟩` of rank `n` is the
   image `n⟨1⟩` of `n` in the semiring.
+* `TauCeti.RegularFormClass.mk_rankOne_add_mk_rankOne`: if `⟨a, b⟩` represents the unit `c`, then
+  `⟨a⟩ + ⟨b⟩ = ⟨c⟩ + ⟨a b c⟩`.
 * `TauCeti.RegularFormClass.one_add_mk_rankOne_mul_one_add_mk_rankOne`: if `⟨x, z⟩` represents the
   unit `e`, then `⟨1, x⟩ ⊗ ⟨1, z⟩ ≅ ⟨1, e⟩ ⊗ ⟨1, x z⟩`.
 
@@ -105,6 +107,20 @@ instance instCommSemiringRegularFormClass : CommSemiring (RegularFormClass K) :=
     mul_zero := hmul_zero
   }
 
+omit [Invertible (2 : K)] in
+/-- **The binary relation**: if the binary form `⟨a, b⟩` takes the unit value `c` at `(u, v)`,
+then `⟨a, b⟩ ≅ ⟨c, a b c⟩`, so `⟨a⟩ + ⟨b⟩ = ⟨c⟩ + ⟨a b c⟩`. For `u = v = 1` this is the relation
+`⟨a⟩ + ⟨b⟩ = ⟨a + b⟩ + ⟨a b (a + b)⟩` of the Witt ring. -/
+theorem RegularFormClass.mk_rankOne_add_mk_rankOne {a b c : Kˣ} (u v : K)
+    (h : (a : K) * u ^ 2 + b * v ^ 2 = c) :
+    Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ a⟩ +
+        Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ b⟩ =
+      Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ c⟩ +
+        Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ a * b * c⟩ := by
+  simp only [← mk_binary, mk_eq_mk_iff, presentedForm_two, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Units.val_mul]
+  exact ⟨(isometryEquivBinaryNormalForm (a : K) b u v c h).symm⟩
+
 /-- If the binary form `⟨x, z⟩` takes the unit value `e` at `(u, v)`, then
 `⟨1, x⟩ ⊗ ⟨1, z⟩ ≅ ⟨1, e⟩ ⊗ ⟨1, x z⟩`. -/
 theorem RegularFormClass.one_add_mk_rankOne_mul_one_add_mk_rankOne {x z e : Kˣ} (u v : K)
@@ -113,22 +129,14 @@ theorem RegularFormClass.one_add_mk_rankOne_mul_one_add_mk_rankOne {x z e : Kˣ}
         (1 + Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ z⟩) =
       (1 + Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ e⟩) *
         (1 + Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ x * z⟩) := by
-  have key {a b c : RegularFormClass K} (h : a + b = c + a * b * c) :
-      (1 + a) * (1 + b) = (1 + c) * (1 + a * b) :=
-    calc (1 + a) * (1 + b) = 1 + (a + b) + a * b := by ring
-      _ = 1 + (c + a * b * c) + a * b := by rw [h]
-      _ = (1 + c) * (1 + a * b) := by ring
-  -- The binary form `⟨x, z⟩` is isometric to `⟨e, x z e⟩`.
-  have hsum : Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ x⟩ +
-      Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ z⟩ =
-      Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ e⟩ +
-        Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ x * z⟩ *
-          Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ e⟩ := by
-    simp only [mk_rankOne_mul_mk_rankOne, ← mk_binary, mk_eq_mk_iff, presentedForm_two,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Units.val_mul]
-    exact ⟨(isometryEquivBinaryNormalForm (x : K) z u v e h).symm⟩
-  rw [← mk_rankOne_mul_mk_rankOne x z] at hsum ⊢
-  exact key hsum
+  have hsum := mk_rankOne_add_mk_rankOne u v h
+  rw [← mk_rankOne_mul_mk_rankOne (x * z), ← mk_rankOne_mul_mk_rankOne x z] at hsum
+  rw [← mk_rankOne_mul_mk_rankOne x z]
+  calc _ = 1 + (Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ x⟩ +
+        Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ z⟩) +
+        Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ x⟩ *
+          Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ z⟩ := by ring
+    _ = _ := by rw [hsum]; ring
 
 /-! ### Rank -/
 

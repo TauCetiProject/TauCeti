@@ -369,6 +369,13 @@ theorem evalAppendIso_eq_listTensorAppendIso (f : α → C) (L M : ParityWord α
         (α_ _ _ _).symm :=
   listTensorAppendIso_cons _ p L M
 
+/-- Splitting off an empty parity word on the right inserts the inverse right unitor. -/
+theorem evalAppendIso_nil_right_hom (f : α → C) (L : ParityWord α) :
+    (evalAppendIso f L []).hom =
+      eqToHom (congrArg (eval f) (List.append_nil L)) ≫ (ρ_ (eval f L)).inv := by
+  rw [evalAppendIso_eq_listTensorAppendIso, Iso.eq_comp_inv]
+  exact listTensorAppendIso_nil_right_hom _ L
+
 /-- Splitting the evaluation of a parity-word concatenation commutes with generator transport. -/
 @[reassoc]
 theorem evalAppendIso_hom_naturality (e : ∀ a, f a ≅ g a) (L M : ParityWord α) :
@@ -429,7 +436,7 @@ theorem evalParityIso_hom_naturality {f g : α → C} (e : ∀ a, f a ≅ g a) (
   simp only [evalParityIso_eq_listTensorMapIsoReindex, ParityWord.evalIso_hom, evalIso_hom,
     toParity]
   apply listTensorMapIsoReindex_hom_naturality
-  intro p
+  intro p _
   have h := iteratedDualParityIso_hom_naturality p.2 (e p.1)
   rw [iteratedDualMapIso_natCast] at h
   exact h

@@ -18,7 +18,8 @@ The underlying point `Over.pointValue p` of a rational point `p` is the image of
 of the field spectrum; a morphism preserves equality of the connected components of underlying
 points. When the scheme is a monoid object, the underlying point of a product
 `p * q` of rational points is the image of the underlying point of `q` under left multiplication
-by `p`, and the underlying point of `1` is that of the unit `η`.
+by `p`, and the underlying point of `1` is that of the unit `η`. For a group object, the underlying
+point of `p * q` is also the image of the underlying point of `p` under right translation by `q`.
 
 A rational value of a morphism over `K` can be computed after an extension of scalars
 (`TauCeti.AlgebraicGeometry.comp_eq_of_comp_left_eq`).
@@ -67,6 +68,13 @@ underlying point of the second factor under left multiplication by the first. -/
 theorem pointValue_mul {X : Over (Spec (.of k))} [MonObj X] (p q : 𝟙_ (Over (Spec (.of k))) ⟶ X) :
     pointValue (p * q) = (TauCeti.MonObj.mulLeft p).left (pointValue q) := by
   rw [← pointValue_comp, TauCeti.MonObj.comp_mulLeft, toUnit_unit, Category.id_comp]
+
+/-- The underlying point of a product of rational points of a group object is the image of the
+underlying point of the first factor under right translation by the second. -/
+theorem pointValue_mul_eq_mulRight {X : Over (Spec (.of k))} [GrpObj X]
+    (p q : 𝟙_ (Over (Spec (.of k))) ⟶ X) :
+    pointValue (p * q) = (GrpObj.mulRight q).hom.left (pointValue p) := by
+  rw [← pointValue_comp, TauCeti.comp_mulRight_hom, toUnit_unit, Category.id_comp]
 
 /-- The underlying point of the rational point `1` of a monoid object is that of its unit. -/
 @[simp]

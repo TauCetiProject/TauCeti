@@ -20,7 +20,7 @@ rows and strictly down the columns, which is to say that it is a P-partition of 
 ## Main results
 
 * `YoungDiagram.isTableauRows_fillingRows_iff`: the rows form a semistandard tableau if and only if
-  the filling is a P-partition for the labelling `YoungDiagram.bottomUpLabel`.
+  the filling is a P-partition for the labelling `Prod.bottomUpLabel`.
 -/
 
 public section
@@ -35,10 +35,11 @@ variable {μ : YoungDiagram} {α : Type*}
 P-partition of the cells for the bottom-up labelling, that is, if and only if it increases weakly
 along the rows and strictly down the columns. -/
 theorem isTableauRows_fillingRows_iff [Preorder α] {f : ↥μ.cells → α} :
-    (fillingRows f).IsTableauRows ↔ TauCeti.IsPPartition bottomUpLabel f := by
+    (fillingRows f).IsTableauRows ↔
+      TauCeti.IsPPartition (fun c : ↥μ.cells => (c : ℕ × ℕ).bottomUpLabel) f := by
   refine ⟨fun h => ?_, fun h => ⟨?_, ?_, Pairwise.isChain ?_⟩⟩
   · refine isPPartition_of_rows_cols
-      (fun _ _ hrow hcol => (bottomUpLabel_lt_of_row hrow hcol).not_gt) ?_ ?_
+      (fun _ _ hrow hcol => (Prod.bottomUpLabel_lt_of_row hrow hcol).not_gt) ?_ ?_
     · rintro ⟨⟨i, j⟩, hc⟩ ⟨⟨_, k⟩, hd⟩ rfl hjk
       have hi := lt_length_of_map_length_eq_rowLens (map_length_fillingRows f) hc
       have hs := h.sortedLE _ (getElem_mem hi)
@@ -59,6 +60,6 @@ theorem isTableauRows_fillingRows_iff [Preorder α] {f : ↥μ.cells → α} :
   · rw [fillingRows_def, pairwise_ofFn]
     refine fun i k hik => ⟨by simpa using μ.rowLen_anti i k hik.le, fun j _ _ => ?_⟩
     simpa using h.lt (Subtype.mk_lt_mk.mpr (Prod.mk_lt_mk_iff_left.mpr hik))
-      (bottomUpLabel_lt_of_lt hik)
+      (Prod.bottomUpLabel_lt_of_lt hik)
 
 end YoungDiagram

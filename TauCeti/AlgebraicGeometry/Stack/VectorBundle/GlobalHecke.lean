@@ -257,12 +257,6 @@ section GlobalHecke
 
 variable (f)
 
-/-- The `i`-th tautological leg over the fibre power `X^I` of `X` over `B`: the `i`-th
-projection. -/
-abbrev tautologicalLeg (i : I) :
-    Over.mk (WidePullback.base fun _ : I ↦ f) ⟶ Over.mk f :=
-  CategoryTheory.Limits.widePullbackOverπ (fun _ : I ↦ f) i
-
 /-- The **global Hecke stack** `Hecke_I^(I₁, …, I_k)` of `GL_n` over the fibre power `X^I` of
 `f : X ⟶ B`, where `I_{j + 1}` is the block `p ⁻¹' {j}` for `j : Fin k`. It classifies chains
 `E₀ ⤳ E₁ ⤳ ⋯ ⤳ E_k` of vector bundles of rank `n`, in which `E_j ⤳ E_{j + 1}` is defined on

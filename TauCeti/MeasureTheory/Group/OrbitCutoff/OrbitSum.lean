@@ -29,7 +29,9 @@ over `Γ \ G` of the sum over the union `D` of the translates of `C` is the inte
 the sum over `C` (`Subgroup.integral_tsum_block`). For the action of `Γ` on the cosets of a
 subgroup `S ⊂ Γ`, this says that the integral over `Γ \ G` of `∑_{q ∈ Γ / S} F ((r q)⁻¹ x)`, for
 coset representatives `r q`, is the integral of `F` over `S \ G` when `F` is left `S`-invariant
-(`Subgroup.integral_tsum_quotient_eq_integral`).
+(`Subgroup.integral_tsum_quotient_eq_integral`). If `F` is left `Γ`-invariant, this is the formula
+`∫_{S\G} F = [Γ : S] ∫_{Γ\G} F` for a finite cover
+(`Subgroup.integral_cutoffMeasure_eq_relIndex_smul`).
 
 Integrals over `Γ \ G` are integrals against `Γ.cutoffMeasure μ`
 (`TauCeti/MeasureTheory/Group/OrbitCutoff/Basic.lean`).
@@ -276,6 +278,44 @@ theorem integral_tsum_quotient_eq_integral (hS : S ≤ Γ) {r : Γ ⧸ S.subgrou
   obtain ⟨h₁, -, h₂, h₃, h₄⟩ :=
     h (h_fin.imp_right fun h ↦ (hasFiniteIntegral_def _ _).1 h.hasFiniteIntegral)
   exact ⟨h₁, h₂, h₃, h₄⟩
+
+/-- For `S` of finite index in `Γ`, a measurable left `Γ`-invariant function is integrable over
+`S \ G` exactly when it is integrable over `Γ \ G`. -/
+theorem integrable_cutoffMeasure_iff_of_isFiniteRelIndex [S.IsFiniteRelIndex Γ] (hS : S ≤ Γ)
+    {F : G → E} (hF : Measurable F) (hF_inv : ∀ γ ∈ Γ, ∀ x, F (γ * x) = F x) :
+    Integrable F (S.cutoffMeasure μ) ↔ Integrable F (Γ.cutoffMeasure μ) := by
+  have hq (q : Γ ⧸ S.subgroupOf Γ) (x : G) : F ((q.out : G)⁻¹ * x) = F x :=
+    hF_inv _ (Γ.inv_mem q.out.property) x
+  have : (S.subgroupOf Γ).FiniteIndex := IsFiniteRelIndex.to_finiteIndex_subgroupOf
+  have := Fintype.ofFinite (Γ ⧸ S.subgroupOf Γ)
+  have h := integral_tsum_quotient_eq_integral (μ := μ) hS (r := Quotient.out) Quotient.out_eq' hF
+    fun s hs ↦ hF_inv s (hS hs)
+  simp only [hq, tsum_fintype, Finset.sum_const] at h
+  refine ⟨fun h_int ↦ ?_, fun h_int ↦ (h (.inl ?_)).2.2.1⟩
+  · have h₁ := (h (.inr h_int)).2.1
+    simp only [← Nat.cast_smul_eq_nsmul ℝ] at h₁
+    exact (integrable_smul_iff (by simp) F).1 h₁
+  · simp only [nsmul_eq_mul]
+    rw [lintegral_const_mul _ hF.eNorm]
+    exact ENNReal.mul_lt_top (by simp) h_int.hasFiniteIntegral
+
+/-- **Finite covers.** For discrete subgroups `S ⊂ Γ` and a measurable left `Γ`-invariant function
+`F`, `∫_{S\G} F = [Γ : S] ∫_{Γ\G} F`. If the index is infinite, both sides are zero, by the
+conventions for `Subgroup.relIndex` and for integrals of functions that are not integrable. -/
+theorem integral_cutoffMeasure_eq_relIndex_smul (hS : S ≤ Γ) {F : G → E} (hF : Measurable F)
+    (hF_inv : ∀ γ ∈ Γ, ∀ x, F (γ * x) = F x) :
+    ∫ x, F x ∂S.cutoffMeasure μ = S.relIndex Γ • ∫ x, F x ∂Γ.cutoffMeasure μ := by
+  by_cases hF_int : Integrable F (S.cutoffMeasure μ)
+  · rw [← (integral_tsum_quotient_eq_integral (μ := μ) hS
+      (r := Quotient.out) Quotient.out_eq' hF (fun s hs ↦ hF_inv s (hS hs)) (.inr hF_int)).2.2.2]
+    simp only [hF_inv _ (Γ.inv_mem (Subtype.property _)), tsum_const, ← Nat.cast_smul_eq_nsmul ℝ,
+      integral_smul, relIndex, index_eq_card]
+  rw [integral_undef hF_int]
+  rcases eq_or_ne (S.relIndex Γ) 0 with h | h
+  · rw [h, zero_smul]
+  · have : S.IsFiniteRelIndex Γ := ⟨h⟩
+    rw [integral_undef ((integrable_cutoffMeasure_iff_of_isFiniteRelIndex hS hF hF_inv).not.1
+      hF_int), smul_zero]
 
 end Subgroup
 

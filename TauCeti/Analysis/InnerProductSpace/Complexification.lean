@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Basic
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Analysis.Normed.Module.Complexification
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Algebra.Algebra.Spectrum
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
@@ -65,6 +66,9 @@ self-adjoint operator, to operators on real Hilbert spaces.
   `LinearIsometryEquiv.complexifyL2_trans`.
 * `ContinuousLinearMap.complexifyL2StarAlgHom`: complexification of the bounded operators on a
   real Hilbert space, as a `⋆`-algebra homomorphism over `ℝ`.
+* `ContinuousLinearMap.isUnit_complexifyL2_iff` and `ContinuousLinearMap.spectrum_complexifyL2`:
+  complexification preserves and reflects invertibility, and preserves the real spectrum of every
+  bounded operator.
 * `ContinuousLinearMap.isClosedEmbedding_complexifyL2StarAlgHom`: complexification of bounded
   operators is a closed embedding.
 * `ContinuousLinearMap.isSelfAdjoint_complexifyL2_iff`: complexification preserves and reflects
@@ -479,6 +483,20 @@ theorem range_complexifyL2 (T : X →L[ℝ] Y) :
   · rintro ⟨⟨x₁, hx₁⟩, ⟨x₂, hx₂⟩⟩
     exact ⟨toLp 2 ⟨x₁, x₂⟩, ofLp_injective 2 (Complexification.ext (by simpa) (by simpa))⟩
 
+/-- Complexifying a real operator preserves and reflects surjectivity. -/
+@[simp]
+theorem surjective_complexifyL2_iff {T : X →L[ℝ] Y} :
+    Function.Surjective T.complexifyL2 ↔ Function.Surjective T := by
+  refine ⟨fun h y ↦ ?_, fun h z ↦ ?_⟩
+  · have hy : toLp 2 (⟨y, 0⟩ : Complexification Y) ∈ T.complexifyL2.range :=
+      LinearMap.mem_range.2 (h _)
+    rw [range_complexifyL2] at hy
+    exact LinearMap.mem_range.1 ((Submodule.mem_complexifyL2 _ _).1 hy).1
+  · have hz : z ∈ T.complexifyL2.range := by
+      rw [range_complexifyL2, Submodule.mem_complexifyL2]
+      exact ⟨LinearMap.mem_range.2 (h _), LinearMap.mem_range.2 (h _)⟩
+    exact LinearMap.mem_range.1 hz
+
 /-- Complexifying a real operator preserves and reflects having dense range. -/
 @[simp]
 theorem denseRange_complexifyL2_iff {T : X →L[ℝ] Y} :
@@ -553,14 +571,39 @@ theorem complexifyL2_neg (T : X →L[ℝ] Y) : (-T).complexifyL2 = -T.complexify
 theorem complexifyL2StarAlgHom_apply [CompleteSpace X] (T : X →L[ℝ] X) :
     complexifyL2StarAlgHom X T = T.complexifyL2 := (rfl)
 
+/-- A bounded operator on a real Hilbert space is invertible exactly when its complexification
+is. -/
+@[simp]
+theorem isUnit_complexifyL2_iff [CompleteSpace X] {T : X →L[ℝ] X} :
+    IsUnit T.complexifyL2 ↔ IsUnit T := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by simpa using h.map (complexifyL2StarAlgHom X)⟩
+  -- By the open mapping theorem, both operators are invertible exactly when they are bijective.
+  have hb := isUnit_iff_bijective.1 h
+  exact isUnit_iff_bijective.2
+    ⟨injective_complexifyL2_iff.1 hb.1, surjective_complexifyL2_iff.1 hb.2⟩
+
+/-- Complexification preserves the real spectrum of every bounded operator on a real Hilbert
+space, self-adjoint or not. -/
+@[simp]
+theorem spectrum_complexifyL2 [CompleteSpace X] (T : X →L[ℝ] X) :
+    spectrum ℝ T.complexifyL2 = spectrum ℝ T := by
+  have : IsLocalHom (complexifyL2StarAlgHom X) :=
+    ⟨fun _ h ↦ isUnit_complexifyL2_iff.1 (by simpa using h)⟩
+  simpa using AlgHom.spectrum_apply_eq (complexifyL2StarAlgHom X) T
+
+variable (X) in
+/-- Complexification of the bounded operators on a real Hilbert space is an isometry. -/
+theorem isometry_complexifyL2StarAlgHom [CompleteSpace X] :
+    Isometry (complexifyL2StarAlgHom X) := by
+  have : ⇑(complexifyL2StarAlgHom X) = complexifyL2ₗᵢ X X := funext fun _ ↦ by simp
+  rw [this]
+  exact (complexifyL2ₗᵢ X X).isometry
+
 variable (X) in
 /-- Complexification of the bounded operators on a real Hilbert space is a closed embedding. -/
 theorem isClosedEmbedding_complexifyL2StarAlgHom [CompleteSpace X] :
-    Topology.IsClosedEmbedding (complexifyL2StarAlgHom X) := by
-  have : ⇑(complexifyL2StarAlgHom X) = complexifyL2ₗᵢ X X := funext fun _ ↦ by simp
-  -- Naming the codomain lets its metric instance be synthesized before unification.
-  exact this ▸ (complexifyL2ₗᵢ X X).isometry.isClosedEmbedding
-    (Z := WithLp 2 (Complexification X) →L[ℂ] WithLp 2 (Complexification X))
+    Topology.IsClosedEmbedding (complexifyL2StarAlgHom X) :=
+  (isometry_complexifyL2StarAlgHom X).isClosedEmbedding
 
 /-- A bounded operator on a real Hilbert space is self-adjoint exactly when its complexification
 is. -/

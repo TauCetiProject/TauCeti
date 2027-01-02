@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot.Conjugation
 public import TauCeti.LinearAlgebra.RootSystem.DualAction.Based
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
+import TauCeti.Algebra.Group.Action.Faithful
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Bases
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
 
@@ -51,6 +52,8 @@ for the inner forms of `G`.
   belongs to the Weyl group of the root datum.
 * `TauCeti.AbsoluteRootData.isConjugation_self_iff`: the automorphisms of one absolute root datum
   induced by conjugation through the identity of `G` are the Weyl group.
+* `TauCeti.AbsoluteRootData.exists_characterMulEquiv_weightEquiv_eq`: the isomorphisms of characters
+  induced by conjugation come from equivalences of root data.
 * `TauCeti.AbsoluteRootData.existsUnique_isConjugation_map_base_eq`: exactly one equivalence is
   induced by conjugation and matches the bases.
 * `TauCeti.AbsoluteRootData.comparison_self`, `TauCeti.AbsoluteRootData.comp_comparison` and
@@ -117,12 +120,6 @@ private noncomputable abbrev characterTag :
         (CommHopfAlgCat.quotient H.obj D.torus)) :=
   (MulEquiv.multiplicativeAdditive _).symm
 
-/-- The restriction to the torus over the algebraic closure, with values in the group algebra of its
-characters. -/
-private noncomputable abbrev torusRestriction :=
-  (CommHopfAlgCat.mkQuotient H.obj D.torus).hom.characterRestriction
-    (D.isTorus.multiplicativeType k _).span_groupLike_algebraicClosure_eq_top
-
 /-- `D.torusRestriction` with the type tags of `D.characterTag`. -/
 private noncomputable abbrev taggedTorusRestriction :=
   (MonoidAlgebra.domCongrBialgEquiv (AlgebraicClosure k) (AlgebraicClosure k)
@@ -151,9 +148,8 @@ private theorem nontrivialAdjointWeights_taggedTorusRestriction :
   ext χ
   obtain ⟨χ, rfl⟩ := D.characterTag.surjective χ
   have hχ := D.torus.mem_absoluteRoots_iff D.isTorus (χ := .ofMul χ)
-  rw [toMul_ofMul] at hχ
-  rw [(BialgHom.isConjugationEquiv_domCongr _ _).apply_mem_nontrivialAdjointWeights_iff, ← hχ,
-    D.mem_absoluteRoots_iff]
+  rw [toMul_ofMul, ← torusRestriction_def] at hχ
+  rw [MulEquiv.mem_nontrivialAdjointWeights_domCongr_iff, ← hχ, D.mem_absoluteRoots_iff]
   refine exists_congr fun i ↦ ?_
   simp only [mapDual_root_apply, _root_.Equiv.refl_symm, _root_.Equiv.refl_apply,
     MulEquiv.multiplicativeAdditive_symm_apply, Multiplicative.ofAdd.injective.eq_iff]
@@ -163,8 +159,7 @@ Weyl group exactly when it belongs to the Weyl group of the root datum.** -/
 theorem characterMulEquiv_mem_absoluteWeylGroup_iff {f : D.rootDatum.Aut} :
     D.characterMulEquiv D f.weightEquiv ∈ D.torus.absoluteWeylGroup D.isTorus ↔
       f ∈ D.rootDatum.weylGroup := by
-  have hsurj : Function.Surjective D.torusRestriction :=
-    BialgHom.characterRestriction_surjective _ (CommHopfAlgCat.mkQuotient_surjective H.obj D.torus)
+  have hsurj := D.torusRestriction_surjective
   have hsurj' : Function.Surjective D.taggedTorusRestriction :=
     (MonoidAlgebra.domCongrBialgEquiv (AlgebraicClosure k) (AlgebraicClosure k)
       D.characterTag).surjective.comp hsurj
@@ -175,6 +170,7 @@ theorem characterMulEquiv_mem_absoluteWeylGroup_iff {f : D.rootDatum.Aut} :
           BialgHom.weylGroup D.taggedTorusRestriction hsurj' := by
     rw [toMulAut_autCongr_characterDatumEquiv, D.torus.absoluteWeylGroup_def,
       (BialgHom.isConjugationEquiv_domCongr _ _).symm_trans_trans_mem_weylGroup_iff hsurj hsurj']
+    simp only [torusRestriction_def]
   have hrefl (i : ι) : MulDistribMulAction.toMulAut D.characterDatum.Aut _
       (Equiv.reflection D.characterDatum i) ∈
         BialgHom.weylGroup D.taggedTorusRestriction hsurj' := by
@@ -187,16 +183,10 @@ theorem characterMulEquiv_mem_absoluteWeylGroup_iff {f : D.rootDatum.Aut} :
   have hsmooth : Algebra.Smooth k H.obj := hH.1
   have hconn : ConnectedSpace (PrimeSpectrum (AlgebraicClosure k ⊗[k] H.obj)) :=
     hH.2.1.connectedSpace_algebraicClosureBaseChange
-  -- An automorphism acts on the weights through its weight map, which determines it.
-  have hinj : Function.Injective (MulDistribMulAction.toMulAut D.characterDatum.Aut (Multiplicative
-      (CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus)))) :=
-    fun a b h ↦ Equiv.weightHom_injective _ <| LinearEquiv.ext fun m ↦
-      Multiplicative.ofAdd.injective <| by
-        simpa only [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
-          ← Multiplicative.ofAdd_smul, Equiv.weightHom_apply_eq_smul] using
-          DFunLike.congr_fun h (Multiplicative.ofAdd m)
-  rw [key, BialgHom.weylGroup_eq_map_weylGroup (D.base.map D.characterDatumEquiv)
-    D.nontrivialAdjointWeights_taggedTorusRestriction hrefl, Subgroup.mem_map_iff_mem hinj,
+  have := D.characterDatumEquiv.isReduced
+  rw [key, BialgHom.weylGroup_eq_map_weylGroup
+    D.nontrivialAdjointWeights_taggedTorusRestriction hrefl, Subgroup.mem_map_iff_mem
+      MulDistribMulAction.toMulAut_multiplicative_injective,
     ← D.characterDatumEquiv.map_weylGroup]
   exact Subgroup.mem_map_iff_mem
     (f := (D.characterDatumEquiv.autCongr : D.rootDatum.Aut →* D.characterDatum.Aut))
@@ -268,15 +258,16 @@ theorem IsConjugation.exists_weylGroup_comp_eq {f f' : D.rootDatum.Equiv D'.root
   exact ⟨_, isConjugation_self_iff.mp h, by
     rw [Equiv.comp_assoc, RootPairing.Equiv.symm_comp_self, Equiv.id_comp]⟩
 
-variable (D D' e) in
-/-- **Absolute root data of two groups which are isomorphic over the algebraic closure are
-equivalent through a conjugation.** The isomorphism carries the torus of `D` to a conjugate of that
-of `D'`. A conjugation matches the roots, and it matches the coroots because it matches the Weyl
-groups. -/
-theorem exists_isConjugation : ∃ f, D.IsConjugation D' e f := by
+/-- **An isomorphism of characters which is induced by conjugation comes from an equivalence of root
+data**: it is the map on characters given by the weight map of an equivalence `f`. -/
+theorem exists_characterMulEquiv_weightEquiv_eq
+    {u : CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus) ≃*
+      CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H'.obj D'.torus)}
+    (hu : HopfIdeal.IsCharacterConjugation e D.isTorus D'.isTorus u) :
+    ∃ f : D.rootDatum.Equiv D'.rootDatum, D.characterMulEquiv D' f.weightEquiv = u := by
+  -- The isomorphism matches the roots, and it matches the coroots because it matches the Weyl
+  -- groups.
   have := D'.torus.finite_absoluteWeylGroup D'.isTorus
-  obtain ⟨u, hu⟩ := HopfIdeal.exists_isCharacterConjugation e D.isMaximalTorus_baseChange
-    D'.isMaximalTorus_baseChange
   let g : X ≃ₗ[ℤ] X' := D.characterEquiv.trans
     ((MulEquiv.toAdditive u).toIntLinearEquiv.trans D'.characterEquiv.symm)
   have hg : D.characterMulEquiv D' g = u :=
@@ -301,7 +292,16 @@ theorem exists_isConjugation : ∃ f, D.IsConjugation D' e f := by
     (fun j ↦ by
       rw [characterMulAut_apply]
       exact D'.characterMulEquiv_reflection_mem_absoluteWeylGroup j) hroot
-  exact ⟨f, by rwa [isConjugation_iff, hf, hg]⟩
+  exact ⟨f, by rw [hf, hg]⟩
+
+variable (D D' e) in
+/-- **Absolute root data of two groups which are isomorphic over the algebraic closure are
+equivalent through a conjugation.** -/
+theorem exists_isConjugation : ∃ f, D.IsConjugation D' e f := by
+  obtain ⟨u, hu⟩ := HopfIdeal.exists_isCharacterConjugation e D.isMaximalTorus_baseChange
+    D'.isMaximalTorus_baseChange
+  obtain ⟨f, rfl⟩ := exists_characterMulEquiv_weightEquiv_eq hu
+  exact ⟨f, isConjugation_iff.mpr hu⟩
 
 /-- **An equivalence induced by conjugation intertwines the Galois actions on the root data of the
 tori up to the Weyl group**, for every absolute Galois automorphism `σ` which changes `ψ` by an

@@ -7,17 +7,21 @@ module
 
 public import Mathlib.LinearAlgebra.Span.Basic
 public import Mathlib.Order.Filter.Finite
+public import Mathlib.RingTheory.Finiteness.Defs
 
 /-!
-# Eventual fixedness on a finite subset of a span
+# Eventual equalities of linear maps at finitely many vectors
 
-`Filter.eventually_forall_apply_eq_of_subset_span` extracts a common filter event
-for a finite set of vectors by choosing finitely many generators for their expressions.
+`Filter.eventually_forall_apply_eq_of_subset_span` extracts a common filter event for a finite set
+of vectors by choosing finitely many generators for their expressions.
+`Module.Finite.eventually_linearMap_eq` does the same for two families of linear maps out of a
+finitely generated module: if for each vector they eventually agree at it, they are eventually
+equal.
 
 ## Provenance
 
-Generalized from the inertia argument in Tau Ceti's period ring theory, adapted from
-`grh-lean` (https://github.com/lsernau/grh-lean, commit
+`Filter.eventually_forall_apply_eq_of_subset_span` is generalized from the inertia argument in Tau
+Ceti's period ring theory, adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
 `src/Lib/PadicHodge/Crystalline/Regularity.lean`.
 -/
@@ -37,3 +41,13 @@ theorem Filter.eventually_forall_apply_eq_of_subset_span
   filter_upwards [(Filter.eventually_all_finset U).mpr fun d hd ↦ hf d (hU hd)] with g hg β hβ t ht
   exact LinearMap.eqOn_span (f := β) (g := LinearMap.id)
     (fun d hd ↦ (hβ d (hU hd)).trans (hg d hd)) (hTU ht)
+
+/-- Two families of linear maps out of a finitely generated module are eventually equal if for each
+vector they eventually agree at it. -/
+theorem Module.Finite.eventually_linearMap_eq {R S M P ι : Type*} [Semiring R] [Semiring S]
+    {σ : R →+* S} [AddCommMonoid M] [Module R M] [Module.Finite R M] [AddCommMonoid P] [Module S P]
+    {l : Filter ι} {F F' : ι → M →ₛₗ[σ] P} (h : ∀ x, ∀ᶠ i in l, F i x = F' i x) :
+    ∀ᶠ i in l, F i = F' i := by
+  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := R) (M := M)
+  filter_upwards [(eventually_all_finset s).2 fun x _ ↦ h x] with i hi
+  exact LinearMap.ext_on hs hi

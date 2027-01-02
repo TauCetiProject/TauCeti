@@ -90,7 +90,7 @@ theorem exists_comp_includeLeft_eq_or_exists_comp_includeRight_eq
     -- `Q` matters, so the explicit model by coinvariants is forgotten.
     obtain ⟨N, i, hi, hker⟩ : ∃ (N : FiniteTypeCommHopfAlgCat.{u, u} k) (i : N.obj ⟶ Q.obj),
         i.hom.toAlgHom.toRingHom.FaithfullyFlat ∧ kernelHopfIdeal i = P.comap f.hom :=
-      ⟨⟨coinvariants hI, hI.finiteType_coinvariants⟩, coinvariantsι hI,
+      ⟨coinvariants hI, coinvariantsι hI,
         faithfullyFlat_coinvariantsι hI, kernelHopfIdeal_coinvariantsι hI⟩
     have hleft : i ≫ f ≫ _root_.CommHopfAlgCat.ofHom projectLeft = _root_.CommHopfAlgCat.ofHom
         ((_root_.Bialgebra.unitBialgHom k H).comp

@@ -42,7 +42,7 @@ the positive-real shuffle modules can be read off from symmetric functions.
   the character of `S^ν`, then `⟨χ^μ, χ_(Sh_k(U))⟩` is `1` on horizontal strips `μ / ν` and `0`
   otherwise.
 * `TauCeti.TypeAHeckeAlgebra.finrank_intertwiningMap_shuffleRep_one`: the same multiplicity as the
-  dimension of the space of `S_(k+l)`-maps from `Sh_k(U)` to `S^μ`.
+  dimension of the space of `S_(k+l)`-maps from `Sh_k(U)` to `S^μ`, for `U` in any universe.
 * `TauCeti.TypeAHeckeAlgebra.finrank_intertwiningMap_shuffleRep_one_spechtModuleℂ`: the case where
   `U` is the complex Specht module `S^ν` itself.
 
@@ -103,16 +103,15 @@ theorem characterPairing_spechtCharacter_shuffleRep_one {U : Type*} [AddCommGrou
   rw [ofCharacter_shuffleRep_one, hρ,
     Nat.Partition.characterPairing_inductionProduct_trivial_spechtCharacter]
 
-variable {U : Type} [AddCommGroup U] [Module ℂ U] [FiniteDimensional ℂ U]
-
 open scoped Classical in
 /-- **The parabolic Pieri rule for the shuffle module at `q = 1`.** If an `H_l`-module `U` over `ℂ`
 at `q = 1` has the character of the Specht module `S^ν` as a representation of `S_l`, then for a
 partition `μ` of `k + l` the space of `S_(k+l)`-equivariant maps from the shuffle module `Sh_k(U)`
 to the Specht module `S^μ` has dimension `1` when `μ / ν` is a horizontal strip and `0`
-otherwise. -/
-theorem finrank_intertwiningMap_shuffleRep_one {ν : l.Partition}
-    (ρ : TypeAHeckeAlgebra ℂ 1 l →ₐ[ℂ] Module.End ℂ U)
+otherwise. The character equality forces `U` to be finite-dimensional, since the Specht character
+is nonzero at the identity. -/
+theorem finrank_intertwiningMap_shuffleRep_one {U : Type*} [AddCommGroup U] [Module ℂ U]
+    {ν : l.Partition} (ρ : TypeAHeckeAlgebra ℂ 1 l →ₐ[ℂ] Module.End ℂ U)
     (hρ : ofCharacter (groupRepresentationEquiv (permCoxeterSystem l) inv_one.symm ρ) =
       ofCharacter (spechtModuleℂ ν).ρ)
     (μ : (k + l).Partition) :
@@ -120,6 +119,12 @@ theorem finrank_intertwiningMap_shuffleRep_one {ν : l.Partition}
         (groupRepresentationEquiv (permCoxeterSystem (k + l)) inv_one.symm (shuffleRep k ρ))
         (spechtModuleℂ μ).ρ) =
       if (ofPartition μ).InterlacedBy (ofPartition ν) then 1 else 0 := by
+  have : FiniteDimensional ℂ U := by
+    refine finiteDimensional_of_character_ne_zero
+      (groupRepresentationEquiv (permCoxeterSystem l) inv_one.symm ρ) (g := 1) ?_
+    rw [← ofCharacter_apply, hρ, ofCharacter_apply, FDRep.character_ρ]
+    exact apply_one_ne_zero_of_mem_irreducibleCharacters
+      (spechtModuleℂ ν).character_mem_irreducibleCharacters
   have : Invertible ((Nat.card (Equiv.Perm (Fin (k + l))) : ℂ)) :=
     invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
   have h := characterPairing_spechtCharacter_shuffleRep_one k ρ hρ μ

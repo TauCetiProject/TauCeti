@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Asymptotics.Theta
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.PSeries
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Analysis.SumIntegralComparisons
 import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
@@ -39,6 +41,9 @@ line `Re s = 1`.
   `-1 < α` and every `n : ℕ`.
 * `TauCeti.sum_range_add_one_rpow_le`: the sharper `∑_{j=1}^{n} j^α ≤ n^{α+1} / (α + 1)` in the
   sublinear regime `-1 < α ≤ 0`, where `t ↦ t^α` is antitone.
+* `TauCeti.rpow_add_one_div_le_sum_range_add_one_rpow`: the reverse bound
+  `n^{α+1} / (α + 1) ≤ ∑_{j=1}^{n} j^α` for `0 ≤ α`, where `t ↦ t^α` is monotone.
+* `TauCeti.tendsto_sum_range_add_one_rpow_atTop`: `∑_{j=1}^{n} j^α → ∞` for `-1 ≤ α`.
 * `TauCeti.isBigO_sum_Ico_rpow_one_iff` and `TauCeti.isTheta_sum_Ico_rpow_one_iff`:
   `O(1)` and `Θ(1)` characterizations (`α < -1`).
 * `TauCeti.isBigO_sum_Ico_rpow_log_iff` and `TauCeti.isTheta_sum_Ico_rpow_log_iff`:
@@ -77,6 +82,28 @@ theorem sum_range_add_one_rpow_le {α : ℝ} (hα : -1 < α) (hα₀ : α ≤ 0)
     _ = (n : ℝ) ^ (α + 1) / (α + 1) := by
         rw [← sum_div, sum_range_sub (fun k : ℕ ↦ (k : ℝ) ^ (α + 1)) n, Nat.cast_zero,
           Real.zero_rpow hα₁.ne', sub_zero]
+
+/-- **Lower bound on partial sums of nonnegative real powers.** For `0 ≤ α` and every natural
+number `n`, `n^{α+1} / (α + 1) ≤ ∑_{j=1}^{n} j^α`: the sum dominates the integral of the monotone
+function `t ↦ t^α` over `[0, n]`. -/
+theorem rpow_add_one_div_le_sum_range_add_one_rpow {α : ℝ} (hα : 0 ≤ α) (n : ℕ) :
+    (n : ℝ) ^ (α + 1) / (α + 1) ≤ ∑ j ∈ range n, ((j : ℝ) + 1) ^ α := by
+  have hmono : MonotoneOn (fun x : ℝ ↦ x ^ α) (Set.Icc 0 (0 + n)) :=
+    fun x hx y _ hxy ↦ Real.rpow_le_rpow hx.1 hxy hα
+  have h := hmono.integral_le_sum
+  rw [integral_rpow (Or.inl (by linarith)), zero_add, Real.zero_rpow (by linarith),
+    sub_zero] at h
+  simpa [add_comm] using h
+
+/-- For `-1 ≤ α`, the partial sums `∑_{j=1}^{n} j^α` tend to infinity, since the series
+`∑ j^α` diverges. -/
+theorem tendsto_sum_range_add_one_rpow_atTop {α : ℝ} (hα : -1 ≤ α) :
+    Tendsto (fun n : ℕ ↦ ∑ j ∈ range n, ((j : ℝ) + 1) ^ α) atTop atTop := by
+  refine (not_summable_iff_tendsto_nat_atTop_of_nonneg fun j ↦ by positivity).1 ?_
+  have h : ¬Summable fun n : ℕ ↦ (n : ℝ) ^ α := by
+    rw [Real.summable_nat_rpow]
+    linarith
+  simpa using (summable_nat_add_iff 1 (f := fun n : ℕ ↦ (n : ℝ) ^ α)).not.2 h
 
 /-- **Explicit upper bound on partial sums of real powers.** For `-1 < α` and every natural number
 `n`, `∑ j ∈ Ico 1 n, (j : ℝ) ^ α ≤ (n : ℝ) ^ (α + 1) / (α + 1)`. -/
@@ -120,21 +147,10 @@ private theorem isBigO_rpow_add_one_sum_Ico_rpow {α : ℝ} (hα : -1 < α) :
   rcases le_total 0 α with hα₀ | hα₀
   · refine .of_bound ((2 : ℝ) ^ (α + 1) * (α + 1)) ?_
     filter_upwards [eventually_ge_atTop 2] with n hn
-    have hstep : ∀ j ∈ Ico 1 n,
-        ((j : ℝ) ^ (α + 1) - ((j - 1 : ℕ) : ℝ) ^ (α + 1)) / (α + 1) ≤ (j : ℝ) ^ α := by
-      intro j hj
-      have h := Real.rpow_add_mul_rpow_sub_one_mul_sub_le_rpow (p := α + 1)
-        (u := (j - 1 : ℕ)) (v := j) (by linarith) (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-      rw [add_sub_cancel_right, Nat.cast_sub (mem_Ico.mp hj).1, Nat.cast_one] at h
-      rw [div_le_iff₀ hα₁, Nat.cast_sub (mem_Ico.mp hj).1, Nat.cast_one]
-      linarith
     have htel : (((n - 1 : ℕ) : ℝ) ^ (α + 1)) / (α + 1) ≤ ∑ j ∈ Ico 1 n, (j : ℝ) ^ α := by
-      have hs := sum_le_sum hstep
-      have ht : ∑ j ∈ Ico 1 n, ((j : ℝ) ^ (α + 1) - ((j - 1 : ℕ) : ℝ) ^ (α + 1)) =
-          ((n - 1 : ℕ) : ℝ) ^ (α + 1) - (0 : ℝ) ^ (α + 1) := by
-        simpa only [Nat.add_sub_cancel, Nat.sub_self, Nat.cast_zero] using
-          sum_Ico_sub (fun k : ℕ ↦ ((k - 1 : ℕ) : ℝ) ^ (α + 1)) (by omega : 1 ≤ n)
-      rwa [← sum_div, ht, Real.zero_rpow hα₁.ne', sub_zero] at hs
+      refine (rpow_add_one_div_le_sum_range_add_one_rpow hα₀ (n - 1)).trans_eq ?_
+      rw [sum_Ico_eq_sum_range]
+      exact sum_congr rfl fun j _ ↦ by rw [Nat.cast_add, Nat.cast_one, add_comm]
     have hhalf : (n : ℝ) / 2 ≤ ((n - 1 : ℕ) : ℝ) := by
       rw [Nat.cast_sub (by omega), Nat.cast_one]
       have : (2 : ℝ) ≤ n := by exact_mod_cast hn

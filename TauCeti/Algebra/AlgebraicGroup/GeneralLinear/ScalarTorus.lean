@@ -28,6 +28,10 @@ the universally central quotient point of the center is a scalar point
 
 * `TauCeti.GeneralLinear.weightCocharacterPoints_const_one`: the weight cocharacter with all
   weights `1` is the scalar-matrix map on points.
+* `TauCeti.GeneralLinear.weightCocharacter_const_one_surjective`: for `0 < n` the coordinate map of
+  `t ↦ t • 1` is surjective, that is, `𝔾ₘ → GLₙ` is a closed immersion.
+* `TauCeti.GeneralLinear.scalarTorusCoordinateMap`: the same homomorphism from the diagonalizable
+  group `D(ℤ)`; it is central by `TauCeti.GeneralLinear.isCentralPoint_scalarTorusCoordinateMap`.
 * `TauCeti.GeneralLinear.mem_centerDefiningIdeal_iff`: a coordinate function lies in the center
   ideal of `GLₙ` exactly when it vanishes on scalar matrices.
 * `TauCeti.GeneralLinear.ker_weightCocharacter_const_one`: the center ideal of `GLₙ` is the kernel
@@ -54,6 +58,55 @@ theorem weightCocharacterPoints_const_one {A : Type w} [CommRing A] [Algebra R A
   rw [pointsMulEquiv_weightCocharacterPoints, pointsMulEquiv_scalarTorusPoints]
   ext i j
   simp [Matrix.diagonal_apply]
+
+variable {n} in
+/-- **The scalar matrices form a closed subgroup isomorphic to `𝔾ₘ`**: for `0 < n` the coordinate
+map `R[GLₙ] → R[T;T⁻¹]` of `t ↦ t • 1` is surjective. -/
+theorem weightCocharacter_const_one_surjective (hn : 0 < n) :
+    Function.Surjective (weightCocharacter (R := R) (N := n) fun _ ↦ 1) := by
+  refine weightCocharacter_surjective _ ((Ideal.eq_top_iff_one _).2 ?_)
+  exact Submodule.subset_span ⟨⟨0, hn⟩, rfl⟩
+
+section DiagonalizableGroup
+
+variable (R)
+
+/-- The homomorphism `𝔾ₘ → GLₙ` of scalar matrices, with `𝔾ₘ` written as the diagonalizable group
+`D(ℤ)`: the cocharacter with every weight equal to `1`, with values in the monoid algebra of
+`Multiplicative ℤ` instead of `R[T;T⁻¹]`. -/
+noncomputable def scalarTorusCoordinateMap :
+    coordinateHopfAlgebra R n →ₐc[R] MonoidAlgebra R (Multiplicative ℤ) :=
+  (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp
+    (weightCocharacter fun _ ↦ 1)
+
+/-- `scalarTorusCoordinateMap` is the weight cocharacter with every weight equal to `1`, followed by
+the identification of `R[T;T⁻¹]` with the monoid algebra of `Multiplicative ℤ`. -/
+theorem scalarTorusCoordinateMap_def : scalarTorusCoordinateMap R n =
+    (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp
+      (weightCocharacter fun _ ↦ 1) :=
+  (rfl)
+
+variable {R n} in
+/-- On points, `scalarTorusCoordinateMap` is the scalar-matrix map. -/
+theorem mapDomain_scalarTorusCoordinateMap {A : Type*} [CommRing A] [Algebra R A]
+    (t : WithConv (MonoidAlgebra R (Multiplicative ℤ) →ₐ[R] A)) :
+    BialgHom.mapDomain (scalarTorusCoordinateMap R n) t = scalarTorusPoints n
+      (BialgHom.mapDomain (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom t) := by
+  rw [scalarTorusCoordinateMap_def, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
+    mapDomain_weightCocharacter, weightCocharacterPoints_const_one]
+
+/-- Scalar matrices are central, over every commutative ring. -/
+theorem isCentralPoint_scalarTorusCoordinateMap :
+    HopfAlgebra.IsCentralPoint (toConv (scalarTorusCoordinateMap R n).toAlgHom) := by
+  have h := mapDomain_scalarTorusCoordinateMap (n := n)
+    (toConv (AlgHom.id R (MonoidAlgebra R (Multiplicative ℤ))))
+  have e : BialgHom.mapDomain (scalarTorusCoordinateMap R n) (toConv (AlgHom.id R _)) =
+      toConv (scalarTorusCoordinateMap R n).toAlgHom :=
+    ofConv_injective (AlgHom.ext fun x ↦ by simp)
+  rw [← e, h]
+  exact scalarTorusPoints_isCentralPoint n _
+
+end DiagonalizableGroup
 
 section Field
 

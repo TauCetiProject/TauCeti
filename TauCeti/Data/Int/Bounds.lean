@@ -13,6 +13,8 @@ import Mathlib.Basic.Finite.Prod
 
 A single natural number bounds the difference of any two values of a finite family.
 `sub_le_induction` gives induction on an upper bound for the difference `μ j - μ i`.
+`forall_eq_zero_or_one_or_forall_eq_zero_or_neg_one` describes the families with values between `-1`
+and `1` whose differences are at most `1`: the values are all `0` or `1`, or all `0` or `-1`.
 -/
 
 /-- A finite family of distinct integers can be written as distinct natural number
@@ -50,5 +52,18 @@ public theorem sub_le_induction {ι : Type*} (μ : ι → ℤ) (motive : ι → 
     rcases (by omega : μ j - μ i ≤ n ∨ μ j - μ i = (n : ℤ) + 1) with h | h
     · exact ih i j h
     · exact step n ih i j h
+
+/-- If the values of a family of integers lie between `-1` and `1` and differ by at most `1`, then
+they are all `0` or `1`, or all `0` or `-1`. -/
+public theorem forall_eq_zero_or_one_or_forall_eq_zero_or_neg_one {ι : Sort*} {z : ι → ℤ}
+    (h₁ : ∀ j, -1 ≤ z j ∧ z j ≤ 1) (h₂ : ∀ i j, z i - z j ≤ 1) :
+    (∀ j, z j = 0 ∨ z j = 1) ∨ ∀ j, z j = 0 ∨ z j = -1 := by
+  refine or_iff_not_imp_left.2 fun h j ↦ ?_
+  push Not at h
+  obtain ⟨i, hi⟩ := h
+  have := h₁ i
+  have := h₁ j
+  have := h₂ j i
+  omega
 
 end TauCeti

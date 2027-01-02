@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Center
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
-import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
 
 /-!
 # The centre of the unipotent radical
@@ -51,8 +50,6 @@ homomorphisms `N → 𝔾ₐ`, and a point `n` of `N` is read as the linear form
   `G`, it is a connected normal smooth unipotent subgroup.
 * `TauCeti.FiniteTypeCommHopfAlgCat.unipotentRadicalCenterVectorGroupEquiv`: in characteristic
   zero, the identification of the centre with the vector group on its primitive elements.
-* `TauCeti.FiniteTypeCommHopfAlgCat.finite_skewPrimitive_unipotentRadicalCenter`:
-  in characteristic zero, the space of these primitive elements is finite-dimensional.
 * `TauCeti.FiniteTypeCommHopfAlgCat.unipotentRadicalCenterConjLinearAut`: in characteristic
   zero, the action of `G` on the reduced connected centre of its unipotent radical by
   conjugation, as linear automorphisms.
@@ -132,18 +129,6 @@ theorem unipotentRadicalCenterVectorGroupEquiv_ι
     unipotentRadicalCenterVectorGroupEquiv G (SymmetricAlgebra.ι k _ p) = p := by
   rw [unipotentRadicalCenterVectorGroupEquiv, BialgEquiv.coe_ofBijective]
   exact SymmetricAlgebra.liftBialgHom_ι _ (fun p ↦ p.property) p
-
-/-- In characteristic zero, the space of primitive elements of the coordinate Hopf algebra of the
-reduced connected centre of the unipotent radical is finite-dimensional: the centre is the vector
-group on this space, and it is of finite type. -/
-instance finite_skewPrimitive_unipotentRadicalCenter :
-    Module.Finite k (Coalgebra.skewPrimitive k
-      (1 : G ⧸ (unipotentRadicalDefiningIdeal G).reducedConnectedCenter.toIdeal) 1) := by
-  have : Algebra.FiniteType k (SymmetricAlgebra k (Coalgebra.skewPrimitive k
-      (1 : G ⧸ (unipotentRadicalDefiningIdeal G).reducedConnectedCenter.toIdeal) 1)) :=
-    Algebra.FiniteType.equiv inferInstance
-      (unipotentRadicalCenterVectorGroupEquiv G).toAlgEquiv.symm
-  exact SymmetricAlgebra.module_finite_of_finiteType k _
 
 /-- **A group acts linearly on the centre of its unipotent radical.** Over an algebraically
 closed field of characteristic zero, let `N` be the reduced connected centre of the unipotent

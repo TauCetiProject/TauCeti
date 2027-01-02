@@ -80,6 +80,8 @@ The units of the value group are divisible as soon as, for every prime `ℓ`, ev
   is nonzero and divides all the others in `O`.
 * `ValuationSubring.eq_of_le_of_nonunits_le`: a valuation subring equals any valuation subring
   dominating it.
+* `ValuationSubring.exists_mem_mul_eq_one_iff`: an element of `A` has a multiple in `A` equal to
+  `1` exactly when it lies outside the maximal ideal.
 * `ValuationSubring.coe_mem_iff_of_le`: a nonzero element lies in a coarsening `S` of `A` exactly
   when it lies in `A` or is a unit of `S`.
 * `ValuationSubring.mem_sup_iff`: the elements of `A ⊔ B` are the products `a * b` with `a ∈ A` and
@@ -94,16 +96,21 @@ The units of the value group are divisible as soon as, for every prime `ℓ`, ev
 * `ValuationSubring.isCoatom_toSubring`: a proper valuation subring of Krull dimension at most one
   is maximal among proper subrings, by Mathlib’s `ValuationSubring.ofLE` and
   `ValuationSubring.eq_of_lt`; `ValuationSubring.toSubring_ofLE` identifies the underlying overring.
-* `ValuationSubring.isLocalHom_restrict`: a valuation subring dominates its pullback.
+* `ValuationSubring.isLocalHom_restrict`: a valuation subring dominates its pullback;
+  `ValuationSubring.isLocalHom_algebraMap_comap` is the instance form, for the scoped algebra
+  structure `ValuationSubring.algebraComap`.
 * `ValuationSubring.comap_span_singleton_restrict`: divisibility in a pulled-back valuation subring
   is detected after pushing forward, so its quotient by `a` embeds into the quotient by `f a`.
 * `ValuationSubring.under_maximalIdeal_comap`: for the scoped algebra structure
   `ValuationSubring.algebraComap` of `A.comap f` on `A`, the maximal ideal of `A` lies over that of
   `A.comap f`.
-* `ValuationSubring.smulCommClass_comap`: if the actions of `G` and `K` on `L` commute and `G`
-  preserves `A`, then the actions of `G` and `A ∩ K` on `A` commute.
-* `ValuationSubring.isInvariant_comap`: if every `G`-invariant element of `L` comes from `K` and `G`
-  preserves `A`, then every `G`-invariant element of `A` comes from `A ∩ K`.
+* `ValuationSubring.smulCommClass_comap_of_coe_smul` and
+  `ValuationSubring.isInvariant_comap_of_coe_smul`: for any action of `G` on `A` restricting one on
+  `L`, the actions of `G` and `A ∩ K` on `A` commute if those of `G` and `K` on `L` do, and every
+  `G`-invariant element of `A` comes from `A ∩ K` if every `G`-invariant element of `L` comes from
+  `K`.
+* `ValuationSubring.smulCommClass_comap` and `ValuationSubring.isInvariant_comap`: the same for the
+  action of `G` on a `G`-invariant `A` by restriction, as instances.
 * `ValuationSubring.continuousSMul_of_isOpen_stabilizer`: if `G` acts on `L` and preserves `A`, and
   the stabilizers of the elements of `A` are open, then `G` acts continuously on the discrete `A`.
 * `ValuationSubring.comap_eq_of_map_maximalIdeal_le`: a valuation subring `W` of `L` pulls back to
@@ -174,6 +181,8 @@ The units of the value group are divisible as soon as, for every prime `ℓ`, ev
 * `ValuationSubring.relIndex_leAddSubgroup_mul`: for `x`, `y` in `A` with `y ≠ 0`, the relative
   index of `{z | v z ≤ v (x y)}` in `A` is the product of those of `{z | v z ≤ v x}` and
   `{z | v z ≤ v y}`.
+* `ValuationSubring.relIndex_leAddSubgroup_pow`: the index for a nonzero uniformizer power
+  is the corresponding power of the residue field cardinality.
 * `ValuationSubring.residue_pow_eq_self_iff`: the residue of `x ∈ A` satisfies `x ^ q = x`
   exactly when `|x ^ q - x| < 1`.
 * `ValuationSubring.forall_pow_eq_self_residueField_iff`: the identity `x ^ q = x` holds on the
@@ -447,6 +456,14 @@ theorem mul_mem_nonunits_left (A : ValuationSubring K) {y s : K} (hs : s ∈ A)
   rw [mul_comm]
   exact A.mul_mem_nonunits_right hy hs
 
+/-- For an element `u` of a valuation subring `A`, some multiple of `u` by an element of `A` equals
+`1` exactly when `u` is a unit of `A`, that is, when `u` is not in the maximal ideal. -/
+theorem exists_mem_mul_eq_one_iff (A : ValuationSubring K) (u : A) :
+    (∃ a ∈ A, a * (u : K) = 1) ↔ u ∉ maximalIdeal A := by
+  rw [notMem_maximalIdeal, isUnit_iff_exists_inv']
+  exact ⟨fun ⟨a, ha, h⟩ ↦ ⟨⟨a, ha⟩, Subtype.ext h⟩,
+    fun ⟨b, hb⟩ ↦ ⟨b, b.property, congrArg Subtype.val hb⟩⟩
+
 section Comap
 
 variable (A : ValuationSubring L) (f : K →+* L)
@@ -461,6 +478,11 @@ variable {A f} in
 @[simp]
 theorem coe_algebraMap_comap (x : A.comap f) : ((algebraMap (A.comap f) A x : A) : L) = f x :=
   (rfl)
+
+/-- The algebra map of `algebraComap` is a local homomorphism: a valuation subring dominates its
+pullback. Scoped, like `algebraComap`. -/
+scoped instance isLocalHom_algebraMap_comap : IsLocalHom (algebraMap (A.comap f) A) :=
+  isLocalHom_restrict A f rfl
 
 /-- The maximal ideal of `A` lies over the maximal ideal of the pullback `A.comap f`. -/
 theorem under_maximalIdeal_comap :
@@ -490,26 +512,42 @@ theorem coe_smul_of_isInvariantSubring {G : Type*} [Monoid G] [MulSemiringAction
     ((g • x : A) : L) = g • (x : L) :=
   (rfl)
 
+/-- If `G` acts on a valuation subring `A` by restricting an action on `L` that commutes with that
+of `K`, then the actions of `G` and of `A ∩ K` on `A` commute. -/
+theorem smulCommClass_comap_of_coe_smul {G : Type*} [Monoid G] [MulSemiringAction G L]
+    [Algebra K L] [SMulCommClass G K L] (A : ValuationSubring L) [MulSemiringAction G A]
+    (h : ∀ (g : G) (x : A), ((g • x : A) : L) = g • (x : L)) :
+    SMulCommClass G (A.comap (algebraMap K L)) A :=
+  ⟨fun g r x ↦ Subtype.ext <| by
+    -- both actions on `A` are restrictions of those on `L`
+    simp only [Algebra.smul_def, MulMemClass.coe_mul, h, coe_algebraMap_comap, smul_mul',
+      smul_algebraMap]⟩
+
+/-- If `G` acts on a valuation subring `A` by restricting an action on `L` whose invariant elements
+all come from `K`, then every `G`-invariant element of `A` comes from `A ∩ K`. -/
+theorem isInvariant_comap_of_coe_smul {G : Type*} [Group G] [MulSemiringAction G L] [Algebra K L]
+    [Algebra.IsInvariant K L G] (A : ValuationSubring L) [MulSemiringAction G A]
+    (h : ∀ (g : G) (x : A), ((g • x : A) : L) = g • (x : L)) :
+    Algebra.IsInvariant (A.comap (algebraMap K L)) A G :=
+  ⟨fun x hx ↦ by
+    obtain ⟨y, hy⟩ := Algebra.IsInvariant.isInvariant (A := K) (G := G) (x : L)
+      fun g ↦ by rw [← h, hx g]
+    exact ⟨⟨y, mem_comap.2 (hy ▸ x.property)⟩,
+      Subtype.ext <| (coe_algebraMap_comap _).trans hy⟩⟩
+
 /-- If the actions of `G` and `K` on `L` commute, then so do those of `G` and of `A ∩ K` on a
 `G`-invariant valuation subring `A`. -/
 scoped instance smulCommClass_comap {G : Type*} [Monoid G] [MulSemiringAction G L] [Algebra K L]
     [SMulCommClass G K L] (A : ValuationSubring L) [IsInvariantSubring G A.toSubring] :
     SMulCommClass G (A.comap (algebraMap K L)) A :=
-  ⟨fun g r x ↦ Subtype.ext <| by
-    -- both actions on `A` are restrictions of those on `L`
-    simp only [Algebra.smul_def, MulMemClass.coe_mul, coe_smul_of_isInvariantSubring,
-      coe_algebraMap_comap, smul_mul', smul_algebraMap]⟩
+  smulCommClass_comap_of_coe_smul A (coe_smul_of_isInvariantSubring A)
 
 /-- If every `G`-invariant element of `L` comes from `K`, then every `G`-invariant element of a
 `G`-invariant valuation subring `A` comes from `A ∩ K`. -/
 scoped instance isInvariant_comap {G : Type*} [Group G] [MulSemiringAction G L] [Algebra K L]
     [Algebra.IsInvariant K L G] (A : ValuationSubring L) [IsInvariantSubring G A.toSubring] :
     Algebra.IsInvariant (A.comap (algebraMap K L)) A G :=
-  ⟨fun x hx ↦ by
-    obtain ⟨y, hy⟩ := Algebra.IsInvariant.isInvariant (A := K) (G := G) (x : L)
-      fun g ↦ by rw [← coe_smul_of_isInvariantSubring, hx g]
-    exact ⟨⟨y, mem_comap.2 (hy ▸ x.property)⟩,
-      Subtype.ext <| (coe_algebraMap_comap _).trans hy⟩⟩
+  isInvariant_comap_of_coe_smul A (coe_smul_of_isInvariantSubring A)
 
 /-- A topological group `G` acts continuously on a `G`-invariant valuation subring `A` with the
 discrete topology when the stabilizers in `G` of the elements of `A` are open. -/
@@ -1109,6 +1147,24 @@ theorem relIndex_leAddSubgroup_mul {K : Type*} [Field K] (A : ValuationSubring K
   congr 1
   rw [← AddSubgroup.relIndex_map_map_of_injective (A.valuation.leAddSubgroup (A.valuation x))
     (A.valuation.leAddSubgroup 1) hf, hmap, hmap, one_mul]
+
+/-- The additive index of the subgroup of elements of valuation at most that of `ϖ ^ n`
+is the `n`th power of the residue field cardinality for a nonzero uniformizer `ϖ`. -/
+theorem relIndex_leAddSubgroup_pow {K : Type*} [Field K] (A : ValuationSubring K)
+    {ϖ : K} (hϖ_lt : A.valuation ϖ < 1)
+    (hϖ_max : ∀ x : K, A.valuation x < 1 → A.valuation x ≤ A.valuation ϖ)
+    (hϖ_ne : ϖ ≠ 0) (n : ℕ) :
+    (A.valuation.leAddSubgroup (A.valuation (ϖ ^ n))).relIndex A.toSubring.toAddSubgroup =
+      Nat.card (IsLocalRing.ResidueField A) ^ n := by
+  have hpos : 0 < A.valuation ϖ := by simp [pos_iff_ne_zero, hϖ_ne]
+  induction n with
+  | zero => rw [pow_zero, map_one, relIndex_leAddSubgroup_one, pow_zero]
+  | succ n ih =>
+    have hn : A.valuation (ϖ ^ n) ≤ 1 := by
+      rw [map_pow]
+      exact pow_le_one₀ hpos.le hϖ_lt.le
+    rw [pow_succ, A.relIndex_leAddSubgroup_mul hn hϖ_lt.le hϖ_ne, ih,
+      A.relIndex_leAddSubgroup_eq_card_residueField hϖ_lt hϖ_max, pow_succ]
 
 /-- The residue of `x ∈ A` satisfies `x ^ q = x` exactly when `|x ^ q - x| < 1`. -/
 theorem residue_pow_eq_self_iff {K : Type*} [Field K] (A : ValuationSubring K) (x : A) (q : ℕ) :

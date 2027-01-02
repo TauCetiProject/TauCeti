@@ -39,6 +39,8 @@ For the inhomogeneous partition `ψ₀ = φ, ψ₁, ψ₂, …` summing to `1` o
   where `ρ ξ ≤ 2 ^ (b - 1) * r`, and `R ≤ 2 ^ n * r` with `0 ≤ r`, then `f` and `g` have disjoint
   supports once `a + n + 1 ≤ b`.
 * `ContDiffBump.exists_rOut_lt_two_pow_mul_rIn`: `φ.rOut < 2^N φ.rIn` for some `N`.
+* `TauCeti.two_pow_mul_div_one_add_le`: if `R ≤ 2^N a`, shrinking the ball of radius `2^m R` by a
+  factor `1 + t` separates it from the sphere of radius `2^{m+N} a`.
 * `ContDiffBump.littlewoodPaley`: the dyadic cutoff `ψⱼ`.
 * `ContDiffBump.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply`: `ψⱼ` is the rescaling
   `ψ₀ (2^{-j} ·)`, and so the cutoff `(2π‖ξ‖)^s ψⱼ ξ` weighted by a Riesz symbol is `(2^j)^s` times
@@ -112,6 +114,19 @@ theorem mul_eq_zero_of_dyadic_support {α : Type*} {f g ρ : α → ℝ} {a b : 
       _ = 2 ^ (a + n) * r := by rw [zpow_add₀ two_ne_zero, zpow_natCast, mul_assoc]
       _ ≤ 2 ^ (b - 1) * r :=
           mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ one_le_two (by omega)) hr
+
+/-- **Shrinking a ball that touches a dyadic annulus.** If `R ≤ 2^N a`, then for `0 ≤ t ≤ 1` the
+ball of radius `2^m R / (1 + t)` lies inside the ball of radius `2^{m+N} a` with a relative gap of
+at least `t / 2`. -/
+theorem two_pow_mul_div_one_add_le {R a : ℝ} (ha : 0 ≤ a) {N : ℕ} (hN : R ≤ 2 ^ N * a) (m : ℕ)
+    {t : ℝ} (ht : 0 ≤ t) (ht' : t ≤ 1) :
+    2 ^ m * (R / (1 + t)) ≤ 2 ^ (m + N) * a * (1 - t / 2) := by
+  calc 2 ^ m * (R / (1 + t)) ≤ 2 ^ m * (2 ^ N * a / (1 + t)) := by gcongr
+    _ = 2 ^ (m + N) * a * (1 / (1 + t)) := by rw [pow_add]; ring
+    _ ≤ _ := by
+      gcongr
+      rw [div_le_iff₀ (by linarith)]
+      nlinarith
 
 end TauCeti
 

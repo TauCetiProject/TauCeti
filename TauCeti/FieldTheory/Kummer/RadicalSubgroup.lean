@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.GroupTheory.Torsion
 import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.GroupTheory.FiniteAbelian.Generators
 
 /-!
 # Radicals in a field extension
@@ -48,5 +49,25 @@ theorem range_unitsMap_le_radicalSubgroup :
     (Units.map (algebraMap K L : K →* L)).range ≤ radicalSubgroup K L := by
   rintro _ ⟨c, rfl⟩
   exact mem_radicalSubgroup_iff.mpr ⟨1, Nat.one_pos, c, pow_one _⟩
+
+/-- A cyclic decomposition of the radical quotient lifts to radicals whose powers represent
+the corresponding cyclic coordinates. Each chosen radical raised to `n i` lies in the image
+of the base field. -/
+theorem _root_.MulEquiv.exists_radical_generator_lifts {ι : Type*} [DecidableEq ι] {n : ι → ℕ}
+    (e : (radicalSubgroup K L ⧸
+        (Units.map (algebraMap K L : K →* L)).range.subgroupOf (radicalSubgroup K L)) ≃*
+      ((i : ι) → Multiplicative (ZMod (n i)))) :
+    ∃ (t : ι → radicalSubgroup K L) (c : ι → K),
+      (∀ (i : ι) (k : ℕ), e (QuotientGroup.mk (t i ^ k)) =
+        Pi.mulSingle i (Multiplicative.ofAdd (k : ZMod (n i)))) ∧
+      (∀ i, ((t i).val : L) ^ n i = algebraMap K L (c i)) := by
+  let T := radicalSubgroup K L
+  obtain ⟨t, htp, hbase⟩ := e.exists_generator_lifts
+  have hx (i : ι) : ∃ c : K, ((t i).val : L) ^ n i = algebraMap K L c := by
+    simpa only [Set.mem_range, Subgroup.coe_pow, Units.val_pow_eq_pow_val, eq_comm] using
+      (mem_range_iff_exists_units_map_eq (algebraMap K L) ((t i ^ n i : T) : Lˣ)).mpr
+        (Subgroup.mem_subgroupOf.mp (hbase i))
+  choose c hc using hx
+  exact ⟨t, c, htp, hc⟩
 
 end TauCeti

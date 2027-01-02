@@ -58,21 +58,19 @@ theorem strictMono_eigenvalue : StrictMono fun n : ℕ ↦ ((n : ℝ) + 1) ^ 2 :
 /-- **The successive minimizers of the weighted pair** are the eigenvectors `(n + 1) eₙ`, with
 images `eₙ`. -/
 theorem isSuccessiveMinima_eigenvector : (weightedPair 𝕜).IsSuccessiveMinima (eigenvector 𝕜) := by
-  have hb (k : ℕ) : (weightedPair 𝕜).inclusion (eigenvector 𝕜 k) =
-      (default : HilbertBasis ℕ 𝕜 (L2 𝕜)) k := by
-    rw [weightedPair_inclusion, j_eigenvector, HilbertBasis.default_apply]
   refine CompactFormPair.isSuccessiveMinima_iff.2 fun n ↦
     ⟨CompactFormPair.mem_unitConstraint.2 ⟨?_, ?_⟩, ?_⟩
   · refine CompactFormPair.mem_successiveConstraint.2 fun k hk ↦ ?_
-    rw [hb, hb]
+    rw [inclusion_eigenvector, inclusion_eigenvector]
     exact (default : HilbertBasis ℕ 𝕜 (L2 𝕜)).orthonormal.inner_eq_zero hk.ne
   · rw [weightedPair_inclusion, j_eigenvector, norm_e]
   · refine CompactFormPair.isMinOn_energy_unitConstraint_iff.2 fun u hu ↦ ?_
     rw [energy_eigenvector]
-    refine CompactFormPair.mul_norm_sq_le_energy_of_forall_inner_eq_zero default hb
+    refine CompactFormPair.mul_norm_sq_le_energy_of_forall_inner_eq_zero default
+      inclusion_eigenvector
       (lam := fun n : ℕ ↦ ((n : ℝ) + 1) ^ 2) (fun k hk ↦ strictMono_eigenvalue.monotone hk)
       eigenvector_mem_formEigenspace fun k hk ↦ ?_
-    rw [← hb]
+    rw [← inclusion_eigenvector]
     exact CompactFormPair.mem_successiveConstraint.1 hu k hk
 
 /-- **Divergence of the eigenvalues does not give completeness**: the eigenvectors of even index

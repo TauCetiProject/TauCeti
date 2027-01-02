@@ -88,8 +88,9 @@ theorem coeFn_orbitIntertwiningMap (v : V) :
     π.orbitIntertwiningMap hπ v =ᵐ[haarProb G] fun g ↦ π g⁻¹ v :=
   coeFn_orbitLpCLM (fun g ↦ π g⁻¹) (memLp_apply_inv π hπ) v
 
-/-- **The orbit map is bounded below**: `‖v‖ ≤ C ‖J v‖` for a common bound `C` of the operators
-`π(g)`. -/
+/-- **The orbit map is bounded below**: there is a constant `C` with `‖v‖ ≤ C ‖J v‖` for all `v`.
+The proof takes for `C` a common bound of the operators `π(g)`; the statement asserts only that some
+such constant exists. -/
 theorem exists_antilipschitzWith_orbitIntertwiningMap :
     ∃ C : ℝ≥0, AntilipschitzWith C (π.orbitIntertwiningMap hπ) := by
   obtain ⟨C, hC⟩ := exists_norm_le_of_isCompact hπ isCompact_univ
@@ -110,9 +111,10 @@ end Orbit
 
 include hπ in
 /-- **Unitary models.** A strongly continuous representation of a compact group on a Hilbert space
-is equivalent to a strongly continuous unitary representation on a Hilbert space, namely the
-restriction of the left translations on `L²(G; V)` to the range of the orbit map. The Hilbert space
-`V` may be infinite-dimensional. -/
+is equivalent to a strongly continuous unitary representation on a Hilbert space. The proof takes
+the restriction of the left translations on `L²(G; V)` to the range of the orbit map; the statement
+asserts only that some such representation exists. The Hilbert space `V` may be
+infinite-dimensional. -/
 theorem exists_equiv_isUnitary :
     ∃ (H : Type max v w) (_ : NormedAddCommGroup H) (_ : InnerProductSpace 𝕜 H)
       (_ : CompleteSpace H) (σ : ContRepresentation 𝕜 G H),

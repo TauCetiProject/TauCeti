@@ -26,6 +26,8 @@ on the groups or on the representations.
   (`Representation.IndV.liftOfFamily_mk`).
 * `Representation.IndV.lift`: universe-polymorphic Frobenius reciprocity descent of a
   `G`-equivariant linear map `A →ₗ[k] B` to an `H`-equivariant linear map `IndV φ ρ →ₗ[k] B`.
+* `Representation.indLiftEquiv`: Frobenius reciprocity as a linear equivalence between the
+  intertwining maps `ind φ ρ → τ` and `ρ → τ.comp φ`, the unbundled form of `Rep.indResHomEquiv`.
 * `Representation.IndV.retract`: along an injective homomorphism `φ`, the `k`-linear left inverse
   `⟦φ x ⊗ a⟧ ↦ ρ x⁻¹ a` of the generator map `a ↦ ⟦1 ⊗ a⟧`, vanishing off the range of `φ`.
 * `Representation.IntertwiningMap.ind`: induction of an intertwining map along `φ`, the unbundled
@@ -404,6 +406,44 @@ theorem IndV.lift_comp_ind {τ : Representation k H B} (f : A →ₗ[k] B)
     rw [ind_mk, IndV.lift_mk, IndV.lift_mk]
     simp
   | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- **Frobenius reciprocity for an induced representation**: the `H`-equivariant maps from
+`Representation.ind φ ρ` to `τ` correspond to the `G`-equivariant maps from `ρ` to `τ.comp φ`. A map
+`F` corresponds to `a ↦ F ⟦1 ⊗ a⟧`, and `f` to `Representation.IndV.lift φ f`. This is the unbundled
+form of `Rep.indResHomEquiv`, with no universe constraint. -/
+noncomputable def indLiftEquiv (ρ : Representation k G A) (τ : Representation k H B) :
+    IntertwiningMap (ind φ ρ) τ ≃ₗ[k] IntertwiningMap ρ (τ.comp φ) where
+  toFun F := ⟨F.toLinearMap ∘ₗ IndV.mk φ ρ 1, fun g ↦ LinearMap.ext fun a ↦ by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, ← ind_apply_map_mk_one]
+    exact F.isIntertwining _ _ (φ g) _⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  invFun f := ⟨IndV.lift φ f.toLinearMap f.isIntertwining',
+    IndV.lift_comp_ind φ f.toLinearMap f.isIntertwining'⟩
+  left_inv F := by
+    refine IntertwiningMap.ext <| IndV.hom_ext_of_comp_mk_one φ
+      (IndV.lift_comp_ind φ _ (IntertwiningMap.isIntertwining' _)) F.isIntertwining' <|
+        LinearMap.ext fun a ↦ ?_
+    rw [LinearMap.comp_apply, IndV.lift_mk]
+    simp
+  right_inv f := by
+    refine IntertwiningMap.ext <| LinearMap.ext fun a ↦ ?_
+    rw [LinearMap.comp_apply, IndV.lift_mk]
+    simp
+
+/-- The map corresponding to `F` takes at `a` the value of `F` at the generator `⟦1 ⊗ a⟧`. -/
+@[simp]
+theorem indLiftEquiv_apply (ρ : Representation k G A) (τ : Representation k H B)
+    (F : IntertwiningMap (ind φ ρ) τ) (a : A) :
+    indLiftEquiv φ ρ τ F a = F (IndV.mk φ ρ 1 a) :=
+  (rfl)
+
+/-- The map out of the induced representation corresponding to `f` sends the generator `⟦h ⊗ a⟧` to
+`τ h⁻¹ (f a)`. -/
+theorem indLiftEquiv_symm_apply_mk (ρ : Representation k G A) (τ : Representation k H B)
+    (f : IntertwiningMap ρ (τ.comp φ)) (h : H) (a : A) :
+    (indLiftEquiv φ ρ τ).symm f (IndV.mk φ ρ h a) = τ h⁻¹ (f a) :=
+  IndV.lift_mk φ f.toLinearMap f.isIntertwining' h a
 
 namespace IntertwiningMap
 

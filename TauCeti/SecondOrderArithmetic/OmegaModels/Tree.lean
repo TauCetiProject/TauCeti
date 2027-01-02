@@ -12,7 +12,6 @@ public import TauCeti.Computability.SingleOracle.BitString
 public import TauCeti.Computability.SingleOracle.Characteristic
 public import TauCeti.SetTheory.Descriptive.WellFoundedTree
 import Mathlib.Data.Fintype.EquivFin
-import Mathlib.Data.List.GetD
 import TauCeti.Computability.Hierarchy.Post
 import TauCeti.Computability.Primrec.Basic
 import TauCeti.Computability.Primrec.List
@@ -73,6 +72,8 @@ the Turing jump `X'`, so `leftmostPath T` is computable in `X'`.
   infinite binary tree is an infinite path through it.
 * `TauCeti.SecondOrderArithmetic.isPi_one_isExtendable`: extendability in an `X`-computable binary
   tree is `Π⁰₁(X)`.
+* `TauCeti.SecondOrderArithmetic.isSigma_succ_finite_tree`: finiteness of a uniform family of
+  trees over a finite alphabet with `Σ⁰_{n+1}(X)` nonmembership is `Σ⁰_{n+1}(X)`.
 * `TauCeti.SecondOrderArithmetic.computableIn_jump_leftmostPath`,
   `TauCeti.SecondOrderArithmetic.IsInfiniteTree.exists_isPath_turingReducible_jump`: relativized
   Kleene's basis theorem—every infinite `X`-computable binary tree has an `X'`-computable leftmost
@@ -553,21 +554,43 @@ theorem isPi_one_isExtendable {X : Set ℕ} {T : Set (List Bool)}
     TauCeti.ArithmeticalHierarchy.IsPi X 1 (IsExtendable T) := by
   have hmem : TauCeti.ArithmeticalHierarchy.IsSigma X 0 (· ∈ T) :=
     turingReducible_encodeTree_iff.1 hTc
-  have hidx : Primrec fun q : (List Bool × ℕ) × ℕ =>
-      q.1.1 ++ (List.allBoolLists q.1.2).getD q.2 [] :=
-    Primrec.list_append.comp (Primrec.fst.comp Primrec.fst)
-      ((Primrec.list_getD ([] : List Bool)).comp
-        (Primrec.list_allBoolLists.comp (Primrec.snd.comp Primrec.fst)) Primrec.snd)
-  have hbound : ComputableIn {X.oracle} fun p : List Bool × ℕ => (List.allBoolLists p.2).length :=
-    (Primrec.list_length.comp (Primrec.list_allBoolLists.comp Primrec.snd)).computableIn
   have hmat : TauCeti.ArithmeticalHierarchy.IsSigma X 0
       (fun p : List Bool × ℕ => ∃ τ : List Bool, τ.length = p.2 ∧ p.1 ++ τ ∈ T) :=
-    ((hmem.preimage hidx.computableIn).exists_lt hbound).of_eq fun p => by
-      simp_rw [← List.mem_allBoolLists, List.exists_mem_iff_getElem]
-      exact exists_congr fun i =>
-        ⟨fun ⟨hi, h⟩ => ⟨hi, by rwa [← List.getD_eq_getElem _ [] hi]⟩,
-         fun ⟨hi, h⟩ => ⟨hi, by rwa [List.getD_eq_getElem _ [] hi]⟩⟩
+    ((hmem.preimage (Primrec.list_append.comp (Primrec.fst.comp Primrec.fst)
+        Primrec.snd).computableIn).exists_mem_list
+      (Primrec.list_allBoolLists.computableIn.comp ComputableIn.snd)).of_eq fun _ => by
+      simp only [List.mem_allBoolLists]
   exact TauCeti.ArithmeticalHierarchy.isPi_succ_iff.mpr ⟨_, hmat, fun _ => isExtendable_iff⟩
+
+/-- Finiteness of a uniform family of trees `T : ι → Descriptive.tree α` over a finite alphabet
+whose nonmembership relation `w ∉ T a` is `Σ⁰_{n+1}(X)` is a `Σ⁰_{n+1}(X)` predicate. -/
+theorem isSigma_succ_finite_tree {ι α : Type*} [Primcodable ι] [Finite α] [Primcodable α]
+    {X : Set ℕ} {n : ℕ} (T : ι → Descriptive.tree α)
+    (hT : TauCeti.ArithmeticalHierarchy.IsSigma X (n + 1) fun p : ι × List α => p.2 ∉ T p.1) :
+    TauCeti.ArithmeticalHierarchy.IsSigma X (n + 1) fun a : ι =>
+      (T a : Set (List α)).Finite := by
+  let : Fintype α := Fintype.ofFinite α
+  let l : List α := Finset.univ.toList
+  have hl : ∀ a : α, a ∈ l := fun a => Finset.mem_toList.2 (Finset.mem_univ a)
+  let level : ℕ → List (List α) := fun m => (List.replicate m l).sections
+  have hlevel : Primrec level :=
+    Primrec.list_sections.comp (Primrec.list_replicate.comp Primrec.id (Primrec.const l))
+  have hidx : Primrec fun q : (ι × ℕ) × ℕ => (q.1.1, (level q.1.2).getD q.2 []) :=
+    (Primrec.fst.comp Primrec.fst).pair
+      ((Primrec.list_getD ([] : List α)).comp
+        (hlevel.comp (Primrec.snd.comp Primrec.fst)) Primrec.snd)
+  have hbound : ComputableIn {X.oracle} fun p : ι × ℕ => (level p.2).length :=
+    (Primrec.list_length.comp (hlevel.comp Primrec.snd)).computableIn
+  have hall := (hT.preimage hidx.computableIn).forall_lt hbound
+  have hiff : ∀ p : ι × ℕ,
+      (∀ i < (level p.2).length, (level p.2).getD i [] ∉ T p.1) ↔
+      (∀ w : List α, w.length = p.2 → w ∉ T p.1) := fun p => by
+    have hmem : ∀ w : List α, w ∈ level p.2 ↔ w.length = p.2 := fun w => by
+      simp [level, List.mem_sections_replicate, hl]
+    simp_rw [← hmem, List.forall_mem_iff_getElem]
+    exact forall₂_congr fun i hi => by rw [List.getD_eq_getElem _ [] hi]
+  exact ((hall.of_eq hiff).exists_nat).of_eq fun a =>
+    (Descriptive.Tree.finite_iff_exists_forall_length_notMem (T a)).symm
 
 private theorem exists_computableIn_jump_nextBit {X : Set ℕ} {T : Set (List Bool)}
     (hTc : TuringReducible (encodeTree T).oracle X.oracle) :
@@ -685,7 +708,7 @@ theorem exists_code_computesCharFun_encodeTree_extendsBits :
     (Primrec.bool_toNat.comp <|
       Primrec.option_casesOn (Primrec.decode₂.comp Primrec.fst) (Primrec.const false) htest).of_eq
       fun q => by cases hd : Encodable.decode₂ (List Bool) q.1 <;> simp [g, hd]
-  obtain ⟨ca, hca⟩ := TauCeti.Oracle.Single.Code.exists_code_answers_apply hg
+  obtain ⟨ca, hca⟩ := TauCeti.Oracle.Single.Code.exists_code_answers_apply hg.to_comp
   obtain ⟨cp, hcp⟩ := TauCeti.Oracle.Single.Code.exists_code_of_computable (g := fun n =>
     Nat.pair n ((Encodable.decode₂ (List Bool) n).elim 0 List.length)) <|
     Primrec.to_comp <| Primrec₂.natPair.comp Primrec.id <|
@@ -694,9 +717,10 @@ theorem exists_code_computesCharFun_encodeTree_extendsBits :
         fun n => by cases Encodable.decode₂ (List Bool) n <;> simp
   refine ⟨.comp ca cp, fun X => TauCeti.Oracle.Single.computesCharFun_iff.2 (funext fun n => ?_)⟩
   classical
-  rw [Set.oracle_eq_indicator X, TauCeti.Oracle.Single.Code.eval_comp, hcp, PFun.some_bind, hca,
+  rw [Set.oracle_eq_indicator X, TauCeti.Oracle.Single.Code.eval_comp, hcp, PFun.some_bind,
+    hca _ (X.indicator 1) _ _ (fun _ _ => by simp),
     Set.oracle_apply, Set.indicator_apply]
-  simp only [Part.some_inj]
+  simp only [Part.some_inj, Encodable.encode_nat]
   cases hd : Encodable.decode₂ (List Bool) n with
   | none =>
     have hnot : n ∉ encodeTree {w : List Bool | X.ExtendsBits w} := by

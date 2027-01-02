@@ -1,0 +1,136 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.QuadraticForm.Wall.Arf
+
+/-!
+# Examples of Wall forms
+
+The diagonal condition and the refinement of a Wall form carry information which the pairing does
+not.
+
+## Main results
+
+* `TauCeti.WallQuadraticForm.not_exists_pairing_eq_mul`: the pairing `x y` on `ℤ` has no
+  refinement with `ε = 1`.
+* `TauCeti.WallQuadraticForm.not_isLagrangian_arfPlane`: the plane with both values of the
+  refinement one has no Lagrangian.
+* `TauCeti.WallQuadraticForm.eq_fst_or_snd_of_isLagrangian`: every Lagrangian of the
+  hyperbolic plane with `ε = 1` is one of the two coordinate Lagrangians.
+* `TauCeti.WallQuadraticForm.not_exists_pairing_eq_zmod_four` and
+  `TauCeti.WallQuadraticForm.skew_perfect_exists_polar_zmod_four`: over `ℤ/4` the diagonal
+  condition is not implied by the polar condition and the other axioms.
+
+## References
+
+* A. Ranicki, *Foundations of algebraic surgery*, §2.
+-/
+
+public section
+
+open Module Matrix
+
+namespace TauCeti
+namespace WallQuadraticForm
+
+/-- The pairing `x y` on `ℤ` is not even, so it underlies no Wall form with `ε = 1`. -/
+theorem not_exists_pairing_eq_mul :
+    ¬∃ Q : WallQuadraticForm ℤ 1 ℤ, ∀ x y, Q.pairing x y = x * y := by
+  rintro ⟨Q, h⟩
+  obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (Q.refinement 1)
+  have h' := Q.pairing_self 1 a ha
+  rw [h] at h'
+  omega
+
+/-- The plane with both values of the refinement one has no Lagrangian, although its pairing is
+that of the hyperbolic plane. -/
+theorem not_isLagrangian_arfPlane (L : Submodule ℤ (Fin 1 ⊕ Fin 1 → ℤ)) :
+    ¬arfPlane.IsLagrangian L := fun hL ↦ by
+  have h := Equivalent.arf_eq (hL.equivalent_hyperbolicFin (ε := -1))
+  rw [arf_arfPlane, arf_hyperbolic] at h
+  exact one_ne_zero h
+
+/-- Two copies of the plane with both values of the refinement one have Arf invariant zero. -/
+theorem arf_prod_arfPlane : (arfPlane.prod arfPlane).arf = 0 := by
+  rw [arf_prod, arf_arfPlane]
+  decide
+
+/-- Every Lagrangian of the hyperbolic plane with `ε = 1` is a coordinate Lagrangian. -/
+theorem eq_fst_or_snd_of_isLagrangian {L : Submodule ℤ (ℤ × Dual ℤ ℤ)}
+    (hL : (hyperbolic ℤ ℤ (one_pow 2)).IsLagrangian L) :
+    L = Submodule.fst ℤ ℤ (Dual ℤ ℤ) ∨ L = Submodule.snd ℤ ℤ (Dual ℤ ℤ) := by
+  have hself (x : ℤ × Dual ℤ ℤ) (hx : x ∈ L) : x.1 = 0 ∨ x.2 = 0 := by
+    have h := hL.refinement_eq_zero x hx
+    rw [hyperbolic_refinement, Ideal.Quotient.eq_zero_iff_mem, sub_self,
+      Ideal.span_singleton_zero, Ideal.mem_bot] at h
+    have h' : x.1 * x.2 1 = 0 := by rw [← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one, h]
+    refine (mul_eq_zero.1 h').imp id fun h0 ↦ LinearMap.ext_ring ?_
+    rw [h0, LinearMap.zero_apply]
+  have hpair (x y : ℤ × Dual ℤ ℤ) (hx : x ∈ L) (hy : y ∈ L) (hx1 : x.1 ≠ 0) : y.2 = 0 := by
+    have h := hL.apply_eq_zero hx hy
+    have hx2 : x.2 = 0 := (hself x hx).resolve_left hx1
+    rw [hyperbolic_pairing, hx2, LinearMap.zero_apply, zero_add, one_mul] at h
+    have h' : x.1 * y.2 1 = 0 := by rw [← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one, h]
+    refine LinearMap.ext_ring ?_
+    rw [(mul_eq_zero.1 h').resolve_left hx1, LinearMap.zero_apply]
+  by_cases h : ∃ x ∈ L, x.1 ≠ 0
+  · obtain ⟨x, hx, hx1⟩ := h
+    have hle : L ≤ Submodule.fst ℤ ℤ (Dual ℤ ℤ) := fun y hy ↦
+      Submodule.mem_fst.2 (hpair x y hx hy hx1)
+    refine .inl (le_antisymm hle fun z hz ↦ hL.mem_iff.2 fun y hy ↦ ?_)
+    simp [Submodule.mem_fst.1 hz, Submodule.mem_fst.1 (hle hy)]
+  · push Not at h
+    have hle : L ≤ Submodule.snd ℤ ℤ (Dual ℤ ℤ) := fun y hy ↦ Submodule.mem_snd.2 (h y hy)
+    refine .inr (le_antisymm hle fun z hz ↦ hL.mem_iff.2 fun y hy ↦ ?_)
+    simp [Submodule.mem_snd.1 hz, Submodule.mem_snd.1 (hle hy)]
+
+/-- Over `ℤ/4` with `ε = -1` the pairing `(2 1; -1 2)` underlies no Wall form: the diagonal
+condition excludes it. -/
+theorem not_exists_pairing_eq_zmod_four : ¬∃ Q : WallQuadraticForm (ZMod 4) (-1) (Fin 2 → ZMod 4),
+      ∀ x y, Q.pairing x y = x ⬝ᵥ !![2, 1; -1, 2] *ᵥ y := by
+  rintro ⟨Q, h⟩
+  obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (Q.refinement (Pi.single 0 1))
+  have h' := Q.pairing_self _ a ha
+  rw [h, mulVec_single_one, single_one_dotProduct, add_neg_cancel, zero_mul] at h'
+  exact absurd h' (by decide)
+
+/-- Over `ℤ/4` with `ε = -1` the pairing `(2 1; -1 2)` is skew-symmetric and perfect, and its
+class modulo two is the polar of the refinement given by the class of `x 0 * x 1`, so that only
+the diagonal condition of a Wall form fails. -/
+theorem skew_perfect_exists_polar_zmod_four : (∀ x y : Fin 2 → ZMod 4,
+      y ⬝ᵥ !![2, 1; -1, 2] *ᵥ x = -1 * (x ⬝ᵥ !![2, 1; -1, 2] *ᵥ y)) ∧
+      Function.Bijective (toBilin' (!![2, 1; -1, 2] : Matrix (Fin 2) (Fin 2) (ZMod 4))) ∧
+      ∃ μ : QuadraticMap (ZMod 4) (Fin 2 → ZMod 4) (ZMod 4 ⧸ Ideal.span {1 - (-1 : ZMod 4)}),
+        (∀ x, μ x = Ideal.Quotient.mk (Ideal.span {1 - (-1 : ZMod 4)}) (x 0 * x 1)) ∧
+          ∀ x y, QuadraticMap.polar μ x y =
+            Ideal.Quotient.mk (Ideal.span {1 - (-1 : ZMod 4)}) (x ⬝ᵥ !![2, 1; -1, 2] *ᵥ y) := by
+  have h4 : (4 : ZMod 4) = 0 := by decide
+  refine ⟨fun x y ↦ ?_, ?_, (Ideal.Quotient.mkₐ (ZMod 4)
+    (Ideal.span {1 - (-1 : ZMod 4)})).toLinearMap.compQuadraticMap (QuadraticMap.proj 0 1),
+    fun x ↦ rfl, fun x y ↦ ?_⟩
+  · simp [dotProduct, mulVec, Fin.sum_univ_two]
+    linear_combination (x 0 * y 0 + x 1 * y 1) * h4
+  · have h : (!![2, 1; -1, 2] : Matrix (Fin 2) (Fin 2) (ZMod 4)) * !![2, -1; 1, 2] = 1 := by decide
+    exact (Matrix.isPerfPair_toBilin'_iff.mpr
+      ((Matrix.isUnit_iff_isUnit_det _).mpr (Matrix.isUnit_det_of_right_inverse h))).bijective_left
+  · have h : QuadraticMap.polar (QuadraticMap.proj 0 1 : QuadraticForm (ZMod 4) (Fin 2 → ZMod 4))
+        x y = x 0 * y 1 + y 0 * x 1 := by
+      simp [QuadraticMap.polar]
+      ring
+    have hc : QuadraticMap.polar ((Ideal.Quotient.mkₐ (ZMod 4)
+        (Ideal.span {1 - (-1 : ZMod 4)})).toLinearMap.compQuadraticMap
+          (QuadraticMap.proj 0 1)) x y = Ideal.Quotient.mk _ (QuadraticMap.polar
+            (QuadraticMap.proj 0 1 : QuadraticForm (ZMod 4) (Fin 2 → ZMod 4)) x y) := by
+      simp [QuadraticMap.polar]
+    rw [hc, h, Ideal.Quotient.eq, Ideal.mem_span_singleton]
+    refine ⟨x 1 * y 0 - x 0 * y 0 - x 1 * y 1, ?_⟩
+    simp [dotProduct, mulVec, Fin.sum_univ_two]
+    ring
+
+end WallQuadraticForm
+
+end TauCeti

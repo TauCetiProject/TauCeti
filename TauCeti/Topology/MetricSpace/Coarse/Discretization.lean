@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.MetricSpace.Coarse.QuasiIsometry
+public import TauCeti.Topology.MetricSpace.Coarse.QuasiGeodesic
 import Mathlib.Analysis.Normed.Group.Uniform
 
 /-!
@@ -21,26 +21,24 @@ public section
 
 namespace Metric
 
-namespace QuasiIsometricEmbeddingWith
+namespace QuasiGeodesicOnWith
 
-variable {Z : Type*} [PseudoMetricSpace Z] {L C : ℝ}
+variable {X : Type*} [PseudoMetricSpace X] {L C : ℝ}
 
 /-- Sampling a quasi-geodesic on its integer times gives a discrete quasi-geodesic
-with the same constants. -/
-theorem comp_intCast {s : Set ℝ} {γ : s → Z} (hγ : QuasiIsometricEmbeddingWith L C γ) :
-    QuasiIsometricEmbeddingWith L C
-      (γ ∘ s.restrictPreimage (Int.cast : ℤ → ℝ)) := by
-  simpa only [mul_one, mul_zero, zero_add] using
-    hγ.comp (Real.isometry_intCast.quasiIsometricEmbeddingWith.restrictPreimage s)
+with the same constants. For `s = Icc a b` the integer times form `Icc ⌈a⌉ ⌊b⌋`, by
+`Int.preimage_Icc`. -/
+theorem comp_intCast {γ : ℝ → X} {s : Set ℝ} (h : QuasiGeodesicOnWith L C γ s) :
+    QuasiGeodesicOnWith L C (fun n : ℤ ↦ γ n) ((↑) ⁻¹' s) :=
+  h.comp_isometry Real.isometry_intCast
 
 /-- Extend a discrete quasi-geodesic by the value at time `n` throughout `[n, n + 1)`.
 The extra additive error is at most `L`, including at the ends of finite segments. -/
-theorem comp_floor {s : Set ℤ} {γ : s → Z} (hγ : QuasiIsometricEmbeddingWith L C γ) :
-    QuasiIsometricEmbeddingWith L (C + L)
-      (γ ∘ s.restrictPreimage (Int.floor : ℝ → ℤ)) := by
-  simpa only [mul_one, add_comm L C] using
-    hγ.comp (quasiIsometricEmbeddingWith_floor.restrictPreimage s)
+theorem comp_floor {γ : ℤ → X} {s : Set ℤ} (h : QuasiGeodesicOnWith L C γ s) :
+    QuasiGeodesicOnWith L (C + L) (fun t : ℝ ↦ γ ⌊t⌋) (Int.floor ⁻¹' s) := by
+  simpa only [mul_one, add_comm L C, Function.comp_def] using
+    h.comp quasiIsometricEmbeddingWith_floor
 
-end QuasiIsometricEmbeddingWith
+end QuasiGeodesicOnWith
 
 end Metric

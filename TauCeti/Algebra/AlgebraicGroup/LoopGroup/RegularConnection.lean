@@ -162,11 +162,9 @@ theorem pointGaugeStabilizer_derivative_zero [HasUniqueDiv R] :
   · intro hg
     refine ⟨positiveLoopEvalZero k H R g, ofConv_injective (AlgHom.ext fun h ↦ ?_)⟩
     rw [ofConv_constantPositiveLoop_apply, ofConv_positiveLoopEvalZero_apply]
-    refine derivative.ext ?_ (constantCoeff_C _)
-    rw [derivative_C]
+    refine (derivative_eq_zero_iff_eq_C.mp ?_).symm
     simpa only [LinearMap.comp_apply, LinearMap.zero_apply, Derivation.coeFn_coe,
-      Derivation.restrictScalars_apply, AlgHom.toLinearMap_apply] using
-      (LinearMap.congr_fun hg h).symm
+      Derivation.restrictScalars_apply, AlgHom.toLinearMap_apply] using LinearMap.congr_fun hg h
   · rintro ⟨c, rfl⟩
     ext1 h
     simp

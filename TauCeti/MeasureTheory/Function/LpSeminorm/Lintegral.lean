@@ -25,7 +25,9 @@ measurability the seminorm is `∞` by convention, so the inequality
 (`TauCeti.lintegral_rpow_enorm_le_rpow_eLpNorm`). This is the form in which a bound on the `Lᵖ`
 seminorm is used to bound an integral, with no measurability side condition; in particular
 convergence to zero in `Lᵖ` gives convergence to zero of the integrals
-(`TauCeti.tendsto_lintegral_rpow_enorm_of_tendsto_eLpNorm`). For a natural
+(`TauCeti.tendsto_lintegral_rpow_enorm_of_tendsto_eLpNorm`), and a bound `M` on the seminorm of
+`G ∘ X` gives `∫⁻ ‖G‖ₑ ^ p ∂(μ.map X) ≤ M ^ p`
+(`TauCeti.lintegral_rpow_enorm_map_le_of_eLpNorm_comp_le`). For a natural
 exponent `n ≠ 0` and measurable `f` the identity reads `∫⁻ ‖f‖ₑ ^ n ∂μ = eLpNorm f n μ ^ n`
 (`TauCeti.lintegral_enorm_pow_eq_eLpNorm_pow`); for `n = 2` and `f` with values in `[0, ∞]` it
 reads `eLpNorm f 2 μ ^ 2 = ∫⁻ f ^ 2 ∂μ` (`TauCeti.eLpNorm_two_sq_eq_lintegral_sq`). For an
@@ -74,7 +76,9 @@ the seminorm of an almost everywhere limit of such functions by the `liminf` of 
 (`MeasureTheory.eLpNorm_le_liminf_eLpNorm_of_ae_tendsto`), also for `p = ∞`. More generally, a
 function dominated almost everywhere by the pointwise `liminf` of such functions has seminorm at
 most the `liminf` of their seminorms (`MeasureTheory.eLpNorm_le_liminf_of_ae_le_liminf`), even
-when the sequence itself does not converge. With the triangle
+when the sequence itself does not converge. It also shows that a maximal inequality in `L²` strictly
+before the minimum of a random time `τ` and of each time of a localizing sequence holds strictly
+before `τ` (`MeasureTheory.lintegral_iSup_lt_sq_le_of_forall_eLpNorm_min_le`). With the triangle
 inequality the identification gives Minkowski's inequality for series: for `1 ≤ p` the `Lᵖ`
 seminorm of the sum of a countable family of functions with values in `[0, ∞]` is at most the sum
 of their seminorms (`MeasureTheory.eLpNorm_tsum_le`). In particular a step function `∑ᵢ cᵢ 1_{Aᵢ}`
@@ -99,6 +103,16 @@ theorem lintegral_rpow_enorm_le_rpow_eLpNorm {p : ℝ≥0} (hp : p ≠ 0) (f : �
   · rw [eLpNorm_of_not_aestronglyMeasurable hf,
       ENNReal.top_rpow_of_pos (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hp))]
     exact le_top
+
+/-- For `0 < p` and an almost everywhere measurable `X`, a bound `M` on the `Lᵖ` seminorm of `G ∘ X`
+bounds the integral of `‖G‖ₑ ^ p` against the image measure by `M ^ p`, whether or not `G` is almost
+everywhere strongly measurable. -/
+theorem lintegral_rpow_enorm_map_le_of_eLpNorm_comp_le {β : Type*} [MeasurableSpace β] {X : α → β}
+    {G : β → ε} {p : ℝ} (hp : 0 < p) (hX : AEMeasurable X μ) {M : ℝ≥0∞}
+    (hM : eLpNorm (G ∘ X) (.ofReal p) μ ≤ M) : ∫⁻ x, ‖G x‖ₑ ^ p ∂μ.map X ≤ M ^ p := by
+  have h := lintegral_rpow_enorm_le_rpow_eLpNorm (μ := μ) (Real.toNNReal_pos.2 hp).ne' (G ∘ X)
+  rw [Real.coe_toNNReal p hp.le] at h
+  exact ((lintegral_map_le _ hX).trans h).trans (ENNReal.rpow_le_rpow hM hp.le)
 
 /-- For `n ≠ 0`, the `n`-th power of the `Lⁿ` seminorm of an almost everywhere strongly measurable
 function is the integral of `‖f‖ₑ ^ n`. -/
@@ -368,6 +382,40 @@ theorem eLpNorm_le_liminf_eLpNorm_of_ae_tendsto {q : ℝ≥0∞} {h : ℕ → α
     eLpNorm H q μ ≤ liminf (fun n ↦ eLpNorm (h n) q μ) atTop :=
   eLpNorm_le_liminf_of_ae_le_liminf hh (aemeasurable_of_tendsto_metrizable_ae' hh hlim)
     (hlim.mono fun _ hx ↦ hx.liminf_eq.ge)
+
+/-- **Fatou's lemma for maximal functions.** Let `ρ k` be random times such that almost surely every
+time `t` is strictly before `ρ k` for `k` large enough. If the squared `L²` seminorms of the
+suprema of `f` strictly before `τ ∧ ρ k` are at most `C`, then `E[sup_{t < τ} f_t²] ≤ C`. No
+measurability is assumed, since the `L²` seminorm of a function which is not almost everywhere
+measurable is `∞`. -/
+theorem lintegral_iSup_lt_sq_le_of_forall_eLpNorm_min_le {ι Ω : Type*} [LinearOrder ι]
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} {f : ι → Ω → ℝ≥0∞} {τ : Ω → WithTop ι}
+    {ρ : ℕ → Ω → WithTop ι} {C : ℝ≥0∞}
+    (hρ : ∀ᵐ ω ∂P, ∀ t : ι, ∀ᶠ k in atTop, (t : WithTop ι) < ρ k ω)
+    (h : ∀ k, eLpNorm (fun ω ↦ ⨆ (t : ι) (_ : (t : WithTop ι) < min (τ ω) (ρ k ω)), f t ω) 2 P ^ 2 ≤
+      C) :
+    ∫⁻ ω, ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), f t ω ^ 2 ∂P ≤ C := by
+  rcases eq_or_ne C ∞ with rfl | hC
+  · exact le_top
+  let g (k : ℕ) (ω : Ω) : ℝ≥0∞ := ⨆ (t : ι) (_ : (t : WithTop ι) < min (τ ω) (ρ k ω)), f t ω
+  have hg (k : ℕ) : AEMeasurable (g k) P :=
+    (aestronglyMeasurable_of_eLpNorm_lt_top ((ENNReal.pow_lt_top_iff.1
+      ((h k).trans_lt hC.lt_top)).resolve_right two_ne_zero)).aemeasurable
+  calc ∫⁻ ω, ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), f t ω ^ 2 ∂P
+      ≤ ∫⁻ ω, liminf (fun k ↦ g k ω ^ 2) atTop ∂P := by
+        refine lintegral_mono_ae ?_
+        filter_upwards [hρ] with ω hω
+        refine iSup₂_le fun t ht ↦ le_liminf_of_le (by isBoundedDefault) ?_
+        filter_upwards [hω t] with k hk
+        gcongr
+        exact le_iSup₂ (f := fun (t : ι) (_ : (t : WithTop ι) < min (τ ω) (ρ k ω)) ↦ f t ω) t
+          (lt_min ht hk)
+    _ ≤ liminf (fun k ↦ ∫⁻ ω, g k ω ^ 2 ∂P) atTop :=
+        lintegral_liminf_le' fun k ↦ (hg k).pow_const 2
+    _ ≤ C := by
+        refine liminf_le_of_le (by isBoundedDefault) fun b hb ↦ ?_
+        obtain ⟨k, hk⟩ := hb.exists
+        exact hk.trans ((TauCeti.eLpNorm_two_sq_eq_lintegral_sq (hg k)).symm.trans_le (h k))
 
 end MeasureTheory
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.GKModule.Tensor.Basic
 public import TauCeti.RepresentationTheory.GKModule.Trivial
-public import TauCeti.RepresentationTheory.GKModule.CommutingAction
+public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Equivalence
 public import TauCeti.RepresentationTheory.Intertwining.Transport
 
 /-!
@@ -22,6 +22,9 @@ For an automorphic representation the second factor is the restricted
 tensor product of the finite local representations. The additional monoid
 acts by the identity on the first factor and its given representation on
 the second.
+
+Isomorphic factors have equivalent tensor products
+(`TauCeti.GKModule.isEquivalent_externalTensor`).
 -/
 
 public section
@@ -123,18 +126,12 @@ theorem Hom.isIntertwiningMap_externalTensor [Monoid D] (q : M.Hom N)
     ← Representation.IntertwiningMap.toLinearMap_tensor]
   exact ⟨(h.tensor (r.comp (f.comp l))).isIntertwining⟩
 
-/-- Occurrence of an external tensor product depends only on the two isomorphism classes. -/
-theorem isIrreducibleAdmissibleSubquotientOf_externalTensor_iff_of_bijective
-    [Group D] [TopologicalSpace D]
-    {σ : Representation k D U} {τ : Representation k D U'}
-    {W : Type*} [AddCommGroup W] [Module k W] [LieRingModule L W] [LieModule k L W]
-    {P : GKModule Ad W} (A : P.CommutingAction D)
-    (q : M.Hom N) (hq : Function.Bijective q) (e : σ.Equiv τ) :
-    (M.externalTensor σ).IsIrreducibleAdmissibleSubquotientOf A ↔
-      (N.externalTensor τ).IsIrreducibleAdmissibleSubquotientOf A :=
-  CommutingAction.isIrreducibleAdmissibleSubquotientOf_iff_of_bijective
-    (q.tensor (Hom.trivial Ad e.toLinearMap))
-    (q.isIntertwiningMap_externalTensor e.toIntertwiningMap)
-    (Hom.tensor_bijective hq (Hom.trivial_bijective e.toLinearEquiv.bijective))
+/-- Isomorphic factors have equivalent external tensor products. -/
+theorem isEquivalent_externalTensor [Monoid D] {σ : Representation k D U}
+    {τ : Representation k D U'} (q : M.Hom N) (hq : Function.Bijective q) (e : σ.Equiv τ) :
+    (M.externalTensor σ).IsEquivalent (N.externalTensor τ) :=
+  CommutingAction.isEquivalent_iff.2 ⟨q.tensor (Hom.trivial Ad e.toLinearMap),
+    q.isIntertwiningMap_externalTensor e.toIntertwiningMap,
+    Hom.tensor_bijective hq (Hom.trivial_bijective e.toLinearEquiv.bijective)⟩
 
 end TauCeti.GKModule

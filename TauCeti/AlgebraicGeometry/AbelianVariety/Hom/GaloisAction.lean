@@ -5,39 +5,50 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AbelianVariety.End.BaseChange
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.FieldMap
 public import TauCeti.AlgebraicGeometry.Quotient.Affine
+public import Mathlib.RepresentationTheory.Basic
+import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Descent
+import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Finite
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Rigidity
-import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Tower
-import TauCeti.AlgebraicGeometry.Limits.FieldExtension.Fiber
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.AlgebraicGeometry.RationalPoint.Over
 import TauCeti.AlgebraicGeometry.Rigidity.NormalExtension
-import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
+import TauCeti.GroupTheory.Index.Map
+import TauCeti.GroupTheory.OrderOfElement.Basic
+import TauCeti.RepresentationTheory.Smooth.Basic
 
 /-!
 # The Galois action on homomorphisms of abelian varieties
 
 Let `A` and `B` be abelian varieties over a field `K` and `L / K` a field extension. The
-automorphisms of `L / K` act on the group `Hom(A_L, B_L)`, by conjugation with the automorphisms
-`id × Spec σ` of the schemes `A_L = A ×_K Spec L` and `B_L`. Homomorphisms defined over `K` are
-fixed. This file proves the converse for normal extensions, and derives the descent of
-factorizations up to multiples from an algebraic extension.
+automorphisms of `L / K` act on the group `Hom(A_L, B_L)`: `σ` acts by the transport
+`AbelianVariety.homMapField` along `σ` (`homMapField_algEquiv`), which is conjugation with the
+automorphisms `id × Spec σ` of the schemes `A_L = A ×_K Spec L` and `B_L`
+(`baseChangeGalois_comp_toSchemeHom`). Homomorphisms defined over `K` are fixed. This
+file proves the converse for normal extensions, and derives the descent of factorizations up to
+multiples from an arbitrary extension.
 
 * If `L / K` is normal, `Hom(A, B)` is the group of fixed points of `Hom(A_L, B_L)`
   (`exists_hom_baseChange_eq_iff`, `baseChangeEquivFixedPoints`). The extension may be infinite
   or inseparable. For a purely inseparable extension there are no nontrivial automorphisms, and one
   obtains `Hom(A, B) = Hom(A_L, B_L)`, the purely inseparable case of Chow's theorem
   (`Hom.baseChangeMonoidHom_bijective_of_isPurelyInseparable`).
-* If `L / K` is algebraic, every `f : A_L ⟶ B_L` is fixed by the automorphisms over some finite
-  subextension (`exists_fixingSubgroup_le_stabilizer`), since `A_L ⟶ B_L ⟶ B` factors through
-  `A_F` for a finite subextension `F`. So `f` has finitely many conjugates (`finite_orbit_gal`).
+* For every extension `L / K`, every `f : A_L ⟶ B_L` is fixed by the automorphisms over some finite
+  subextension (`exists_fixingSubgroup_le_stabilizer`). So `f` has finitely many conjugates
+  (`finite_orbit_gal`). Since `Hom(A_L, B_L)` is finitely generated, the action on this lattice has
+  an open kernel of finite index (`isOpen_ker_ofMulDistribMulAction_gal`,
+  `finiteIndex_ker_ofMulDistribMulAction_gal`), and every automorphism acts with finite order
+  (`isOfFinOrder_ofMulDistribMulAction_gal`).
 * The sum of the conjugates of `f` is therefore defined over `K` when `L / K` is normal. It follows
-  that if a homomorphism `g : C ⟶ B` over `K` factors through `i : C ⟶ A` over an algebraic
-  extension, then a positive multiple of `g` factors through `i` over `K`
-  (`exists_comp_eq_pow_of_baseChange_comp_eq`). The group law on homomorphisms is written
-  multiplicatively.
+  that if a homomorphism over `K` factors through `i : C ⟶ A`, or through `p : B ⟶ C`, over some
+  extension `L / K`, then a positive multiple of it factors through `i`, or through `p`, over `K`
+  (`exists_comp_eq_pow_of_baseChange_comp_eq`, `exists_comp_eq_pow_of_comp_baseChange_eq`, both
+  special cases of `exists_forall_comp_eq_pow_of_baseChange`). The extension is arbitrary, because
+  homomorphisms over `L` are defined over the separable closure of `K` in `L`. The group law on
+  homomorphisms is written multiplicatively.
 
 All names are in the namespace `TauCeti.AlgebraicGeometry.AbelianVariety`. The action is available
 after `open scoped TauCeti.AlgebraicGeometry.AbelianVariety.Hom`, like the group law.
@@ -47,6 +58,8 @@ after `open scoped TauCeti.AlgebraicGeometry.AbelianVariety.Hom`, like the group
 * W.-L. Chow, *Abelian varieties over function fields*, Trans. Amer. Math. Soc. 78 (1955),
   253–275.
 * D. Mumford, *Abelian Varieties*, §19.
+* A. Silverberg, *Fields of definition for homomorphisms of abelian varieties*, J. Pure Appl.
+  Algebra 77 (1992), 253–262.
 -/
 
 public section
@@ -62,7 +75,7 @@ namespace TauCeti.AlgebraicGeometry.AbelianVariety
 noncomputable section
 
 variable {K : Type u} [Field K] (A : AbelianVariety K) {B C : AbelianVariety K}
-  {L : Type u} [Field L] [Algebra K L]
+  {L M : Type u} [Field L] [Algebra K L] [Field M] [Algebra K M]
 
 /-! ### The action -/
 
@@ -108,72 +121,63 @@ theorem zeroSection_comp_baseChangeGalois (σ : Gal(L/K)) :
 
 variable {A}
 
-variable (A) in
-/-- The automorphism `baseChangeGalois`, as a morphism of schemes over `K`. -/
-private def galoisOver (σ : Gal(L/K)) :
-    (Over.map (Spec.algebraMap K L)).obj (A.baseChange L).toOver ⟶
-      (Over.map (Spec.algebraMap K L)).obj (A.baseChange L).toOver :=
-  Over.homMk (A.baseChangeGalois σ) (by simp)
-
-/-- The morphism `A_L ⟶ B_L` which defines `σ • f` preserves the unit sections. -/
-private theorem one_comp_symm_galoisOver_comp (σ : Gal(L/K))
-    (f : A.baseChange L ⟶ B.baseChange L) :
-    η[(A.baseChange L).toOver] ≫ (baseChangePointMulEquiv B L _).symm
-        (galoisOver A σ ≫ compBaseChangeπMonoidHom _ _ f) = η[(B.baseChange L).toOver] := by
-  refine Over.hom_ext_of_isPullback (B.isPullback_baseChangeπ L) ?_
-  have h := baseChangePointMulEquiv_apply_left_eq_comp_baseChangeπ B L _
-    ((baseChangePointMulEquiv B L _).symm (galoisOver A σ ≫ compBaseChangeπMonoidHom _ _ f))
-  rw [MulEquiv.apply_symm_apply, Over.comp_left, compBaseChangeπMonoidHom_apply_left] at h
-  rw [Over.comp_left, Category.assoc, ← h]
-  -- The unit of an abelian variety and its zero section are the same morphism.
-  exact (A.zeroSection_comp_baseChangeGalois_assoc σ _).trans (by simp)
-
-/-- The conjugate of `f : A_L ⟶ B_L` by an automorphism `σ` of `L / K`; it is written `σ • f`. -/
-private def galoisConj (σ : Gal(L/K)) (f : A.baseChange L ⟶ B.baseChange L) :
-    A.baseChange L ⟶ B.baseChange L :=
-  (Hom.equivPointed _ _).symm ⟨_, one_comp_symm_galoisOver_comp σ f⟩
-
-/-- The morphism `A_L ⟶ B_L ⟶ B` of `σ • f` is that of `f` precomposed with `id × Spec σ`. -/
-private theorem compBaseChangeπ_galoisConj (σ : Gal(L/K))
-    (f : A.baseChange L ⟶ B.baseChange L) :
-    compBaseChangeπMonoidHom _ _ (galoisConj σ f) =
-      galoisOver A σ ≫ compBaseChangeπMonoidHom _ _ f := by
-  rw [compBaseChangeπMonoidHom_apply, galoisConj, Hom.toOverHom_equivPointed_symm_apply,
-    MulEquiv.apply_symm_apply]
-
 namespace Hom
 
-/-- The automorphisms of `L / K` act on the homomorphisms `A_L ⟶ B_L`: `σ • f` is `f` conjugated by
+/-- The automorphisms of `L / K` act on the homomorphisms `A_L ⟶ B_L`: `σ • f` is the transport
+`TauCeti.AlgebraicGeometry.AbelianVariety.homMapField` of `f` along `σ`, that is, `f` conjugated by
 the automorphisms `id × Spec σ` of `A_L` and `B_L`
 (`TauCeti.AlgebraicGeometry.AbelianVariety.baseChangeGalois_comp_toSchemeHom`). -/
 @[no_expose] scoped instance instMulDistribMulAction :
     MulDistribMulAction Gal(L/K) (A.baseChange L ⟶ B.baseChange L) where
-  -- Below, `σ • f` is `galoisConj σ f` by definition, so `compBaseChangeπ_galoisConj` applies.
-  smul := galoisConj
-  one_smul f := by
-    apply compBaseChangeπMonoidHom_injective
-    refine (compBaseChangeπ_galoisConj 1 f).trans ?_
-    ext1
-    simp [galoisOver]
-  mul_smul σ τ f := by
-    apply compBaseChangeπMonoidHom_injective
-    refine (compBaseChangeπ_galoisConj _ f).trans (.trans ?_
-      ((compBaseChangeπ_galoisConj σ _).trans
-        (congrArg _ (compBaseChangeπ_galoisConj τ f))).symm)
-    ext1
-    simp [galoisOver, baseChangeGalois_mul]
-  smul_mul σ f g := by
-    apply compBaseChangeπMonoidHom_injective
-    refine (compBaseChangeπ_galoisConj _ _).trans ?_
-    rw [map_mul, map_mul, MonObj.comp_mul]
-    exact congr_arg₂ (· * ·) (compBaseChangeπ_galoisConj σ f).symm
-      (compBaseChangeπ_galoisConj σ g).symm
-  smul_one σ := by
-    apply compBaseChangeπMonoidHom_injective
-    refine (compBaseChangeπ_galoisConj _ _).trans ?_
-    rw [map_one, MonObj.comp_one]
+  smul σ f := homMapField σ.toAlgHom f
+  one_smul f := homMapField_algHom_id f
+  mul_smul σ τ f := (homMapField_homMapField σ.toAlgHom τ.toAlgHom f).symm
+  smul_mul σ f g := map_mul (homMapField σ.toAlgHom) f g
+  smul_one σ := map_one (homMapField σ.toAlgHom)
 
 end Hom
+
+/-- The transport of `f : A_L ⟶ B_L` along an automorphism `σ` of `L / K` is `σ • f`. -/
+@[simp]
+theorem homMapField_algEquiv (σ : Gal(L/K)) (f : A.baseChange L ⟶ B.baseChange L) :
+    homMapField σ.toAlgHom f = σ • f :=
+  (rfl)
+
+/-- Acting by an automorphism `σ` of `L / K` and then transporting along `τ : L →ₐ[K] M` is
+transport along `τ ∘ σ`. The priority is low so that `homMapField_algEquiv` applies first when `τ`
+is an automorphism. -/
+@[simp low]
+theorem homMapField_smul (τ : L →ₐ[K] M) (σ : Gal(L/K)) (f : A.baseChange L ⟶ B.baseChange L) :
+    homMapField τ (σ • f) = homMapField (τ.comp σ.toAlgHom) f := by
+  rw [← homMapField_algEquiv, homMapField_homMapField]
+
+/-- Transporting along `τ : L →ₐ[K] M` and then acting by an automorphism `σ` of `M / K` is
+transport along `σ ∘ τ`. -/
+@[simp]
+theorem smul_homMapField (σ : Gal(M/K)) (τ : L →ₐ[K] M) (f : A.baseChange L ⟶ B.baseChange L) :
+    σ • homMapField τ f = homMapField (σ.toAlgHom.comp τ) f := by
+  rw [← homMapField_algEquiv, homMapField_homMapField]
+
+/-- For an automorphism `σ` of `L / K`, the projection `A_L ⟶ A_L` attached to `σ` is
+`id × Spec σ`. -/
+@[simp]
+theorem baseChangeMap_algEquiv (A : AbelianVariety K) (σ : Gal(L/K)) :
+    A.baseChangeMap σ.toAlgHom = A.baseChangeGalois σ :=
+  (A.isPullback_baseChangeπ L).hom_ext (by simp) (by simp [specComap_algEquiv])
+
+/-- The projection `A_M ⟶ A_L` attached to `τ : L →ₐ[K] M`, followed by `id × Spec σ` for an
+automorphism `σ` of `L / K`, is the projection attached to `τ ∘ σ`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeMap_comp_baseChangeGalois (A : AbelianVariety K) (τ : L →ₐ[K] M) (σ : Gal(L/K)) :
+    A.baseChangeMap τ ≫ A.baseChangeGalois σ = A.baseChangeMap (τ.comp σ.toAlgHom) := by
+  rw [← baseChangeMap_algEquiv, baseChangeMap_comp]
+
+/-- The automorphism `id × Spec σ` of `A_M` for an automorphism `σ` of `M / K`, followed by the
+projection `A_M ⟶ A_L` attached to `τ : L →ₐ[K] M`, is the projection attached to `σ ∘ τ`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeGalois_comp_baseChangeMap (A : AbelianVariety K) (σ : Gal(M/K)) (τ : L →ₐ[K] M) :
+    A.baseChangeGalois σ ≫ A.baseChangeMap τ = A.baseChangeMap (σ.toAlgHom.comp τ) := by
+  rw [← baseChangeMap_algEquiv, baseChangeMap_comp]
 
 /-- The action of `σ` on `f : A_L ⟶ B_L` precomposes the morphism `A_L ⟶ B_L ⟶ B` with
 `id × Spec σ`. This determines `σ • f`. -/
@@ -181,11 +185,7 @@ end Hom
 theorem toSchemeHom_smul_comp_baseChangeπ (σ : Gal(L/K)) (f : A.baseChange L ⟶ B.baseChange L) :
     Hom.toSchemeHom (σ • f) ≫ B.baseChangeπ L =
       A.baseChangeGalois σ ≫ Hom.toSchemeHom f ≫ B.baseChangeπ L := by
-  have h := congrArg Over.Hom.left (compBaseChangeπ_galoisConj σ f)
-  rw [Over.comp_left, compBaseChangeπMonoidHom_apply_left,
-    compBaseChangeπMonoidHom_apply_left] at h
-  -- `σ • f` is `galoisConj σ f`, and `galoisOver A σ` lifts `A.baseChangeGalois σ`, by definition.
-  exact h
+  rw [← homMapField_algEquiv, toSchemeHom_homMapField_baseChangeπ, baseChangeMap_algEquiv]
 
 /-- The action is by conjugation with the automorphisms `id × Spec σ`. -/
 @[reassoc]
@@ -197,9 +197,7 @@ theorem baseChangeGalois_comp_toSchemeHom (σ : Gal(L/K)) (f : A.baseChange L �
 @[simp]
 theorem smul_baseChange (σ : Gal(L/K)) (f : A ⟶ B) :
     σ • Hom.baseChange f L = Hom.baseChange f L := by
-  apply Hom.ext_of_comp_baseChangeπ
-  rw [toSchemeHom_smul_comp_baseChangeπ, (isPullback_toSchemeHom_baseChange f L).w,
-    baseChangeGalois_comp_baseChangeπ_assoc]
+  rw [← homMapField_algEquiv, homMapField_baseChange]
 
 /-- Automorphisms of `L / K` fix the identity. -/
 @[simp]
@@ -216,8 +214,7 @@ theorem smul_mulBy (σ : Gal(L/K)) (n : ℤ) :
 @[simp]
 theorem smul_comp (σ : Gal(L/K)) (f : A.baseChange L ⟶ B.baseChange L)
     (g : B.baseChange L ⟶ C.baseChange L) : σ • (f ≫ g) = (σ • f) ≫ (σ • g) := by
-  apply Hom.ext_of_comp_baseChangeπ
-  simp [← baseChangeGalois_comp_toSchemeHom_assoc]
+  simp only [← homMapField_algEquiv, homMapField_comp]
 
 /-! ### Descent -/
 
@@ -292,47 +289,58 @@ instance full_baseChangeFunctor_of_isPurelyInseparable [IsPurelyInseparable K L]
 
 /-! ### Finite level -/
 
-/-- For an algebraic extension `L / K`, every homomorphism `f : A_L ⟶ B_L` is fixed by the
-automorphisms of `L` over some finite subextension `F` of `L / K`: `Hom(A_L, B_L)` is a discrete
-module under the automorphisms of `L / K`. -/
-theorem exists_fixingSubgroup_le_stabilizer [Algebra.IsAlgebraic K L]
-    (f : A.baseChange L ⟶ B.baseChange L) :
+/-- Every homomorphism `f : A_L ⟶ B_L` is fixed by the automorphisms of `L` over some finite
+subextension `F` of `L / K`: `Hom(A_L, B_L)` is a discrete module under the automorphisms of
+`L / K`. The extension `L / K` is arbitrary. -/
+theorem exists_fixingSubgroup_le_stabilizer (f : A.baseChange L ⟶ B.baseChange L) :
     ∃ F : IntermediateField K L, FiniteDimensional K F ∧
       F.fixingSubgroup ≤ MulAction.stabilizer Gal(L/K) f := by
-  have hA : IsPullback (A.baseChange L).toOver.hom (A.baseChangeπ L)
-      (Spec.algebraMap K L ≫ 𝟙 _) A.toOver.hom := by
-    simpa using (A.isPullback_baseChangeπ L).flip
-  -- The morphism `A_L ⟶ B` factors through `A_F` for a finite subextension `F`.
-  obtain ⟨F, hF, v, hv, -⟩ := exists_fiberTowerMap_comp_eq A.toOver.hom (𝟙 _) B.toOver.hom
-    (hA.isoPullback.inv ≫ Hom.toSchemeHom f ≫ B.baseChangeπ L) (by
-      rw [Category.assoc, Category.assoc, (B.isPullback_baseChangeπ L).w,
-        Hom.toSchemeHom_comp_hom_assoc, (A.isPullback_baseChangeπ L).flip.w,
-        hA.isoPullback_inv_snd_assoc])
-  rw [Iso.eq_inv_comp] at hv
-  refine ⟨F, hF, fun σ hσ ↦ Hom.ext_of_comp_baseChangeπ ?_⟩
-  have hσF : specComap L Gal(L/K) σ ≫ Spec.algebraMap F L = Spec.algebraMap F L := by
-    -- As a ring homomorphism, `σ` is the corresponding automorphism of `L / F`.
-    have hσ' : (σ : L →+* L) = (F.fixingSubgroupEquiv ⟨σ, hσ⟩ : L →+* L) :=
-      RingHom.ext fun x ↦ (congrFun (F.coe_fixingSubgroupEquiv_apply ⟨σ, hσ⟩) x).symm
-    rw [specComap_algEquiv, hσ', Spec.map_algHom_comp_map_algebraMap]
-  -- The projection `A_L ⟶ A_F` is invariant under the automorphisms over `F`.
-  have h : A.baseChangeGalois σ ≫ hA.isoPullback.hom ≫ fiberTowerMap A.toOver.hom (𝟙 _) F L =
-      hA.isoPullback.hom ≫ fiberTowerMap A.toOver.hom (𝟙 _) F L :=
-    pullback.hom_ext (by simp [reassoc_of% hA.isoPullback_hom_fst, hσF]) (by simp)
-  simp [← hv, reassoc_of% h]
+  obtain ⟨F, hF, h⟩ := exists_finiteDimensional_forall_homMapField_eq f
+  refine ⟨F, hF, fun σ hσ ↦ ?_⟩
+  rw [MulAction.mem_stabilizer_iff, ← homMapField_algEquiv,
+    h L σ.toAlgHom (AlgHom.id K L) fun x hx ↦ hσ ⟨x, hx⟩, homMapField_algHom_id]
 
-/-- For an algebraic extension `L / K`, a homomorphism `A_L ⟶ B_L` has finitely many conjugates
-under the automorphisms of `L / K`. -/
-theorem finite_orbit_gal [Algebra.IsAlgebraic K L] (f : A.baseChange L ⟶ B.baseChange L) :
+/-- A homomorphism `A_L ⟶ B_L` has finitely many conjugates under the automorphisms of `L / K`. -/
+theorem finite_orbit_gal (f : A.baseChange L ⟶ B.baseChange L) :
     (MulAction.orbit Gal(L/K) f).Finite := by
   obtain ⟨F, hF, hf⟩ := exists_fixingSubgroup_le_stabilizer f
   exact (MulAction.finite_orbit_iff_finiteIndex_stabilizer f).mpr (Subgroup.finiteIndex_of_le hf)
 
-/-- The case of a normal extension of `exists_comp_eq_pow_of_baseChange_comp_eq`. -/
-private theorem exists_comp_eq_pow_of_baseChange_comp_eq_of_normal [Normal K L]
-    {i : C ⟶ A} {g : C ⟶ B} {r : A.baseChange L ⟶ B.baseChange L}
-    (hr : Hom.baseChange i L ≫ r = Hom.baseChange g L) :
-    ∃ (r₀ : A ⟶ B) (n : ℕ), n ≠ 0 ∧ i ≫ r₀ = g ^ n := by
+/-- **The action of `Gal(L/K)` on the lattice `Hom(A_L, B_L)` is continuous**: its kernel is open
+for the Krull topology. The extension `L / K` is arbitrary. -/
+theorem isOpen_ker_ofMulDistribMulAction_gal :
+    IsOpen ((Representation.ofMulDistribMulAction Gal(L/K)
+      (A.baseChange L ⟶ B.baseChange L)).ker : Set Gal(L/K)) := by
+  have : (Representation.ofMulDistribMulAction Gal(L/K)
+      (A.baseChange L ⟶ B.baseChange L)).IsSmooth := ⟨fun f ↦ by
+    obtain ⟨F, _, hF⟩ := exists_fixingSubgroup_le_stabilizer f.toMul
+    exact Subgroup.isOpen_mono (fun σ hσ ↦ Representation.mem_stabilizer.mpr
+      (congrArg Additive.ofMul (hF hσ))) F.fixingSubgroup_isOpen⟩
+  exact Representation.IsSmooth.isOpen_ker
+
+/-- **The action of `Gal(L/K)` on `Hom(A_L, B_L)` factors through a finite group**: its kernel has
+finite index. -/
+instance finiteIndex_ker_ofMulDistribMulAction_gal :
+    (Representation.ofMulDistribMulAction Gal(L/K)
+      (A.baseChange L ⟶ B.baseChange L)).ker.FiniteIndex :=
+  Subgroup.finiteIndex_iff_finite_quotient.mpr
+    (Field.absoluteGaloisGroup.finite_quotient_of_isOpen _ isOpen_ker_ofMulDistribMulAction_gal)
+
+/-- Every automorphism of `L` over `K` acts on `Hom(A_L, B_L)` with finite order, even if it has
+infinite order itself. -/
+theorem isOfFinOrder_ofMulDistribMulAction_gal (σ : Gal(L/K)) :
+    IsOfFinOrder (Representation.ofMulDistribMulAction Gal(L/K)
+      (A.baseChange L ⟶ B.baseChange L) σ) :=
+  MonoidHom.isOfFinOrder_of_finite_range _ (MonoidHom.finite_range_of_le_ker _ le_rfl) σ
+
+/-- The case of a normal extension of `exists_forall_comp_eq_pow_of_baseChange`. -/
+private theorem exists_forall_comp_eq_pow_of_normal [Normal K L]
+    (r : A.baseChange L ⟶ B.baseChange L) :
+    ∃ (r₀ : A ⟶ B) (n : ℕ), n ≠ 0 ∧
+      (∀ {C : AbelianVariety K} (i : C ⟶ A) (g : C ⟶ B),
+        Hom.baseChange i L ≫ r = Hom.baseChange g L → i ≫ r₀ = g ^ n) ∧
+      ∀ {C : AbelianVariety K} (p : B ⟶ C) (g : A ⟶ C),
+        r ≫ Hom.baseChange p L = Hom.baseChange g L → r₀ ≫ p = g ^ n := by
   have := (finite_orbit_gal r).fintype
   -- The product of the conjugates of `r` is fixed by the automorphisms of `L / K`.
   obtain ⟨r₀, hr₀⟩ := (exists_hom_baseChange_eq_iff
@@ -341,30 +349,62 @@ private theorem exists_comp_eq_pow_of_baseChange_comp_eq_of_normal [Normal K L]
     exact Equiv.prod_comp (MulAction.toPerm σ : Equiv.Perm (MulAction.orbit Gal(L/K) r))
       fun t ↦ (t : A.baseChange L ⟶ B.baseChange L)
   have : Nonempty (MulAction.orbit Gal(L/K) r) := ⟨r, MulAction.mem_orbit_self r⟩
+  -- Every conjugate `t` of `r` satisfies the same equations, as `i`, `p` and `g` are fixed.
   refine ⟨r₀, Fintype.card (MulAction.orbit Gal(L/K) r), Fintype.card_ne_zero,
-    Hom.baseChangeMonoidHom_injective C B L ?_⟩
-  -- Every conjugate `t` of `r` satisfies `i ≫ t = g` over `L`, as `i` and `g` are fixed.
-  have ht (t : MulAction.orbit Gal(L/K) r) : Hom.baseChange i L ≫ t.val = Hom.baseChange g L := by
-    obtain ⟨_, σ, rfl⟩ := t
-    simpa using congrArg (σ • ·) hr
-  simp [map_pow, hr₀, ht]
+    fun {C} i g hr ↦ Hom.baseChangeMonoidHom_injective C B L ?_,
+    fun {C} p g hr ↦ Hom.baseChangeMonoidHom_injective A C L ?_⟩
+  · have ht (t : MulAction.orbit Gal(L/K) r) :
+        Hom.baseChange i L ≫ t.val = Hom.baseChange g L := by
+      obtain ⟨_, σ, rfl⟩ := t
+      simpa using congrArg (σ • ·) hr
+    simp [map_pow, hr₀, ht]
+  · have ht (t : MulAction.orbit Gal(L/K) r) :
+        t.val ≫ Hom.baseChange p L = Hom.baseChange g L := by
+      obtain ⟨_, σ, rfl⟩ := t
+      simpa using congrArg (σ • ·) hr
+    simp [map_pow, hr₀, ht]
 
-/-- Let `L / K` be an algebraic extension, and `i : C ⟶ A` and `g : C ⟶ B` homomorphisms over `K`.
-If `g` factors through `i` over `L`, then a positive multiple of `g`, in this multiplicative
+/-- Let `L / K` be an arbitrary field extension and `r : A_L ⟶ B_L` a homomorphism. There are a
+homomorphism `r₀ : A ⟶ B` over `K` and a single `n ≠ 0` such that every equation `r ∘ i = g` or
+`p ∘ r = g` over `L`, with `i`, `p` and `g` defined over `K`, gives `r₀ ∘ i = n g` or `p ∘ r₀ = n g`
+over `K`. The group law on homomorphisms is written multiplicatively. -/
+theorem exists_forall_comp_eq_pow_of_baseChange (r : A.baseChange L ⟶ B.baseChange L) :
+    ∃ (r₀ : A ⟶ B) (n : ℕ), n ≠ 0 ∧
+      (∀ {C : AbelianVariety K} (i : C ⟶ A) (g : C ⟶ B),
+        Hom.baseChange i L ≫ r = Hom.baseChange g L → i ≫ r₀ = g ^ n) ∧
+      ∀ {C : AbelianVariety K} (p : B ⟶ C) (g : A ⟶ C),
+        r ≫ Hom.baseChange p L = Hom.baseChange g L → r₀ ≫ p = g ^ n := by
+  -- `r` is defined over the separable closure `F` of `K` in `L`.
+  let F := separableClosure K L
+  obtain ⟨r, rfl⟩ := (homMapField_val_separableClosure_bijective A B L).2 r
+  -- Transport `r` to the algebraic closure of `F`, which is normal over `K`.
+  let j : F →ₐ[K] AlgebraicClosure F := IsScalarTower.toAlgHom K F _
+  obtain ⟨r₀, n, hn, h₁, h₂⟩ := exists_forall_comp_eq_pow_of_normal (homMapField j r)
+  refine ⟨r₀, n, hn, fun {C} i g hr ↦ h₁ i g ?_, fun {C} p g hr ↦ h₂ p g ?_⟩
+  · have hF : Hom.baseChange i F ≫ r = Hom.baseChange g F := homMapField_injective F.val <| by
+      rw [homMapField_comp, homMapField_baseChange, hr, homMapField_baseChange]
+    rw [← homMapField_baseChange j i, ← homMapField_comp, hF, homMapField_baseChange]
+  · have hF : r ≫ Hom.baseChange p F = Hom.baseChange g F := homMapField_injective F.val <| by
+      rw [homMapField_comp, homMapField_baseChange, hr, homMapField_baseChange]
+    rw [← homMapField_baseChange j p, ← homMapField_comp, hF, homMapField_baseChange]
+
+/-- Let `L / K` be an arbitrary field extension, and `i : C ⟶ A` and `g : C ⟶ B` homomorphisms over
+`K`. If `g` factors through `i` over `L`, then a positive multiple of `g`, in this multiplicative
 notation a power `g ^ n` with `n ≠ 0`, factors through `i` over `K`. -/
-theorem exists_comp_eq_pow_of_baseChange_comp_eq [Algebra.IsAlgebraic K L] {i : C ⟶ A} {g : C ⟶ B}
+theorem exists_comp_eq_pow_of_baseChange_comp_eq {i : C ⟶ A} {g : C ⟶ B}
     {r : A.baseChange L ⟶ B.baseChange L} (hr : Hom.baseChange i L ≫ r = Hom.baseChange g L) :
     ∃ (r₀ : A ⟶ B) (n : ℕ), n ≠ 0 ∧ i ≫ r₀ = g ^ n := by
-  -- Pass to the algebraic closure of `L`, which is normal over `K`.
-  let M := AlgebraicClosure L
-  have hrM : Hom.baseChange (Hom.baseChange i L) M ≫ Hom.baseChange r M =
-      Hom.baseChange (Hom.baseChange g L) M := by
-    rw [← Hom.baseChange_comp, hr]
-  refine exists_comp_eq_pow_of_baseChange_comp_eq_of_normal (L := M)
-    (r := (A.baseChangeTowerIso L M).inv ≫ Hom.baseChange r M ≫ (B.baseChangeTowerIso L M).hom) ?_
-  rw [← cancel_epi (C.baseChangeTowerIso L M).hom]
-  simp [← baseChangeTowerIso_hom_naturality_assoc, ← baseChangeTowerIso_hom_naturality,
-    reassoc_of% hrM]
+  obtain ⟨r₀, n, hn, h, -⟩ := exists_forall_comp_eq_pow_of_baseChange r
+  exact ⟨r₀, n, hn, h i g hr⟩
+
+/-- Let `L / K` be an arbitrary field extension, and `p : B ⟶ C` and `g : A ⟶ C` homomorphisms over
+`K`. If `g` factors through `p` over `L`, then a positive multiple of `g`, in this multiplicative
+notation a power `g ^ n` with `n ≠ 0`, factors through `p` over `K`. -/
+theorem exists_comp_eq_pow_of_comp_baseChange_eq {p : B ⟶ C} {g : A ⟶ C}
+    {r : A.baseChange L ⟶ B.baseChange L} (hr : r ≫ Hom.baseChange p L = Hom.baseChange g L) :
+    ∃ (r₀ : A ⟶ B) (n : ℕ), n ≠ 0 ∧ r₀ ≫ p = g ^ n := by
+  obtain ⟨r₀, n, hn, -, h⟩ := exists_forall_comp_eq_pow_of_baseChange r
+  exact ⟨r₀, n, hn, h p g hr⟩
 
 end
 

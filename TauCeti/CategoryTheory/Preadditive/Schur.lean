@@ -27,6 +27,8 @@ endomorphism algebra is `k(t)`.
 
 ## Main declarations
 
+* `CategoryTheory.End.bijective_algebraMap_of_simple`: over any field `k`, if every endomorphism of
+  a simple object is a scalar, the structure map `k → End X` is bijective;
 * `TauCeti.endAlgEquivOfSimple`: the isomorphism `End X ≃ₐ[k] k`, whose inverse is
   `algebraMap k (End X)` by `TauCeti.endAlgEquivOfSimple_symm_apply` and
   `TauCeti.algebraMap_endAlgEquivOfSimple`;
@@ -50,6 +52,13 @@ open CategoryTheory CategoryTheory.Limits
 
 universe w v u
 
+/-- If every endomorphism of a simple object `X` is a scalar from a field `k`, then the structure
+map `k → End X` is bijective. No kernels are needed. -/
+theorem CategoryTheory.End.bijective_algebraMap_of_simple {k : Type w} [Field k] {C : Type u}
+    [Category.{v} C] [Preadditive C] [Linear k C] {X : C} [Simple X]
+    (h : Function.Surjective (algebraMap k (End X))) : Function.Bijective (algebraMap k (End X)) :=
+  End.bijective_algebraMap_iff.2 ⟨h, Simple.not_isZero X⟩
+
 namespace TauCeti
 
 variable (k : Type w) [Field k] [IsAlgClosed k]
@@ -59,7 +68,7 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear k C] [HasKernels 
 over an algebraically closed field is bijective: this is Schur's lemma. -/
 theorem bijective_algebraMap_end_of_simple (X : C) [Simple X] [FiniteDimensional k (X ⟶ X)] :
     Function.Bijective (algebraMap k (End X)) := by
-  refine ⟨(algebraMap k (End X)).injective, fun f ↦ ?_⟩
+  refine End.bijective_algebraMap_of_simple fun f ↦ ?_
   obtain ⟨c, hc⟩ := endomorphism_simple_eq_smul_id k f.asHom
   exact ⟨c, End.ext (by simpa [Algebra.algebraMap_eq_smul_one] using hc)⟩
 

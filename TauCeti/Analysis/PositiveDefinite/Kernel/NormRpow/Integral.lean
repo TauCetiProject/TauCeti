@@ -7,11 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.Analysis.PositiveDefinite.Kernel.GaussianEnergy
 import TauCeti.Analysis.SpecialFunctions.Integrals.ExpPower
-import TauCeti.Probability.Distributions.Gaussian.Density
 
 /-!
 # Powers of distances are conditionally strictly negative definite on measures
@@ -65,8 +63,7 @@ finite dimension: they are stated on second-countable seminormed groups.
   2019, Theorem 4.4.7 (the kernels `-‖x‖ ^ α`, `0 < α < 2`, through the complete monotonicity of
   the derivative of `r ↦ r ^ (α / 2)`) and Theorem 4.4.8, p. 158.
 * The Gaussian superposition argument and its organisation follow
-  `TauCeti.Analysis.PositiveDefinite.Kernel.Logarithmic`, which treats the logarithmic kernel on
-  `ℝ`.
+  `TauCeti.Analysis.PositiveDefinite.Kernel.Logarithmic`, which treats the logarithmic kernel.
 -/
 
 public section
@@ -302,21 +299,6 @@ theorem integral_norm_sub_rpow_add_eq_iff [IsFiniteMeasure μ] (hmass : μ univ 
   have : IsFiniteMeasure ν := ⟨hmass ▸ measure_lt_top μ univ⟩
   obtain ⟨u, hu, hDu⟩ := exists_pos_gaussianEnergy_eq_zero hmass hα0 hα2 hμ hν
     (fun u _ ↦ integral_norm_charFun_sub_sq_stdGaussian (sq_nonneg u)) heq
-  -- At that `u`, the characteristic functions agree at `r • ξ` for almost every, hence (by
-  -- continuity and the full support of the standard Gaussian) every, `ξ`.
-  set r := √(2 * u ^ 2)
-  have hr : r ≠ 0 := by positivity
-  have hcont : Continuous fun ξ : E ↦ charFun μ (r • ξ) - charFun ν (r • ξ) :=
-    (continuous_charFun_of_opensMeasurableSpace.comp (continuous_const_smul r)).sub
-      (continuous_charFun_of_opensMeasurableSpace.comp (continuous_const_smul r))
-  have hint : Integrable (fun ξ ↦ ‖charFun μ (r • ξ) - charFun ν (r • ξ)‖ ^ 2) (stdGaussian E) :=
-    (integrable_norm_charFun_sub_sq μ ν _).comp_measurable (measurable_const_smul r)
-  have hae' : (fun ξ ↦ ‖charFun μ (r • ξ) - charFun ν (r • ξ)‖ ^ 2) =ᵐ[stdGaussian E] 0 :=
-    (integral_eq_zero_iff_of_nonneg (fun ξ ↦ sq_nonneg _) hint).1 hDu
-  have hall : (fun ξ ↦ ‖charFun μ (r • ξ) - charFun ν (r • ξ)‖ ^ 2) = 0 :=
-    (Continuous.ae_eq_iff_eq (stdGaussian E) (hcont.norm.pow 2) continuous_const).1 hae'
-  refine Measure.ext_of_charFun (funext fun t ↦ ?_)
-  have ht := congrFun hall (r⁻¹ • t)
-  simpa [smul_inv_smul₀ hr, sub_eq_zero] using ht
+  exact eq_of_integral_norm_charFun_sub_sq_stdGaussian_eq_zero (pow_pos hu 2) hDu
 
 end TauCeti

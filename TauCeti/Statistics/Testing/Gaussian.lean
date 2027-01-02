@@ -12,6 +12,7 @@ public import TauCeti.Statistics.Testing.Unbiased
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.Distributions.Tilted
+import TauCeti.Statistics.ExponentialFamily.Gaussian
 
 /-!
 # Optimal Gaussian z-tests
@@ -128,11 +129,10 @@ theorem isUniformlyMostPowerfulUnbiasedTest_gaussianReal (m : ℝ) {α : ℝ} (h
   obtain ⟨η₀, hη⟩ := e.surjective m
   have hlaw (η : ↥(univ : Set ℝ)) :
       exponentialFamilyMeasure (gaussianReal 0 v) id η.val = gaussianReal (e η) v := by
-    simp only [exponentialFamilyMeasure_def, Real.inner_apply, id_eq,
-      gaussianReal_tilted_mul, zero_add]
+    rw [exponentialFamilyMeasure_gaussianReal, zero_add]
     simp [e]
-  have hU : univ ⊆ naturalParameterSpace (gaussianReal 0 v) id := by
-    rw [naturalParameterSpace_eq_integrableExpSet, integrableExpSet_id_gaussianReal]
+  have hU : univ ⊆ naturalParameterSpace (gaussianReal 0 v) id :=
+    (naturalParameterSpace_gaussianReal 0 v).ge
   have h := isUniformlyMostPowerfulUnbiasedTest_of_two_tail_moment_constraints
     (gaussianReal 0 v) id measurable_id univ isOpen_univ hU η₀ α (m - q) (m + q) 0 0
     (by simp) (by simp)

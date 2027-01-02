@@ -58,6 +58,15 @@ theorem apply_eq_zero_iff (g : G) {v : V} : ρ g v = 0 ↔ v = 0 :=
 theorem apply_ne_zero (g : G) {v : V} (hv : v ≠ 0) : ρ g v ≠ 0 :=
   (ρ.apply_eq_zero_iff g).not.mpr hv
 
+/-- On a faithful module, a scalar multiplying a group operator can be recovered from
+the scaled operator. -/
+theorem apply_smul_left_injective {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [FaithfulSMul R M] (ρ : Representation R G M) (g : G) :
+    Function.Injective fun a : R ↦ a • ρ g := by
+  intro a b h
+  refine FaithfulSMul.eq_of_smul_eq_smul fun x : M ↦ ?_
+  simpa only [LinearMap.smul_apply, self_inv_apply] using LinearMap.congr_fun h (ρ g⁻¹ x)
+
 /-- The restriction of a representation to a subgroup is trivial exactly when the subgroup
 lies in the kernel. -/
 theorem comp_subtype_eq_trivial_iff (P : Subgroup G) :

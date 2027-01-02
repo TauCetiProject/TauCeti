@@ -19,7 +19,8 @@ in `Q`, and on the elements `(a, q)` with fixed `q` it is twisted conjugation
 is the set of twisted conjugacy classes of the automorphism `φ q` of `N`.
 
 A homomorphism between two semidirect products that maps the normal factor into the normal factor
-induces a map on classes. Conjugate homomorphisms induce the same map.
+induces a map on classes. Conjugate homomorphisms induce the same map, and an isomorphism that maps
+the normal factors into each other in both directions induces a bijection.
 
 The main example is an L-group `G(K) ⋊ W`, where one considers elements up to conjugation by the
 dual group `G(K)` only. For a Frobenius element `w` the classes over `w` contain the Satake
@@ -33,12 +34,15 @@ parameters of unramified representations.
   descend.
 * `SemidirectProduct.InlConjClasses.right`: the coordinate of a class in `Q`.
 * `SemidirectProduct.InlConjClasses.map`: the map on classes induced by a homomorphism.
+* `SemidirectProduct.InlConjClasses.congr`: the bijection on classes induced by an isomorphism.
 * `SemidirectProduct.InlConjClasses.twistedConjClassesEquiv`: the classes over `q` are the twisted
   conjugacy classes of `φ q`.
 
 ## Main results
 
 * `SemidirectProduct.InlConjClasses.mk_eq_mk_iff`: the characterization of equality of classes.
+* `SemidirectProduct.InlConjClasses.mk_eq_mk_iff_isConj`: over an element that acts trivially, the
+  classes are conjugacy classes of the normal factor.
 * `SemidirectProduct.InlConjClasses.map_eq_map_of_forall_conj`: homomorphisms that are conjugate
   under the normal factor induce the same map.
 -/
@@ -78,6 +82,13 @@ theorem mk_eq_mk_iff {x y : N ⋊[φ] Q} : mk x = mk y ↔ ∃ n : N, inl n * y 
   rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, Subtype.exists,
     ← range_inl_eq_ker_rightHom]
   simp [Subgroup.smul_def]
+
+/-- If `q` acts trivially on `N`, then the classes of `(a, q)` and `(b, q)` agree exactly when `a`
+and `b` are conjugate in `N`. -/
+theorem mk_eq_mk_iff_isConj {a b : N} {q : Q} (hq : φ q = 1) :
+    (mk ⟨a, q⟩ : InlConjClasses φ) = mk ⟨b, q⟩ ↔ IsConj a b := by
+  rw [mk_eq_mk_iff, isConj_comm, isConj_iff]
+  simp [SemidirectProduct.ext_iff, hq]
 
 /-- Conjugation by an element of the normal factor does not change the class. -/
 @[simp]
@@ -167,6 +178,27 @@ theorem map_eq_map_of_forall_conj {g : N ⋊[φ] Q →* N' ⋊[ψ] Q'} {n : N'}
 theorem right_map {g : Q →* Q'} (h : ∀ x, (f x).right = g x.right) (c : InlConjClasses φ) :
     (map f (fun n ↦ by rw [h, right_inl, map_one]) c).right = g c.right := by
   induction c with | h x => rw [map_mk, right_mk, right_mk, h]
+
+/-- An isomorphism of semidirect products that maps the normal factors into each other in both
+directions induces a bijection on classes. -/
+def congr (e : N ⋊[φ] Q ≃* N' ⋊[ψ] Q') (he : ∀ n, (e (inl n)).right = 1)
+    (he' : ∀ n, (e.symm (inl n)).right = 1) : InlConjClasses φ ≃ InlConjClasses ψ where
+  toFun := map e.toMonoidHom he
+  invFun := map e.symm.toMonoidHom he'
+  left_inv c := by induction c with | h x => simp
+  right_inv c := by induction c with | h x => simp
+
+@[simp]
+theorem congr_mk (e : N ⋊[φ] Q ≃* N' ⋊[ψ] Q') (he : ∀ n, (e (inl n)).right = 1)
+    (he' : ∀ n, (e.symm (inl n)).right = 1) (x : N ⋊[φ] Q) :
+    congr e he he' (mk x) = mk (e x) :=
+  map_mk (f := e.toMonoidHom) he x
+
+@[simp]
+theorem congr_symm_mk (e : N ⋊[φ] Q ≃* N' ⋊[ψ] Q') (he : ∀ n, (e (inl n)).right = 1)
+    (he' : ∀ n, (e.symm (inl n)).right = 1) (x : N' ⋊[ψ] Q') :
+    (congr e he he').symm (mk x) = mk (e.symm x) :=
+  map_mk (f := e.symm.toMonoidHom) he' x
 
 end Map
 

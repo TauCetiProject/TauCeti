@@ -52,7 +52,9 @@ orbits of the permutation action, by `Sym.ofFn_eq_ofFn_iff`. Nothing here is top
   `Sym.sum_single_eq_sum_single_iff_exists_perm`: exactly when one is a reindexing of the other by
   a permutation.
 * `Sym.monotoneEquiv`: over a linear order, `ofFn` restricts to an equivalence between the weakly
-  increasing words `Fin n → α` and `Sym α n`, inverted by sorting.
+  increasing words `Fin n → α` and `Sym α n`, inverted by sorting (`Sym.ofFn_monotoneEquiv_symm`).
+* `Sym.apply_rev_eq_of_map_ofFn_eq`: if an antitone map carries the letters of a weakly increasing
+  word to those of another one, it carries the first word, read backwards, to the second.
 * `Sym.basepointDivisor` is the set of unordered tuples containing a fixed point;
   `Sym.range_cons` identifies it with the range of adjoining that point.
 * `Sym.exists_apply_notMem`: an unordered tuple misses some value of an injective map out of an
@@ -67,7 +69,8 @@ orbits of the permutation action, by `Sym.ofFn_eq_ofFn_iff`. Nothing here is top
   points are those of a set `t` of `n` points lists each point once, so is determined by `t`.
 * `TauCeti.symFinTwoEquiv`: an unordered `d`-tuple over `Fin 2` is determined by how many of its
   entries are `0`, so there are `d + 1` of them. By `TauCeti.symFinTwoEquiv_map_rev`, exchanging
-  the two letters reverses this number.
+  the two letters reverses this number. By `TauCeti.prod_map_symFinTwoEquiv_symm`, a function `f`
+  has the product `f 0 ^ i * f 1 ^ (d - i)` over the tuple with `i` entries `0`.
 -/
 
 public section
@@ -398,6 +401,27 @@ theorem monotoneEquiv_apply (f : {f : Fin n → α // Monotone f}) :
     monotoneEquiv α n f = ofFn f.val :=
   (rfl)
 
+/-- The weakly increasing word listing an unordered tuple `s` has the letters of `s`. -/
+@[simp]
+theorem ofFn_monotoneEquiv_symm (s : Sym α n) : ofFn ((monotoneEquiv α n).symm s).val = s := by
+  rw [← monotoneEquiv_apply, Equiv.apply_symm_apply]
+
+/-- The word listing an unordered tuple through `Sym.monotoneEquiv` is weakly increasing. -/
+theorem monotone_monotoneEquiv_symm (s : Sym α n) : Monotone ((monotoneEquiv α n).symm s).val :=
+  ((monotoneEquiv α n).symm s).property
+
+/-- If an antitone map `φ` carries the letters of a weakly increasing word `f` to those of a weakly
+increasing word `g`, then it carries `f` read backwards to `g`. For instance, a weakly increasing
+word of integers whose multiset of letters is symmetric under negation is negated by reversal. -/
+theorem apply_rev_eq_of_map_ofFn_eq [Preorder β] {f : Fin n → β} {g : Fin n → α} {φ : β → α}
+    (hf : Monotone f) (hg : Monotone g) (hφ : Antitone φ) (h : Sym.map φ (ofFn f) = ofFn g)
+    (i : Fin n) : φ (f i.rev) = g i := by
+  have hmono : Monotone ((φ ∘ f) ∘ Fin.revPerm) := fun i j hij ↦
+    hφ (hf (Fin.rev_le_rev.2 hij))
+  have hrev : ofFn ((φ ∘ f) ∘ Fin.revPerm) = ofFn g := by rw [ofFn_comp_perm, ← map_ofFn, h]
+  simpa only [Function.comp_apply, Fin.revPerm_apply] using
+    congrFun (ofFn_injOn_monotone hmono hg hrev) i
+
 end LinearOrder
 
 end Sym
@@ -428,6 +452,23 @@ theorem coe_symFinTwoEquiv_symm_apply (d : ℕ) (i : Fin (d + 1)) :
       = Multiset.replicate (i : ℕ) 0 + Multiset.replicate (d - (i : ℕ)) 1 := by
   simp [symFinTwoEquiv, Fin.sum_univ_two, Multiset.nsmul_singleton]
 
+/-- The product of the values of `f` over the unordered `d`-tuple with `i` entries `0` is
+`f 0 ^ i * f 1 ^ (d - i)`. -/
+theorem prod_map_symFinTwoEquiv_symm {M : Type*} [CommMonoid M] (f : Fin 2 → M) {d : ℕ}
+    (i : Fin (d + 1)) :
+    (((symFinTwoEquiv d).symm i : Multiset (Fin 2)).map f).prod =
+      f 0 ^ (i : ℕ) * f 1 ^ (d - i : ℕ) := by
+  simp
+
+/-- If the unordered `d`-tuples over `Fin 2` are listed by the number `j` of their entries `1`, the
+product of the values of `f` over the `j`-th one is `f 0 ^ (d - j) * f 1 ^ j`. -/
+theorem prod_map_symFinTwoEquiv_trans_revPerm_symm {M : Type*} [CommMonoid M] (f : Fin 2 → M)
+    {d : ℕ} (j : Fin (d + 1)) :
+    ((((symFinTwoEquiv d).trans Fin.revPerm).symm j : Multiset (Fin 2)).map f).prod =
+      f 0 ^ (d - j : ℕ) * f 1 ^ (j : ℕ) := by
+  rw [Equiv.symm_trans_apply, Fin.revPerm_symm, Fin.revPerm_apply, prod_map_symFinTwoEquiv_symm,
+    Fin.val_rev, Nat.add_sub_add_right, Nat.sub_sub_self (Nat.lt_succ_iff.1 j.isLt)]
+
 /-- Exchanging the letters `0` and `1` of an unordered `d`-tuple with `i` entries `0` gives the one
 with `d - i` entries `0`. -/
 @[simp]
@@ -443,5 +484,17 @@ equal to `0`. -/
 theorem symFinTwoEquiv_map_rev (d : ℕ) (s : Sym (Fin 2) d) :
     symFinTwoEquiv d (s.map Fin.rev) = (symFinTwoEquiv d s).rev := by
   rw [← Equiv.eq_symm_apply, ← map_rev_symFinTwoEquiv_symm, Equiv.symm_apply_apply]
+
+/-- For `d = 1` the number of entries `1` of an unordered `d`-tuple over `Fin 2` is its only
+entry. -/
+theorem symFinTwoEquiv_one_trans_revPerm :
+    (symFinTwoEquiv 1).trans Fin.revPerm = (Sym.oneEquiv.symm : Sym (Fin 2) 1 ≃ Fin 2) := by
+  refine Equiv.ext fun s ↦ ?_
+  obtain ⟨i, rfl⟩ := Sym.oneEquiv.surjective s
+  ext
+  rw [Equiv.symm_apply_apply, Equiv.trans_apply, Fin.revPerm_apply, Fin.val_rev,
+    coe_symFinTwoEquiv_apply, Sym.oneEquiv_apply, Sym.coe_mk, Multiset.count_singleton]
+  revert i
+  decide
 
 end TauCeti

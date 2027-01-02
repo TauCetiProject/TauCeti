@@ -27,11 +27,10 @@ with homology (`CategoryWithHomology C`), it is a quasi-isomorphism
 invariance alone shows that the smooth singular homology of such a manifold vanishes in positive
 degrees (`TauCeti.isZero_homology_smoothSingularSubcomplex_of_contMDiff`).
 
-The same holds for the empty manifold, where both complexes vanish, giving a quasi-isomorphism
-whenever `CategoryWithHomology C` holds
-(`TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_isEmpty`). For an open set `U` of
-the model space `H` of a model with corners `I` whose image `I '' U` is star-convex about `c`:
-when `U` is nonempty, `TauCeti.exists_contMDiff_contraction_of_starConvex` (in
+On the empty manifold both complexes vanish, and the comparison is a quasi-isomorphism by the
+instance `TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_subsingleton`. For an open
+set `U` of the model space `H` of a model with corners `I` whose image `I '' U` is star-convex about
+`c`: when `U` is nonempty, `TauCeti.exists_contMDiff_contraction_of_starConvex` (in
 `TauCeti.Geometry.Manifold.ContMDiff.Contraction`) provides a smooth contraction to `I.symm c`, so
 `TauCeti.smoothSingularChainHomotopyEquivOfContMDiff` yields the chain homotopy equivalence; when
 `U` is empty, `U` is a subsingleton and
@@ -44,11 +43,11 @@ positive-degree smooth singular homology
 and corners: the contraction stays in `range I` because `I '' U` does. A star-convex open subset of
 a normed space `V` is the case `I = 𝓘(ℝ, V)`.
 
-These are the base cases of the Mayer–Vietoris induction (`TauCeti.mayerVietoris_induction`) that
-compares smooth with continuous singular homology on manifolds with corners: the empty open set,
-and the open sets of the model space with convex image, which form a basis closed under
-intersection. The step for countable disjoint unions is
-`TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_iSup`.
+The comparison of smooth with continuous singular homology on a manifold with corners
+(`TauCeti.Geometry.Manifold.SmoothSingular.Smoothing`) uses the criterion
+`TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_contMDiff`, for the nonempty open
+sets of the manifold with convex image in a chart. The results on open sets of the model space are
+not used there.
 
 On a nonempty star-convex open set `U` with `I.symm c ∈ U`,
 `TauCeti.smoothSingularChainHomotopyEquivOfStarConvex_inv` identifies the homotopy inverse with the
@@ -64,10 +63,9 @@ chain map induced by collapsing `U` to `I.symm c`, yielding the `0`-simplex comp
   `TauCeti.ι_smoothSingularChainHomotopyEquivOfStarConvex_inv_f_zero`: on a nonempty star-convex
   open set, the homotopy inverse is induced by the constant map to `I.symm c`, sending every
   singular `0`-simplex to the smooth `0`-simplex at `I.symm c`.
-* `TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_isEmpty`,
-  `TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_starConvex`: under
-  `[CategoryWithHomology C]`, the inclusion is a quasi-isomorphism on the empty manifold and on an
-  open set of the model space with star-convex image.
+* `TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_starConvex`: under
+  `[CategoryWithHomology C]`, the inclusion is a quasi-isomorphism on an open set of the model space
+  with star-convex image.
 * `TauCeti.isZero_homology_smoothSingularSubcomplex_of_contMDiff`: under
   `[CategoryWithHomology C]`, a smoothly contractible manifold has no smooth singular homology in
   positive degrees.
@@ -94,17 +92,7 @@ namespace TauCeti
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {M : Type u} [TopologicalSpace M] [ChartedSpace H M]
 
-/-! ### The empty manifold -/
-
 variable {C : Type*} [Category C] [Preadditive C] [HasCoproducts.{u} C] (R : C)
-
-/-- On the empty manifold, the inclusion of smooth singular chains into singular chains is a
-quasi-isomorphism: both complexes vanish. -/
-theorem quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_isEmpty [CategoryWithHomology C]
-    [IsEmpty M] : QuasiIso (SSet.chainComplexMap (smoothSingularSubcomplex I M).ι R) := by
-  have := (SSet.isZero_chainComplex (smoothSingularSubcomplex I M : SSet) R).isIso
-    (SSet.isZero_chainComplex _ R) (SSet.chainComplexMap (smoothSingularSubcomplex I M).ι R)
-  infer_instance
 
 /-! ### Smoothly contractible manifolds and star-convex opens -/
 

@@ -56,6 +56,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
   count below every area level.
 * `finite_rigidFloerTrajectorySpace`: finiteness of the trajectories of index one in each class, up
   to translation, in a monotone manifold.
+* `floerTrajectoryCount_eq_natCard`: in an aspherical manifold the count between orbits of
+  consecutive gradings is the number of points of the moduli space.
 * `floerTrajectoryCount_eq_ncard_of_ne_zero`: in a monotone manifold a nonzero count is the number
   of all points of index one.
 
@@ -206,6 +208,21 @@ theorem floerTrajectoryCount_eq_ncard_of_ne_zero
   refine (subset_iUnion _ _).antisymm (iUnion_subset fun A' q hq ↦ ?_)
   rwa [eq_of_nonempty_rigidFloerTrajectorySpace hinj
     (nonempty_rigidFloerTrajectorySpace_of_floerTrajectoryCount_ne_zero h) ⟨q, hq⟩]
+
+/-- **On a trivial period group the count is the number of all trajectories.** If the area and the
+first Chern number of every sphere vanish, as in a symplectically aspherical manifold, there is only
+one class. If moreover the grading of `x₁` is one more than that of `x₀`, every Floer trajectory
+from `x₀` to `x₁` has index one, and the count is the number of points of the moduli space. It is
+`0` if there are infinitely many. -/
+theorem floerTrajectoryCount_eq_natCard [Subsingleton (SphericalPeriodGroup a c)]
+    (h : CappedOrbit.hamiltonianGrading hσ hc hH ⟨x₁, κ₁⟩ =
+      CappedOrbit.hamiltonianGrading hσ hc hH ⟨x₀, κ₀⟩ + 1) :
+    floerTrajectoryCount hσ hc hH J κ₀ κ₁ A = Nat.card (FloerModuliSpace σ H J x₀.val x₁.val) := by
+  have hU : rigidFloerTrajectorySpace hσ hc hH J κ₀ κ₁ A = univ :=
+    eq_univ_of_forall fun q ↦ mem_rigidFloerTrajectorySpace.2
+      ⟨by rw [FloerModuliSpace.index_eq_sub_of_subsingleton, h, add_sub_cancel_left],
+        Subsingleton.elim _ _⟩
+  rw [floerTrajectoryCount_def, hU, ncard_univ]
 
 section Recapping
 

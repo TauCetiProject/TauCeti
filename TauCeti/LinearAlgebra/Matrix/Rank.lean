@@ -72,6 +72,10 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   exactly when its determinant is nonzero.
 * `Matrix.rank_mul_eq_left_of_mul_mul_eq_self`: for an inner inverse `D` of `A` (`A D A = A`),
   the product `A D` has the rank of `A`.
+* `Matrix.isUnit_conjTranspose_mul_self_iff_rank_eq_card`,
+  `Matrix.isUnit_mul_conjTranspose_self_iff_rank_eq_card`: over a star-ordered field, `Fᴴ * F` is
+  invertible exactly when `F` has full column rank, and `G * Gᴴ` exactly when `G` has full row
+  rank.
 * `Matrix.le_rank_map_intCast_of_isUnit_submatrix`: an integer matrix with a square submatrix of
   size `t` invertible over some field, such as `ZMod p`, has rank at least `t` over every field of
   characteristic zero.
@@ -130,6 +134,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   `Matrix.OrthogonalIdempotents.rank_sum`: over a field, the ranks of `e` and `1 - e` add up to
   the size of the matrix, and the rank of a sum of orthogonal idempotent matrices is the sum of
   their ranks.
+* `Matrix.OrthogonalIdempotents.card_le_card`: there are at most `n` nonzero orthogonal idempotents
+  in the `n × n` matrices over a field.
 * `Matrix.OrthogonalIdempotents.rank_sum_smul`: over a field, the rank of a linear combination of
   orthogonal idempotent matrices is the sum of the ranks of those with nonzero coefficient.
 * `Matrix.rank_conjTranspose_of_field` and
@@ -1016,6 +1022,16 @@ theorem OrthogonalIdempotents.rank_sum [Fintype m] [DecidableEq m] {I : Type*}
     exact IsIdempotentElem.rank_add (he.idem a) he.isIdempotentElem_sum
       (he.mul_sum_of_notMem ha) hqp
 
+/-- There are at most `n` nonzero orthogonal idempotents in the `n × n` matrices over a field. -/
+theorem OrthogonalIdempotents.card_le_card [Fintype m] [DecidableEq m] {I : Type*} [Fintype I]
+    {e : I → Matrix m m K} (he : OrthogonalIdempotents e) (h0 : ∀ i, e i ≠ 0) :
+    Fintype.card I ≤ Fintype.card m :=
+  calc Fintype.card I = ∑ _i : I, 1 := by simp
+    _ ≤ ∑ i, (e i).rank :=
+      Finset.sum_le_sum fun i _ ↦ Nat.one_le_iff_ne_zero.2 fun h ↦ h0 i (rank_eq_zero_iff.1 h)
+    _ = (∑ i, e i).rank := (OrthogonalIdempotents.rank_sum he _).symm
+    _ ≤ _ := rank_le_card_width _
+
 /-- The rank of a linear combination of orthogonal idempotent matrices over a field is the sum of
 the ranks of those with nonzero coefficient. -/
 theorem OrthogonalIdempotents.rank_sum_smul [DecidableEq K] [Fintype m] [DecidableEq m] {I : Type*}
@@ -1187,7 +1203,44 @@ theorem isCompl_iInf_ker_mulVecLin_iSup_range_mulVecLin_conjTranspose {ι : Type
   rw [← hker, ← hrange]
   exact B.isCompl_ker_mulVecLin_range_mulVecLin_conjTranspose
 
+/-- The Gram matrix `Fᴴ * F` is invertible exactly when `F` has full column rank. -/
+theorem isUnit_conjTranspose_mul_self_iff_rank_eq_card [DecidableEq n] (F : Matrix m n R) :
+    IsUnit (Fᴴ * F) ↔ F.rank = Fintype.card n := by
+  rw [← mulVec_injective_iff_isUnit, ← rank_eq_card_iff_mulVec_injective,
+    rank_conjTranspose_mul_self]
+
+/-- The Gram matrix `G * Gᴴ` is invertible exactly when `G` has full row rank. -/
+theorem isUnit_mul_conjTranspose_self_iff_rank_eq_card [DecidableEq m] (G : Matrix m n R) :
+    IsUnit (G * Gᴴ) ↔ G.rank = Fintype.card m := by
+  rw [← mulVec_injective_iff_isUnit, ← rank_eq_card_iff_mulVec_injective,
+    rank_self_mul_conjTranspose]
+
 end StarOrderedField
+
+section StarOrderedFieldFamilies
+
+variable {R : Type*} [Field R] [PartialOrder R] [StarRing R] [StarOrderedRing R]
+  {m n : Type*} [Finite m] [Fintype n]
+
+/-- The span of a finite family `v` of vectors and the common kernel of the functionals
+`x ↦ v i ⬝ᵥ x` are complementary over a star-ordered field with trivial star, such as `ℝ`. -/
+theorem _root_.TauCeti.isCompl_span_range_iInf_ker_dotProductBilin [TrivialStar R]
+    (v : m → n → R) :
+    IsCompl (Submodule.span R (Set.range v))
+      (⨅ i, LinearMap.ker (dotProductBilin R R (v i))) := by
+  classical
+  have := Fintype.ofFinite m
+  have hker : LinearMap.ker (of v).mulVecLin =
+      ⨅ i, LinearMap.ker (dotProductBilin R R (v i)) := by
+    ext x
+    simp only [LinearMap.mem_ker, Submodule.mem_iInf, mulVecLin_apply,
+      dotProductBilin_apply_apply, funext_iff, mulVec_apply, Pi.zero_apply, row_of]
+  have hrange : LinearMap.range (of v)ᴴ.mulVecLin = Submodule.span R (Set.range v) := by
+    rw [conjTranspose_eq_transpose_of_trivial, range_mulVecLin, col_transpose, row_of]
+  rw [← hker, ← hrange]
+  exact (of v).isCompl_ker_mulVecLin_range_mulVecLin_conjTranspose.symm
+
+end StarOrderedFieldFamilies
 
 /-- The conjugate transpose of a matrix over a field with a star ring structure has the same
 rank. -/

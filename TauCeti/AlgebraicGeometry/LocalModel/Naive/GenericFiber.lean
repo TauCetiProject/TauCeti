@@ -49,6 +49,11 @@ Grassmannians
 (`TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplit.isPullback_flagGrassmannianProduct`). For `R` a
 discrete valuation ring and `K` its fraction field, this is the generic fibre.
 
+Split data arise from the standard systems of modules of an EL datum `(B, V, O_B, 𝓛)`, after base
+change to a field `L` which splits `B`: see
+`TauCeti.ELDatum.exists_isSplit_naiveModelDatum_standard`, whose hypotheses include that the
+prescribed determinant polynomial is that of a finite module over `L ⊗ B`.
+
 The points of a split datum with duality conditions are described in the same way
 (`TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplit.pointsEquiv`). The resulting scheme is treated
 in `TauCeti.AlgebraicGeometry.LocalModel.Naive.Polarized`.
@@ -61,8 +66,8 @@ lattices.
 
 ## Main definitions
 
-The statements below, except `IsSplit` and `IsSplit.smooth_scheme_hom`, assume that the chain has at
-least one step and that `m ≥ 1`.
+The statements below, except `IsSplit`, `IsSplit.smooth_scheme_hom` and
+`IsSplit.smooth_pullback_snd`, assume that the chain has at least one step and that `m ≥ 1`.
 
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplit`: split data.
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplit.flagGrassmannianProductIso`: the naive
@@ -78,6 +83,8 @@ least one step and that `m ≥ 1`.
   fibre of a naive local model without forms over an algebra which splits the datum.
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplit.smooth_scheme_hom`: the naive local model of a
   split datum without forms is smooth if `W` is finite projective.
+* `TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplit.smooth_pullback_snd`: the fibre over an algebra
+  which splits the datum is smooth under the same condition.
 
 ## References
 
@@ -273,6 +280,19 @@ theorem smooth_scheme_hom [Module.Finite R W] [Module.Projective R W] (h : D.IsS
   have := not_isEmpty_iff.1 hm
   have : NeZero n := ⟨hn⟩
   rw [← Over.w h.flagGrassmannianProductIso.inv]
+  infer_instance
+
+/-- **Smoothness of the fibre over a splitting algebra.** Let `D` be a datum over `R` without forms
+whose base change to the `R`-algebra `K` is split, with `W` finite projective over `K`. The fibre
+of the naive local model of `D` over `Spec K` is smooth. The naive local model itself need not be
+smooth or flat over `R`. -/
+theorem smooth_pullback_snd {K : Type u} [CommRing K] [Algebra R K] {W : Type u}
+    [AddCommGroup W] [Module K W] [Module.Finite K W] [Module.Projective K W]
+    {e : Fin n → K ⊗[R] M ≃ₗ[K] (Fin s → m → W)} {ρ : κ → Fin s → Matrix m m K}
+    (h : (D.baseChange K).IsSplit e ρ d) :
+    Smooth (pullback.snd D.scheme.hom (Spec.algebraMap R K)) := by
+  have := h.smooth_scheme_hom
+  rw [← (D.isPullback_baseChangeHom K).isoPullback_inv_snd]
   infer_instance
 
 end IsSplit

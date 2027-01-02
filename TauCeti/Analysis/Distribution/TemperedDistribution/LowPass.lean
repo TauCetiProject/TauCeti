@@ -12,7 +12,6 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.Fourier.ChangeOfVariables
 
 /-!
 # The low-frequency truncations of the Littlewood–Paley decomposition
@@ -25,18 +24,19 @@ The symbol of `S_{m+N+1}` equals `1` on the ball of radius `2^{m+N} φ.rIn`. If 
 this ball contains the support of the symbol of `S_{m+1}`, and so `S_{m+1} S_{m+N+1} = S_{m+1}`
 (`TemperedDistribution.littlewoodPaleyLowPass_succ_littlewoodPaleyLowPass`).
 
-As `φ` is smooth, this symbol is flat on the boundary sphere, so the part of
-`S_{m+1} f` with frequencies close to the sphere is small. Precisely, for `M : ℕ`, `f ∈ Lᵖ` and
-`0 < t ≤ 1 / 2`,
+More generally, let `χ` be a Schwartz symbol supported in the closed ball of radius `R`, for
+instance a smooth cutoff function, and let `ρ > 0`. As `χ` is smooth, the symbol `χ (ρ⁻¹ ·)` is flat
+on the sphere of radius `ρ R`, so the part of `χ (ρ⁻¹ D) f` with frequencies close to this sphere is
+small. Precisely, for `M : ℕ`, `f ∈ Lᵖ` and `0 < t ≤ 1 / 2`,
 
-`S_{m+1} f = g + h`, with `‖g‖_p ≤ C t ^ M ‖f‖_p` and
-`supp 𝓕 h ⊆ {‖ξ‖ ≤ 2^m φ.rOut / (1 + t)}`,
+`χ (ρ⁻¹ D) f = g + h`, with `‖g‖_p ≤ C t ^ M ‖f‖_p` and
+`supp 𝓕 h ⊆ {‖ξ‖ ≤ ρ R / (1 + t)}`,
 
-where `C` depends only on `φ` and `M`
-(`TemperedDistribution.exists_littlewoodPaleyLowPass_succ_eq_add_and_norm_le`).
+where `C` depends only on `χ`, `R` and `M`
+(`TemperedDistribution.exists_fourierMultiplierCLM_inv_smul_eq_add_and_norm_le`).
 
-This is used for products `S_{m+1} f · v` in which the spectrum of `v` touches the sphere of radius
-`2^m φ.rOut`. The low frequencies of such a product only see the part `g`, and hence are small.
+This is used for products `χ (ρ⁻¹ D) f · v` in which the spectrum of `v` touches the sphere of
+radius `ρ R`. The low frequencies of such a product only see the part `g`, and hence are small.
 
 The corresponding decomposition of the symbol is
 `SchwartzMap.exists_eq_add_integral_norm_fourierInv_le_of_support_subset`; the `L¹` norm of the
@@ -74,45 +74,43 @@ theorem littlewoodPaleyLowPass_succ_littlewoodPaleyLowPass (φ : ContDiffBump (0
 
 variable [CompleteSpace F]
 
-/-- **The low-pass truncations near the edge of their spectrum.** Let `M` be a natural number.
-There is `C ≥ 0`, depending only on `φ` and `M`, with the following property. For `1 ≤ p ≤ ∞`,
-`f ∈ Lᵖ`, `m : ℕ` and `0 < t ≤ 1 / 2`, the truncation `S_{m+1} f` is a sum `g + h` of two `Lᵖ`
-functions, where `‖g‖_p ≤ C t ^ M ‖f‖_p` and the Fourier transform of `h` vanishes outside the
-closed ball of radius `2^m φ.rOut / (1 + t)`, which is smaller than the ball of radius `2^m φ.rOut`
-carrying the spectrum of `S_{m+1} f`. -/
-theorem exists_littlewoodPaleyLowPass_succ_eq_add_and_norm_le (φ : ContDiffBump (0 : E)) (M : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (m : ℕ) (f : Lp F p (volume : Measure E))
-      (t : ℝ), 0 < t → t ≤ 1 / 2 → ∃ g h : Lp F p (volume : Measure E),
-        littlewoodPaleyLowPass F φ (m + 1) (f : 𝓢'(E, F)) = ((g + h : Lp F p volume) : 𝓢'(E, F)) ∧
+/-- **Low-frequency truncations near the edge of their spectrum.** Let `χ` be a Schwartz symbol
+supported in the closed ball of radius `R`, and let `M` be a natural number. There is `C ≥ 0`,
+depending only on `χ`, `R` and `M`, with the following property. For `1 ≤ p ≤ ∞`, `f ∈ Lᵖ`, `ρ > 0`
+and `0 < t ≤ 1 / 2`, the truncation `χ (ρ⁻¹ D) f` is a sum `g + h` of two `Lᵖ` functions, where
+`‖g‖_p ≤ C t ^ M ‖f‖_p` and the Fourier transform of `h` vanishes outside the closed ball of radius
+`ρ R / (1 + t)`, which is smaller than the ball of radius `ρ R` carrying the spectrum of
+`χ (ρ⁻¹ D) f`. -/
+theorem exists_fourierMultiplierCLM_inv_smul_eq_add_and_norm_le (χ : 𝓢(E, ℂ)) {R : ℝ}
+    (hχ : Function.support χ ⊆ closedBall 0 R) (M : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] {ρ : ℝ}, 0 < ρ →
+      ∀ (f : Lp F p (volume : Measure E)) (t : ℝ), 0 < t → t ≤ 1 / 2 →
+      ∃ g h : Lp F p (volume : Measure E),
+        fourierMultiplierCLM F (fun ξ ↦ χ (ρ⁻¹ • ξ)) (f : 𝓢'(E, F)) =
+          ((g + h : Lp F p volume) : 𝓢'(E, F)) ∧
           ‖g‖ ≤ C * t ^ M * ‖f‖ ∧
-          IsVanishingOn (𝓕 (h : 𝓢'(E, F)) : 𝓢'(E, F))
-            (closedBall 0 (2 ^ m * (φ.rOut / (1 + t))))ᶜ := by
-  have hφ : Function.support (φ.lowPassSchwartz one_ne_zero) ⊆ closedBall 0 φ.rOut := by
-    simpa using φ.support_lowPassSchwartz_subset one_ne_zero
+          IsVanishingOn (𝓕 (h : 𝓢'(E, F)) : 𝓢'(E, F)) (closedBall 0 (ρ * (R / (1 + t))))ᶜ := by
   obtain ⟨C, hC, hsplit⟩ :=
-    (φ.lowPassSchwartz one_ne_zero).exists_eq_add_integral_norm_fourierInv_le_of_support_subset hφ M
-  refine ⟨C, hC, fun {p} _ m f t ht ht' ↦ ?_⟩
+    χ.exists_eq_add_integral_norm_fourierInv_le_of_support_subset hχ M
+  refine ⟨C, hC, fun {p} _ {ρ} hρ f t ht ht' ↦ ?_⟩
   obtain ⟨σ, τ, hστ, hσ, hτ⟩ := hsplit t ht ht'
-  have hm : ((2 : ℝ) ^ m)⁻¹ ≠ 0 := by positivity
-  -- Rescale the decomposition of the symbol `φ` to the frequency `2^m`.
-  obtain ⟨g, hg, hgn⟩ := exists_fourierMultiplierCLM_eq_and_norm_le (σ.dilate hm) f
-  obtain ⟨h, hh, -⟩ := exists_fourierMultiplierCLM_eq_and_norm_le (τ.dilate hm) f
-  refine ⟨g, h, ?_, ?_, ?_⟩
-  · have hsym : (fun ξ ↦ (φ (((2 : ℝ) ^ m)⁻¹ • ξ) : ℂ)) = ⇑(σ.dilate hm) + ⇑(τ.dilate hm) := by
+  have hρ' : ρ⁻¹ ≠ 0 := inv_ne_zero hρ.ne'
+  -- Rescale the decomposition of the symbol `χ` to the frequency `ρ`.
+  obtain ⟨g, hg, hgn⟩ := exists_fourierMultiplierCLM_comp_smul_eq_and_norm_le σ hρ' f
+  obtain ⟨h, hh, -⟩ := exists_fourierMultiplierCLM_comp_smul_eq_and_norm_le τ hρ' f
+  rw [← SchwartzMap.coe_dilate _ hρ'] at hg hh
+  refine ⟨g, h, ?_, hgn.trans (by gcongr), ?_⟩
+  · have hsym : (fun ξ ↦ χ (ρ⁻¹ • ξ)) = ⇑(σ.dilate hρ') + ⇑(τ.dilate hρ') := by
       ext ξ
-      have := DFunLike.congr_fun hστ (((2 : ℝ) ^ m)⁻¹ • ξ)
-      simpa using this
-    rw [littlewoodPaleyLowPass_succ_eq_fourierMultiplierCLM, hsym,
-      fourierMultiplierCLM_add (σ.dilate hm).hasTemperateGrowth (τ.dilate hm).hasTemperateGrowth,
-      add_apply, hg, hh, Lp.toTemperedDistribution_add]
-  · rw [SchwartzMap.coe_dilate, TauCeti.integral_norm_fourierInv_comp_smul _ hm] at hgn
-    exact hgn.trans (by gcongr)
-  · have hτm : Function.support (τ.dilate hm) ⊆ closedBall 0 (2 ^ m * (φ.rOut / (1 + t))) := by
+      simp [hστ]
+    rw [hsym, fourierMultiplierCLM_add (σ.dilate hρ').hasTemperateGrowth
+      (τ.dilate hρ').hasTemperateGrowth, add_apply, hg, hh, Lp.toTemperedDistribution_add]
+  · have hτρ : Function.support (τ.dilate hρ') ⊆ closedBall 0 (ρ * (R / (1 + t))) := by
       rw [SchwartzMap.support_dilate, inv_inv]
       refine (Set.smul_set_mono hτ).trans_eq ?_
-      rw [smul_closedBall' (by positivity), smul_zero, norm_pow, Real.norm_ofNat]
+      rw [smul_closedBall' hρ.ne', smul_zero, Real.norm_of_nonneg hρ.le]
     rw [← hh]
     refine isVanishingOn_fourier_fourierMultiplierCLM (fun ξ hξ ↦ ?_) _
-    exact Function.notMem_support.1 fun h ↦ hξ (hτm h)
+    exact Function.notMem_support.1 fun h ↦ hξ (hτρ h)
 
 end TemperedDistribution

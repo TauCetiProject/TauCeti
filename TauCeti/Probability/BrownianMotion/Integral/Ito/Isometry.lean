@@ -52,7 +52,8 @@ constructs the Itô integral of `H` against `W`, identifies it with the terminal
   `(0, t]` is finite, an Itô integral of `H` agrees on `[0, t]` with one of a Brownian-integrable
   integrand.
 * `TauCeti.Probability.IsItoIntegral.lintegral_eNorm_sq_le`: the Itô isometry as an inequality, for
-  integrands whose energy may be infinite.
+  integrands whose energy may be infinite. For an integrand bounded by `C` it gives
+  `E|I_t|² ≤ C² t` (`TauCeti.Probability.IsItoIntegral.lintegral_eNorm_sq_le_of_bound`).
 * `TauCeti.Probability.IsItoIntegral.lintegral_eNorm_integral_add_sq_le`: a bound for the second
   moment of `∫_(0,t] β ds + I_t` by the energies of `β` and `H` on `(0, t]`.
 * `TauCeti.Probability.IsItoIntegral.lintegral_iSup_eNorm_sq_le` and
@@ -314,6 +315,23 @@ theorem IsItoIntegral.lintegral_eNorm_sq_le (hI : IsItoIntegral ℱ P W H I)
   obtain ⟨K, J, hK, hJ, hJI, hKH⟩ := hI.exists_brownianIntegrable_cutoff hW h
   rwa [← eLpNorm_two_sq_eq_lintegral (hI.aestronglyMeasurable hW.adapted t), ← hJI t le_rfl,
     hJ.eLpNorm_eq hW hK t]
+
+/-- The second moment at time `t` of an Itô integral whose integrand is bounded by `C` almost
+everywhere on `(0, t] × Ω` is at most `C ^ 2 * t`. -/
+theorem IsItoIntegral.lintegral_eNorm_sq_le_of_bound (hI : IsItoIntegral ℱ P W H I)
+    (hW : IsFilteredPreBrownianReal ℱ W P) {t : ℝ≥0} {C : ℝ}
+    (hC : ∀ᵐ p ∂(timeMeasure t).prod P, ‖H p.1 p.2‖ ≤ C) :
+    ∫⁻ ω, ‖I t ω‖ₑ ^ 2 ∂P ≤ ENNReal.ofReal (C ^ 2 * t) := by
+  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
+  calc ∫⁻ ω, ‖I t ω‖ₑ ^ 2 ∂P ≤ ∫⁻ p, ‖H p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P :=
+        hI.lintegral_eNorm_sq_le hW t
+    _ ≤ ∫⁻ _, ENNReal.ofReal (C ^ 2) ∂(timeMeasure t).prod P := by
+        refine lintegral_mono_ae (hC.mono fun p hp ↦ ?_)
+        rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
+        exact ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (norm_nonneg _) hp 2)
+    _ = ENNReal.ofReal (C ^ 2 * t) := by
+        rw [lintegral_const, ← univ_prod_univ, Measure.prod_prod, timeMeasure_univ, measure_univ,
+          mul_one, ENNReal.ofReal_mul (sq_nonneg C), ENNReal.ofReal_coe_nnreal]
 
 /-- **Doob's maximal inequality for Itô integrals.** For every Itô integral `I` of an integrand `H`
 against a pre-Brownian motion relative to the filtration,

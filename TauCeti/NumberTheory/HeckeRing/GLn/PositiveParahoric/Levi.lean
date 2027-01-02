@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.HeckeRing.Algebra
 public import TauCeti.NumberTheory.HeckeRing.GLn.PositiveParahoric
 import TauCeti.NumberTheory.HeckeRing.Commensurated
 import TauCeti.NumberTheory.HeckeRing.LinearExtension
+import TauCeti.NumberTheory.HeckeRing.Map.Comap
 import TauCeti.NumberTheory.HeckeRing.Normalizer
 
 /-!
@@ -227,31 +228,6 @@ theorem positiveParahoricLeviHeckeElem_mul
   refine congrArg (single R · 1) (HeckeCoset.mk_congr_val ?_)
   exact Subtype.ext (blockCocharacter_add ϖ a a').symm
 
-variable (b K ϖ) in
-/-- The map from the double cosets of `M ∩ Δ` under `M ∩ 𝒬` to those of `Δ` under `𝒬`,
-`(M ∩ 𝒬) g (M ∩ 𝒬) ↦ 𝒬 g 𝒬`: the double coset of the image in `GL_I(L)`, widened. -/
-private noncomputable def leviHeckeCosetMap :
-    HeckeCoset ((positiveParahoricMonoid b K ϖ).comap (leviSubgroup b L).subtype)
-        (((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L))).subgroupOf
-          (leviSubgroup b L))
-        (((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L))).subgroupOf
-          (leviSubgroup b L)) →
-      HeckeCoset (positiveParahoricMonoid b K ϖ)
-        ((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L)))
-        ((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L))) :=
-  HeckeCoset.map Submonoid.map_comap_le
-      ((Subgroup.subgroupOf_map_subtype _ _).trans_le inf_le_left)
-      ((Subgroup.subgroupOf_map_subtype _ _).trans_le inf_le_left) ∘
-    HeckeCoset.mapHom (leviSubgroup b L).subtype
-
-private theorem leviHeckeCosetMap_mk
-    (g : (positiveParahoricMonoid b K ϖ).comap (leviSubgroup b L).subtype) :
-    leviHeckeCosetMap b K ϖ (HeckeCoset.mk _ _ g) =
-      HeckeCoset.mk _ _ ⟨((g : leviSubgroup b L) : GL I L), g.property⟩ := by
-  rw [leviHeckeCosetMap, Function.comp_apply, HeckeCoset.mapHom_mk, HeckeCoset.map_mk]
-  -- `Submonoid.inclusion` keeps the underlying element `((g : M) : GL I L)`.
-  exact HeckeCoset.mk_congr_val rfl
-
 end LeviPair
 
 /-! ### The Levi Hecke isomorphism -/
@@ -267,11 +243,17 @@ include hK hπ hϖ in
 /-- The map `(M ∩ 𝒬) g (M ∩ 𝒬) ↦ 𝒬 g 𝒬` is a bijection: it is injective because the exponent map
 separates the double cosets of the `ν_a(ϖ)` in `Δ`, and surjective because every double coset of
 `Δ` contains some `ν_a(ϖ)`. -/
-private theorem leviHeckeCosetMap_bijective : Function.Bijective (leviHeckeCosetMap b K ϖ) := by
+private theorem mapComap_leviSubgroup_bijective : Function.Bijective
+    (HeckeCoset.mapComap (φ := (leviSubgroup b L).subtype)
+      (Submonoid.map_comap_le (S := positiveParahoricMonoid b K ϖ))
+      ((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L)))
+      ((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L)))) := by
   refine ⟨fun D D' h ↦ ?_, fun D ↦ ?_⟩
   · obtain ⟨a, ha, rfl⟩ := exists_antitone_eq_mk_leviBlockCocharacter hK hϖ D
     obtain ⟨a', ha', rfl⟩ := exists_antitone_eq_mk_leviBlockCocharacter hK hϖ D'
-    rw [leviHeckeCosetMap_mk, leviHeckeCosetMap_mk, HeckeCoset.eq_iff] at h
+    -- `subgroupOf` is `comap` along the inclusion by definition
+    have h := HeckeCoset.eq_iff.1
+      ((HeckeCoset.mapComap_mk _ _).symm.trans (h.trans (HeckeCoset.mapComap_mk _ _)))
     have hmem := h ▸ mem_doubleCoset_self (H := ((blockCongruenceSubgroup b ⊤ K).map
       (GeneralLinearGroup.map (algebraMap O L)))) (K := ((blockCongruenceSubgroup b ⊤ K).map
       (GeneralLinearGroup.map (algebraMap O L)))) (blockCocharacter b ϖ a)
@@ -283,7 +265,7 @@ private theorem leviHeckeCosetMap_bijective : Function.Bijective (leviHeckeCoset
       Multiplicative.ofAdd.injective.eq_iff] at he
     exact HeckeCoset.mk_congr_val (Subtype.ext (blockCocharacter_congr ϖ he))
   · obtain ⟨a, ha, rfl⟩ := exists_antitone_eq_mk_blockCocharacter hK hϖ D
-    exact ⟨_, leviHeckeCosetMap_mk (leviBlockCocharacter b ϖ ha)⟩
+    exact ⟨_, HeckeCoset.mapComap_mk _ (leviBlockCocharacter b ϖ ha)⟩
 
 variable (R : Type*) [CommSemiring R]
 
@@ -295,19 +277,18 @@ private noncomputable def leviHeckeLinearEquiv :
           (leviSubgroup b L)) R ≃ₗ[R]
       HeckeRing (positiveParahoricMonoid b K ϖ)
         ((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L))) R :=
-  Finsupp.mapDomain.linearEquiv R R
-    (Equiv.ofBijective _ (leviHeckeCosetMap_bijective hK hπ hϖ))
+  LinearEquiv.ofBijective (HeckeCosetModule.mapComap R _ _ _)
+    ⟨HeckeCosetModule.mapComap_injective R (mapComap_leviSubgroup_bijective hK hπ hϖ).1,
+      HeckeCosetModule.mapComap_surjective R (mapComap_leviSubgroup_bijective hK hπ hϖ).2⟩
 
 private theorem leviHeckeLinearEquiv_single_mk
     (g : (positiveParahoricMonoid b K ϖ).comap (leviSubgroup b L).subtype) (c : R) :
     leviHeckeLinearEquiv b K hK hπ hϖ R (single R (HeckeCoset.mk _ _ g) c) =
       single R (HeckeCoset.mk _ _ ⟨((g : leviSubgroup b L) : GL I L), g.property⟩) c := by
-  rw [← leviHeckeCosetMap_mk, ← mapDomain_single, leviHeckeLinearEquiv]
-  -- `HeckeCosetModule` is a type synonym of `Finsupp`, so `Finsupp.mapDomain.coe_linearEquiv` does
-  -- not rewrite here. By definition, the equivalence acts as `Finsupp.mapDomain` along the
-  -- underlying function `leviHeckeCosetMap b K ϖ` of `Equiv.ofBijective`.
-  exact congrFun (Finsupp.mapDomain.coe_linearEquiv R R (Equiv.ofBijective _
-    (leviHeckeCosetMap_bijective hK hπ hϖ))) _
+  rw [leviHeckeLinearEquiv]
+  -- `subgroupOf` is `comap` along the inclusion by definition
+  exact (LinearEquiv.ofBijective_apply _ _).trans ((HeckeCosetModule.mapComap_single R _ _ c).trans
+    (congrArg (single R · c) (HeckeCoset.mapComap_mk _ g)))
 
 private theorem leviHeckeLinearEquiv_positiveParahoricLeviHeckeElem {a : β → ℤ}
     (ha : Antitone a) :
@@ -353,7 +334,7 @@ noncomputable def positiveParahoricLeviHeckeAlgEquiv :
           leviHeckeLinearEquiv_positiveParahoricLeviHeckeElem,
           leviHeckeLinearEquiv_positiveParahoricLeviHeckeElem,
           leviHeckeLinearEquiv_positiveParahoricLeviHeckeElem,
-          positiveParahoricHeckeElem_mul R ϖ hK (IsFractionRing.injective O L) hϖ ha₁ ha₂])
+          positiveParahoricHeckeElem_mul R ϖ hK hϖ ha₁ ha₂])
 
 /-- The Levi Hecke isomorphism sends `c [(M ∩ 𝒬) g (M ∩ 𝒬)]` to `c [𝒬 g 𝒬]`. -/
 @[simp]

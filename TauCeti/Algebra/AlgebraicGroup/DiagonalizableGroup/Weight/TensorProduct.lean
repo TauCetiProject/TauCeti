@@ -23,6 +23,8 @@ spaces whose weights combine to it.
 
 * `TauCeti.DiagonalizableGroup.tmul_mem_weightSpace_tensor`: the tensor product of an `x`-weight
   vector and a `y`-weight vector is an `x * y`-weight vector of the tensor-product comodule.
+* `TauCeti.DiagonalizableGroup.weightSpace_tensor_eq_top`: if `V` has only the weight `x` and `W`
+  has only the weight `y`, then `V ⊗ W` has only the weight `x * y`.
 * `TauCeti.DiagonalizableGroup.weightSpace_tensor_eq_iSup_mul`: the `x`-weight space of `V ⊗ W` is
   the sum of the spans of pure tensors of weights `y` and `z` with `y * z = x`.
 * `TauCeti.DiagonalizableGroup.weightSpace_tensor_eq_iSup`: for a group `X`, it is the sum over `y`
@@ -60,6 +62,15 @@ theorem tmul_mem_weightSpace_tensor [Monoid X] (π : C →ₐc[R] MonoidAlgebra 
   rw [weightSpace_eq_comoduleWeightSpace] at hv hw ⊢
   rw [π.corestrict_tensor]
   exact Comodule.tmul_mem_weightSpace_tensor hv hw
+
+/-- If `V` has only the weight `x` and `W` has only the weight `y`, then `V ⊗ W` has only the weight
+`x * y`. -/
+theorem weightSpace_tensor_eq_top [Monoid X] {π : C →ₐc[R] MonoidAlgebra R X} {x y : X}
+    (hV : weightSpace V π.toCoalgHom x = ⊤) (hW : weightSpace W π.toCoalgHom y = ⊤) :
+    weightSpace (V ⊗[R] W) π.toCoalgHom (x * y) = ⊤ :=
+  Submodule.eq_top_iff'.mpr fun z ↦ z.inductionOn
+    (fun _ _ ↦ tmul_mem_weightSpace_tensor π (hV ▸ Submodule.mem_top) (hW ▸ Submodule.mem_top))
+    fun _ _ ↦ Submodule.add_mem _
 
 variable (V W)
 

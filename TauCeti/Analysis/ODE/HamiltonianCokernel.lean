@@ -66,10 +66,10 @@ the sign of that identification. With `J₀ ^ 2 = -1` and `M = J₀ S`, the endp
 * `TauCeti.inner_apply_dysonSeriesLeft_apply_dysonSeriesLeft_apply_of_skew`: the propagator of a
   path skew for `⟪J ·, ·⟫` preserves this form.
 * `TauCeti.kerQuotientRangePairing_kerTwistedLinearOperatorToQuotientRange`: the pairing of the
-  endpoint of `J Ψ(·) x` with `y`, and its positivity
+  endpoint of `J Ψ(·) x` with `y`, and, for `d > 0`, its positivity
   `TauCeti.kerQuotientRangePairing_smul_kerTwistedLinearOperatorToQuotientRange_pos`.
-* `TauCeti.det_pos_symm_comp_kerTwistedLinearOperatorToQuotientRange`: the orientation
-  comparison.
+* `TauCeti.det_pos_symm_comp_kerTwistedLinearOperatorToQuotientRange`: for `d > 0`, the
+  orientation comparison.
 * `TauCeti.bijective_kerTwistedLinearOperatorToQuotientRange`: pointwise `J` identifies the kernel
   of `L` with its cokernel.
 
@@ -202,9 +202,10 @@ private theorem mul_integral_inner_apply_dysonSeriesLeft_pos (hM : Continuous M)
     exact mul_pos (neg_pos.2 hd) (intervalIntegral.intervalIntegral_pos_of_pos (hint d 0) hpos hd)
   · exact mul_pos hd (intervalIntegral.intervalIntegral_pos_of_pos (hint 0 d) hpos hd)
 
-/-- **The endpoint of `ε • J Ψ(·) x` pairs positively with `x`.** For `x ≠ 0` in the `ε`-eigenspace
-of the return map of a linear Hamiltonian equation with `J` injective, the pairing of `x` with the
-cokernel class of `ε` times the endpoint of `J Ψ(·) x` is `∫₀ᵈ ‖J Ψ(s) x‖² ds > 0`. -/
+/-- **The endpoint of `ε • J Ψ(·) x` pairs positively with `x`.** For `d > 0` and `x ≠ 0` in the
+`ε`-eigenspace of the return map of a linear Hamiltonian equation with `J` injective, the pairing
+of `x` with the cokernel class of `ε` times the endpoint of `J Ψ(·) x` is
+`∫₀ᵈ ‖J Ψ(s) x‖² ds > 0`. -/
 theorem kerQuotientRangePairing_smul_kerTwistedLinearOperatorToQuotientRange_pos
     (hM : Continuous M) (hper : Function.Periodic M d) (hd : 0 < d) (hε : ε ^ 2 = 1)
     (hJ : Function.Injective J) (hskew : ∀ r u w, ⟪J (M r u), w⟫ + ⟪J u, M r w⟫ = 0)

@@ -20,6 +20,12 @@ Jacquet module of `V ⊗ χ` is the twist of the Jacquet module of `V` by the ch
 
 * `TauCeti.SmoothRep.twistCompJacquetIso`: the natural isomorphism `(V ⊗ χ)_N ≅ V_N ⊗ (χ ∘ φ)`,
   which sends the class of `v` to the class of `v`.
+
+## Main results
+
+* `TauCeti.SmoothRep.twist_obj_jacquetFunctor_obj_ρ_apply_mk`,
+  `TauCeti.SmoothRep.twist_map_jacquetFunctor_map_hom_hom_apply_mk`: the action on a twisted Jacquet
+  module and the twist of a morphism of Jacquet modules, in terms of representatives.
 -/
 
 public section
@@ -35,6 +41,25 @@ variable (A : Type u) [CommRing A] {P : Type v} [Group P] [TopologicalSpace P]
   [SeparatelyContinuousMul M] {N : Subgroup P} [N.Normal]
 
 variable {A}
+
+/-- An element `m` of `M` acts on the twist by `ψ` of a Jacquet module by `ψ m` times its action on
+representatives. -/
+theorem twist_obj_jacquetFunctor_obj_ρ_apply_mk {ψ : M →* Aˣ} (hψ : IsSmoothCharacter ψ)
+    (φ : M →ₜ* P) (V : SmoothRep.{w} A P) (m : M) (v : V.obj) :
+    ((twist ψ hψ).obj ((jacquetFunctor A N φ).obj V)).obj.ρ m
+        (Coinvariants.mk (V.obj.ρ.comp N.subtype) v) =
+      ψ m • Coinvariants.mk (V.obj.ρ.comp N.subtype) (V.obj.ρ (φ m) v) :=
+  (twist_obj_obj_ρ_apply ψ hψ ((jacquetFunctor A N φ).obj V) m _).trans <|
+    congrArg (ψ m • ·) (jacquetFunctor_obj_obj_ρ_apply_mk N φ V m v)
+
+/-- The Jacquet functor, followed by the twist by `ψ`, sends a morphism `f` to `[v] ↦ [f v]`. -/
+theorem twist_map_jacquetFunctor_map_hom_hom_apply_mk {ψ : M →* Aˣ} (hψ : IsSmoothCharacter ψ)
+    (φ : M →ₜ* P) {V W : SmoothRep.{w} A P} (f : V ⟶ W) (v : V.obj) :
+    ((twist ψ hψ).map ((jacquetFunctor A N φ).map f)).hom.hom
+        (Coinvariants.mk (V.obj.ρ.comp N.subtype) v) =
+      Coinvariants.mk (W.obj.ρ.comp N.subtype) (f.hom.hom v) :=
+  (twist_map_hom_hom_apply ψ hψ ((jacquetFunctor A N φ).map f) _).trans
+    (jacquetFunctor_map_hom_hom_apply_mk N φ f v)
 
 /-- **The Jacquet functor commutes with twists**: `(V ⊗ χ)_N ≅ V_N ⊗ (χ ∘ φ)` for a smooth character
 `χ` of `P` that is trivial on `N`. The character `ψ` of `M` is given separately, with a proof of
@@ -53,8 +78,7 @@ noncomputable def twistCompJacquetIso {χ : P →* Aˣ} (hχ : IsSmoothCharacter
         -- On the class of `v` both sides are the class of `χ (φ m) • ρ (φ m) v`.
         have h₁ := congrArg (Coinvariants.mk (V.obj.ρ.comp N.subtype))
           (twist_obj_obj_ρ_apply χ hχ V (φ m) v)
-        have h₂ := twist_obj_obj_ρ_apply ψ hψ ((jacquetFunctor A N φ).obj V) m
-          (Coinvariants.mk (V.obj.ρ.comp N.subtype) v)
+        have h₂ := twist_obj_jacquetFunctor_obj_ρ_apply_mk (N := N) hψ φ V m v
         exact (h₁.trans ((Coinvariants.mk (V.obj.ρ.comp N.subtype)).map_smul (χ (φ m) : A)
           (V.obj.ρ (φ m) v))).trans <| (congrArg (· •
             Coinvariants.mk (V.obj.ρ.comp N.subtype) (V.obj.ρ (φ m) v)) (h m).symm).trans h₂.symm)
@@ -63,8 +87,7 @@ noncomputable def twistCompJacquetIso {χ : P →* Aˣ} (hχ : IsSmoothCharacter
         -- Both composites send the class of `v` to the class of `f v`.
         have h₁ := congrArg (Coinvariants.mk (W.obj.ρ.comp N.subtype))
           (twist_map_hom_hom_apply χ hχ f v)
-        have h₂ := twist_map_hom_hom_apply ψ hψ ((jacquetFunctor A N φ).map f)
-          (Coinvariants.mk (V.obj.ρ.comp N.subtype) v)
+        have h₂ := twist_map_jacquetFunctor_map_hom_hom_apply_mk (N := N) hψ φ f v
         exact h₁.trans h₂.symm
 
 variable {χ : P →* Aˣ} (hχ : IsSmoothCharacter χ) (hN : ∀ n ∈ N, χ n = 1) (φ : M →ₜ* P)

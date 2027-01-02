@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 public import TauCeti.Topology.Algebra.Group.Units
 import Mathlib.Topology.Algebra.Group.Matrix
+import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
@@ -48,6 +49,8 @@ version of `Matrix.GeneralLinearGroup.transposeMulEquiv`.
   isomorphism of topological groups.
 * `Matrix.GeneralLinearGroup.transposeContinuousMulEquiv`: transpose `GL n A ≃ₜ* (GL n A)ᵐᵒᵖ` as an
   isomorphism of topological groups.
+* `Matrix.GeneralLinearGroup.mapContinuousMulEquiv`: change of scalars along a bicontinuous ring
+  isomorphism, `Matrix.GeneralLinearGroup.mapEquiv`, as an isomorphism of topological groups.
 * `Matrix.GeneralLinearGroup.piContinuousMulEquiv`: a continuous `K`-algebra splitting
   `e : A ≃A[K] (∀ i, R i)` induces `GL n A ≃ₜ* (∀ i, GL n (R i))`,
   `Matrix.GeneralLinearGroup.mapEquiv` followed by `Matrix.GeneralLinearGroup.piEquiv` as an
@@ -70,6 +73,8 @@ version of `Matrix.GeneralLinearGroup.transposeMulEquiv`.
   or inducing, when `f` is.
 * `Topology.IsOpenEmbedding.generalLinearGroup_map`: `GL n R → GL n S` is an open embedding when
   `f` is.
+* `Topology.IsOpenEmbedding.isOpen_of_range_generalLinearGroup_map_le`: a subgroup of `GL n S`
+  containing the image of `GL n R` is open when `f` is an open embedding.
 * `RingHom.discreteTopology_range_generalLinearGroup_map`: the image of `GL n R` in `GL n S` is
   discrete when the range of `f` is.
 * `IsOpen.generalLinearGroup_ker_map_quotientMk`: the kernel of reduction modulo an open
@@ -175,6 +180,15 @@ theorem Topology.IsOpenEmbedding.generalLinearGroup_map {n R S : Type*} [Fintype
   exact (hf.isOpen_range.matrix.preimage Units.continuous_val).inter
     (hf.isOpen_range.matrix.preimage Units.continuous_coe_inv)
 
+/-- Let `f : R →+* S` be a ring homomorphism to a topological ring that is an open embedding, for
+instance the inclusion of an open valuation subring of a field. A subgroup of `GL n S` containing
+the image of `GL n R` is open. -/
+theorem Topology.IsOpenEmbedding.isOpen_of_range_generalLinearGroup_map_le {n R S : Type*}
+    [Fintype n] [DecidableEq n] [CommRing R] [TopologicalSpace R] [CommRing S] [TopologicalSpace S]
+    [IsTopologicalRing S] {f : R →+* S} (hf : IsOpenEmbedding f) {H : Subgroup (GL n S)}
+    (h : (Matrix.GeneralLinearGroup.map f).range ≤ H) : IsOpen (H : Set (GL n S)) :=
+  Subgroup.isOpen_mono h hf.generalLinearGroup_map.isOpen_range
+
 /-- The kernel of reduction `GL n R → GL n (R ⧸ I)` modulo an open ideal `I` is open when
 translations of `R` are continuous: it consists of the `g` with all entries of `g - 1` in `I`. -/
 theorem IsOpen.generalLinearGroup_ker_map_quotientMk {n R : Type*} [Fintype n]
@@ -265,6 +279,34 @@ theorem continuous_mapEquiv {R S : Type*} [CommRing R] [TopologicalSpace R] [Com
     [TopologicalSpace S] (f : R ≃+* S) (hf : Continuous f) : Continuous (mapEquiv n f) :=
   (Continuous.generalLinearGroup_map (n := n) hf).congr fun g ↦
     (DFunLike.congr_fun (toMonoidHom_mapEquiv n f) g).symm
+
+section MapContinuousMulEquiv
+
+variable {R S : Type*} [CommRing R] [TopologicalSpace R] [CommRing S] [TopologicalSpace S]
+
+variable (n) in
+/-- **Change of scalars along a bicontinuous ring isomorphism** `f : R ≃+* S`, as an isomorphism of
+topological groups `GL n R ≃ₜ* GL n S`. This is `Matrix.GeneralLinearGroup.mapEquiv` as a
+`ContinuousMulEquiv`. -/
+def mapContinuousMulEquiv (f : R ≃+* S) (hf : Continuous f) (hf' : Continuous f.symm) :
+    GL n R ≃ₜ* GL n S where
+  toMulEquiv := mapEquiv n f
+  continuous_toFun := continuous_mapEquiv f hf
+  continuous_invFun := continuous_mapEquiv f.symm hf'
+
+/-- As a map, `mapContinuousMulEquiv n f` applies `f` entrywise. -/
+@[simp]
+theorem mapContinuousMulEquiv_apply (f : R ≃+* S) (hf : Continuous f) (hf' : Continuous f.symm)
+    (g : GL n R) : mapContinuousMulEquiv n f hf hf' g = map (f : R →+* S) g :=
+  DFunLike.congr_fun (toMonoidHom_mapEquiv n f) g
+
+/-- The inverse of change of scalars along `f` is change of scalars along `f.symm`. -/
+@[simp]
+theorem mapContinuousMulEquiv_symm (f : R ≃+* S) (hf : Continuous f) (hf' : Continuous f.symm) :
+    (mapContinuousMulEquiv n f hf hf').symm = mapContinuousMulEquiv n f.symm hf' hf :=
+  (rfl)
+
+end MapContinuousMulEquiv
 
 /-- **A splitting of the coefficients splits the general linear group topologically.** A
 continuous `K`-algebra isomorphism `e : A ≃A[K] (∀ i, R i)` induces an isomorphism of topological

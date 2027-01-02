@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Analysis.Normed.Group.Uniform
 import Mathlib.Topology.Instances.ENNReal.Lemmas
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Basic.ENNReal.Real
 
 /-!
@@ -23,6 +24,10 @@ between real norms (`TauCeti.norm_le_sqrt_mul_of_eNorm_sq_le`). The real supremu
 family of norms has as its extended norm the supremum of the extended norms
 (`TauCeti.eNorm_iSup_norm`), and the extended norm of the truncated norm `min (‖x‖, 1)` is
 `min (‖x‖ₑ, 1)` (`TauCeti.eNorm_min_norm_one`).
+
+For `0 ≤ c` and `a ≠ ⊤`, the bound `‖x‖ₑ / ENNReal.ofReal c ≤ a` is equivalent to
+`‖x‖ ≤ a.toReal * c` (`TauCeti.enorm_div_ofReal_le_iff`). Dividing all three extended norms
+by a common denominator preserves the triangle inequality (`TauCeti.enorm_sub_div_triangle`).
 
 In a seminormed additive commutative group the extended norm satisfies `‖u‖ₑ ≤ ‖v‖ₑ + ‖u - v‖ₑ`
 (`TauCeti.eNorm_le_eNorm_add_eNorm_sub'`), the extended-norm form of Mathlib's
@@ -46,6 +51,20 @@ open Filter Topology
 open scoped ENNReal NNReal
 
 namespace TauCeti
+
+/-- A bound of a term of a Hölder-type supremum in `ℝ≥0∞`, in terms of real numbers. -/
+theorem enorm_div_ofReal_le_iff {E : Type*} [SeminormedAddGroup E] {x : E} {c : ℝ}
+    {a : ℝ≥0∞} (hc : 0 ≤ c) (ha : a ≠ ⊤) :
+    ‖x‖ₑ / ENNReal.ofReal c ≤ a ↔ ‖x‖ ≤ a.toReal * c := by
+  rw [ENNReal.div_le_iff_le_mul (.inr ha) (.inl ENNReal.ofReal_ne_top), ← ofReal_norm,
+    ENNReal.ofReal_le_iff_le_toReal (ENNReal.mul_ne_top ha ENNReal.ofReal_ne_top),
+    ENNReal.toReal_mul, ENNReal.toReal_ofReal hc]
+
+/-- Dividing the extended norms in the triangle inequality by a common denominator. -/
+theorem enorm_sub_div_triangle {E : Type*} [SeminormedAddGroup E] (a b c : E) (r : ℝ≥0∞) :
+    ‖a - c‖ₑ / r ≤ ‖a - b‖ₑ / r + ‖b - c‖ₑ / r := by
+  rw [ENNReal.div_add_div_same]
+  exact ENNReal.div_le_div_right (eNorm_sub_le_eNorm_sub_add_eNorm_sub a b c) r
 
 /-- The extended distance between two points is the extended norm of `z` exactly when their distance
 is the norm of `z`. -/

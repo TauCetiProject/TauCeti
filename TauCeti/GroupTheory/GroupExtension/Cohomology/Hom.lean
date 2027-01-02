@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GroupExtension.Cohomology.Map
+public import TauCeti.GroupTheory.GroupExtension.IsKerConj
 import TauCeti.GroupTheory.GroupExtension.LiftObstruction
 import TauCeti.GroupTheory.GroupExtension.Over
 import Mathlib.Tactic.Group
@@ -31,7 +32,7 @@ of `N`.
 ## Main results
 
 * `TauCeti.GroupExtension.exists_hom_over_iff_map_cohomologyClass_eq`: the criterion for existence.
-* `GroupExtension.InducesAction.exists_eq_conj_of_comp_inl_eq`: uniqueness up to conjugation by the
+* `GroupExtension.InducesAction.isKerConj_of_comp_inl_eq`: uniqueness up to conjugation by the
   kernel.
 
 ## References
@@ -84,14 +85,14 @@ theorem exists_hom_over_iff_map_cohomologyClass_eq (q : H →* G)
 on the kernel `N` of `T` through `q`, and assume that every `1`-cocycle of `H` with values in `N` is
 a coboundary. Then two homomorphisms over `q` with the same restriction to the kernel are conjugate
 by an element of `N`. -/
-theorem _root_.GroupExtension.InducesAction.exists_eq_conj_of_comp_inl_eq
+theorem _root_.GroupExtension.InducesAction.isKerConj_of_comp_inl_eq
     {G H M N : Type*} [Group G] [Group H] [Group M] [CommGroup N] [MulDistribMulAction G N]
     [MulDistribMulAction H N] {S : GroupExtension M E H} {T : GroupExtension N E' G}
     (hT : T.InducesAction) (q : H →* G) (hq : ∀ (h : H) (n : N), h • n = q h • n)
     (hN : ∀ u : H → N, IsMulCocycle₁ u → IsMulCoboundary₁ u) (φ φ' : E →* E')
     (hφ : φ.comp S.inl = φ'.comp S.inl) (hr : T.rightHom.comp φ = q.comp S.rightHom)
     (hr' : T.rightHom.comp φ' = q.comp S.rightHom) :
-    ∃ n : N, ∀ x, φ' x = T.inl n * φ x * (T.inl n)⁻¹ := by
+    T.IsKerConj φ' φ := by
   -- The two lifts to the pullback of `T` along `q` differ by a cocycle `u`, which is a coboundary.
   obtain ⟨⟨u, hu⟩, h, -⟩ := (hT.pullback_of_smul_eq q hq).exists_unique_cocycle_of_comp_inl_eq
     (S := S) (T.pullbackLift q _ φ hr) (T.pullbackLift q _ φ' hr')
@@ -101,7 +102,7 @@ theorem _root_.GroupExtension.InducesAction.exists_eq_conj_of_comp_inl_eq
     (T.pullback_rightHom_comp_pullbackLift q _ φ hr)
     (T.pullback_rightHom_comp_pullbackLift q _ φ' hr')
   obtain ⟨n, hn⟩ := hN u hu
-  refine ⟨n⁻¹, fun x ↦ ?_⟩
+  refine GroupExtension.isKerConj_iff.2 ⟨n⁻¹, fun x ↦ ?_⟩
   have hx : φ' x = T.inl (u (S.rightHom x)) * φ x := by
     simpa using congrArg (fun y : T.pullbackSubgroup q ↦ (y : H × E').2) (h x)
   have hT' : T.inl (S.rightHom x • n) = φ x * T.inl n * (φ x)⁻¹ := by

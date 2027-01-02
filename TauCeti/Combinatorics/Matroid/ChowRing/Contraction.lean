@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Matroid.ChowRing.Augmented
 public import TauCeti.Combinatorics.Matroid.Flat.Interval
 public import TauCeti.LinearAlgebra.Graded.LinearMap
 
+import TauCeti.Algebra.Algebra.Hom.LiftMulLeft
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
@@ -99,22 +100,6 @@ private theorem mem_ground_of_mem_contract {e : α} (he : e ∈ (M ／ (F : Set 
     e ∈ M.E ∧ e ∉ F := by
   simpa using he
 
-/-- Reindexing a sum over the flats of `M` not containing an element `e ∉ F` by the flats of
-`M ／ F`, for a summand vanishing on the flats not above `F`. -/
-private theorem finsum_mem_notMem_eq_finsum_mem_contract {N : Type*} [AddCommMonoid N] {e : α}
-    (he : e ∉ F) (f : M.Flat → N) (hf : ∀ G, ¬F ≤ G → f G = 0) :
-    ∑ᶠ G ∈ {G : M.Flat | e ∉ G}, f G =
-      ∑ᶠ G ∈ {G : (M ／ (F : Set α)).Flat | e ∉ G}, f ((iciOrderIso F).symm G) := by
-  rw [← finsum_mem_image (g := fun G ↦ ((iciOrderIso F).symm G : M.Flat))
-    (fun G _ G' _ h ↦ (iciOrderIso F).symm.injective (Subtype.ext h))]
-  refine finsum_mem_inter_support_eq' _ _ _ fun G hG ↦ ?_
-  have hFG : F ≤ G := by_contra fun h ↦ hG (hf G h)
-  simp only [mem_ofPred_eq, mem_image]
-  refine ⟨fun h ↦ ⟨iciOrderIso F ⟨G, hFG⟩, fun h' ↦ h (Flat.mem_iciOrderIso.1 h').1, by simp⟩, ?_⟩
-  rintro ⟨G', hG', rfl⟩ h
-  rcases Flat.mem_iciOrderIso_symm.1 h with h | h
-  exacts [hG' h, he h]
-
 /-! ### The pullback -/
 
 open scoped Classical in
@@ -146,10 +131,8 @@ private noncomputable def contractPullbackAlgHom :
           finsum_mem_eq_zero_of_forall_eq_zero fun G (hG : e ∉ G) ↦
           contractPullbackX_of_not_le F fun hFG ↦ hG (hFG heF)]
       · rw [y_eq_finsum (by rw [contract_ground]; exact ⟨he, heF⟩),
-          finsum_mem_notMem_eq_finsum_mem_contract F heF _ fun G ↦ contractPullbackX_of_not_le F]
-        refine finsum_mem_congr rfl fun G _ ↦ ?_
-        rw [contractPullbackX_of_le F ((iciOrderIso F).symm G).property]
-        simp)
+          Flat.finsum_mem_eq_finsum_mem_contract F _ _ fun G _ ↦ contractPullbackX_of_not_le F]
+        simp [contractPullbackX_of_le F ((iciOrderIso F).symm _).property, heF])
     (fun G G' hGG' hG'G ↦ by
       by_cases hG : F ≤ G
       · by_cases hG' : F ≤ G'
@@ -316,7 +299,8 @@ private noncomputable def contractSection :
     (fun e he ↦ by
       obtain ⟨he, heF⟩ := mem_ground_of_mem_contract F he
       rw [y_eq_finsum he, TauCeti.map_finsum_mem _ _ (toFinite _),
-        finsum_mem_notMem_eq_finsum_mem_contract F heF _ fun G ↦ mk_x_eq_zero_of_not_le F])
+        Flat.finsum_mem_eq_finsum_mem_contract F _ _ fun G _ ↦ mk_x_eq_zero_of_not_le F]
+      simp [heF])
     (fun G G' hGG' hG'G ↦ by
       rw [← map_mul, x_mul_x_eq_zero_of_not_le_of_not_le, map_zero] <;>
         rwa [Subtype.coe_le_coe, OrderIso.le_iff_le])
@@ -343,52 +327,54 @@ private theorem contractSection_contractPullback (a : M.AugmentedChowRing R) :
           contractPullback_x_eq_zero_of_not_le F hG, map_zero, mk_x_eq_zero_of_not_le F hG]
   exact DFunLike.congr_fun this a
 
+/-- `y_F` kills the kernel of the pullback. -/
+private theorem yFlat_mul_eq_zero_of_contractPullback_eq_zero (a : M.AugmentedChowRing R)
+    (ha : (contractPullback R F).toAlgHom a = 0) : yFlat F * a = 0 := by
+  have h := contractSection_contractPullback F a
+  rw [← GradedAlgHom.coe_toAlgHom, ha, map_zero, eq_comm, Ideal.Quotient.eq_zero_iff_mem] at h
+  exact LinearMap.mem_ker.1 h
+
 variable (R) in
 /-- The pushforward along the contraction by a flat `F`: the linear map `C(M ／ F) → C(M)` sending
 the pullback `φ(a)` of a class `a` to `y_F a`
-(`Matroid.AugmentedChowRing.contractPushforward_contractPullback`). On a lifted monomial it is
+(`Matroid.AugmentedChowRing.contractPushforward_contractPullback`), obtained by descending
+multiplication by `y_F` along the pullback (`AlgHom.liftMulLeft`). On a lifted monomial it is
 multiplication by `y_F`. -/
 noncomputable def contractPushforward :
     (M ／ (F : Set α)).AugmentedChowRing R →ₗ[R] M.AugmentedChowRing R :=
-  ((annYFlat F).liftQ (LinearMap.mulLeft (M.AugmentedChowRing R) (yFlat F)) le_rfl).restrictScalars
-    R ∘ₗ (contractSection F).toLinearMap
+  (contractPullback R F).toAlgHom.liftMulLeft (contractPullback_surjective F) (yFlat F)
+    (yFlat_mul_eq_zero_of_contractPullback_eq_zero F)
 
 /-- The pushforward of the pullback of `a` is `y_F a`. Since the pullback is surjective, this
 characterizes the pushforward. -/
 @[simp]
 theorem contractPushforward_contractPullback (a : M.AugmentedChowRing R) :
-    contractPushforward R F (contractPullback R F a) = yFlat F * a := by
-  simp only [contractPushforward, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-    contractSection_contractPullback, LinearMap.restrictScalars_apply, ← Ideal.Quotient.mk_eq_mk,
-    Submodule.liftQ_apply, LinearMap.mulLeft_apply]
+    contractPushforward R F (contractPullback R F a) = yFlat F * a :=
+  AlgHom.liftMulLeft_apply _ _ _ _ a
 
 /-- The pushforward is the only linear map sending the pullback of each class `a` to `y_F a`. -/
 theorem contractPushforward_unique
     {f : (M ／ (F : Set α)).AugmentedChowRing R →ₗ[R] M.AugmentedChowRing R}
     (hf : ∀ a, f (contractPullback R F a) = yFlat F * a) : f = contractPushforward R F :=
-  LinearMap.ext fun b ↦ by
-    obtain ⟨a, rfl⟩ := contractPullback_surjective F b
-    rw [hf, contractPushforward_contractPullback]
+  AlgHom.eq_liftMulLeft (contractPullback R F).toAlgHom (contractPullback_surjective F) (yFlat F)
+    (yFlat_mul_eq_zero_of_contractPullback_eq_zero F) hf
 
 @[simp]
 theorem contractPushforward_one :
-    contractPushforward R F 1 = (yFlat F : M.AugmentedChowRing R) := by
-  simpa using contractPushforward_contractPullback F (R := R) 1
+    contractPushforward R F 1 = (yFlat F : M.AugmentedChowRing R) :=
+  AlgHom.liftMulLeft_one _ _ _ _
 
 /-- The projection formula: the pushforward is linear over `C(M)`, acting on `C(M ／ F)` through
 the pullback. -/
 theorem contractPushforward_contractPullback_mul (a : M.AugmentedChowRing R)
     (b : (M ／ (F : Set α)).AugmentedChowRing R) :
-    contractPushforward R F (contractPullback R F a * b) = a * contractPushforward R F b := by
-  obtain ⟨b, rfl⟩ := contractPullback_surjective F b
-  rw [← map_mul, contractPushforward_contractPullback, contractPushforward_contractPullback,
-    mul_left_comm]
+    contractPushforward R F (contractPullback R F a * b) = a * contractPushforward R F b :=
+  AlgHom.liftMulLeft_map_mul _ _ _ _ a b
 
 /-- The pullback of the pushforward of `b` is `φ(y_F) b`. -/
 theorem contractPullback_contractPushforward (b : (M ／ (F : Set α)).AugmentedChowRing R) :
-    contractPullback R F (contractPushforward R F b) = contractPullback R F (yFlat F) * b := by
-  obtain ⟨a, rfl⟩ := contractPullback_surjective F b
-  rw [contractPushforward_contractPullback, map_mul]
+    contractPullback R F (contractPushforward R F b) = contractPullback R F (yFlat F) * b :=
+  AlgHom.apply_liftMulLeft _ _ _ _ b
 
 /-- For a flat `F` other than the flat of loops, the pushforward followed by the pullback is
 zero. -/

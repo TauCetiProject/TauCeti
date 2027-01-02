@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.ParametricIntegral.CompactSupport
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Matrix.ContDiff
+import TauCeti.Analysis.Matrix.QuadraticBounds
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -29,7 +30,9 @@ quadratic forms `⟪A⁰u, u⟫` and `⟪Aʲu, u⟫` satisfy the pointwise ident
 where `L u` is the differential expression `LinearSystem.apply` and `⟪v, w⟫ = v ⬝ᵥ w`.
 
 * `LinearSystem.energyMatrix S t x` is the matrix `K`, jointly continuous when `A⁰`, `Aʲ` are
-  `C¹` and `B` is continuous (`LinearSystem.continuous_energyMatrix`);
+  `C¹` and `B` is continuous (`LinearSystem.continuous_energyMatrix`), and its quadratic form is
+  bounded in terms of the entries of `∂ₜA⁰`, `∂ⱼAʲ` and `B`
+  (`LinearSystem.abs_dotProduct_energyMatrix_le`);
 * `LinearSystem.energy_identity` is the identity at a point where `A⁰` is differentiable in
   `t`, `Aʲ` is differentiable in `x`, the unknown is differentiable in `t` and in `x`, and
   `A⁰`, `Aʲ` are symmetric;
@@ -89,6 +92,26 @@ theorem LinearSystem.continuous_energyMatrix (S : LinearSystem n N)
   simp only [LinearSystem.energyMatrix_def]
   exact (((continuous_matDt hA0).add (continuous_finsetSum _ fun j _ ↦
     continuous_matDx (hA j) j)).sub hB).sub hB.matrix_transpose
+
+/-- Bounds for the entries of `∂ₜA⁰`, `∂ⱼAʲ` and `B` bound the quadratic form of the energy
+matrix. -/
+theorem LinearSystem.abs_dotProduct_energyMatrix_le {S : LinearSystem n N} {t : ℝ}
+    {x : EuclideanSpace ℝ (Fin n)} {m₀ m β : ℝ}
+    (h₀ : ∀ a b, |matDt S.A0 t x a b| ≤ m₀) (h : ∀ j a b, |matDx (S.A j) j t x a b| ≤ m)
+    (hB : ∀ a b, |S.B t x a b| ≤ β) (ξ : Fin N → ℝ) :
+    |ξ ⬝ᵥ (S.energyMatrix t x *ᵥ ξ)| ≤ (m₀ + n * m + 2 * β) * N * (ξ ⬝ᵥ ξ) := by
+  have hK (a b : Fin N) : |S.energyMatrix t x a b| ≤ m₀ + n * m + 2 * β := by
+    rw [energyMatrix_def, Matrix.sub_apply, Matrix.sub_apply, Matrix.add_apply, Matrix.sum_apply,
+      transpose_apply]
+    have hs : |∑ j, matDx (S.A j) j t x a b| ≤ n * m :=
+      (Finset.abs_sum_le_sum_abs _ _).trans
+        ((Finset.sum_le_sum fun j _ ↦ h j a b).trans_eq (by simp))
+    have h₁ := abs_le.1 (h₀ a b)
+    have h₂ := abs_le.1 hs
+    have h₃ := abs_le.1 (hB a b)
+    have h₄ := abs_le.1 (hB b a)
+    exact abs_le.2 ⟨by linarith, by linarith⟩
+  simpa only [Fintype.card_fin] using abs_dotProduct_mulVec_le_of_forall_abs_le hK ξ
 
 /-- **The energy identity** at a point:
 `∂ₜ⟪A⁰u, u⟫ + Σⱼ ∂ⱼ⟪Aʲu, u⟫ = ⟪K u, u⟫ + 2⟪L u, u⟫`, where `L u = S.apply u` and

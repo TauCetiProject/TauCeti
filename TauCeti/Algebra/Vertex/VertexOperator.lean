@@ -18,7 +18,8 @@ import Mathlib.Tactic.Module
 
 A vertex operator `A(z) = ∑ₙ A₍ₙ₎ z^{-n-1}` on an `R`-module `V` (Mathlib's `VertexOperator R V`)
 is determined by its normalized coefficients `A₍ₙ₎ = A[[n]]`
-(`VertexOperator.ext_ncoeff`).
+(`VertexOperator.ext_ncoeff`). Multiplying `A(z)` by a monomial in `z` shifts them
+(`VertexOperator.ncoeff_single_smul`).
 
 Two vertex operators `A` and `B` are *mutually local of order at most `N`* if
 
@@ -98,6 +99,7 @@ theorem Function.bddBelow_support_of_eventually_mode_eq_zero {M : Type*} [Zero M
 
 noncomputable section
 
+open scoped LaurentSeries
 open Finset
 
 namespace VertexOperator
@@ -112,6 +114,15 @@ theorem ext_ncoeff {A B : VertexOperator R V} (h : ∀ n : ℤ, A[[n]] = B[[n]])
 /-- Vertex operators are equal exactly when their normalized coefficients are. -/
 theorem ext_ncoeff_iff {A B : VertexOperator R V} : A = B ↔ ∀ n : ℤ, A[[n]] = B[[n]] :=
   ⟨fun h _ ↦ h ▸ rfl, ext_ncoeff⟩
+
+/-- Multiplying a field by `r zᵏ` shifts its modes by `k`. -/
+theorem ncoeff_single_smul (k : ℤ) (r : R) (B : VertexOperator R V) (n : ℤ) :
+    ((HahnSeries.single k r : R⸨X⸩) • B)[[n]] = r • B[[n + k]] := by
+  ext v
+  rw [ncoeff_apply, ncoeff_apply, LinearMap.smul_apply, HVertexOperator.coeff_apply_apply,
+    HVertexOperator.coeff_apply_apply, LinearMap.smul_apply]
+  have h := HahnModule.coeff_single_smul_vadd (r := r) (x := B v) (a := -(n + k) - 1) (b := k)
+  rwa [vadd_eq_add, show k + (-(n + k) - 1) = -n - 1 by ring] at h
 
 /-- Every vector is killed by all sufficiently high normalized coefficients of a field. -/
 theorem exists_forall_ncoeff_apply_eq_zero (A : VertexOperator R V) (v : V) :

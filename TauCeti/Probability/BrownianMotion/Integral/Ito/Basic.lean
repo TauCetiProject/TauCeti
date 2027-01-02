@@ -619,6 +619,19 @@ theorem sub (hI : IsItoIntegral ℱ P W H I) (hJ : IsItoIntegral ℱ P W K J) :
     IsItoIntegral ℱ P W (H - K) (I - J) := by
   simpa only [sub_eq_add_neg] using hI.add hJ.neg
 
+/-- A finite linear combination of Itô integrals is an Itô integral of the linear combination of the
+integrands. -/
+theorem finsetSum_smul {κ : Type*} (s : Finset κ) (w : κ → ℝ) {H I : κ → ℝ≥0 → Ω → ℝ}
+    (hI : ∀ v ∈ s, IsItoIntegral ℱ P W (H v) (I v)) :
+    IsItoIntegral ℱ P W (∑ v ∈ s, w v • H v) (∑ v ∈ s, w v • I v) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa only [Finset.sum_empty] using zero
+  | insert v s hv ih =>
+    simp only [Finset.sum_insert hv]
+    exact ((hI v (Finset.mem_insert_self v s)).smul (w v)).add
+      (ih fun u hu ↦ hI u (Finset.mem_insert_of_mem hu))
+
 /-! ### Uniqueness, congruence, and post-`u` multipliers -/
 
 end IsItoIntegral

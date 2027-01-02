@@ -21,7 +21,8 @@ of `P`. It is the subgroup `N ⋊ W_J` (`RootPairing.Base.leviExtendedAffineWeyl
 `RootPairing.Base.leviInclusion` is compatible with the actions on the roots of `M_J` and with the
 automorphisms of `P` which permute the roots of `M_J`. So the results on Iwahori–Weyl groups of root
 data apply to `M_J`. The fundamental alcoves and the twisted norms are compared in
-`TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Levi`.
+`TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Levi.Basic`, and the Newton points in
+`TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Levi.NewtonPoint`.
 
 ## Main definitions
 
