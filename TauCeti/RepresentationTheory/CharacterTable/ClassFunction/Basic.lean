@@ -27,6 +27,10 @@ subgroup is invariant under ambient conjugation
 (`TauCeti.ClassFunction.comap_subtype_apply_conjNormal`). On a normal subgroup that is maximal among
 proper subgroups, a class function invariant under conjugation by one outside element is invariant
 under all ambient conjugations (`TauCeti.ClassFunction.apply_conjNormal_eq_of_isCoatom`).
+Translation by an element `u` takes class functions of the group to class functions of the
+centralizer of `u` (`TauCeti.ClassFunction.translateCentralizer`), and summing a class function
+against the number of conjugators from a fixed element evaluates it there
+(`TauCeti.ClassFunction.sum_mul_natCard_conj`).
 
 Inverting the group element, `TauCeti.ClassFunction.invMap`, is the involution that turns the
 character of a representation on a free module into the character of its dual
@@ -195,6 +199,24 @@ theorem apply_conjNormal_eq_of_isCoatom {N : Subgroup G} [N.Normal] (f : ClassFu
   have htop : S = ⊤ := (hN.le_iff.mp hle).resolve_right fun h ↦
     hx (N.inv_mem_iff.mp (h ▸ hxS))
   simpa only [inv_inv] using (mem_S g⁻¹).1 (htop ▸ Subgroup.mem_top g⁻¹) n
+
+/-- **Translation by `u` on its centralizer**: for a class function `f` on `G`, the class function
+`c ↦ f (u * c)` on `C_G(u)`. -/
+def translateCentralizer (u : G) :
+    ClassFunction k G →ₗ[k] ClassFunction k (Subgroup.centralizer {u}) where
+  toFun f := ⟨fun c ↦ f.val (u * c), mem_iff.2 fun c d ↦ by
+    have hu : u * (d : G) = d * u :=
+      (Subgroup.mem_centralizer_singleton_iff.1 d.property).eq.symm
+    rw [← apply_conj f (d : G) (u * c)]
+    simp [← mul_assoc, hu]⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- The translate by `u` evaluates the class function at the product with `u`. -/
+@[simp]
+theorem translateCentralizer_apply (u : G) (f : ClassFunction k G) (c : Subgroup.centralizer {u}) :
+    (translateCentralizer u f).val c = f.val (u * c) :=
+  (rfl)
 
 /-- The linear power-map twist `f ↦ (g ↦ f (g ^ j))` of a class function. For a finite group,
 powers coprime to its exponent describe the cyclotomic Galois action on character values. -/
@@ -429,6 +451,19 @@ columns of a character table. -/
 theorem sum_eq_sum_conjClasses [Fintype G] [Fintype (ConjClasses G)] (f : ClassFunction k G) :
     ∑ g : G, f.val g = ∑ C : ConjClasses G, (Nat.card C.carrier : k) * toConjClasses f C := by
   simp_rw [← toConjClasses_mk f, ConjClasses.sum_comp_mk, nsmul_eq_mul]
+
+/-- Summing a class function against the number of conjugators from a fixed element `a` gives its
+value at `a`, multiplied by the order of the group. -/
+theorem sum_mul_natCard_conj [Fintype G] (f : ClassFunction k G) (a : G) :
+    ∑ b, f.val b * Nat.card {c : G // c * a * c⁻¹ = b} = Nat.card G * f.val a := by
+  classical
+  have hcount (b : G) : f.val b * Nat.card {c : G // c * a * c⁻¹ = b} =
+      ∑ c : G, if c * a * c⁻¹ = b then f.val b else 0 := by
+    rw [Nat.card_eq_fintype_card, Fintype.card_subtype, ← Finset.sum_filter, Finset.sum_const,
+      nsmul_eq_mul, Nat.cast_comm]
+  simp only [hcount]
+  rw [Finset.sum_comm]
+  simp [Nat.card_eq_fintype_card]
 
 end ClassFunction
 

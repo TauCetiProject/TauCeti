@@ -79,7 +79,8 @@ and to deduce `TauCeti.character_ind` from `Subgroup.indClassFun_eq_natCard_inv_
 * `Subgroup.indClassFun_comp_subtype_smul`: the **projection formula**,
   `Ind_S^G ((Res_S f) • ψ) = f • Ind_S^G ψ` for a conjugation-invariant scalar function `f`
   and a function `ψ` with additive coefficients. `Subgroup.indClassFun_comp_subtype_mul`
-  specializes it to multiplication by a class function.
+  specializes it to multiplication by a class function, and `Subgroup.indicator_indClassFun` to
+  truncation to a conjugation-invariant set.
 
 Frobenius reciprocity for class functions, `⟨Ind f, h⟩_G = ⟨f, Res h⟩_S`, is
 `TauCeti.frobenius_reciprocity_classFunction`; it needs the pairing, so it lives with the other
@@ -353,6 +354,19 @@ theorem indClassFun_comp_subtype_smul (S : Subgroup G) [S.FiniteIndex]
   have hconj : f (t.out⁻¹ * g * t.out) = f g := by
     simpa using hf g t.out⁻¹
   by_cases h : t.out⁻¹ * g * t.out ∈ S <;> simp [Function.indTerm, h, hconj]
+
+/-- **Truncation commutes with induction.** For a conjugation-invariant subset `A` of `G`, setting
+`Ind_S^G f` to zero outside `A` is inducing the function `f` set to zero outside `A ∩ S`. -/
+theorem indicator_indClassFun (S : Subgroup G) [S.FiniteIndex] {A : Set G}
+    (hA : ∀ g c, c * g * c⁻¹ ∈ A ↔ g ∈ A) (f : S → k) :
+    A.indicator (indClassFun S f) = indClassFun S (((↑) ⁻¹' A : Set S).indicator f) := by
+  classical
+  have h {X : Type v} (B : Set X) (φ : X → k) :
+      B.indicator φ = (fun x ↦ if x ∈ B then 1 else 0 : X → ℕ) • φ := by
+    ext x
+    by_cases hx : x ∈ B <;> simp [hx]
+  rw [h, h, ← indClassFun_comp_subtype_smul S fun g c ↦ by simp only [hA]]
+  simp only [Set.mem_preimage]
 
 /-! ### Conjugation invariance and transitivity -/
 

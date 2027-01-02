@@ -12,6 +12,7 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.GroupTheory.Subgroup.Centralizer
+import TauCeti.GroupTheory.GroupAction.ConjAct.Conjugators
 import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
@@ -51,6 +52,8 @@ conjugacy, with no finiteness assumption.
 * `ConjClasses.ncard_carrier_mk` and `ConjClasses.card_carrier_mk`: the size of a
   conjugacy class is the index of the centralizer of any of its members, in `Set.ncard` and in
   `Nat.card` form.
+* `IsConj.natCard_conj_mul_natCard_carrier`: the number of elements conjugating `g` to a given
+  conjugate, times the size of the class of `g`, is the order of the group.
 * `ConjClasses.ncard_carrier_mk_prod` and `ConjClasses.card_carrier_mk_prod`: the class of
   `(g, h)` in a product of groups has the product of the sizes of the classes of `g` and `h`, in
   `Set.ncard` and in `Nat.card` form.
@@ -281,6 +284,15 @@ normalized form is `ConjClasses.ncard_carrier_mk`. -/
 theorem card_carrier_mk (g : G) :
     Nat.card (ConjClasses.mk g).carrier = (Subgroup.centralizer {g}).index := by
   rw [Nat.card_coe_set_eq, ncard_carrier_mk]
+
+/-- **Counting conjugators**: if `g` and `h` are conjugate, the elements `x` with `x * g * x⁻¹ = h`
+form a coset of the centralizer of `g`, so their number times the size of the conjugacy class of `g`
+is the order of the group. -/
+theorem _root_.IsConj.natCard_conj_mul_natCard_carrier {g h : G} (hgh : IsConj g h) :
+    Nat.card {x : G // x * g * x⁻¹ = h} * Nat.card (ConjClasses.mk g).carrier = Nat.card G := by
+  obtain ⟨c, hc⟩ := isConj_iff.1 hgh
+  rw [← Nat.card_congr (TauCeti.centralizerEquivConjugators hc), card_carrier_mk,
+    Subgroup.card_mul_index]
 
 /-- **The size of a conjugacy class in a product is the product of the sizes.** The centralizer of
 `(g, h)` in `G × H` is the product of the centralizers of `g` and `h`. See

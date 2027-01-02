@@ -112,6 +112,7 @@ coset `g H` (`Subrepresentation.map_eq_map_of_mk_eq`).
 * `MonoidHom.resSubrepresentationOrderIso`
 * `MonoidHom.isIrreducible_comp_surjective_iff`
 * `MulEquiv.isIrreducible_comp_equiv_iff`
+* `MulEquiv.forall_isIrreducible_exists_equiv_comp_iff`
 * `AlgHom.mem_invtSubmodule_toMonoidHom_comp_iff_of_span_eq_top`
 * `Representation.mem_invtSubmodule_iff_of_closure_eq_top`
 * `Representation.existsUnique_isIntertwiningMap_of_injective`
@@ -990,6 +991,23 @@ theorem MonoidHom.isIrreducible_comp_surjective_iff (f : H →* K) (hf : Functio
 theorem MulEquiv.isIrreducible_comp_equiv_iff (e : H ≃* K) (ρ : Representation k K V) :
     Representation.IsIrreducible (ρ.comp (e : H →* K)) ↔ Representation.IsIrreducible ρ :=
   e.toMonoidHom.isIrreducible_comp_surjective_iff e.surjective ρ
+
+/-- **Completeness of a family along a monoid isomorphism** `e : H ≃* K`: every irreducible
+representation of `H` on `W` is equivalent to some restriction `σ i ∘ e` exactly when every
+irreducible representation of `K` on `W` is equivalent to some `σ i`. -/
+theorem MulEquiv.forall_isIrreducible_exists_equiv_comp_iff (e : H ≃* K) {ι : Type*}
+    {U : ι → Type*} [∀ i, AddCommGroup (U i)] [∀ i, Module k (U i)]
+    (σ : ∀ i, Representation k K (U i)) :
+    (∀ π : Representation k H V, π.IsIrreducible →
+        ∃ i, Nonempty (π.Equiv ((σ i).comp (e : H →* K)))) ↔
+      ∀ ρ : Representation k K V, ρ.IsIrreducible → ∃ i, Nonempty (ρ.Equiv (σ i)) := by
+  refine ⟨fun h ρ hρ ↦ ?_, fun h π hπ ↦ ?_⟩
+  · obtain ⟨i, hi⟩ := h (ρ.comp (e : H →* K)) ((e.isIrreducible_comp_equiv_iff ρ).2 hρ)
+    exact ⟨i, (Representation.nonempty_equiv_comp_iff_of_surjective _ e.surjective).1 hi⟩
+  · -- `π` is the restriction along `e` of its restriction along `e.symm`.
+    have hπe : (π.comp (e.symm : K →* H)).comp (e : H →* K) = π := by ext; simp
+    obtain ⟨i, ⟨φ⟩⟩ := h (π.comp (e.symm : K →* H)) ((e.symm.isIrreducible_comp_equiv_iff π).2 hπ)
+    exact ⟨i, ⟨hπe ▸ φ.res (e : H →* K)⟩⟩
 
 end Irreducible
 

@@ -8,14 +8,11 @@ module
 public import TauCeti.RepresentationTheory.Induction.Cyclotomic.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.Realization
 public import TauCeti.RepresentationTheory.Induction.Ideal
-import Mathlib.Algebra.Group.Shrink
-import Mathlib.Data.Fintype.Shrink
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.BaseChange.Intertwiner
 import TauCeti.RepresentationTheory.CharacterTable.CoefficientAction
-import TauCeti.RepresentationTheory.Induction.Brauer.Induction
-import TauCeti.RepresentationTheory.Induction.Monomial
+import TauCeti.RepresentationTheory.Induction.Brauer.LinearCharacter
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.FDRep.Basic
 
@@ -39,21 +36,18 @@ representation over `K`, and the two representations over `K` have a nonzero int
 splits `G`, in the form that every simple object of `FDRep K G` has a one-dimensional endomorphism
 space (`TauCeti.finrank_end_eq_one_of_isPrimitiveRoot`).
 
-The character statement uses Brauer induction, the monomiality of irreducible representations
-of finite elementary groups, and transitivity of induction. The induced linear characters
+The character statement uses Brauer's theorem that virtual characters over `L` are integral
+combinations of induced linear characters
+(`TauCeti.virtualCharacters_le_iff_forall_indClassFun_mem`). The induced linear characters
 descend by `TauCeti.exists_virtualCharacter_indFDRep_of_isPrimitiveRoot`. Passing from that
 integral character identity to an actual representation uses
 `FDRep.exists_simple_nonempty_iso_baseChange_of_character_eq`; having values in `K` alone would
 not suffice.
 
-The character statement allows `K`, `L` and `G` in independent universes. The monomiality
-theorem for nilpotent groups puts the group in the universe of `L`, so the Brauer argument runs on
-the copy `Shrink G` of `G` in that universe, and its conclusion returns to `G` by pulling virtual
-characters back along the group isomorphism `Shrink.mulEquiv`
-(`TauCeti.comp_mem_virtualCharacters`). The reverse inclusion is the change of coefficients
-`RingHom.comp_mem_virtualCharacters`. The realization statements keep `K` and `L` in one universe,
-since they compare the scalar extension with a representation over `L`. No cyclotomic hypothesis
-on the whole ambient field `L` is needed.
+The character statement allows `K`, `L` and `G` in independent universes. Its reverse inclusion is
+the change of coefficients `RingHom.comp_mem_virtualCharacters`. The realization statements keep `K`
+and `L` in one universe, since they compare the scalar extension with a representation over `L`. No
+cyclotomic hypothesis on the whole ambient field `L` is needed.
 
 ## References
 
@@ -72,45 +66,6 @@ section
 
 variable {K : Type u} {L : Type w} [Field K] [Field L] [Algebra K L] [CharZero K] [IsAlgClosed L]
 
-/-- The descent of virtual characters when the group lives in the universe of `L`, where
-Brauer's induction theorem and the monomiality of nilpotent groups apply directly. -/
-private theorem virtualCharacters_le_map_of_isPrimitiveRoot_aux {G : Type w} [Group G] [Finite G]
-    {n : ℕ} [NeZero n] {ζ : K} (hζ : IsPrimitiveRoot ζ n) (hG : Monoid.exponent G ∣ n) :
-    virtualCharacters L G ≤
-      (virtualCharacters K G).map ((algebraMap K L).toAddMonoidHom.compLeft G) := by
-  have : CharZero L := charZero_of_injective_algebraMap (algebraMap K L).injective
-  -- Brauer reduces the inclusion to elementary-group irreducibles.
-  rw [← ClassFunction.indVirtualCharacters_eq_virtualCharacters_isElementary,
-    ClassFunction.indVirtualCharacters_eq_indCharacterSpanInt
-      (fun E _ => isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr Nat.card_pos.ne'))]
-  refine ClassFunction.indCharacterSpanInt_le_iff.mpr fun E hE d ρ hρ => ?_
-  have : Group.IsNilpotent E := hE.isNilpotent
-  have : Simple (FDRep.of ρ) := FDRep.simple_of_of_isIrreducible ρ
-  obtain ⟨D, χ, hχ⟩ := (FDRep.of ρ).exists_character_eq_indClassFun_of_isNilpotent
-  -- Read the subgroup of `E` as a subgroup of `G`, then induce in stages.
-  obtain ⟨H, hHE, rfl⟩ : ∃ H ≤ E, H.subgroupOf E = D :=
-    ⟨D.map E.subtype, Subgroup.map_subtype_le D,
-      Subgroup.comap_map_eq_self_of_injective E.subtype_injective D⟩
-  let ψ : H →* Lˣ := χ.comp (Subgroup.subgroupOfEquivOfLe hHE).symm.toMonoidHom
-  have hind : ((Subgroup.indClassFunction E (ClassFunction.ofCharacter ρ) : ClassFunction L G) :
-      G → L) = (indFDRep (FDRep.ofLinearCharacter ψ)).character := by
-    rw [← Subgroup.indClassFun_ofFDRep_character]
-    have hψχ : (FDRep.ofLinearCharacter ψ).character = fun h => (ψ h : L) :=
-      funext (FDRep.char_ofLinearCharacter ψ)
-    rw [hψχ]
-    have hρχ : ((ClassFunction.ofCharacter ρ : ClassFunction L E) : E → L) =
-        (FDRep.of ρ).character := funext fun g => by simp
-    have hInd : ((Subgroup.indClassFunction E (ClassFunction.ofCharacter ρ) : ClassFunction L G) :
-        G → L) = Subgroup.indClassFun E (ClassFunction.ofCharacter ρ) :=
-      funext (Subgroup.indClassFunction_apply E (ClassFunction.ofCharacter ρ))
-    rw [hInd, hρχ, hχ]
-    convert Subgroup.indClassFun_indClassFun_subgroupOf H hHE
-      (ClassFunction.mem_iff.mp (MonoidHom.comp_mem_classFunction ψ Units.val)) using 1
-    simp [ψ]
-  obtain ⟨f, hf, hdescent⟩ := exists_virtualCharacter_indFDRep_of_isPrimitiveRoot hζ hG ψ
-  rw [hind, hdescent]
-  exact AddSubgroup.mem_map.mpr ⟨f, hf, rfl⟩
-
 variable {G : Type v} [Group G] [Finite G]
 
 /-- **Brauer induction in its field-of-definition form.** If `K` contains a primitive root
@@ -123,16 +78,12 @@ theorem virtualCharacters_eq_map_of_isPrimitiveRoot {n : ℕ} [NeZero n] {ζ : K
     virtualCharacters L G =
       (virtualCharacters K G).map ((algebraMap K L).toAddMonoidHom.compLeft G) := by
   apply le_antisymm
-  · -- Descend on the copy of `G` in the universe of `L`, then pull back to `G`.
-    intro f hf
-    let e : Shrink.{w} G ≃* G := Shrink.mulEquiv
-    have hG' : Monoid.exponent (Shrink.{w} G) ∣ n := Monoid.exponent_eq_of_mulEquiv e ▸ hG
-    obtain ⟨g, hg, hgf⟩ := AddSubgroup.mem_map.mp
-      (virtualCharacters_le_map_of_isPrimitiveRoot_aux hζ hG'
-        (comp_mem_virtualCharacters e.toMonoidHom hf))
-    refine AddSubgroup.mem_map.mpr ⟨g ∘ e.symm, comp_mem_virtualCharacters e.symm.toMonoidHom hg,
-      funext fun x => ?_⟩
-    simpa using congrFun hgf (e.symm x)
+  · -- It suffices to descend the induced linear characters.
+    have : CharZero L := charZero_of_injective_algebraMap (algebraMap K L).injective
+    refine virtualCharacters_le_iff_forall_indClassFun_mem.mpr fun H χ => ?_
+    obtain ⟨f, hf, hdescent⟩ := exists_virtualCharacter_indFDRep_of_isPrimitiveRoot hζ hG χ
+    rw [← funext (FDRep.char_ofLinearCharacter χ), Subgroup.indClassFun_ofFDRep_character, hdescent]
+    exact AddSubgroup.mem_map.mpr ⟨f, hf, rfl⟩
   · -- Changing coefficients along `K → L` preserves virtual characters.
     exact AddSubgroup.map_le_iff_le_comap.mpr fun _ hf =>
       (algebraMap K L).comp_mem_virtualCharacters hf
