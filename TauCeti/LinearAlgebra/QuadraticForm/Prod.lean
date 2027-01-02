@@ -90,6 +90,8 @@ the two summands gives an orthogonal family of the orthogonal sum.
   `QuadraticMap.nondegenerate_polarBilin_prod_iff`,
   `QuadraticMap.nondegenerate_polarBilin_pi_iff`: single-summand polarization and nondegeneracy of
   the polar form of an orthogonal product or finite orthogonal sum.
+* `QuadraticMap.bijective_polarBilin_prod_iff`: bijectivity of the polar form of an orthogonal
+  product.
 
 ## References
 
@@ -1123,6 +1125,18 @@ theorem nondegenerate_polarBilin_prod_iff
   · refine Prod.ext (h₁ p.1 fun y₁ ↦ ?_) (h₂ p.2 fun y₂ ↦ ?_)
     · simpa [polarBilin_apply_apply] using hp (y₁, 0)
     · simpa [polarBilin_apply_apply] using hp (0, y₂)
+
+/-- The polar bilinear map of an orthogonal product is bijective if and only if both factors have
+bijective polar bilinear maps. -/
+theorem bijective_polarBilin_prod_iff
+    {Q₁ : QuadraticMap R M₁ P} {Q₂ : QuadraticMap R M₂ P} :
+    Function.Bijective (Q₁.prod Q₂).polarBilin ↔
+      Function.Bijective Q₁.polarBilin ∧ Function.Bijective Q₂.polarBilin := by
+  have h : (Q₁.prod Q₂).polarBilin =
+      (LinearMap.coprodEquiv R).toLinearMap ∘ₗ Q₁.polarBilin.prodMap Q₂.polarBilin := by
+    ext <;> simp
+  rw [h, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, EquivLike.comp_bijective,
+    LinearMap.coe_prodMap, Prod.map_bijective]
 
 /-- The polar bilinear map of a finite orthogonal sum is nondegenerate if and only if every
 summand has nondegenerate polar bilinear map. -/

@@ -576,11 +576,13 @@ end Nonsingular
 
 section Trivial
 
-variable {S : Type*} [CommSemiring S] (P : Type*) [AddCommMonoid P] [Module S P]
+variable {S N : Type*} [CommSemiring S] [AddCommMonoid N] [Module S N] (P : Type*)
+  [AddCommMonoid P] [Module S P]
 
-/-- For the identity involution on a commutative semiring `S`, the coefficient dual of `P` is the
-ordinary dual `Module.Dual S P`. -/
-def formDualTrivialEquiv : (trivial S S).FormDual P ≃ₗ[S] Module.Dual S P where
+/-- For the identity involution on a module `N` over a commutative semiring `S`, the coefficient
+dual of `P` is the module of linear maps `P → N`. For `N = S` this is the ordinary dual
+`Module.Dual S P`. -/
+def formDualTrivialEquiv : (trivial S N).FormDual P ≃ₗ[S] P →ₗ[S] N where
   toFun f := (ofLinearMap _).symm f
   invFun f := ofLinearMap _ f
   left_inv := (ofLinearMap _).apply_symm_apply
@@ -593,12 +595,12 @@ def formDualTrivialEquiv : (trivial S S).FormDual P ≃ₗ[S] Module.Dual S P wh
 variable {P}
 
 @[simp]
-theorem formDualTrivialEquiv_apply (f : (trivial S S).FormDual P) (x : P) :
+theorem formDualTrivialEquiv_apply (f : (trivial S N).FormDual P) (x : P) :
     formDualTrivialEquiv P f x = f x :=
   ofLinearMap_symm_apply f x
 
 @[simp]
-theorem formDualTrivialEquiv_symm_apply (f : Module.Dual S P) (x : P) :
+theorem formDualTrivialEquiv_symm_apply (f : P →ₗ[S] N) (x : P) :
     (formDualTrivialEquiv P).symm f x = f x :=
   ofLinearMap_apply f x
 
