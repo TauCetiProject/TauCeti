@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.AffineSpace.Basic
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.Algebra.MvPolynomial.Polynomial
 import TauCeti.Algebra.MvPolynomial.Equiv
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.RingTheory.Smooth.StandardSmooth
@@ -30,6 +31,8 @@ on a base-changed relative affine line. Over an affine test scheme,
 `AlgebraicGeometry.AffineSpace.affineLineBaseChangeIsoSpec` identifies that line with the spectrum
 of the polynomial ring on global sections. The comparisons over `Spec R` and after changing
 base to `Spec A` identify the relative line and its pullback with `Spec R[X]` and `Spec A[X]`.
+The line `Spec R[X]` is also the product of `Spec R` with the affine line over `ℤ`
+(`AlgebraicGeometry.AffineSpace.affineLineIsoProd`).
 -/
 
 public section
@@ -64,10 +67,9 @@ variable (R : Type u) [CommRing R]
 /-- The affine line `Spec R[X] → Spec R` is smooth of relative dimension one. -/
 instance smoothOfRelativeDimension_SpecMap_algebraMap_polynomial :
     SmoothOfRelativeDimension 1 (Spec.map (CommRingCat.ofHom (algebraMap R (Polynomial R)))) := by
-  rw [HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension 1)]
-  apply RingHom.locally_of RingHom.isStandardSmoothOfRelativeDimension_respectsIso
-  rw [CommRingCat.hom_ofHom, RingHom.isStandardSmoothOfRelativeDimension_algebraMap]
-  exact .of_algEquiv (n := 1) (e := MvPolynomial.uniqueAlgEquiv R (Fin 1))
+  have : Algebra.IsStandardSmoothOfRelativeDimension 1 R (Polynomial R) :=
+    .of_algEquiv (n := 1) (e := MvPolynomial.uniqueAlgEquiv R (Fin 1))
+  infer_instance
 
 /-- The origin `Spec R → Spec R[X]`, the spectrum of `Polynomial.constantCoeff`, is a section of
 the affine line `Spec R[X] → Spec R`. -/
@@ -400,5 +402,84 @@ theorem affineLinePolynomialIso_hom_eq :
 end
 
 end Affine
+
+section Integral
+
+open Polynomial
+
+noncomputable section
+
+variable (R : Type u) [CommRing R]
+
+/-- The morphism `Spec R[X] ⟶ Spec ℤ[X]` from the affine line over `R` to the affine line over `ℤ`,
+given by the coordinate `X`. Here `ℤ[X]` is `MvPolynomial PUnit (ULift ℤ)`, as in
+`AffineSpace.toSpecMvPolyIntEquiv`. -/
+abbrev affineLineToInt :
+    Spec (.of R[X]) ⟶ Spec (.of (MvPolynomial PUnit.{u + 1} (ULift.{u} ℤ))) :=
+  Spec.map (CommRingCat.ofHom (MvPolynomial.eval₂Hom
+    ((Int.castRingHom R[X]).comp ((ULift.ringEquiv : ULift.{u} ℤ ≃+* ℤ) : ULift ℤ →+* ℤ))
+    (fun _ : PUnit.{u + 1} ↦ X)))
+
+/-- The square of affine lines over `R` and over `ℤ` is cartesian. -/
+theorem isPullback_affineLineToInt : IsPullback (affineLineToInt R)
+    (Spec.map (CommRingCat.ofHom (C : R →+* R[X])))
+    (specULiftZIsTerminal.from _) (specULiftZIsTerminal.from _) := by
+  let := ((Int.castRingHom R).comp
+    ((ULift.ringEquiv : ULift.{u} ℤ ≃+* ℤ) : ULift ℤ →+* ℤ)).toAlgebra
+  let e := (MvPolynomial.uniqueAlgEquiv (ULift.{u} ℤ) PUnit.{u + 1}).toRingEquiv.toCommRingCatIso
+  refine (isPullback_SpecMap_polynomial (ULift.{u} ℤ) R).of_iso (.refl _)
+    (Scheme.Spec.mapIso e.op) (.refl _) (.refl _) ?_ (by simp [Polynomial.algebraMap_eq])
+    (specULiftZIsTerminal.hom_ext _ _) (specULiftZIsTerminal.hom_ext _ _)
+  simp only [Iso.refl_hom, Category.id_comp, Functor.mapIso_hom, Iso.op_hom, Scheme.Spec_map,
+    Quiver.Hom.unop_op, ← Spec.map_comp]
+  refine congrArg Spec.map (CommRingCat.hom_ext (MvPolynomial.ringHom_ext (fun n ↦ ?_) fun i ↦ ?_))
+  · simp [e, MvPolynomial.uniqueAlgEquiv_apply, RingHom.algebraMap_toAlgebra]
+  · simp [e, MvPolynomial.uniqueAlgEquiv_apply]
+
+/-- The affine line `Spec R[X]` over `R` is the product `Spec ℤ[X] × Spec R`. -/
+def affineLineIsoProd :
+    Spec (.of R[X]) ≅ Spec (.of (MvPolynomial PUnit.{u + 1} (ULift.{u} ℤ))) ⨯ Spec (.of R) :=
+  (isProductOfIsTerminalIsPullback _ _ _ _ specULiftZIsTerminal
+    (isPullback_affineLineToInt R).isLimit).conePointUniqueUpToIso (limit.isLimit _)
+
+/-- The first projection of `Spec R[X] ≅ Spec ℤ[X] × Spec R` is given by the coordinate `X`. -/
+@[reassoc (attr := simp)]
+theorem affineLineIsoProd_hom_fst : (affineLineIsoProd R).hom ≫ prod.fst = affineLineToInt R :=
+  IsLimit.conePointUniqueUpToIso_hom_comp _ (limit.isLimit _) (Discrete.mk WalkingPair.left)
+
+/-- The isomorphism `Spec R[X] ≅ Spec ℤ[X] × Spec R` lies over `Spec R`. -/
+@[reassoc (attr := simp)]
+theorem affineLineIsoProd_hom_snd :
+    (affineLineIsoProd R).hom ≫ prod.snd = Spec.map (CommRingCat.ofHom C) :=
+  IsLimit.conePointUniqueUpToIso_hom_comp _ (limit.isLimit _) (Discrete.mk WalkingPair.right)
+
+/-- The first projection of `Spec ℤ[X] × Spec R`, in terms of the coordinate `X` of `Spec R[X]`. -/
+@[reassoc (attr := simp)]
+theorem affineLineIsoProd_inv_affineLineToInt :
+    (affineLineIsoProd R).inv ≫ affineLineToInt R = prod.fst := by
+  rw [Iso.inv_comp_eq, affineLineIsoProd_hom_fst]
+
+/-- The isomorphism `Spec ℤ[X] × Spec R ≅ Spec R[X]` lies over `Spec R`. -/
+@[reassoc (attr := simp)]
+theorem affineLineIsoProd_inv_SpecMap_C :
+    (affineLineIsoProd R).inv ≫ Spec.map (CommRingCat.ofHom C) = prod.snd := by
+  rw [Iso.inv_comp_eq, affineLineIsoProd_hom_snd]
+
+/-- The two models `Spec ℤ[X]` of the affine line over `ℤ`, by polynomials in one variable and by
+`MvPolynomial PUnit`, are isomorphic. -/
+def affineLineIntIso : Spec (.of (ULift.{u} ℤ)[X]) ≅
+    Spec (.of (MvPolynomial PUnit.{u + 1} (ULift.{u} ℤ))) :=
+  have := (isPullback_affineLineToInt (ULift.{u} ℤ)).isIso_fst_of_isIso
+    (isIso_of_isTerminal specULiftZIsTerminal specULiftZIsTerminal _)
+  asIso (affineLineToInt (ULift.{u} ℤ))
+
+/-- The isomorphism `affineLineIntIso` is given by the coordinate `X`. -/
+@[simp]
+theorem affineLineIntIso_hom : affineLineIntIso.hom = affineLineToInt (ULift.{u} ℤ) :=
+  (rfl)
+
+end
+
+end Integral
 
 end AlgebraicGeometry.AffineSpace

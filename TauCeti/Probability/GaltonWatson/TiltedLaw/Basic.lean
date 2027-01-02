@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Geometric
 public import Mathlib.Probability.Distributions.Poisson.Basic
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Distributions.Poisson.SizeBias
 
 import TauCeti.Analysis.Analytic.ENNRealSeries
@@ -33,9 +35,15 @@ that identification needs simply generated laws and is not part of this file.
 
 * `TauCeti.Probability.tiltedLaw_eq_zero_iff`: it is the zero measure exactly when `Φ(t)` is `0` or
   `∞`.
+* `TauCeti.Probability.tiltedLaw_top_eq_tiltedLaw_one`: when `Φ(∞)` is finite, tilts at `∞` and `1`
+  yield the same measure.
 * `TauCeti.Probability.isProbabilityMeasure_tiltedLaw`,
   `TauCeti.Probability.isProbabilityMeasure_tiltedLaw_iff`: it is a probability measure exactly when
   `0 < Φ(t) < ∞`.
+* `TauCeti.Probability.exists_tiltedLaw_singleton_eq_mul`: for a probability tilt, the singleton
+  masses are the weights multiplied by the powers of the parameter and a finite nonzero constant.
+* `TauCeti.Probability.tiltedLaw_eq_dirac`: when `w` charges only `m` and `0 < Φ(t) < ∞`, it is the
+  point mass at `m`.
 * `TauCeti.Probability.offspringMean_tiltedLaw`: its mean is the series
   `Ψ(t) = ∑ k w_k t^k / Φ(t)` in `[0, ∞]` (Janson, (3.6) and (4.9)). It may be `∞` when `Φ(t)` is
   finite, for instance for `w_k = (k + 1)⁻²` at `t = 1`, where no derivative of `Φ` exists.
@@ -50,6 +58,8 @@ that identification needs simply generated laws and is not part of this file.
   `m` and `0 < Φ(t) < ∞`.
 * `TauCeti.Probability.tiltedLaw_eq_tilted`: for finite weights and `t > 0`, it is Mathlib's
   exponential tilt `Measure.tilted` of the weight measure `∑ w_k δ_k` by `k ↦ k log t`.
+* `TauCeti.Probability.tiltedLaw_one_eq_geometricMeasure`: the constant weights `1` tilted at
+  `1 - p` give the geometric law of parameter `p ≠ 0`.
 * `TauCeti.Probability.tiltedLaw_inv_factorial`: the weights `1/k!` tilted at `r` give the
   Poisson law of rate `r`, and `TauCeti.Probability.offspringMean_tiltedLaw_inv_factorial`: its mean
   is `r`.
@@ -94,6 +104,20 @@ theorem tiltedLaw_eq_zero_iff {w : ℕ → ℝ≥0∞} {t : ℝ≥0∞} :
   simp only [Measure.ext_iff_singleton, tiltedLaw_singleton, FunLike.coe_zero, Pi.zero_apply,
     ENNReal.div_eq_zero_iff, forall_or_right, tsum_eq_zero_iff]
 
+/-- If the generating series is finite at `∞`, all positive-index weights vanish, so tilting at
+`∞` gives the same measure as tilting at `1`. Both measures vanish when the weights vanish. -/
+theorem tiltedLaw_top_eq_tiltedLaw_one {w : ℕ → ℝ≥0∞} (hΦ : ∑' k, w k * ∞ ^ k ≠ ∞) :
+    tiltedLaw w ∞ = tiltedLaw w 1 := by
+  have hterm (k : ℕ) : w k * ∞ ^ k = w k * (1 : ℝ≥0∞) ^ k := by
+    rcases eq_or_ne k 0 with rfl | hk
+    · simp
+    have hw : w k = 0 := by
+      by_contra hw
+      exact ne_top_of_tsum_ne_top hΦ k (by rw [ENNReal.top_pow hk, ENNReal.mul_top hw])
+    simp [hw]
+  refine Measure.ext_of_singleton fun k ↦ ?_
+  simp_rw [tiltedLaw_singleton, hterm]
+
 /-- When `0 < Φ(t) < ∞`, the tilted law is a probability measure. -/
 theorem isProbabilityMeasure_tiltedLaw (w : ℕ → ℝ≥0∞) {t : ℝ≥0∞}
     (hΦ : ∑' k, w k * t ^ k ≠ 0) (hΦ' : ∑' k, w k * t ^ k ≠ ∞) :
@@ -109,6 +133,28 @@ theorem isProbabilityMeasure_tiltedLaw_iff {w : ℕ → ℝ≥0∞} {t : ℝ≥0
   refine ⟨fun h ↦ ?_, fun h ↦ isProbabilityMeasure_tiltedLaw w h.1 h.2⟩
   rw [← not_or, ← tiltedLaw_eq_zero_iff]
   exact h.ne_zero
+
+/-- If the tilted law of `w` at `t` is a probability measure, its singleton masses have the form
+`c * t ^ k * w k` for a finite nonzero constant `c`. -/
+theorem exists_tiltedLaw_singleton_eq_mul (w : ℕ → ℝ≥0∞) {t : ℝ≥0∞}
+    (h : IsProbabilityMeasure (tiltedLaw w t)) :
+    ∃ c : ℝ≥0∞, c ≠ 0 ∧ c ≠ ∞ ∧ (fun k ↦ tiltedLaw w t {k}) = fun k ↦ c * t ^ k * w k := by
+  obtain ⟨hΦ₀, hΦ_ne_top⟩ := isProbabilityMeasure_tiltedLaw_iff.mp h
+  refine ⟨(∑' k, w k * t ^ k)⁻¹, ENNReal.inv_ne_zero.mpr hΦ_ne_top,
+    ENNReal.inv_ne_top.mpr hΦ₀, ?_⟩
+  funext k
+  rw [tiltedLaw_singleton, ENNReal.div_eq_inv_mul]
+  ac_rfl
+
+/-- When `w` charges no integer other than `m`, the tilted law at a parameter with `0 < Φ(t) < ∞`
+is the point mass at `m`. -/
+theorem tiltedLaw_eq_dirac {w : ℕ → ℝ≥0∞} {t : ℝ≥0∞} {m : ℕ} (h : ∀ k ≠ m, w k = 0)
+    (hΦ : ∑' k, w k * t ^ k ≠ 0) (hΦ' : ∑' k, w k * t ^ k ≠ ∞) :
+    tiltedLaw w t = Measure.dirac m := by
+  have := isProbabilityMeasure_tiltedLaw w hΦ hΦ'
+  have hsum : ∑' k, w k * t ^ k = w m * t ^ m := tsum_eq_single m fun k hk ↦ by simp [h k hk]
+  refine Measure.eq_dirac_of_measure_singleton_eq_one ?_
+  rw [tiltedLaw_singleton, ← hsum, ENNReal.div_self hΦ hΦ']
 
 /-- The mean of the tilted law is the series `Ψ(t) = ∑ k w_k t^k / Φ(t)` in `[0, ∞]`. It needs no
 hypothesis, and may be `∞` while `Φ(t)` is finite. -/
@@ -164,16 +210,11 @@ theorem offspringMean_tiltedLaw_eq_zero_of_forall_ne_zero_apply_eq_zero
   simp [offspringMean_tiltedLaw, hk]
 
 /-- When `w` charges no integer other than `m`, the tilted law at a parameter with `0 < Φ(t) < ∞`
-is the point mass at `m`, and its mean is `m`. -/
+has mean `m`. -/
 theorem offspringMean_tiltedLaw_eq_natCast {m : ℕ} (h : ∀ k ≠ m, w k = 0)
     (hΦ : ∑' k, w k * t ^ k ≠ 0) (hΦ' : ∑' k, w k * t ^ k ≠ ∞) :
     (tiltedLaw w t).offspringMean = m := by
-  have hk (k : ℕ) : (k : ℝ≥0∞) * w k * t ^ k = m * (w k * t ^ k) := by
-    rcases eq_or_ne k m with rfl | hk
-    · rw [mul_assoc]
-    · simp [h k hk]
-  rw [offspringMean_tiltedLaw, tsum_congr hk, ENNReal.tsum_mul_left,
-    ENNReal.mul_div_cancel_right hΦ hΦ']
+  rw [tiltedLaw_eq_dirac h hΦ hΦ', Measure.offspringMean_dirac]
 
 /-- Where `Φ(t) = ∞`, the tilted law is the zero measure and its mean is zero. -/
 theorem offspringMean_tiltedLaw_eq_zero_of_tsum_eq_top (h : ∑' k, w k * t ^ k = ∞) :
@@ -254,6 +295,21 @@ theorem tiltedLaw_eq_tilted (w : ℕ → ℝ≥0) {t : ℝ} (ht : 0 < t) :
       simpa [f, ← ENNReal.ofNNReal_toNNReal, ENNReal.coe_mul, ENNReal.coe_pow] using htop
     rw [hΦ, tsum_eq_zero_of_not_summable hs]
     simp
+
+/-- The constant weights `1` tilted at `t` have mass `t^k (1 - t)` at `k`. For `t ≥ 1` both sides
+are zero. -/
+theorem tiltedLaw_one_singleton (t : ℝ≥0∞) (k : ℕ) :
+    tiltedLaw (fun _ ↦ 1) t {k} = t ^ k * (1 - t) := by
+  simp [tiltedLaw_singleton, ENNReal.tsum_geometric, div_eq_mul_inv]
+
+/-- The constant weights `1` tilted at `1 - p` give the geometric law of parameter `p ≠ 0`. -/
+theorem tiltedLaw_one_eq_geometricMeasure {p : unitInterval} (hp : p ≠ 0) :
+    tiltedLaw (fun _ ↦ 1) (ENNReal.ofReal (1 - p)) = geometricMeasure p := by
+  have hp1 : 0 ≤ 1 - (p : ℝ) := sub_nonneg.2 (unitInterval.le_one p)
+  refine Measure.ext_of_singleton fun k ↦ ?_
+  rw [tiltedLaw_one_singleton, geometricMeasure_singleton hp, ← ENNReal.ofReal_one,
+    ← ENNReal.ofReal_sub _ hp1, sub_sub_cancel, ENNReal.ofReal_mul (by positivity),
+    ENNReal.ofReal_pow hp1]
 
 /-- The weights `1/k!` tilted at `r` give the Poisson law of rate `r`, since `Φ(r) = e^r`. At
 `r = 0` both sides are the point mass at `0`. -/

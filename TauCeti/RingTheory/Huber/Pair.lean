@@ -70,7 +70,8 @@ than selected by a typeclass.
 * `TauCeti.Huber.Pair.quotient`: the quotient Huber pair, whose plus ring is the integral closure
   of the image of the original plus ring.
 * `TauCeti.Huber.Pair.Hom.quotientLift`: the universal factorisation of a morphism annihilating
-  the quotient ideal.
+  the quotient ideal. For the kernel this map is injective
+  (`TauCeti.Huber.Pair.Hom.quotientLift_ker_injective`).
 * `TauCeti.Huber.Pair.Hom.isOpen_map_quotientLift`: the factorisation carries open ideals to
   ideals generating open ideals when the original morphism does.
 * `TauCeti.Huber.Pair.comap_quotient_plus`: if `J ⊆ A⁺`, the plus ring of `(A ⧸ J, (A ⧸ J)⁺)`
@@ -125,10 +126,7 @@ theorem mem_of_isTopologicallyNilpotent_of_isIntegrallyClosedIn {Aplus : Subring
     (ha : IsTopologicallyNilpotent a) : a ∈ Aplus := by
   obtain ⟨n, hmem, hn⟩ :=
     ((ha.eventually_mem (hopen.mem_nhds Aplus.zero_mem)).and (eventually_gt_atTop 0)).exists
-  have hpow : IsIntegral Aplus (a ^ n) :=
-    isIntegral_algebraMap (R := Aplus) (x := (⟨a ^ n, hmem⟩ : Aplus))
-  obtain ⟨y, hy⟩ := IsIntegrallyClosedIn.exists_algebraMap_eq_of_isIntegral_pow hn hpow
-  exact hy ▸ y.property
+  exact Subring.mem_of_pow_mem_of_isIntegrallyClosedIn hn hmem
 
 /-- `A°° ⊆ A⁺` for every ring of integral elements. -/
 theorem IsRingOfIntegralElements.mem_of_isTopologicallyNilpotent [NonarchimedeanRing A]
@@ -178,13 +176,9 @@ theorem IsRingOfIntegralElements.map {B : Type*} [CommRing B] [TopologicalSpace 
     rw [Subring.map_equiv_eq_comap_symm, Subring.coe_comap]
     exact h.isOpen.preimage he'
   isIntegrallyClosedIn := by
-    refine Subring.isIntegrallyClosedIn_iff.mpr fun x hx ↦ ?_
-    -- `e.symm x` is integral over `A⁺`, through the restriction of `e.symm` to the plus rings
-    have hx' : IsIntegral Aplus (e.symm x) := hx.map_of_comp_eq
-      ((e.symm : B →+* A).restrict _ Aplus fun _ hy ↦ Subring.mem_map_equiv.mp hy)
-      (e.symm : B →+* A) (RingHom.ext fun _ ↦ rfl)
-    exact ⟨e.symm x, Subring.isIntegrallyClosedIn_iff.mp h.isIntegrallyClosedIn hx',
-      e.apply_symm_apply x⟩
+    have := h.isIntegrallyClosedIn
+    rw [Subring.map_equiv_eq_comap_symm]
+    exact Subring.isIntegrallyClosedIn_comap _ _
   le_powerBoundedSubring := by
     rw [← map_powerBoundedSubring e he he']
     exact (Subring.gc_map_comap _).monotone_l h.le_powerBoundedSubring
@@ -242,6 +236,17 @@ structure Hom [IsHuberRing A] [IsHuberRing B] (S : Pair A) (T : Pair B) where
 variable {C : Type*} [CommRing C] [TopologicalSpace C] [IsTopologicalRing C]
 variable [IsHuberRing A] [IsHuberRing B] [IsHuberRing C]
 
+/-- Inclusion of the rings of integral elements gives a morphism with identity ring map. -/
+def Hom.ofLE {S T : Pair A} (h : S.plus ≤ T.plus) : Hom S T where
+  toRingHom := RingHom.id A
+  continuous_toRingHom := continuous_id
+  map_mem_plus _ ha := h ha
+
+/-- The underlying ring map of the morphism induced by inclusion is the identity. -/
+@[simp]
+theorem Hom.toRingHom_ofLE {S T : Pair A} (h : S.plus ≤ T.plus) :
+    (Hom.ofLE h).toRingHom = RingHom.id A := (rfl)
+
 /-- The identity morphism of a Huber pair. -/
 def Hom.id (S : Pair A) : Hom S S where
   toRingHom := RingHom.id A
@@ -266,6 +271,19 @@ theorem Hom.toRingHom_comp {S : Pair A} {T : Pair B} {U : Pair C} (g : Hom T U) 
 theorem Hom.ext {S : Pair A} {T : Pair B} {f g : Hom S T}
     (h : f.toRingHom = g.toRingHom) : f = g := by
   cases f; cases g; congr
+
+/-- The inclusion from a ring of integral elements to itself is the identity. -/
+@[simp]
+theorem Hom.ofLE_refl {S : Pair A} (h : S.plus ≤ S.plus) : Hom.ofLE h = Hom.id S := by
+  ext
+  simp
+
+/-- Successive inclusions of rings of integral elements compose by transitivity. -/
+@[simp]
+theorem Hom.ofLE_comp_ofLE {S T U : Pair A} (h : S.plus ≤ T.plus) (h' : T.plus ≤ U.plus) :
+    (Hom.ofLE h').comp (Hom.ofLE h) = Hom.ofLE (h.trans h') := by
+  ext
+  simp
 
 /-- Composition of morphisms of Huber pairs is associative. -/
 theorem Hom.comp_assoc {D : Type*} [CommRing D] [TopologicalSpace D] [IsTopologicalRing D]
@@ -311,6 +329,15 @@ theorem Hom.coe_comp {S : Pair A} {T : Pair B} {U : Pair C} (g : Hom T U) (f : H
     ⇑(g.comp f) = g ∘ f := by
   rw [← Hom.coe_toRingHom, Hom.toRingHom_comp, RingHom.coe_comp, Hom.coe_toRingHom,
     Hom.coe_toRingHom]
+
+/-- Postcomposition with an injective morphism of Huber pairs preserves and reflects equality. -/
+theorem Hom.cancel_left {S : Pair A} {T : Pair B} {U : Pair C}
+    {g : Hom T U} {f₁ f₂ : Hom S T} (hg : Function.Injective g) :
+    g.comp f₁ = g.comp f₂ ↔ f₁ = f₂ := by
+  refine ⟨fun h ↦ Hom.ext ?_, congrArg g.comp⟩
+  rw [← Hom.coe_toRingHom] at hg
+  apply (RingHom.cancel_left hg).mp
+  rw [← Hom.toRingHom_comp, ← Hom.toRingHom_comp, h]
 
 /-- An element integral over the image of the source plus ring lies in the target plus ring,
 which is integrally closed and contains that image. -/
@@ -512,6 +539,12 @@ theorem Hom.quotientLift_comp_quotientHom {S : Pair A} {T : Pair B} (J : Ideal A
   apply Hom.ext
   rw [Hom.toRingHom_comp, Hom.toRingHom_quotientLift, Hom.toRingHom_quotientHom]
   exact Ideal.Quotient.lift_comp_mk J f.toRingHom _
+
+/-- The factorisation of a morphism through the quotient by its kernel is injective. -/
+theorem Hom.quotientLift_ker_injective {S : Pair A} {T : Pair B} (f : Hom S T) :
+    Function.Injective (f.quotientLift (RingHom.ker f.toRingHom) le_rfl) := by
+  rw [← Hom.coe_toRingHom, Hom.toRingHom_quotientLift]
+  exact RingHom.lift_injective_of_ker_le_ideal _ _ le_rfl
 
 /-- The factorisation through a quotient Huber pair is unique. -/
 theorem Hom.quotientLift_unique {S : Pair A} {T : Pair B} (J : Ideal A) (f : Hom S T)

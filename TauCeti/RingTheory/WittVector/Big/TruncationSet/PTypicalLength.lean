@@ -20,11 +20,13 @@ import TauCeti.NumberTheory.Divisors
 
 Let `S` be a truncation set and `p` a prime. Every positive integer is `d * p ^ j` for a unique
 `d` prime to `p` and a unique `j`, so `S` is the disjoint union over `d` of the sets
-`{d * p ^ j ∈ S}`. Each of these is an initial segment `d, d * p, …, d * p ^ (s - 1)`, and its size
-`s = s_S(d)` is the *`p`-typical length* of `S` at `d`. When every prime other than `p` is
-invertible in `R`, the big Witt ring `W_S(R)` splits as the product of the `p`-typical Witt rings
-of length `s_S(d)` over the `d ∈ S` prime to `p`; the lengths are how formulas in big Witt vectors
-become formulas in `p`-typical ones. The splitting is not proved here.
+`{d * p ^ j ∈ S}`. If such a set is finite, it is an initial segment `d, d * p, …, d * p ^ (s - 1)`,
+and its size `s = s_S(d)` is the *`p`-typical length* of `S` at `d`. When every prime other than `p`
+is invertible in `R` and `S` is finite, the big Witt ring `W_S(R)` splits as the product of the
+`p`-typical Witt rings of length `s_S(d)` over the `d ∈ S` prime to `p`
+(`TauCeti.BigWittVector.pTypicalTruncatedEquiv`); the lengths are how formulas in big Witt vectors
+become formulas in `p`-typical ones. For general `S`, the infinite sets contribute factors `W(R)`
+(`TauCeti.BigWittVector.pTypicalProdEquiv`).
 
 For `S = {1, …, m}` and `1 ≤ d ≤ m` the length is the unique `s ≥ 1` with
 `d * p ^ (s - 1) ≤ m < d * p ^ s`. Most statements hold for every natural number `p ≠ 1`.
@@ -36,6 +38,8 @@ The length is a natural number. If `d * p ^ j` lies in `S` for every `j`, it tak
 
 * `TauCeti.BigWitt.TruncationSet.pTypicalLength S p d`: the number `s_S(d)` of `j` with
   `d * p ^ j ∈ S`.
+* `TauCeti.BigWitt.TruncationSet.pTypicalPart S p d`: the truncation set of the `p ^ j` with
+  `d * p ^ j ∈ S`.
 
 ## Main results
 
@@ -43,6 +47,9 @@ The length is a natural number. If `d * p ^ j` lies in `S` for every `j`, it tak
   `j < s_S(d)`.
 * `TauCeti.BigWitt.TruncationSet.pTypicalLength_eq_add_one_iff`: `s_S(d) = s + 1` iff
   `d * p ^ s ∈ S` and `d * p ^ (s + 1) ∉ S`.
+* `TauCeti.BigWitt.TruncationSet.ncard_pTypicalPart`, `pTypicalPart_eq_divisors` and
+  `pTypicalPart_eq_powers_iff`: if the `p`-typical part at `d` is finite, it has `s_S(d)` elements
+  and is `{1, p, …, p ^ (s_S(d) - 1)}`; otherwise it is the set of all powers of `p`.
 * `TauCeti.BigWitt.TruncationSet.pTypicalLength_Ioc`: for `S = {1, …, m}` and `1 ≤ d ≤ m`, the
   length is `⌊log_p (m / d)⌋ + 1`.
 * `TauCeti.BigWitt.TruncationSet.pTypicalLength_Ioc_of_mul_pow_eq` and
@@ -105,6 +112,13 @@ theorem mul_pow_mem_iff_of_finite (h : {j | d * p ^ j ∈ S}.Finite) :
   obtain h' | ⟨s, hs⟩ := (S.isLowerSet_setOf_mul_pow_mem p d).eq_univ_or_Iio
   · exact (Set.infinite_univ (h' ▸ h)).elim
   · rw [pTypicalLength_def, hs, Set.ncard_Iio_nat, ← Set.mem_Iio, ← hs, Set.mem_ofPred_eq]
+
+/-- If `d * p ^ j ∈ S` for infinitely many `j`, it holds for every `j`. -/
+theorem forall_mul_pow_mem_of_infinite (h : {j | d * p ^ j ∈ S}.Infinite) (j : ℕ) :
+    d * p ^ j ∈ S := by
+  obtain h' | ⟨s, hs⟩ := (S.isLowerSet_setOf_mul_pow_mem p d).eq_univ_or_Iio
+  · exact Set.eq_univ_iff_forall.1 h' j
+  · exact (h (hs ▸ Set.finite_Iio s)).elim
 
 /-- For a finite truncation set `S` and `p ≠ 1`, `d * p ^ j` lies in `S` exactly when `j` is less
 than the `p`-typical length of `S` at `d`. -/
@@ -235,6 +249,90 @@ theorem pTypicalLength_withoutMultiples_of_not_dvd (hp : p.Prime) (h : ¬ ordCom
   · exact ((Nat.coprime_ordCompl hp hn₀).symm.pow_right j).dvd_of_dvd_mul_right
       ((Nat.ordCompl_dvd n p).trans hn)
 
+/-! ### The `p`-typical parts -/
+
+section Part
+
+variable [hp : Fact p.Prime]
+
+variable (S p d) in
+/-- The `p`-typical part `P_S(d) = {p ^ j | d * p ^ j ∈ S}` of a truncation set `S` at `d`. It is
+again a truncation set. If it is finite, it has `s_S(d)` elements (`ncard_pTypicalPart`); otherwise
+it consists of all powers of `p`, and `s_S(d) = 0`. -/
+def pTypicalPart : TruncationSet :=
+  S / d ⊓ powers p
+
+@[simp]
+theorem mem_pTypicalPart : n ∈ S.pTypicalPart p d ↔ d * n ∈ S ∧ ∃ j, p ^ j = n := by
+  rw [pTypicalPart, mem_inf, mem_div, mem_powers]
+
+theorem pow_mem_pTypicalPart : p ^ j ∈ S.pTypicalPart p d ↔ d * p ^ j ∈ S := by
+  simp
+
+variable (S p d) in
+theorem pTypicalPart_le_div : S.pTypicalPart p d ≤ S / d :=
+  inf_le_left
+
+variable (S p d) in
+theorem pTypicalPart_le_powers : S.pTypicalPart p d ≤ powers p :=
+  inf_le_right
+
+theorem pTypicalPart_mono (h : S ≤ T) : S.pTypicalPart p d ≤ T.pTypicalPart p d :=
+  inf_le_inf_right _ (div_le_div h d)
+
+/-- The `p`-typical part of `S` at `d` is empty for `d ∉ S`. -/
+@[simp]
+theorem pTypicalPart_eq_bot_iff : S.pTypicalPart p d = ⊥ ↔ d ∉ S := by
+  rw [eq_bot_iff_one_notMem, ← pow_zero p, pow_mem_pTypicalPart, pow_zero, mul_one]
+
+variable (S p) in
+/-- The `p`-typical parts of `S / n` are those of `S` at the multiples of `n`. -/
+@[simp]
+theorem pTypicalPart_div (n d : ℕ) : (S / n).pTypicalPart p d = S.pTypicalPart p (n * d) := by
+  rw [pTypicalPart, pTypicalPart, div_div]
+
+variable (S p) in
+/-- Dividing the `p`-typical part of `S` at `d` by `p` gives the part of `S / p` at `d`. -/
+theorem pTypicalPart_div_self (d : ℕ) : S.pTypicalPart p d / p = (S / p).pTypicalPart p d := by
+  rw [pTypicalPart, pTypicalPart, inf_div, powers_div_self, div_right_comm]
+
+/-- The `p`-typical part of `S` at `d` has as many elements as the `p`-typical length says; both
+numbers are `0` if the part is infinite. -/
+@[simp]
+theorem ncard_pTypicalPart (S : TruncationSet) (p d : ℕ) [hp : Fact p.Prime] :
+    (S.pTypicalPart p d : Set ℕ).ncard = S.pTypicalLength p d := by
+  rw [pTypicalLength_def, ← Set.ncard_image_of_injective {j | d * p ^ j ∈ S}
+    (Nat.pow_right_injective hp.out.two_le)]
+  congr 1
+  ext n
+  simp only [SetLike.mem_coe, mem_pTypicalPart, Set.mem_image, Set.mem_ofPred_eq]
+  exact ⟨fun ⟨hn, j, hj⟩ ↦ ⟨j, hj ▸ hn, hj⟩, fun ⟨j, hn, hj⟩ ↦ ⟨hj ▸ hn, j, hj⟩⟩
+
+/-- If `S` consists of powers of `p`, its `p`-typical part at `1` is `S`. -/
+theorem pTypicalPart_one_of_le (h : S ≤ powers p) : S.pTypicalPart p 1 = S := by
+  rw [pTypicalPart, div_one, inf_eq_left.2 h]
+
+/-- If the `p`-typical length of `S` at `d` is `s + 1`, the `p`-typical part of `S` at `d` consists
+of the divisors of `p ^ s`. -/
+theorem pTypicalPart_eq_divisors (h : S.pTypicalLength p d = s + 1) :
+    S.pTypicalPart p d = divisors (p ^ s) := by
+  obtain ⟨h₁, h₂⟩ := pTypicalLength_eq_add_one_iff.1 h
+  refine le_antisymm (fun n hn ↦ ?_)
+    ((divisors_le_iff (pow_ne_zero s hp.out.ne_zero)).2 (pow_mem_pTypicalPart.2 h₁))
+  obtain ⟨hn, j, rfl⟩ := mem_pTypicalPart.1 hn
+  exact pow_mem_divisors_pow hp.out.ne_zero <| not_lt.1 fun hj ↦
+    h₂ (S.isLowerSet_setOf_mul_pow_mem p d hj hn)
+
+/-- The `p`-typical part of `S` at `d` consists of all powers of `p` exactly when `d * p ^ j ∈ S`
+for every `j`. -/
+theorem pTypicalPart_eq_powers_iff : S.pTypicalPart p d = powers p ↔ ∀ j, d * p ^ j ∈ S := by
+  refine ⟨fun h j ↦ pow_mem_pTypicalPart.1 (h ▸ pow_mem_powers p j), fun h ↦
+    le_antisymm (S.pTypicalPart_le_powers p d) fun n hn ↦ ?_⟩
+  obtain ⟨j, rfl⟩ := mem_powers.1 hn
+  exact pow_mem_pTypicalPart.2 (h j)
+
+end Part
+
 /-! ### Intervals and divisors -/
 
 /-- For `1 ≤ d ≤ m` and `p ≠ 1`, the `p`-typical length of `{1, …, m}` at `d` is
@@ -315,6 +413,12 @@ theorem pTypicalLength_divisors (hp : p.Prime) (hm : m ≠ 0) (h : d ∣ m) :
 
 /-! ### Products and sums over a truncation set -/
 
+/-- For `p ≠ 1`, every element of `S` is `d * p ^ j` for some `d ∈ S` not divisible by `p`. -/
+theorem exists_mem_withoutMultiples_mul_pow_eq (hp : p ≠ 1) (hn : n ∈ S) :
+    ∃ d ∈ S.withoutMultiples {p}, ∃ j, d * p ^ j = n := by
+  obtain ⟨j, d, hd, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd (S.ne_zero_of_mem hn) p hp
+  exact ⟨d, by simpa using ⟨S.mem_of_dvd hn (dvd_mul_left d _), hd⟩, j, mul_comm _ _⟩
+
 /-- For `p ≠ 1`, every element of a finite truncation set `S` is `d * p ^ j` for a unique `d ∈ S`
 not divisible by `p` and a unique `j` less than the `p`-typical length of `S` at `d`. So a product
 over `S` is a double product over these `d` and `j`. -/
@@ -339,12 +443,9 @@ theorem prod_toFinset_eq_prod_prod_range {M : Type*} [CommMonoid M] (hp : p ≠ 
     simpa [and_comm] using key
   · intro m hm
     rw [Set.Finite.mem_toFinset, SetLike.mem_coe] at hm
-    obtain ⟨j, d, hd, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd (S.ne_zero_of_mem hm) p hp
-    rw [mul_comm] at hm
-    refine ⟨⟨d, j⟩, ?_, mul_comm _ _⟩
-    simp only [Finset.mem_sigma, Finset.mem_filter, Set.Finite.mem_toFinset, SetLike.mem_coe,
-      Finset.mem_range]
-    exact ⟨⟨S.mem_of_dvd hm (dvd_mul_right d _), hd⟩, hmem.1 hm⟩
+    obtain ⟨d, hd, j, rfl⟩ := exists_mem_withoutMultiples_mul_pow_eq hp hm
+    refine ⟨⟨d, j⟩, ?_, rfl⟩
+    simpa [← hmem, hm] using hd
 
 /-- For a prime `p`, a product over the pairs of `n` in a finite truncation set `S` and `s ∣ n` can
 be taken over `d ∈ S` not divisible by `p`, `t ∣ d`, and exponents `i ≤ j` less than the `p`-typical

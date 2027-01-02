@@ -162,10 +162,7 @@ theorem toFanHom_trans (hΦΨ : Φ.IsSubdivision Ψ) (hΨΩ : Ψ.IsSubdivision �
 /-- Every ray of a fan belongs to any fan that subdivides it. -/
 theorem ray_mem_cones (h : Φ.IsSubdivision Ψ) (ρ : Ψ.Ray) : ρ.toCone.val ∈ Φ.cones := by
   obtain ⟨σ, hσ, hle, hmem⟩ := h.exists_mem_cone ρ.toCone.property ρ.primitiveGenerator_mem
-  have hρle : ρ.toCone.val ≤ σ := by
-    rw [ρ.toCone_eq_hull_primitiveGenerator, Submodule.span_singleton_le_iff_mem]
-    exact hmem
-  exact hle.antisymm hρle ▸ hσ
+  exact hle.antisymm ((ρ.primitiveGenerator_mem_iff σ).1 hmem) ▸ hσ
 
 /-- The canonical embedding from the rays of a fan into the rays of any fan that subdivides it. -/
 def rayEmbedding (h : Φ.IsSubdivision Ψ) : Ψ.Ray ↪ Φ.Ray where

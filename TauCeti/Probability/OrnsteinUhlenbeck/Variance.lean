@@ -47,6 +47,8 @@ positive variance.
   `Var_γ(P_t f) = ∑_(α ≠ 0) e^(-2|α| t) c_α² / α!`.
 * `TauCeti.Probability.variance_ouSemigroup_le`: for `t ≥ 0`,
   `Var_γ(P_t f) ≤ e^(-2t) Var_γ(f)`.
+* `TauCeti.Probability.variance_ouSemigroup_eq_zero_iff`: for `t ≥ 0`, `Var_γ(P_t f)` vanishes
+  only if `Var_γ(f)` does.
 * `TauCeti.Probability.variance_ouSemigroup_inner`: equality for linear functions, at every time.
 
 ## References
@@ -165,6 +167,25 @@ theorem variance_ouSemigroup_le {t : ℝ} (ht : 0 ≤ t) {f : EuclideanSpace ℝ
       (Finset.single_le_sum (fun j _ ↦ Nat.cast_nonneg (α j)) (Finset.mem_univ i))
   gcongr
   nlinarith
+
+/-- For `t ≥ 0` and `f` square integrable under the standard Gaussian law, `P_t f` has variance
+zero only if `f` does: a function that is not almost everywhere constant does not become almost
+everywhere constant in finite time. -/
+theorem variance_ouSemigroup_eq_zero_iff {t : ℝ} (ht : 0 ≤ t) {f : EuclideanSpace ℝ ι → ℝ}
+    (hf : MemLp f 2 (stdGaussian (EuclideanSpace ℝ ι))) :
+    variance (ouSemigroup t f) (stdGaussian (EuclideanSpace ℝ ι)) = 0 ↔
+      variance f (stdGaussian (EuclideanSpace ℝ ι)) = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ le_antisymm ?_ (variance_nonneg _ _)⟩
+  · have hP := hasSum_variance_ouSemigroup ht hf
+    rw [h, hasSum_zero_iff_of_nonneg fun α ↦ by split_ifs <;> positivity] at hP
+    refine (hasSum_variance_stdGaussian hf).unique ?_
+    convert hasSum_zero with α
+    have hα := congrFun hP α
+    dsimp only [Pi.zero_apply] at hα
+    split_ifs at hα ⊢ with h0
+    · rfl
+    · exact (mul_eq_zero.1 hα).resolve_left (Real.exp_pos _).ne'
+  · simpa [h] using variance_ouSemigroup_le ht hf
 
 /-- **Equality for linear functions**: for every real `t`, the Ornstein–Uhlenbeck semigroup
 multiplies the variance of `x ↦ ⟪v, x⟫` under the standard Gaussian law by exactly `e^(-2t)`, so

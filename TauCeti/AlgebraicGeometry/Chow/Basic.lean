@@ -53,8 +53,9 @@ dimension of each point's closure, which can give a different grading.
   Local finiteness is imposed on the supports `|W_j|`, not merely on the principal cycles: an
   infinite family of copies of one subscheme with `r_j = 1` is not allowed.
 * `Chow.ChowGroup X k`: the Chow group `CH_k(X) = Z_k(X) / RatEquiv X k`, with the class map
-  `Chow.cycleClass` and its universal property `Chow.ChowGroup.lift`. Chow groups in equal
-  dimensions are identified by `Chow.ChowGroup.congr`.
+  `Chow.cycleClass` and its universal property `Chow.ChowGroup.lift`. A surjective map out of the
+  cycles with kernel `RatEquiv X k` identifies its target with it (`Chow.ChowGroup.liftEquiv`).
+  Chow groups in equal dimensions are identified by `Chow.ChowGroup.congr`.
 
 No quasi-compactness or separation is imposed. For `X` locally of finite type over a field the
 dimension formula shows that every sum `Σ_j (i_j)_* div(r_j)` as above is itself a `k`-cycle, so
@@ -108,6 +109,27 @@ theorem mem_pointsOfDimension_spec_iff {R : Type*} [CommRing R] {d : ℕ} {p : P
 /-- There are no points of negative dimension. -/
 lemma pointsOfDimension_eq_empty_of_neg {k : ℤ} (hk : k < 0) : pointsOfDimension X k = ∅ :=
   Set.eq_empty_iff_forall_notMem.mpr fun _ ⟨n, _, hn⟩ ↦ by omega
+
+variable {X} in
+/-- The generic point of an irreducible scheme has dimension `n` exactly when the scheme has Krull
+dimension `n`. -/
+theorem genericPoint_mem_pointsOfDimension_iff [IrreducibleSpace X] {n : ℕ} :
+    genericPoint X ∈ pointsOfDimension X n ↔ topologicalKrullDim X = n := by
+  rw [mem_pointsOfDimension, ← (genericPoint_spec X).height_eq_topologicalKrullDim]
+  simp only [Nat.cast_inj, exists_eq_right]
+  norm_cast
+
+variable {X} in
+/-- Irreducible schemes of the same Krull dimension have generic points of the same dimension. -/
+lemma genericPoint_mem_pointsOfDimension_of_topologicalKrullDim_eq {Y : Scheme.{u}}
+    [IrreducibleSpace X] [IrreducibleSpace Y] (h : topologicalKrullDim Y = topologicalKrullDim X)
+    {k : ℤ} (hX : genericPoint X ∈ pointsOfDimension X k) :
+    genericPoint Y ∈ pointsOfDimension Y k := by
+  obtain ⟨d, hd, hdk⟩ := mem_pointsOfDimension.mp hX
+  refine mem_pointsOfDimension.mpr ⟨d, ?_, hdk⟩
+  rw [← (genericPoint_spec X).height_eq_topologicalKrullDim, hd,
+    ← (genericPoint_spec Y).height_eq_topologicalKrullDim] at h
+  exact_mod_cast h
 
 variable {X} in
 /-- If an element `x` of a preorder, for instance a point of another scheme, has height at most `b`
@@ -232,6 +254,11 @@ lemma locallyFinite_support_component : LocallyFinite fun j ↦ (F.component j).
 /-- The cycle `Σ_j (i j)_* div (r j)` of a family, a locally finite sum. -/
 noncomputable def cycle : AlgebraicCycle X ℤ :=
   Function.locallyFinsupp.locallyFiniteSum F.component F.locallyFinite_support_component
+
+/-- The cycle of a family is the locally finite sum of its summands. -/
+lemma cycle_eq_locallyFiniteSum : F.cycle =
+    Function.locallyFinsupp.locallyFiniteSum F.component F.locallyFinite_support_component :=
+  (rfl)
 
 /-- The coefficients of the cycle of a family are the (finite) sums of the coefficients of its
 summands. -/
@@ -396,7 +423,14 @@ variable (X : Scheme.{u}) [IsLocallyNoetherian X]
 
 /-- The subgroup `RatEquiv X k` of `k`-cycles rationally equivalent to zero: the cycles of the form
 `Σ_j (i j)_* div (r j)` for a locally finite family of integral closed subschemes `W j` of
-dimension `k + 1` and nonzero rational functions `r j` on them. -/
+dimension `k + 1` and nonzero rational functions `r j` on them.
+
+Only families whose cycle is itself a `k`-cycle contribute. This is automatic for `X` locally of
+finite type over a field, but not in general, because the dimension of a point is that of its
+closure. For example, on the affine line over `ℤ_[2]`, which has dimension `2`, the divisor of
+`2 * x - 1` is a closed point, of dimension `0`, so it gives no relation between `1`-cycles. In the
+definition of the Stacks project, where the grading comes from a dimension function, it gives
+one. -/
 def RatEquiv (k : ℤ) : AddSubgroup (cyclesOfDimension X k) where
   carrier := {α | ∃ F : RatEquivFamily X k, F.cycle = α}
   zero_mem' := ⟨RatEquivFamily.empty X k, RatEquivFamily.cycle_empty⟩
@@ -445,7 +479,9 @@ section ChowGroup
 
 variable (X : Scheme.{u}) [IsLocallyNoetherian X]
 
-/-- The Chow group `CH_k(X)` of `k`-cycles modulo rational equivalence. -/
+/-- The Chow group `CH_k(X)` of `k`-cycles modulo rational equivalence. For `X` not locally of
+finite type over a field it can differ from the Chow group of the Stacks project; see
+`Chow.RatEquiv`. -/
 def ChowGroup (k : ℤ) : Type u :=
   cyclesOfDimension X k ⧸ RatEquiv X k
 
@@ -494,6 +530,31 @@ lemma lift_cycleClass {k : ℤ} {A : Type*} [AddMonoid A] (f : cyclesOfDimension
 lemma hom_ext {k : ℤ} {A : Type*} [AddMonoid A] {f g : ChowGroup X k →+ A}
     (h : f.comp cycleClass = g.comp cycleClass) : f = g :=
   QuotientAddGroup.addMonoidHom_ext _ h
+
+/-- **The Chow group as the image of a class map.** A surjective additive map out of the `k`-cycles
+whose kernel consists of the cycles rationally equivalent to zero identifies its target with the
+Chow group. -/
+noncomputable def liftEquiv {k : ℤ} {A : Type*} [AddMonoid A] (f : cyclesOfDimension X k →+ A)
+    (hf : f.ker = RatEquiv X k) (hf' : Function.Surjective f) : ChowGroup X k ≃+ A :=
+  -- `lift` is by definition `QuotientAddGroup.lift`, so Mathlib's criteria for the latter apply
+  .ofBijective (lift f hf.ge) <| show Function.Bijective (lift f hf.ge) from
+    ⟨(QuotientAddGroup.injective_lift_iff _ f hf.ge).mpr hf.symm,
+      QuotientAddGroup.lift_surjective_of_surjective _ f hf' hf.ge⟩
+
+/-- The identification agrees with the original map on cycle classes. -/
+@[simp]
+lemma liftEquiv_cycleClass {k : ℤ} {A : Type*} [AddMonoid A] (f : cyclesOfDimension X k →+ A)
+    (hf : f.ker = RatEquiv X k) (hf' : Function.Surjective f) (α : cyclesOfDimension X k) :
+    liftEquiv f hf hf' (cycleClass α) = f α := by
+  rw [liftEquiv, AddEquiv.ofBijective_apply, lift_cycleClass]
+
+/-- The inverse of the identification sends the value of the original map at a cycle to the class of
+the cycle. -/
+@[simp]
+lemma liftEquiv_symm_apply {k : ℤ} {A : Type*} [AddMonoid A] (f : cyclesOfDimension X k →+ A)
+    (hf : f.ker = RatEquiv X k) (hf' : Function.Surjective f) (α : cyclesOfDimension X k) :
+    (liftEquiv f hf hf').symm (f α) = cycleClass α :=
+  (AddEquiv.symm_apply_eq _).mpr (liftEquiv_cycleClass f hf hf' α).symm
 
 /-- The identification of Chow groups in equal dimensions. It compares operations whose targets
 have dimensions that are equal but not syntactically so, such as `(m + n) + n'` and
@@ -595,6 +656,25 @@ coefficient at the point. -/
 lemma equivIntOfUnique_cycleClass [Unique X] (α : cyclesOfDimension X 0) :
     equivIntOfUnique X (cycleClass α) = (α : AlgebraicCycle X ℤ) default :=
   (rfl)
+
+/-- On a scheme with exactly one point there are no classes of dimension `k ≠ 0`: the point has
+dimension zero. -/
+lemma subsingleton_of_ne_zero [Unique X] {k : ℤ} (hk : k ≠ 0) :
+    Subsingleton (ChowGroup X k) := by
+  refine ⟨fun a b ↦ ?_⟩
+  obtain ⟨α, rfl⟩ := cycleClass_surjective a
+  obtain ⟨β, rfl⟩ := cycleClass_surjective b
+  have hempty : pointsOfDimension X k = ∅ :=
+    Set.eq_empty_iff_forall_notMem.mpr fun x hx ↦ by
+      obtain ⟨n, hn, hnk⟩ := mem_pointsOfDimension.mp hx
+      rw [height_eq_zero.mpr fun y _ ↦ (Subsingleton.elim x y).le] at hn
+      exact hk (by rw [← hnk]; exact_mod_cast hn.symm)
+  have hzero (γ : cyclesOfDimension X k) : γ = 0 := by
+    have hγ := γ.property
+    rw [mem_cyclesOfDimension_iff, hempty, Set.subset_empty_iff, Function.support_eq_empty_iff]
+      at hγ
+    exact Subtype.ext (DFunLike.coe_injective hγ)
+  rw [hzero α, hzero β]
 
 /-- `CH_0(Spec K) ≃ ℤ` for a field `K`. -/
 noncomputable example (K : Type u) [Field K] : ChowGroup (Spec (.of K)) 0 ≃+ ℤ :=

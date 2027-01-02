@@ -101,6 +101,16 @@ theorem mem_pointConfigurations :
       l ∈ compatibleConfigurations r cls s A ∧ ∀ p, ∃ c ∈ l.support, p ∈ pts c :=
   Iff.rfl
 
+/-- Whether `l` is a point configuration depends only on the classes of its components and on
+whether they are candidates. -/
+theorem mem_pointConfigurations_congr {cls' : ι → H} {s' : Set ι}
+    (hcls : ∀ c ∈ l.support, cls' c = cls c) (hs : ∀ c ∈ l.support, c ∈ s' ↔ c ∈ s) :
+    l ∈ pointConfigurations r cls' pts s' A ↔ l ∈ pointConfigurations r cls pts s A := by
+  rw [mem_pointConfigurations, mem_pointConfigurations, mem_compatibleConfigurations,
+    mem_compatibleConfigurations, Finsupp.linearCombination_apply, Finsupp.linearCombination_apply,
+    Finsupp.sum_congr (g2 := fun c m ↦ m • cls c) fun c hc ↦ congrArg (l c • ·) (hcls c hc)]
+  exact and_congr_left' (and_congr_left' (forall₂_congr hs))
+
 theorem pointConfigurations_subset :
     pointConfigurations r cls pts s A ⊆ compatibleConfigurations r cls s A :=
   Set.inter_subset_left

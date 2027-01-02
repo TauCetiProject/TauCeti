@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsIso
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedCentralizer
 
 /-!

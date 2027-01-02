@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.RingTheory.Bialgebra.Basic
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Hom
 
 /-!
 # Hochschild cochains of a comodule
@@ -35,6 +36,7 @@ followed by the cofree coaction on the last factor and the map appending the uni
 ## Main declarations
 
 * `TauCeti.Comodule.hochschildCochains`: the module of Hochschild `n`-cochains.
+* `TauCeti.Comodule.Cohomology.cochainsMap`: the coefficient map on Hochschild cochains.
 * `TauCeti.Comodule.flat_hochschildCochains`: the cochains are flat if `M` and `H` are flat.
 * `TauCeti.Comodule.hochschildCoface`: the cofaces.
 * `TauCeti.Comodule.hochschildCodegeneracy`: the codegeneracies.
@@ -173,6 +175,91 @@ theorem hochschildCodegeneracy_comp_hochschildCodegeneracy {n : ℕ} {i j : Fin 
         ← LinearMap.rTensor_comp, ih (Fin.castSucc_le_castSucc_iff.mp h)]
 
 end Cochains
+
+namespace Cohomology
+
+variable {R : Type u} [CommRing R]
+variable {H : Type v} [AddCommMonoid H] [Module R H] [Coalgebra R H]
+variable {M : Type (max v w)} [AddCommGroup M] [Module R M] [Comodule R H M]
+variable {N P : Type (max v w)} [AddCommGroup N] [Module R N] [Comodule R H N]
+  [AddCommGroup P] [Module R P] [Comodule R H P]
+
+/-- The map `f ⊗ id : M ⊗ H^⊗n → N ⊗ H^⊗n` induced on Hochschild cochains by a comodule morphism
+`f : M → N`, which acts on the first tensor factor. -/
+noncomputable def cochainsMap (f : Hom R H M N) :
+    (n : ℕ) → (hochschildCochains.{u, v, max v w} R H M n →ₗ[R] hochschildCochains.{u, v, max v w} R
+      H N n)
+  | 0 => f.toLinearMap
+  | n + 1 => (cochainsMap f n).rTensor H
+
+/-- In degree zero, the induced map on cochains is the comodule morphism itself. -/
+theorem cochainsMap_zero (f : Hom R H M N) : cochainsMap f 0 = f.toLinearMap :=
+  (rfl)
+
+/-- In degree `n + 1`, the induced map on cochains is the map in degree `n` tensored with the
+identity of `H`. -/
+theorem cochainsMap_succ (f : Hom R H M N) (n : ℕ) :
+    cochainsMap f (n + 1) = (cochainsMap f n).rTensor H :=
+  (rfl)
+
+/-- In degree zero, the induced map on cochains is the comodule morphism itself. -/
+@[simp]
+theorem cochainsMap_zero_apply (f : Hom R H M N) (m : M) : cochainsMap f 0 m = f m :=
+  (rfl)
+
+/-- In degree `n + 1`, the induced map on cochains is the map in degree `n` tensored with the
+identity of `H`. -/
+@[simp]
+theorem cochainsMap_succ_tmul (f : Hom R H M N) (n : ℕ) (x : hochschildCochains.{u, v, max v w} R H
+  M n) (h : H) :
+    cochainsMap f (n + 1) (x ⊗ₜ h) = (cochainsMap f n x ⊗ₜ h : hochschildCochains.{u, v, max v w} R
+      H N (n + 1)) :=
+  (rfl)
+
+/-- The identity comodule morphism induces the identity on cochains. -/
+-- Simplify before `ComoduleCat.ofHom_id` and `ComoduleCat.ofHom_comp` rewrite the bare
+-- comodule morphism in categorical form.
+@[simp↓]
+theorem cochainsMap_id (n : ℕ) : cochainsMap (Hom.id R H M) n = LinearMap.id := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [cochainsMap_succ, ih, LinearMap.rTensor_id]
+
+/-- The map induced on cochains by a composite is the composite of the induced maps. -/
+-- Simplify before `ComoduleCat.ofHom_id` and `ComoduleCat.ofHom_comp` rewrite the bare
+-- comodule morphism in categorical form.
+@[simp↓]
+theorem cochainsMap_comp (g : Hom R H N P) (f : Hom R H M N) (n : ℕ) :
+    cochainsMap (g.comp f) n = cochainsMap g n ∘ₗ cochainsMap f n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [cochainsMap_succ, cochainsMap_succ, cochainsMap_succ, ih, LinearMap.rTensor_comp]
+
+/-- The map induced on cochains by a sum of comodule morphisms is the sum of the induced maps. -/
+@[simp]
+theorem cochainsMap_add (f f' : Hom R H M N) (n : ℕ) :
+    cochainsMap (f + f') n = cochainsMap f n + cochainsMap f' n := by
+  induction n with
+  | zero =>
+    rw [cochainsMap_zero, cochainsMap_zero, cochainsMap_zero]
+    exact Hom.add_toLinearMap f f'
+  | succ n ih =>
+    rw [cochainsMap_succ, cochainsMap_succ, cochainsMap_succ, ih, LinearMap.rTensor_add]
+
+/-- The map induced on cochains by a scalar multiple of a comodule morphism is the scalar
+multiple of the induced map. -/
+@[simp]
+theorem cochainsMap_smul (r : R) (f : Hom R H M N) (n : ℕ) :
+    cochainsMap (r • f) n = r • cochainsMap f n := by
+  induction n with
+  | zero =>
+    rw [cochainsMap_zero, cochainsMap_zero]
+    exact Hom.smul_toLinearMap r f
+  | succ n ih => rw [cochainsMap_succ, cochainsMap_succ, ih, LinearMap.rTensor_smul]
+
+end Cohomology
 
 variable [Semiring H] [Bialgebra R H] [Comodule R H M]
 

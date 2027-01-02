@@ -27,6 +27,12 @@ of the basepoint section of the augmentation in `TauCeti.singularHomology₀Sect
 Along an inducing map, a singular simplex of the target is induced from the source exactly when
 its image lies in the range (`Topology.IsInducing.mem_range_toSSet_map_app_iff`).
 
+A homeomorphism `X ≃ₜ Y` between spaces in possibly different universes identifies the singular
+simplices of `X` and `Y` (`Homeomorph.toSSetObjEquiv`), compatibly with faces and degeneracies
+(`Homeomorph.toSSetObjEquiv_map`) and with continuous maps
+(`Homeomorph.toSSetObjEquiv_naturality`). In one universe this is the induced map
+(`Homeomorph.toSSetObjEquiv_eq_map`).
+
 Singular `1`-simplices are paths: a map from the unit interval gives a singular `1`-simplex
 (`TauCeti.TopCat.simplex₁`) along the parametrization `Convexity.StdSimplex.homeomorphI` of the
 standard `1`-simplex, with faces its endpoints, and conversely a singular `1`-simplex is a path
@@ -505,3 +511,106 @@ lemma toSSetObjEquiv_yonedaEquiv_symm_app {X : TopCat.{u}} {p n : ℕ}
       (TopCat.toSSetObjEquiv_naturality_apply (SSet.stdSimplex.objEquiv f) x w)
 
 end TopCat
+
+namespace Homeomorph
+
+/-! ### Singular simplices of homeomorphic spaces in different universes -/
+
+open TopCat (toSSet ofHom)
+
+universe w w' w''
+
+variable {X : Type w} {Y : Type w'} [TopologicalSpace X] [TopologicalSpace Y]
+
+/-- A homeomorphism `e : X ≃ₜ Y`, possibly between spaces in different universes, identifies the
+singular simplices of `X` and `Y`: it sends `x` to `e ∘ x`
+(`Homeomorph.toSSetObjEquiv_toSSetObjEquiv`). -/
+noncomputable def toSSetObjEquiv (e : X ≃ₜ Y) (n : SimplexCategoryᵒᵖ) :
+    (toSSet.obj (.of X)).obj n ≃ (toSSet.obj (.of Y)).obj n :=
+  ((TopCat.of X).toSSetObjEquiv n).trans
+    ((Homeomorph.continuousMapCongr (.refl _) e).trans ((TopCat.of Y).toSSetObjEquiv n).symm)
+
+/-- The singular simplex of `Y` that corresponds to a singular simplex `x` of `X` under a
+homeomorphism `e : X ≃ₜ Y` is `e ∘ x`. -/
+@[simp]
+theorem toSSetObjEquiv_toSSetObjEquiv (e : X ≃ₜ Y) (n : SimplexCategoryᵒᵖ)
+    (x : (toSSet.obj (.of X)).obj n) :
+    (TopCat.of Y).toSSetObjEquiv n (e.toSSetObjEquiv n x) =
+      (ContinuousMap.mk e e.continuous).comp ((TopCat.of X).toSSetObjEquiv n x) := by
+  rw [toSSetObjEquiv, Equiv.trans_apply, Equiv.trans_apply, Equiv.apply_symm_apply,
+    Homeomorph.continuousMapCongr_apply]
+  exact ContinuousMap.ext fun _ ↦ by simp
+
+/-- The singular simplex of `X` that corresponds to a singular simplex `y` of `Y` under a
+homeomorphism `e : X ≃ₜ Y` is `e⁻¹ ∘ y`. -/
+@[simp]
+theorem toSSetObjEquiv_toSSetObjEquiv_symm (e : X ≃ₜ Y) (n : SimplexCategoryᵒᵖ)
+    (y : (toSSet.obj (.of Y)).obj n) :
+    (TopCat.of X).toSSetObjEquiv n ((e.toSSetObjEquiv n).symm y) =
+      (ContinuousMap.mk e.symm e.symm.continuous).comp ((TopCat.of Y).toSSetObjEquiv n y) := by
+  obtain ⟨x, rfl⟩ := (e.toSSetObjEquiv n).surjective y
+  rw [Equiv.symm_apply_apply, toSSetObjEquiv_toSSetObjEquiv]
+  exact ContinuousMap.ext fun _ ↦ (e.symm_apply_apply _).symm
+
+/-- The correspondence of singular simplices is compatible with faces and degeneracies. -/
+theorem toSSetObjEquiv_map (e : X ≃ₜ Y) {m n : SimplexCategoryᵒᵖ} (f : m ⟶ n)
+    (x : (toSSet.obj (.of X)).obj m) :
+    e.toSSetObjEquiv n ((toSSet.obj (.of X)).map f x) =
+      (toSSet.obj (.of Y)).map f (e.toSSetObjEquiv m x) := by
+  refine ((TopCat.of Y).toSSetObjEquiv n).injective (ContinuousMap.ext fun t ↦ ?_)
+  have hX := TopCat.toSSetObjEquiv_naturality_apply f.unop x t
+  have hY := TopCat.toSSetObjEquiv_naturality_apply f.unop (e.toSSetObjEquiv m x) t
+  rw [Quiver.Hom.op_unop] at hX hY
+  rw [toSSetObjEquiv_toSSetObjEquiv, ContinuousMap.comp_apply, hX, hY,
+    toSSetObjEquiv_toSSetObjEquiv, ContinuousMap.comp_apply]
+
+/-- **Naturality of the correspondence of singular simplices.** If the homeomorphisms `e : X ≃ₜ Y`
+and `e' : X' ≃ₜ Y'` carry the continuous map `f : X → X'` to `g : Y → Y'`, then the correspondences
+of singular simplices carry the map of `f` to that of `g`. -/
+theorem toSSetObjEquiv_naturality {X' : Type w} {Y' : Type w'} [TopologicalSpace X']
+    [TopologicalSpace Y'] (e : X ≃ₜ Y) (e' : X' ≃ₜ Y') (f : C(X, X')) (g : C(Y, Y'))
+    (h : ∀ x, e' (f x) = g (e x)) (n : SimplexCategoryᵒᵖ) (x : (toSSet.obj (.of X)).obj n) :
+    e'.toSSetObjEquiv n ((toSSet.map (ofHom f)).app n x) =
+      (toSSet.map (ofHom g)).app n (e.toSSetObjEquiv n x) := by
+  refine ((TopCat.of Y').toSSetObjEquiv _).injective ?_
+  rw [toSSetObjEquiv_toSSetObjEquiv, TauCeti.TopCat.toSSetObjEquiv_toSSet_map_app,
+    TauCeti.TopCat.toSSetObjEquiv_toSSet_map_app, toSSetObjEquiv_toSSetObjEquiv]
+  exact ContinuousMap.ext fun t ↦ h _
+
+/-- For spaces in one universe, the correspondence of singular simplices is the map induced by the
+homeomorphism. -/
+theorem toSSetObjEquiv_eq_map {X Y : Type w} [TopologicalSpace X] [TopologicalSpace Y]
+    (e : X ≃ₜ Y) (n : SimplexCategoryᵒᵖ) (x : (toSSet.obj (.of X)).obj n) :
+    e.toSSetObjEquiv n x = (toSSet.map (ofHom ⟨e, e.continuous⟩)).app n x := by
+  refine ((TopCat.of Y).toSSetObjEquiv _).injective ?_
+  rw [toSSetObjEquiv_toSSetObjEquiv, TauCeti.TopCat.toSSetObjEquiv_toSSet_map_app,
+    ConcreteCategory.hom_ofHom]
+
+/-- The correspondence of singular simplices for the identity homeomorphism is the identity. -/
+@[simp]
+theorem toSSetObjEquiv_refl (n : SimplexCategoryᵒᵖ) :
+    (Homeomorph.refl X).toSSetObjEquiv n = .refl _ := by
+  refine Equiv.ext fun x ↦ ((TopCat.of X).toSSetObjEquiv n).injective ?_
+  rw [toSSetObjEquiv_toSSetObjEquiv]
+  exact ContinuousMap.ext fun _ ↦ by simp
+
+/-- The correspondence of singular simplices for a composite of homeomorphisms is the composite of
+the correspondences. -/
+@[simp]
+theorem toSSetObjEquiv_trans {Z : Type w''} [TopologicalSpace Z] (e : X ≃ₜ Y) (e' : Y ≃ₜ Z)
+    (n : SimplexCategoryᵒᵖ) :
+    (e.trans e').toSSetObjEquiv n = (e.toSSetObjEquiv n).trans (e'.toSSetObjEquiv n) := by
+  refine Equiv.ext fun x ↦ ((TopCat.of Z).toSSetObjEquiv n).injective ?_
+  rw [Equiv.trans_apply, toSSetObjEquiv_toSSetObjEquiv, toSSetObjEquiv_toSSetObjEquiv,
+    toSSetObjEquiv_toSSetObjEquiv]
+  exact ContinuousMap.ext fun _ ↦ e.trans_apply e' _
+
+/-- The correspondence of singular simplices for the inverse of a homeomorphism is the inverse of
+the correspondence. -/
+@[simp]
+theorem toSSetObjEquiv_symm (e : X ≃ₜ Y) (n : SimplexCategoryᵒᵖ) :
+    e.symm.toSSetObjEquiv n = (e.toSSetObjEquiv n).symm := by
+  refine Equiv.ext fun y ↦ ((TopCat.of X).toSSetObjEquiv n).injective ?_
+  rw [toSSetObjEquiv_toSSetObjEquiv, toSSetObjEquiv_toSSetObjEquiv_symm]
+
+end Homeomorph

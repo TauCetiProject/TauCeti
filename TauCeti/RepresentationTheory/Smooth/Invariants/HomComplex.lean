@@ -23,6 +23,8 @@ degree zero, to a cochain complex `X` of smooth representations is the complex `
   cochain.
 * `TauCeti.SmoothRep.linearHomComplexOfMulActionQuotientIso_inv_app_f_apply`: the cochain
   associated to an invariant vector.
+* `TauCeti.SmoothRep.linearHomComplexOfMulActionQuotientIso_hom_naturality_cosetProjection`: for
+  `U' ≤ U`, the projection `A[G ⧸ U'] ⟶ A[G ⧸ U]` induces the inclusion `X^U ⟶ X^U'`.
 
 ## References
 
@@ -74,5 +76,26 @@ theorem linearHomComplexOfMulActionQuotientIso_inv_app_f_apply
       Cochain.fromSingleMk
         (((linearCoyonedaObjIsoInvariantsFunctor A U).inv.app (X.X n)).hom x) (zero_add n) :=
   TauCeti.linearHomComplexSingleSourceIso_inv_app_f_apply _ X n _
+
+variable {U} in
+/-- For `U' ≤ U`, precomposition with the projection `A[G ⧸ U'] ⟶ A[G ⧸ U]` corresponds to the
+inclusion `X^U ⟶ X^U'` of invariants in every degree. -/
+@[reassoc]
+theorem linearHomComplexOfMulActionQuotientIso_hom_naturality_cosetProjection
+    {U' : OpenSubgroup G} (h : (U' : Subgroup G) ≤ U) :
+    (linearHomComplexFunctor A).map ((CochainComplex.singleFunctor (SmoothRep.{max u v} A G) 0).map
+        (ObjectProperty.homMk (Rep.ofHom (cosetProjection A h)) :
+          SmoothRep.of.{max u v} (ofMulAction A G (G ⧸ (U' : Subgroup G))) ⟶
+            SmoothRep.of (ofMulAction A G (G ⧸ (U : Subgroup G))))).op ≫
+      (linearHomComplexOfMulActionQuotientIso A U').hom =
+    (linearHomComplexOfMulActionQuotientIso A U).hom ≫
+      NatTrans.mapHomologicalComplex (invariantsInclusion A h) (ComplexShape.up ℤ) := by
+  rw [linearHomComplexOfMulActionQuotientIso, linearHomComplexOfMulActionQuotientIso,
+    Iso.trans_hom, Iso.trans_hom, Category.assoc,
+    linearHomComplexSingleSourceIso_hom_naturality_left_assoc]
+  congr 1
+  ext X n : 3
+  simpa using NatTrans.congr_app
+    (linearCoyoneda_map_cosetProjection_comp_linearCoyonedaObjIsoInvariantsFunctor_hom h) (X.X n)
 
 end TauCeti.SmoothRep

@@ -5,12 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.Probability.GaltonWatson.Tree
+import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.MeasurableSpace.Eval
 import TauCeti.MeasureTheory.MeasurableSpace.Projection
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.MeasureTheory.Measure.Restrict.Partition
+import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.ProductMeasure
 
 /-!
@@ -34,12 +39,18 @@ from the masses of the cylinders at height `h`, and the cylinders determine a fi
 
 ## Main statements
 
+* `MeasureTheory.Measure.isBGW_iff_measure_inter_preimage_pi`: for a probability measure, the
+  branching property is a product formula for the events that the root has `k` children and the
+  subtrees at these children lie in given measurable sets.
 * `MeasureTheory.Measure.IsBGW.measure_truncate_succ`: under the branching property, the
   event that the truncation at height `h + 1` is `node () ts` has mass `ν {ts.length}` times the
   product of the masses of the events that the truncation at height `h` is `ts[i]`.
 * `MeasureTheory.Measure.IsBGW.measure_setOf_forall_child_mem`: under the branching property, the
   subtrees at all the children of the root lie in a measurable set `A` with probability
   `∑ₖ ν {k} μ(A)ᵏ`.
+* `MeasureTheory.Measure.IsBGW.integral_prod_child`: under the branching property, the product of
+  `g`, with `‖g‖ ≤ 1`, over the subtrees at the children of the root has integral
+  `∑ₖ ν {k} (∫ g ∂μ)ᵏ`.
 * `MeasureTheory.Measure.IsBGW.unique`: two measures with the branching property for the same
   offspring law are equal.
 * `MeasureTheory.Measure.map_restrict_rootDegree_bgwLaw`: on the event that the root of the BGW
@@ -146,6 +157,23 @@ theorem isProbabilityMeasure [IsProbabilityMeasure ν] (hμ : μ.IsBGW ν) :
     IsProbabilityMeasure μ :=
   ⟨hμ.measure_univ_eq.trans measure_univ⟩
 
+/-- Under the branching property, the event that the root has `k` children and the family of the
+subtrees at these children lies in the measurable set `B` has mass `ν {k}` times the mass of `B`
+under the product of `k` copies of `μ`. -/
+theorem measure_preimage_rootDegree_singleton_inter_preimage (hμ : μ.IsBGW ν) {k : ℕ}
+    {B : Set (Fin k → LocallyFiniteTree)} (hB : MeasurableSet B) :
+    μ (rootDegree ⁻¹' {k} ∩
+        (fun (T : LocallyFiniteTree) (i : Fin k) ↦ T.child ((i : ℕ) + 1)) ⁻¹' B) =
+      ν {k} * Measure.pi (fun _ : Fin k ↦ μ) B := by
+  have := hμ.isFiniteMeasure
+  by_cases hν : ν {k} = 0
+  · rw [hν, zero_mul]
+    exact measure_mono_null Set.inter_subset_left
+      ((hμ.measure_preimage_rootDegree_singleton _).trans hν)
+  · rw [← cond_mul_eq_inter (measurable_rootDegree (measurableSet_singleton k)),
+      ← map_apply (by fun_prop) hB, hμ.map_cond_rootDegree hν,
+      hμ.measure_preimage_rootDegree_singleton, mul_comm]
+
 /-- Under the branching property, the event that the root has `k` children and the subtree at
 each child `[i + 1]` lies in the measurable set `S i` has mass `ν {k}` times the product of the
 masses `μ (S i)`. -/
@@ -155,16 +183,26 @@ theorem measure_preimage_rootDegree_singleton_inter_preimage_pi (hμ : μ.IsBGW 
         (fun (T : LocallyFiniteTree) (i : Fin k) ↦ T.child ((i : ℕ) + 1)) ⁻¹' Set.univ.pi S) =
       ν {k} * ∏ i, μ (S i) := by
   have := hμ.isFiniteMeasure
-  have hk : MeasurableSet (rootDegree ⁻¹' {k}) :=
-    measurable_rootDegree (measurableSet_singleton k)
-  have hc : Measurable fun (T : LocallyFiniteTree) (i : Fin k) ↦ T.child ((i : ℕ) + 1) :=
-    by fun_prop
-  by_cases hν : ν {k} = 0
-  · rw [hν, zero_mul]
-    exact measure_mono_null Set.inter_subset_left
-      ((hμ.measure_preimage_rootDegree_singleton _).trans hν)
-  · rw [← cond_mul_eq_inter hk, ← map_apply hc (.univ_pi hS), hμ.map_cond_rootDegree hν, pi_pi,
-      hμ.measure_preimage_rootDegree_singleton, mul_comm]
+  rw [hμ.measure_preimage_rootDegree_singleton_inter_preimage (.univ_pi hS), pi_pi]
+
+/-- **The branching property on rectangles.** A probability measure `μ` has the branching property
+with offspring law `ν` exactly when, for every `k` and all measurable sets `S i`, the root has `k`
+children and the subtree at each child `[i + 1]` lies in `S i` with probability `ν {k} ∏ μ (S i)`.
+-/
+theorem _root_.MeasureTheory.Measure.isBGW_iff_measure_inter_preimage_pi [IsProbabilityMeasure μ] :
+    μ.IsBGW ν ↔ ∀ (k : ℕ) (S : Fin k → Set LocallyFiniteTree), (∀ i, MeasurableSet (S i)) →
+      μ (rootDegree ⁻¹' {k} ∩
+          (fun (T : LocallyFiniteTree) (i : Fin k) ↦ T.child ((i : ℕ) + 1)) ⁻¹' Set.univ.pi S) =
+        ν {k} * ∏ i, μ (S i) := by
+  refine ⟨fun hμ k S hS ↦ hμ.measure_preimage_rootDegree_singleton_inter_preimage_pi hS,
+    fun h ↦ ?_⟩
+  have hroot (k : ℕ) : μ (rootDegree ⁻¹' {k}) = ν {k} := by
+    simpa using h k (fun _ ↦ Set.univ) fun _ ↦ .univ
+  refine isBGW_iff.2 ⟨ext_of_singleton fun k ↦ ?_, fun k hk ↦ (pi_eq fun S hS ↦ ?_).symm⟩
+  · rw [map_apply measurable_rootDegree (measurableSet_singleton k), hroot]
+  · rw [map_apply (by fun_prop) (.univ_pi hS),
+      cond_apply (measurable_rootDegree (measurableSet_singleton k)), h k S hS, hroot, ← mul_assoc,
+      ENNReal.inv_mul_cancel hk (hroot k ▸ measure_ne_top _ _), one_mul]
 
 /-- **The cylinder recursion.** Under the branching property, the event that the truncation at
 height `h + 1` is the root with children `ts` has mass `ν {ts.length}` times the product over `i` of
@@ -206,6 +244,47 @@ theorem measure_setOf_forall_child_mem (hμ : μ.IsBGW ν) {A : Set LocallyFinit
       simpa [Nat.sub_add_cancel hj.1] using h ⟨j - 1, by omega⟩
   rw [hset, hμ.measure_preimage_rootDegree_singleton_inter_preimage_pi fun _ ↦ hA,
     Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+
+/-- **The branching property for products over the children of the root.** For a measurable function
+`g` of trees with `‖g‖ ≤ 1`, the product of `g` over the subtrees at the children of the root has
+integral `∑ₖ ν {k} (∫ g ∂μ)ᵏ`, the generating function of `ν` at `∫ g ∂μ`. -/
+theorem integral_prod_child (hμ : μ.IsBGW ν) {𝕜 : Type*} [RCLike 𝕜] {g : LocallyFiniteTree → 𝕜}
+    (hg : Measurable g) (hg1 : ∀ T, ‖g T‖ ≤ 1) :
+    ∫ T, ∏ j ∈ Finset.Icc 1 T.rootDegree, g (T.child j) ∂μ =
+      ∑' k, (ν.real {k} : 𝕜) * (∫ T, g T ∂μ) ^ k := by
+  have := hμ.isFiniteMeasure
+  have hmeas : Measurable fun T : LocallyFiniteTree ↦
+      ∏ j ∈ Finset.Icc 1 T.rootDegree, g (T.child j) :=
+    Measurable.eval_index (g := fun (T : LocallyFiniteTree) n ↦
+      ∏ j ∈ Finset.Icc 1 n, g (T.child j)) (by fun_prop) measurable_rootDegree
+  have hint : Integrable (fun T : LocallyFiniteTree ↦
+      ∏ j ∈ Finset.Icc 1 T.rootDegree, g (T.child j)) μ := by
+    refine .of_bound hmeas.aestronglyMeasurable 1 (ae_of_all _ fun T ↦ ?_)
+    rw [norm_prod]
+    exact Finset.prod_le_one₀ (fun _ _ ↦ norm_nonneg _) fun _ _ ↦ hg1 _
+  -- split according to the number of children of the root
+  conv_lhs => rw [← μ.sum_restrict_preimage_singleton measurable_rootDegree]
+  rw [integral_sum_measure (by rwa [μ.sum_restrict_preimage_singleton measurable_rootDegree])]
+  refine tsum_congr fun k ↦ ?_
+  have hk : MeasurableSet (rootDegree ⁻¹' {k}) :=
+    measurable_rootDegree (measurableSet_singleton k)
+  have hroot := hμ.measure_preimage_rootDegree_singleton k
+  have hprod : ∫ T in rootDegree ⁻¹' {k}, ∏ j ∈ Finset.Icc 1 T.rootDegree, g (T.child j) ∂μ =
+      ∫ T in rootDegree ⁻¹' {k}, ∏ i : Fin k, g (T.child ((i : ℕ) + 1)) ∂μ := by
+    refine setIntegral_congr_fun hk fun T (hT : T.rootDegree = k) ↦ ?_
+    simp only [hT]
+    rw [Finset.prod_Icc_one_eq_prod_range, Finset.prod_range]
+  rw [hprod]
+  by_cases hν : ν {k} = 0
+  · rw [Measure.restrict_eq_zero.2 (hroot.trans hν), integral_zero_measure, measureReal_def, hν]
+    simp
+  -- on the event that the root has `k` children, the subtrees are independent
+  have hrestrict : μ.restrict (rootDegree ⁻¹' {k}) = ν {k} • μ[|rootDegree ⁻¹' {k}] := by
+    rw [← measure_smul_cond (measure_ne_top μ _), hroot]
+  rw [hrestrict, integral_smul_measure, ← measureReal_def, RCLike.real_smul_eq_coe_mul,
+    ← integral_map (φ := fun (T : LocallyFiniteTree) (i : Fin k) ↦ T.child ((i : ℕ) + 1))
+      (f := fun x ↦ ∏ i, g (x i)) (by fun_prop) (Measurable.aestronglyMeasurable (by fun_prop)),
+    hμ.map_cond_rootDegree hν, integral_fintype_prod_eq_pow, Fintype.card_fin]
 
 /-- Two measures with the branching property for the same offspring law give the same
 mass to every truncation cylinder. -/

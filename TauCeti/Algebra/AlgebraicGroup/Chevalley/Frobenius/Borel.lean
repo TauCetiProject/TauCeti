@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Borel
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Positive
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Torus
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.FixedPoints
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.IntegralBorel
 
 /-!
 # Frobenius-fixed points of the Borel subgroup of a Chevalley datum
@@ -27,8 +27,8 @@ For `p` prime, `k ≠ 0`, `A` an algebraic closure of `ZMod p` and `B` the field
 elements this is the equality `B^F = B(𝔽_q)` for the Frobenius `F`: the Borel subgroup of the
 finite group of fixed points is that of the Chevalley datum over `𝔽_q`.
 
-The statement rests on uniqueness of the factorization: an element of the Borel subgroup over
-`A` factors uniquely as `u T(s)`, and the Frobenius preserves both factors.
+The Frobenius-fixed points over `A` are the points that come from `B`, so the statement is the case
+of `TauCeti.DynkinType.ChevalleyDatum.borelSubgroup_inf_range_map` for this `f`.
 
 ## Main results
 
@@ -60,29 +60,6 @@ theorem map_borelSubgroup_eq_inf_fixedSubgroup_frobenius (hinj : Function.Inject
     (hf : f.range = frobeniusFixedSubring A p k) :
     (D.borelSubgroup B).map ((D.pointsPresentation B).map (D.pointsPresentation A) f) =
       D.borelSubgroup A ⊓ fixedSubgroup (D.frobenius p k A) := by
-  refine le_antisymm (le_inf (D.map_borelSubgroup_le B f) ?_) ?_
-  · rintro _ ⟨g, -, rfl⟩
-    exact D.map_mem_fixedSubgroup_frobenius hf.le g
-  · rintro x ⟨hx, hfix⟩
-    obtain ⟨u, hu, s, rfl⟩ := (D.mem_borelSubgroup_iff A).mp hx
-    -- The Frobenius preserves both factors of `u T(s)`, and the factorization is unique.
-    have hmul : D.frobenius p k A u * D.torusPoints A (s ^ p ^ k) = u * D.torusPoints A s := by
-      rw [← frobenius_torusPoints, ← map_mul]
-      exact mem_fixedSubgroup.mp hfix
-    have hFu : D.frobenius p k A u ∈ D.positivePoints A := by
-      rw [frobenius_def]
-      exact D.map_positivePoints_le (iterateFrobenius A p k) ⟨u, hu, rfl⟩
-    obtain ⟨hu', hs'⟩ := eq_and_eq_of_mul_torusPoints_eq hFu hu hmul
-    -- Each fixed factor comes from the points over `B`.
-    obtain ⟨u₀, hu₀, rfl⟩ : u ∈ (D.positivePoints B).map
-        ((D.pointsPresentation B).map (D.pointsPresentation A) f) := by
-      rw [D.map_positivePoints_eq_inf_fixedSubgroup_frobenius hf]
-      exact ⟨hu, mem_fixedSubgroup.mpr hu'⟩
-    obtain ⟨_, ⟨s₀, rfl⟩, hs₀⟩ : D.torusPoints A s ∈ (D.torusPoints B).range.map
-        ((D.pointsPresentation B).map (D.pointsPresentation A) f) := by
-      rw [D.map_range_torusPoints_eq_inf_fixedSubgroup_frobenius hinj hf]
-      exact ⟨⟨s, rfl⟩, (D.torusPoints_mem_fixedSubgroup_frobenius_iff p k A).mpr hs'⟩
-    exact ⟨u₀ * D.torusPoints B s₀, (D.mem_borelSubgroup_iff B).mpr ⟨u₀, hu₀, s₀, rfl⟩,
-      by rw [map_mul, hs₀]⟩
+  rw [← D.range_map_eq_fixedSubgroup_frobenius hinj hf, D.borelSubgroup_inf_range_map hinj]
 
 end TauCeti.DynkinType.ChevalleyDatum

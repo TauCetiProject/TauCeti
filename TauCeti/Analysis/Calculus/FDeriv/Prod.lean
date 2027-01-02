@@ -25,6 +25,7 @@ import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.Calculus.FDeriv.Prod.Difference
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.LinearAlgebra.Determinant.Prod
 
@@ -175,6 +176,10 @@ submanifold is compared with the normal coordinate of a chart flattening it.
 * `TauCeti.continuous_fderiv_apply_slice_right`: for a `C¹` map, `t ↦ df(a, t) v` is continuous.
 * `TauCeti.continuous_fderiv_slice_right`: the derivative of the second-variable slices of a `C¹`
   function of two variables is continuous in both variables.
+* `ContDiffOn.continuousOn_fderiv_slice_right`: the same on an open set, for a function which is
+  `C¹` there.
+* `ContDiffOn.continuousOn_fderiv_const_smul_slice_right`: the same for the slices multiplied by a
+  scalar weight which is only continuous in the first variable.
 * `TauCeti.tsupport_fderiv_slice_right_subset`: the derivatives of the second-variable slices
   are supported in the topological support of the function.
 * `TauCeti.tsupport_deriv_slice_fst_subset`: a common closed support for nearby slices
@@ -186,6 +191,7 @@ submanifold is compared with the normal coordinate of a chart flattening it.
   vertical segment pointwise has derivative fixing its direction along it.
 * `TauCeti.fderiv_eq_id_of_forall_apply_mk_eq`: a map of the plane fixing a horizontal line and
   a vertical segment through a point is tangent to the identity there.
+* `DifferentiableAt.deriv_comp_prodMk`: the first-order chain rule along `σ ↦ (x σ, y σ)`.
 * `HasFDerivAt.comp_graph`, `TauCeti.fderiv_comp_graph_apply`: the chain rule along a graph
   `x ↦ f (x, u x)`.
 * `HasFDerivAt.superposition`: the chain rule for a superposition `x ↦ A x (u x)` in terms of the
@@ -520,10 +526,22 @@ theorem _root_.HasDerivAt.hasFDerivAt_comp_fst_sub_comp_snd {u₁ u₂ : 𝕜 �
     (h₁ : HasDerivAt u₁ a z) (h₂ : HasDerivAt u₂ b w) :
     HasFDerivAt (fun p : 𝕜 × 𝕜 ↦ u₁ p.1 - u₂ p.2)
       ((ContinuousLinearMap.fst 𝕜 𝕜 𝕜).smulRight a - (ContinuousLinearMap.snd 𝕜 𝕜 𝕜).smulRight b)
-      (z, w) := by
-  refine ((h₁.hasFDerivAt.comp (z, w) (hasFDerivAt_fst (p := (z, w)))).sub
-    (h₂.hasFDerivAt.comp (z, w) (hasFDerivAt_snd (p := (z, w))))).congr_fderiv ?_
-  ext <;> simp
+      (z, w) :=
+  (h₁.hasFDerivAt.comp_fst_sub_comp_snd (q := (z, w)) h₂.hasFDerivAt).congr_fderiv (by
+    ext <;> simp)
+
+/-- **The chain rule along a curve in `𝕜 × 𝕜`.** The derivative of `σ ↦ f (x σ, y σ)` is
+`x′ ∂₁f + y′ ∂₂f`, with the partial derivatives those of the slices through `(x t, y t)`. -/
+theorem _root_.DifferentiableAt.deriv_comp_prodMk {f : 𝕜 × 𝕜 → G} {x y : 𝕜 → 𝕜}
+    {t : 𝕜} (hf : DifferentiableAt 𝕜 f (x t, y t))
+    (hx : DifferentiableAt 𝕜 x t) (hy : DifferentiableAt 𝕜 y t) :
+    deriv (fun σ ↦ f (x σ, y σ)) t =
+      deriv x t • deriv (fun u ↦ f (u, y t)) (x t) +
+        deriv y t • deriv (fun v ↦ f (x t, v)) (y t) := by
+  have h : HasDerivAt (fun σ ↦ f (x σ, y σ)) (fderiv 𝕜 f (x t, y t) (deriv x t, deriv y t)) t :=
+    hf.hasFDerivAt.comp_hasDerivAt t (HasDerivAt.prodMk hx.hasDerivAt hy.hasDerivAt)
+  rw [h.deriv, fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right hf]
+  simp only [fderiv_eq_smul_deriv]
 
 /-- **The chain rule along a graph.** If `f` has derivative `f'` at `(a, u a)` and `u` has
 derivative `u'` at `a`, then `fun x ↦ f (x, u x)` has derivative `f'` composed with the
@@ -920,6 +938,24 @@ theorem continuous_fderiv_slice_right {f : E → F → G}
     Continuous fun p : E × F ↦ fderiv 𝕜 (f p.1) p.2 :=
   (ContDiff.fderiv (f := fun (q : E × F) y ↦ f q.1 y)
     (hf.comp (contDiff_fst.fst.prodMk contDiff_snd)) (contDiff_snd (n := 0)) (by simp)).continuous
+
+/-- The derivative `fderiv 𝕜 (f a) y` of the second-variable slices of a function of `(a, y)` which
+is `C¹` on an open set `U` is continuous in `(a, y)` on `U`. -/
+theorem _root_.ContDiffOn.continuousOn_fderiv_slice_right {f : E → F → G} {U : Set (E × F)}
+    (hf : ContDiffOn 𝕜 1 (fun p : E × F ↦ f p.1 p.2) U) (hU : IsOpen U) :
+    ContinuousOn (fun p : E × F ↦ fderiv 𝕜 (f p.1) p.2) U :=
+  ((hf.continuousOn_fderiv_of_isOpen hU le_rfl).clm_comp continuousOn_const).congr fun _ hp ↦
+    fderiv_slice_right ((hf.contDiffAt (hU.mem_nhds hp)).differentiableAt one_ne_zero)
+
+/-- If `f` is `C¹` on an open set `U` as a function of `(a, y)`, and `(a, y) ↦ w a` is continuous on
+`U`, then the derivative in `y` of `w a • f a y` is continuous in `(a, y)` on `U`. The weight `w`
+need not be differentiable. -/
+theorem _root_.ContDiffOn.continuousOn_fderiv_const_smul_slice_right {f : E → F → G} {w : E → 𝕜}
+    {U : Set (E × F)} (hf : ContDiffOn 𝕜 1 (fun p : E × F ↦ f p.1 p.2) U) (hU : IsOpen U)
+    (hw : ContinuousOn (fun p : E × F ↦ w p.1) U) :
+    ContinuousOn (fun p : E × F ↦ fderiv 𝕜 (fun y ↦ w p.1 • f p.1 y) p.2) U :=
+  (hw.smul (hf.continuousOn_fderiv_slice_right hU)).congr fun p _ ↦
+    congrFun (fderiv_const_smul_field (w p.1)) p.2
 
 /-- The derivatives `fderiv 𝕜 (f a) y` of the second-variable slices of `f` vanish outside the
 topological support of `(a, y) ↦ f a y`. -/

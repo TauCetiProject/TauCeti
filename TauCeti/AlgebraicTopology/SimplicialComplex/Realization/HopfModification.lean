@@ -213,31 +213,24 @@ private theorem continuous_compress (hε₀ : 0 < ε) (hε : ∀ σ ∈ K, ε * 
   -- Test continuity on each closed simplex. Over the simplex of `σ` the map only uses the
   -- vertices of `σ`, where the weak topology of `|K|` is the coordinate topology.
   refine continuous_iff_faceInclusion.mpr fun σ ↦ ?_
-  have hs := isCompact_setOf_support_subset K (σ.val : Set ι) σ.val.finite_toSet
   have hsupp (z : StandardSimplex σ.val) : (faceInclusion K σ z).val.support ⊆ σ.val := by
     rw [faceInclusion_val]
     exact StandardSimplex.support_subset z
-  let F : StandardSimplex σ.val → {y : Realization K | (y.val.support : Set ι) ⊆ σ.val} :=
-    fun z ↦ ⟨compress hε₀ hε (faceInclusion K σ z), by
-      exact_mod_cast (support_compress_subset hε₀ hε _).trans (hsupp z)⟩
   have hc (w : ι) : Continuous fun z : StandardSimplex σ.val ↦ (faceInclusion K σ z).val w :=
     (continuous_apply w).comp ((continuous_realization_coe K).comp (continuous_faceInclusion K σ))
-  have hF : Continuous F := by
-    refine (isClosedEmbedding_realization_coe_restrict K hs).isEmbedding.continuous_iff.mpr ?_
-    refine continuous_pi fun v ↦ ?_
-    have hden : Continuous fun z : StandardSimplex σ.val ↦
-        ∑ w ∈ σ.val, max ((faceInclusion K σ z).val w - ε) 0 :=
-      continuous_finsetSum _ fun w _ ↦ ((hc w).sub continuous_const).max continuous_const
-    have hnum : Continuous fun z : StandardSimplex σ.val ↦
-        max ((faceInclusion K σ z).val v - ε) 0 :=
-      ((hc v).sub continuous_const).max continuous_const
-    refine (hnum.div hden fun z ↦ ?_).congr fun z ↦ ?_
-    · rw [← truncSum_eq_sum_of_support_subset hε₀.le (hsupp z)]
-      exact (truncSum_pos hε _).ne'
-    · simp only [Function.comp_apply, F]
-      rw [compress_apply, truncSum_eq_sum_of_support_subset hε₀.le (hsupp z)]
-      rfl
-  exact continuous_subtypeVal.comp hF
+  refine continuous_of_support_subset σ.val.finite_toSet (fun z ↦ ?_) fun v ↦ ?_
+  · exact_mod_cast (support_compress_subset hε₀ hε _).trans (hsupp z)
+  have hden : Continuous fun z : StandardSimplex σ.val ↦
+      ∑ w ∈ σ.val, max ((faceInclusion K σ z).val w - ε) 0 :=
+    continuous_finsetSum _ fun w _ ↦ ((hc w).sub continuous_const).max continuous_const
+  have hnum : Continuous fun z : StandardSimplex σ.val ↦
+      max ((faceInclusion K σ z).val v - ε) 0 :=
+    ((hc v).sub continuous_const).max continuous_const
+  refine (hnum.div hden fun z ↦ ?_).congr fun z ↦ ?_
+  · rw [← truncSum_eq_sum_of_support_subset hε₀.le (hsupp z)]
+    exact (truncSum_pos hε _).ne'
+  · rw [Function.comp_apply, compress_apply, truncSum_eq_sum_of_support_subset hε₀.le (hsupp z),
+      Pi.div_apply]
 
 /-- **Hopf's compression** of `|K|`: lower every barycentric coordinate by `ε`, cut off at `0`
 and renormalize, `(R x) v = (x v - ε)⁺ / ∑_w (x w - ε)⁺`. Every face of `K` is required to have

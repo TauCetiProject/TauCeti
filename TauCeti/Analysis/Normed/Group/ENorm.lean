@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Continuity
+public import Mathlib.Analysis.Normed.Group.Real
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Analysis.Normed.Group.Uniform
 import Mathlib.Topology.Instances.ENNReal.Lemmas
+import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Basic.ENNReal.Real
 
 /-!
 # Extended norms: comparison with the norm, limits and suprema over tails
@@ -17,7 +20,14 @@ import Mathlib.Topology.Instances.ENNReal.Lemmas
 An extended distance equals an extended norm exactly when the distance equals the norm
 (`TauCeti.edist_eq_eNorm_iff_dist_eq_norm`). An estimate of an `L²` norm by integration gives an
 inequality `‖x‖ₑ ^ 2 ≤ C * ‖y‖ₑ ^ 2` in `ℝ≥0∞`, which implies the inequality `‖x‖ ≤ √C * ‖y‖`
-between real norms (`TauCeti.norm_le_sqrt_mul_of_eNorm_sq_le`).
+between real norms (`TauCeti.norm_le_sqrt_mul_of_eNorm_sq_le`). The real supremum of a bounded
+family of norms has as its extended norm the supremum of the extended norms
+(`TauCeti.eNorm_iSup_norm`), and the extended norm of the truncated norm `min (‖x‖, 1)` is
+`min (‖x‖ₑ, 1)` (`TauCeti.eNorm_min_norm_one`).
+
+For `0 ≤ c` and `a ≠ ⊤`, the bound `‖x‖ₑ / ENNReal.ofReal c ≤ a` is equivalent to
+`‖x‖ ≤ a.toReal * c` (`TauCeti.enorm_div_ofReal_le_iff`). Dividing all three extended norms
+by a common denominator preserves the triangle inequality (`TauCeti.enorm_sub_div_triangle`).
 
 In a seminormed additive commutative group the extended norm satisfies `‖u‖ₑ ≤ ‖v‖ₑ + ‖u - v‖ₑ`
 (`TauCeti.eNorm_le_eNorm_add_eNorm_sub'`), the extended-norm form of Mathlib's
@@ -42,6 +52,20 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
+/-- A bound of a term of a Hölder-type supremum in `ℝ≥0∞`, in terms of real numbers. -/
+theorem enorm_div_ofReal_le_iff {E : Type*} [SeminormedAddGroup E] {x : E} {c : ℝ}
+    {a : ℝ≥0∞} (hc : 0 ≤ c) (ha : a ≠ ⊤) :
+    ‖x‖ₑ / ENNReal.ofReal c ≤ a ↔ ‖x‖ ≤ a.toReal * c := by
+  rw [ENNReal.div_le_iff_le_mul (.inr ha) (.inl ENNReal.ofReal_ne_top), ← ofReal_norm,
+    ENNReal.ofReal_le_iff_le_toReal (ENNReal.mul_ne_top ha ENNReal.ofReal_ne_top),
+    ENNReal.toReal_mul, ENNReal.toReal_ofReal hc]
+
+/-- Dividing the extended norms in the triangle inequality by a common denominator. -/
+theorem enorm_sub_div_triangle {E : Type*} [SeminormedAddGroup E] (a b c : E) (r : ℝ≥0∞) :
+    ‖a - c‖ₑ / r ≤ ‖a - b‖ₑ / r + ‖b - c‖ₑ / r := by
+  rw [ENNReal.div_add_div_same]
+  exact ENNReal.div_le_div_right (eNorm_sub_le_eNorm_sub_add_eNorm_sub a b c) r
+
 /-- The extended distance between two points is the extended norm of `z` exactly when their distance
 is the norm of `z`. -/
 theorem edist_eq_eNorm_iff_dist_eq_norm {X G : Type*} [PseudoMetricSpace X] [SeminormedAddGroup G]
@@ -57,6 +81,20 @@ theorem norm_le_sqrt_mul_of_eNorm_sq_le {E F : Type*} [SeminormedAddGroup E] [Se
       ENNReal.toReal_mono (by finiteness) h
   refine le_of_pow_le_pow_left₀ two_ne_zero (by positivity) ?_
   rwa [mul_pow, Real.sq_sqrt C.coe_nonneg]
+
+/-- The extended norm of the real supremum of a bounded family of norms is the supremum of the
+extended norms. The index type may be empty, both sides then being `0`. -/
+theorem eNorm_iSup_norm {E : Type*} [SeminormedAddGroup E] {κ : Sort*} {u : κ → E}
+    (h : BddAbove (Set.range fun k ↦ ‖u k‖)) : ‖⨆ k, ‖u k‖‖ₑ = ⨆ k, ‖u k‖ₑ := by
+  rw [Real.eNorm_of_nonneg (Real.iSup_nonneg fun _ ↦ norm_nonneg _), ENNReal.ofReal_iSup h]
+  simp only [ofReal_norm]
+
+/-- The extended norm of the truncated norm `min (‖x‖, 1)` is the truncated extended norm. -/
+@[simp]
+theorem eNorm_min_norm_one {E : Type*} [SeminormedAddGroup E] (x : E) :
+    ‖min ‖x‖ 1‖ₑ = min ‖x‖ₑ 1 := by
+  rw [Real.eNorm_of_nonneg (le_min (norm_nonneg _) zero_le_one), ENNReal.ofReal_min,
+    ofReal_norm, ENNReal.ofReal_one]
 
 variable {E ι : Type*} [SeminormedAddCommGroup E]
 

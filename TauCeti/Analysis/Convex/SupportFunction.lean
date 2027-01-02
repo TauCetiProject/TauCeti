@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Convex.NormalCone.Basic
 public import TauCeti.Analysis.InnerProductSpace.Continuous
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.Algebra.Order.Group.Pointwise.CompleteLattice
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Topology.Algebra.Module.AddSMul
 import TauCeti.Topology.Instances.EReal
 
@@ -68,14 +69,19 @@ space satisfies these hypotheses (`TauCeti.fenchelConjugate_innerₗ_supportFunc
   (`Set.realSupportFunction_convexHull`, `Set.realSupportFunction_closure`), is attained on
   nonempty compact sets (`IsCompact.isGreatest_realSupportFunction`), is nonnegatively
   homogeneous in the direction (`Set.realSupportFunction_smul_right`), and satisfies the
-  closed-ball estimate `Set.abs_realSupportFunction_sub_le_of_subset_closedBall`, so it is
-  continuous for bounded sets (`Set.continuous_realSupportFunction`). It transforms under
+  closed-ball estimate `Set.abs_realSupportFunction_sub_le_of_subset_closedBall`, so for bounded
+  sets it is Lipschitz (`Bornology.IsBounded.exists_lipschitzWith_realSupportFunction`) and
+  continuous (`Set.continuous_realSupportFunction`); it is then also convex
+  (`Bornology.IsBounded.convexOn_realSupportFunction`). It transforms under
   linear isometries by `Set.realSupportFunction_image_linearIsometryEquiv`, and the support
   function of a closed ball is `Set.realSupportFunction_closedBall`. The support function of a
   pair of points and of a segment is the larger of the two endpoint values
   (`Set.realSupportFunction_pair`, `Set.realSupportFunction_segment`), and the support function
   of the cube `{x | ∀ j, |⟪b j, x⟫| ≤ 1}` of an orthonormal basis `b` is `u ↦ ∑ j, |⟪b j, u⟫|`
-  (`Set.realSupportFunction_setOf_abs_inner_le_one`).
+  (`Set.realSupportFunction_setOf_abs_inner_le_one`). In a real Hilbert space it determines the
+  closed convex hull of a nonempty bounded set
+  (`Set.realSupportFunction_eq_realSupportFunction_iff`), hence a nonempty bounded closed convex
+  set itself (`Set.eq_of_realSupportFunction_eq`).
 
 ## References
 
@@ -533,16 +539,29 @@ theorem abs_realSupportFunction_sub_le_of_subset_closedBall {R : ℝ}
     linarith
   exact abs_sub_le_iff.mpr ⟨hsub u v, norm_sub_rev v u ▸ hsub v u⟩
 
-/-- The real support function of a bounded set is continuous: it is Lipschitz with constant the
-radius of a ball about zero containing the set. -/
+/-- The real support function of a bounded set is Lipschitz. -/
+theorem _root_.Bornology.IsBounded.exists_lipschitzWith_realSupportFunction
+    (hK : Bornology.IsBounded K) :
+    ∃ L, LipschitzWith L (realSupportFunction K) := by
+  obtain ⟨R, hR, hsub⟩ := hK.subset_closedBall_lt 0 0
+  refine ⟨R.toNNReal, LipschitzWith.of_dist_le_mul fun u v ↦ ?_⟩
+  rw [Real.dist_eq, dist_eq_norm, Real.coe_toNNReal _ hR.le]
+  exact abs_realSupportFunction_sub_le_of_subset_closedBall hsub hR.le u v
+
+/-- The real support function of a bounded set is continuous. -/
 theorem continuous_realSupportFunction (hK : Bornology.IsBounded K) :
-    Continuous (realSupportFunction K) := by
-  obtain ⟨R, hR⟩ := hK.subset_closedBall 0
-  have hR' : K ⊆ Metric.closedBall (0 : E) (max R 0) :=
-    hR.trans (Metric.closedBall_subset_closedBall (le_max_left _ _))
-  refine (LipschitzWith.of_dist_le_mul (K := (max R 0).toNNReal) fun u v ↦ ?_).continuous
-  rw [Real.dist_eq, dist_eq_norm, Real.coe_toNNReal _ (le_max_right _ _)]
-  exact abs_realSupportFunction_sub_le_of_subset_closedBall hR' (le_max_right _ _) u v
+    Continuous (realSupportFunction K) :=
+  hK.exists_lipschitzWith_realSupportFunction.elim fun _ h ↦ h.continuous
+
+/-- The real support function of a bounded set is convex. -/
+theorem _root_.Bornology.IsBounded.convexOn_realSupportFunction (hK : Bornology.IsBounded K) :
+    ConvexOn ℝ univ (realSupportFunction K) := by
+  obtain rfl | hne := K.eq_empty_or_nonempty
+  · rw [funext (realSupportFunction_empty (E := E))]
+    exact convexOn_const 0 convex_univ
+  exact TauCeti.convexOn_univ_toReal (TauCeti.convex_epigraph_supportFunction (innerₗ E) K)
+    (supportFunction_ne_bot _ hne) fun u ↦
+      (supportFunction_ne_top_iff _).2 (hK.image_inner u).bddAbove
 
 /-- The real support function of the image of a set under a linear isometric equivalence `f` is
 the support function of the set, read in the direction `f.symm u`. -/
@@ -617,6 +636,35 @@ basis `b` has support function `u ↦ ∑ j, |⟪b j, u⟫|`. -/
     ⟨_, forall_mem_image.2 hle⟩
   exact le_antisymm ((realSupportFunction_le_iff ⟨_, hmem⟩ hbdd).2 hle)
     (hval ▸ le_realSupportFunction hmem hbdd)
+
+section Hilbert
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  {K L : Set H}
+
+/-- In a real Hilbert space, two nonempty bounded sets have the same real support function exactly
+when they have the same closed convex hull. -/
+theorem realSupportFunction_eq_realSupportFunction_iff (hK : K.Nonempty)
+    (hKb : Bornology.IsBounded K) (hL : L.Nonempty) (hLb : Bornology.IsBounded L) :
+    realSupportFunction K = realSupportFunction L ↔
+      closure (convexHull ℝ K) = closure (convexHull ℝ L) := by
+  rw [← TauCeti.supportFunction_eq_supportFunction_iff TauCeti.exists_innerₗ_eq
+    TauCeti.continuous_innerₗ_apply_left]
+  refine ⟨fun h ↦ funext fun u ↦ ?_, fun h ↦ funext fun u ↦ ?_⟩
+  · rw [← coe_realSupportFunction hK (hKb.image_inner u).bddAbove,
+      ← coe_realSupportFunction hL (hLb.image_inner u).bddAbove, h]
+  · rw [realSupportFunction_def, realSupportFunction_def, h]
+
+/-- In a real Hilbert space, a nonempty bounded closed convex set is determined by its real
+support function. -/
+theorem eq_of_realSupportFunction_eq (hK : K.Nonempty) (hKb : Bornology.IsBounded K)
+    (hKc : IsClosed K) (hKv : Convex ℝ K) (hL : L.Nonempty) (hLb : Bornology.IsBounded L)
+    (hLc : IsClosed L) (hLv : Convex ℝ L) (h : realSupportFunction K = realSupportFunction L) :
+    K = L := by
+  simpa only [hKv.convexHull_eq, hLv.convexHull_eq, hKc.closure_eq, hLc.closure_eq] using
+    (realSupportFunction_eq_realSupportFunction_iff hK hKb hL hLb).1 h
+
+end Hilbert
 
 end Set
 

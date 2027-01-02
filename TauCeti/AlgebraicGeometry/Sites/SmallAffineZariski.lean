@@ -26,12 +26,18 @@ these identifications, the transition maps of the pulled-back cover are the incl
 images. This is the compatibility needed to glue morphisms out of `T` along this cover with
 `AlgebraicGeometry.Scheme.OpenCover.glueMorphismsOfLocallyDirected`.
 
-## Main results
+## Main declarations
 
 * `Scheme.affineAlgebraSheafEquiv`: restriction and extension for sheaves of commutative algebras
   under the structure sheaf, via `Scheme.AffineZariskiSite.sheafEquiv` and `Under.postEquiv`.
+* `Scheme.AffineZariskiSite.restrictHom`: restriction of functions between two members of the site.
+* `Scheme.AffineZariskiSite.colimitSpecDiagramIso`: `X` is glued from the spectra of the rings of
+  functions on its affine opens (`Scheme.AffineZariskiSite.specDiagram`).
 * `Scheme.AffineZariskiSite.isOpenCover_toOpens`: the affine opens of `X`, indexed by the small
   affine Zariski site, form an open cover of `X`.
+* `Scheme.AffineZariskiSite.hom_ext_of_preimage` and
+  `Scheme.AffineZariskiSite.function_ext_of_preimage`: for `q : T ⟶ X`, morphisms from `T` and
+  functions on `T` are determined by their restrictions to the inverse images of the affine opens.
 * `Scheme.AffineZariskiSite.le_basicOpen_iff`: a basic open of an affine open `U` lies below the
   basic open `D(f)` of `U` in the small affine Zariski site exactly when it is contained in it.
 * `Scheme.Hom.affinePairCover`: for a morphism `g : X ⟶ Y`, the affine open cover
@@ -63,11 +69,78 @@ noncomputable abbrev AlgebraicGeometry.Scheme.affineAlgebraSheafEquiv (X : Schem
 
 namespace AlgebraicGeometry.Scheme.AffineZariskiSite
 
+/-- Restriction of functions along `V ≤ U` in the small affine Zariski site. -/
+abbrev restrictHom {X : Scheme.{u}} {U V : X.AffineZariskiSite} (h : V ≤ U) :
+    Γ(X, U.toOpens) ⟶ Γ(X, V.toOpens) :=
+  X.presheaf.map (homOfLE (toOpens_mono h)).op
+
+section SpecDiagram
+
+variable (X : Scheme.{u})
+
+/-- The spectra of the rings of functions on the affine opens of `X`. -/
+noncomputable abbrev specDiagram : X.AffineZariskiSite ⥤ Scheme.{u} :=
+  toOpensFunctor X ⋙ X.presheaf.rightOp ⋙ Scheme.Spec
+
+instance isOpenImmersion_specDiagram_map {U V : X.AffineZariskiSite} (f : U ⟶ V) :
+    IsOpenImmersion ((specDiagram X).map f) :=
+  IsAffineOpen.isOpenImmersion_SpecMap_presheaf_map (U := V.val) (V := U.val) V.property
+    U.property _
+
+instance isLocallyDirected_specDiagram : (specDiagram X ⋙ Scheme.forget).IsLocallyDirected :=
+  -- By definition `specDiagram X` is the functor of the relative gluing data of the structure
+  -- sheaf.
+  Cover.RelativeGluingData.instIsLocallyDirectedI₀CompFunctorForgetOfIsThin
+    (d := relativeGluingData (X := X) (.of_isIso (𝟙 _)))
+
+variable {X} in
+/-- The image of the chart of a basic open `D(f)` of `U` in the chart `Spec Γ(X, U)` of `U` is
+`D(f)`. -/
+theorem opensRange_specDiagram_map (U : X.AffineZariskiSite) (f : Γ(X, U.toOpens)) :
+    ((specDiagram X).map (homOfLE (U.basicOpen_le f))).opensRange = PrimeSpectrum.basicOpen f :=
+  -- By definition `specDiagram X` is the functor of the relative gluing data of the structure
+  -- sheaf, given by the identity of the presheaf of functions on the affine opens, which sends
+  -- `f` to `f`.
+  opensRange_relativeGluingData_map _ _ (.of_isIso (𝟙 _)) f
+
+/-- The scheme glued from the spectra of the rings of functions on the affine opens of `X` is `X`.
+This is Mathlib's `AlgebraicGeometry.Scheme.AffineZariskiSite.isColimitCocone`. -/
+noncomputable def colimitSpecDiagramIso : colimit (specDiagram X) ≅ X :=
+  (colimit.isColimit (specDiagram X)).coconePointUniqueUpToIso (isColimitCocone X)
+
+variable {X} in
+/-- On the chart of an affine open `U`, the isomorphism `colimitSpecDiagramIso` is the inclusion
+`Spec Γ(X, U) ⟶ X`. -/
+@[reassoc (attr := simp)]
+theorem ι_colimitSpecDiagramIso_hom (U : X.AffineZariskiSite) :
+    colimit.ι (specDiagram X) U ≫ (colimitSpecDiagramIso X).hom = U.property.fromSpec :=
+  IsColimit.comp_coconePointUniqueUpToIso_hom _ _ _
+
+end SpecDiagram
+
 /-- The affine opens of `X` cover `X`, indexed by the small affine Zariski site. -/
 theorem isOpenCover_toOpens (X : Scheme.{u}) :
     TopologicalSpace.IsOpenCover fun U : X.AffineZariskiSite ↦ U.toOpens := by
   simpa only [Scheme.Opens.opensRange_ι] using
     (directedCover X).isOpenCover_opensRange
+
+/-- For `q : T ⟶ X`, morphisms from `T` are equal if they agree on the inverse images of the affine
+opens of `X`. -/
+lemma hom_ext_of_preimage {X T : Scheme.{u}} (q : T ⟶ X) {Z : Scheme.{u}} {f g : T ⟶ Z}
+    (h : ∀ U : X.AffineZariskiSite, (q ⁻¹ᵁ U.toOpens).ι ≫ f = (q ⁻¹ᵁ U.toOpens).ι ≫ g) : f = g :=
+  Scheme.Cover.hom_ext (T.openCoverOfIsOpenCover (fun U : X.AffineZariskiSite ↦ q ⁻¹ᵁ U.toOpens)
+    (q.iSup_preimage_eq_top (iSup_affineOpens_eq_top X))) _ _ h
+
+/-- For `q : T ⟶ X`, global functions on `T` are equal if they agree on the inverse images of the
+affine opens of `X`. -/
+lemma function_ext_of_preimage {X T : Scheme.{u}} (q : T ⟶ X) {s t : Γ(T, ⊤)}
+    (h : ∀ U : X.AffineZariskiSite,
+      T.presheaf.map (homOfLE (le_top : q ⁻¹ᵁ U.toOpens ≤ ⊤)).op s =
+        T.presheaf.map (homOfLE (le_top : q ⁻¹ᵁ U.toOpens ≤ ⊤)).op t) : s = t := by
+  refine T.IsSheaf.section_ext fun x _ ↦ ?_
+  obtain ⟨U : X.AffineZariskiSite, hxU⟩ := TopologicalSpace.Opens.mem_iSup.mp
+    ((q.iSup_preimage_eq_top (iSup_affineOpens_eq_top X)).ge (Set.mem_univ x))
+  exact ⟨q ⁻¹ᵁ U.toOpens, le_top, hxU, h U⟩
 
 /-- A basic open `W` of an affine open `U` lies below the basic open `D(f)` of `U` in the small
 affine Zariski site exactly when it is contained in `D(f)`: it is then the basic open of `D(f)`

@@ -57,6 +57,10 @@ noncomputable def descendingPath : Cadlag ℝ :=
 @[simp] theorem descendingPath_apply (t : ℝ≥0) : descendingPath t = -(t : ℝ) := by
   simp [descendingPath]
 
+/-- The path `t ↦ -t` is continuous. -/
+theorem continuous_descendingPath : Continuous descendingPath :=
+  mem_range_ofContinuous.1 (Set.mem_range_self _)
+
 /-- The running infimum of `t ↦ -t` at time `t` is `-t`. -/
 theorem runningInf_descendingPath_apply (t : ℝ≥0) : runningInf descendingPath t = -(t : ℝ) := by
   refine le_antisymm ?_ ?_
@@ -80,21 +84,16 @@ theorem reflected_descendingPath : reflected descendingPath = const 0 :=
 real `a`. -/
 theorem firstPassageBelow_descendingPath (a : ℝ) :
     firstPassageBelow a descendingPath = ENNReal.ofReal (max a 0) := by
-  rcases lt_or_ge a 0 with ha | ha
-  · rw [max_eq_right ha.le, ENNReal.ofReal_zero]
-    exact firstPassageBelow_eq_zero_of_apply_zero_lt (by simpa using ha)
-  · rw [max_eq_left ha, ← ENNReal.ofNNReal_toNNReal]
-    refine firstPassageBelow_eq_coe_of_forall_apply_lt_iff fun s ↦ ?_
-    rw [descendingPath_apply, neg_lt_neg_iff, Real.toNNReal_lt_iff_lt_coe ha]
+  simpa [ENNReal.ofReal_max] using
+    firstPassageBelow_eq_ofReal_div_of_forall_eq_neg_mul (a := a) one_pos
+      fun t ↦ by simp [descendingPath_apply]
 
 /-- For `a ≥ 0`, the path `t ↦ -t` equals `-a` when it passes below `-a`, since it is continuous and
 starts at `0`. -/
 example {a : ℝ} (ha : 0 ≤ a) :
-    descendingPath (firstPassageBelow a descendingPath).toNNReal = -a := by
-  have hc : Continuous descendingPath :=
-    (by fun_prop : Continuous fun t : ℝ≥0 ↦ -(t : ℝ)).congr fun t ↦ (descendingPath_apply t).symm
-  exact apply_firstPassageBelow hc.continuousWithinAt.leftLim_eq.le (by simpa using ha)
-    (by simp [firstPassageBelow_descendingPath])
+    descendingPath (firstPassageBelow a descendingPath).toNNReal = -a :=
+  apply_firstPassageBelow continuous_descendingPath.continuousWithinAt.leftLim_eq.le
+    (by simpa using ha) (by simp [firstPassageBelow_descendingPath])
 
 /-- The path `-2 · 1_{[1, ∞)}` passes below `-1` at time `1`. -/
 theorem firstPassageBelow_jumpPath : firstPassageBelow 1 (Aldous.jumpPath (-2) 1) = 1 := by

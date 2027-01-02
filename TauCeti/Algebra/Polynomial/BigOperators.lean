@@ -13,6 +13,7 @@ import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Tactic.Abel
+import TauCeti.RingTheory.PowerSeries.CoeffProd
 
 /-!
 # Finite sums and products of polynomials
@@ -28,7 +29,9 @@ degree bounds.
 Without degree bounds, the coefficient of `Xⁿ` in a finite product is the sum, over the ways of
 writing `n` as a sum of degrees `l i` indexed by the factors (`Finset.finsuppAntidiag`), of the
 products of the coefficients `(f i).coeff (l i)` (`Polynomial.coeff_prod`), as for power series
-(`PowerSeries.coeff_prod`).
+(`PowerSeries.coeff_prod`). In particular, the coefficient of `X` is the sum over the factors of
+their coefficient of `X` times the constant coefficients of the others
+(`Polynomial.coeff_one_prod`).
 
 A product of monomials over a list is the monomial of the summed degrees and the ordered product
 of the coefficients.
@@ -61,7 +64,9 @@ points of `D` by `-a` or multiplying them by `u` translates or scales this produ
 Without zero divisors, a nonzero constant multiple of `∏_{i ∈ s} (X - r i)` has exactly the
 roots `r i` with `i ∈ s` (`TauCeti.isRoot_C_mul_prod_X_sub_C_iff`). Over any commutative ring,
 every `a ∈ s` is a root of `∏_{a ∈ s} (X - a)`, and a ring homomorphism maps this product to the
-product over the images (`Polynomial.map_multiset_prod_X_sub_C`). Along a homomorphism `f` into a
+product over the images (`Polynomial.map_multiset_prod_X_sub_C`). If a group acts on a
+commutative ring by ring maps, an element `g` sends the product over a finite set `s` to the product
+over `g • s` (`Finset.map_prod_X_sub_C_smul`). Along a homomorphism `f` into a
 domain, every root has the image of some `a ∈ s`
 (`Polynomial.exists_mem_map_eq_of_isRoot_multiset_prod_X_sub_C`).
 
@@ -187,6 +192,18 @@ theorem map_multiset_prod_X_sub_C {S : Type*} [CommRing S] (f : R →+* S) (s : 
   rw [Polynomial.map_multiset_prod, Multiset.map_map, Multiset.map_map]
   exact congrArg Multiset.prod (Multiset.map_congr rfl fun a _ ↦ by simp)
 
+open scoped Pointwise in
+-- Not `@[simp]`: `Polynomial.map_prod` rewrites the left side first.
+/-- Acting on the coefficients of a product of linear factors sends its roots to their
+translates under the same group element. -/
+theorem _root_.Finset.map_prod_X_sub_C_smul {G L : Type*} [Group G] [CommRing L]
+    [MulSemiringAction G L] [DecidableEq L] (s : Finset L) (g : G) :
+    (∏ y ∈ s, (X - C y)).map (MulSemiringAction.toRingHom G L g) =
+      ∏ y ∈ g • s, (X - C y) := by
+  rw [Finset.smul_finset_def, Finset.prod_image fun x _ y _ h ↦ MulAction.injective g h,
+    Polynomial.map_prod]
+  simp
+
 /-- Every element of `s` is a root of `∏_{a ∈ s} (X - a)`, over any commutative ring. -/
 theorem isRoot_multiset_prod_X_sub_C_of_mem {s : Multiset R} {b : R} (hb : b ∈ s) :
     ((s.map fun a ↦ X - C a).prod).IsRoot b :=
@@ -300,6 +317,14 @@ theorem coeff_prod [DecidableEq ι] (f : ι → R[X]) (n : ℕ) (s : Finset ι) 
   -- Read the product as a power series, where `PowerSeries.coeff_prod` computes the coefficient.
   rw [← coeff_coe, ← coeToPowerSeries.ringHom_apply, map_prod, PowerSeries.coeff_prod]
   simp only [coeToPowerSeries.ringHom_apply, coeff_coe]
+
+/-- The coefficient of `X` in a finite product of polynomials is the sum over `i ∈ s` of the
+coefficient of `X` in `f i` times the constant coefficients of the other factors. -/
+theorem coeff_one_prod [DecidableEq ι] (s : Finset ι) (f : ι → R[X]) :
+    (∏ i ∈ s, f i).coeff 1 = ∑ i ∈ s, (f i).coeff 1 * ∏ j ∈ s.erase i, (f j).coeff 0 := by
+  -- Read the product as a power series, where `PowerSeries.coeff_one_prod` computes it.
+  rw [← coeff_coe, ← coeToPowerSeries.ringHom_apply, map_prod, PowerSeries.coeff_one_prod]
+  simp [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
 
 /-- A product of linear factors `X + C x` over a multiset `m` has degree at most the cardinality
 of `m`. -/

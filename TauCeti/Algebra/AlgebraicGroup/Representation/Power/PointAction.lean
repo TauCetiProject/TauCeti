@@ -41,6 +41,10 @@ the coherent action comes from the fibre functor of `G` by the construction
 
 * `MonoidHom.pointEnd_repPullbackProjective`: on a pullback along `f : I → J`, a tuple `γ` acts as
   `γ ∘ f`.
+* `MonoidHom.pointEnd_apply_of_coact_eq` and
+  `MonoidHom.apply_pointEnd_repPullbackProjective_of_coact_eq`: for a coaction expanded in
+  products of coordinate functions, the action and its matrix coefficients after pullback
+  are finite sums with one point evaluation per factor.
 * `MonoidHom.pointAction_functor_ρ_apply`: in the coherent action, a tuple acts through its point of
   `G^I`.
 * `MonoidHom.pointAction_pullbackIso_hom_app_apply`: the comparison for a map of finite types is the
@@ -103,6 +107,42 @@ noncomputable def pointRep (V : PowerRep R H I) :
 theorem pointRep_apply (V : PowerRep R H I) (γ : I → Γ) (v : V.obj) :
     (φ.pointRep I V γ).asHom.hom v = φ.pointEnd V γ v :=
   (rfl)
+
+section Coefficients
+
+variable {κ : Type*} {s : Finset κ} {t : κ → Finset I} {a : κ → I → H}
+
+/-- Given a finite expansion of the coaction with a product of coordinate functions in
+each term, the tuple acts by evaluating each function at the corresponding point. -/
+theorem pointEnd_apply_of_coact_eq (V : PowerRep R H I) (γ : I → Γ) {v : V.obj}
+    {x : κ → V.obj}
+    (hv : Comodule.coact (R := R) (C := tensorPower R H I) v =
+      ∑ k ∈ s, x k ⊗ₜ[R] (∏ i ∈ t k, (includeFactor R (fun _ : I ↦ H) i).hom (a k i))) :
+    φ.pointEnd V γ v = ∑ k ∈ s, (∏ i ∈ t k, (φ (γ i)).ofConv (a k i)) • x k := by
+  rw [pointEnd_def, Comodule.basePointsRepresentation_apply_eq_tensorComponent, hv, map_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [LinearMap.tensorComponent_tmul, AlgHom.toLinearMap_apply, map_prod]
+  congr 1
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  refine (BialgHom.mapDomain_apply_apply (includeFactor R (fun _ : I ↦ H) i).hom
+    (φ.pointPower I γ) (a k i)).symm.trans ?_
+  exact
+    congrArg (fun g : WithConv (H →ₐ[R] R) ↦ g.ofConv (a k i))
+      (φ.mapDomain_includeFactor_pointPower γ i)
+
+/-- Given a finite expansion of the coaction in products of coordinate functions, the
+matrix coefficient after pullback along `f` evaluates the factor at `i` on the point at
+`f i`. This includes fusion when several indices have the same image. -/
+theorem apply_pointEnd_repPullbackProjective_of_coact_eq (f : I → J) (V : PowerRep R H I)
+    (γ : J → Γ) (β : Module.Dual R V.obj) {v : V.obj} {x : κ → V.obj}
+    (hv : Comodule.coact (R := R) (C := tensorPower R H I) v =
+      ∑ k ∈ s, x k ⊗ₜ[R] (∏ i ∈ t k, (includeFactor R (fun _ : I ↦ H) i).hom (a k i))) :
+    β (φ.pointEnd ((repPullbackProjective R H f).obj V) γ v) =
+      ∑ k ∈ s, (∏ i ∈ t k, (φ (γ (f i))).ofConv (a k i)) * β (x k) := by
+  rw [pointEnd_repPullbackProjective, pointEnd_apply_of_coact_eq φ V _ hv]
+  simp only [map_sum, map_smul, smul_eq_mul, Function.comp_apply]
+
+end Coefficients
 
 end Representation
 

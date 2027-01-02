@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Intertwining
+public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 public import TauCeti.RepresentationTheory.LinearCharacter.WeightSpace
 
 /-!
@@ -34,10 +35,16 @@ any representation to the line of `ψ` vanishes on every vector fixed by some `g
 in particular an intertwining map `ρ ⊗ σ → ψ` vanishes on `v ⊗ w` as soon as some such `g` fixes
 `v` and `w`.
 
+Dually, for a representation `ρ` of a group, an intertwining map from `ρ` to the line of `χ` is a
+linear form `ℓ` with `ℓ (ρ g v) = χ g * ℓ v`, that is, a `χ⁻¹`-eigenvector of the contragredient
+of `ρ`.
+
 ## Main definitions
 
 * `Representation.intertwiningMapOfLinearCharacterEquiv`: `Hom_G(χ, τ)` is the weight space of
   `χ` in `τ`, by evaluation at `1`.
+* `Representation.dualCharEigenspaceEquiv`: `Hom_G(ρ, χ)` is the `χ⁻¹`-eigenspace of the
+  contragredient of `ρ`.
 * `Representation.intertwiningMapOfLinearCharacterTprodEquiv`: `Hom_G(χ₁ ⊗ χ₂, τ)` is the weight
   space of `χ₁ χ₂` in `τ`, by evaluation at `1 ⊗ 1`.
 * `Representation.intertwiningMapOfLinearCharacterTprodEquivOfMulEq`: for `χ₁ χ₂ = ψ`,
@@ -52,6 +59,8 @@ in particular an intertwining map `ρ ⊗ σ → ψ` vanishes on `v ⊗ w` as so
 * `Representation.IntertwiningMap.apply_eq_zero_of_apply_eq_self`: an intertwining map into the
   line of `ψ` vanishes on every vector fixed by some `g` with `ψ g ≠ 1`;
   `Representation.IntertwiningMap.apply_tmul_eq_zero_of_apply_eq_self` is its form on `v ⊗ w`.
+* `Representation.nontrivial_intertwiningMap_ofLinearCharacter_iff`: over a domain, there is a
+  nonzero intertwining map between two lines exactly when their characters agree.
 
 ## References
 
@@ -207,5 +216,46 @@ theorem finrank_intertwiningMap_ofLinearCharacter_tprod [CommRing k] [IsDomain k
   · rw [(intertwiningMapOfLinearCharacterTprodEquivOfMulEq h).finrank_eq, finrank_self]
   · have := subsingleton_intertwiningMap_ofLinearCharacter_tprod h
     exact finrank_zero_of_subsingleton
+
+section Dual
+
+variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
+
+/-- **Equivariant functionals are eigenvectors of the contragredient.** The linear forms `ℓ` with
+`ℓ (ρ g v) = χ g * ℓ v` are the intertwining maps from `ρ` to the line of `χ`. -/
+def dualCharEigenspaceEquiv (ρ : Representation k G V) (χ : G →* kˣ) :
+    ρ.dual.charEigenspace χ⁻¹ ≃ₗ[k] IntertwiningMap ρ (ofLinearCharacter χ) where
+  toFun ℓ := (ℓ : Dual k V).intertwiningMap_of_isIntertwiningMap _ _ fun g v ↦ by
+    simpa using (mem_charEigenspace_dual_iff ρ χ⁻¹).1 ℓ.property g v
+  invFun f := ⟨f.toLinearMap, (mem_charEigenspace_dual_iff ρ χ⁻¹).2 fun g v ↦ by
+    simpa using f.isIntertwining _ _ g v⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem dualCharEigenspaceEquiv_apply_apply (ρ : Representation k G V) (χ : G →* kˣ)
+    (ℓ : ρ.dual.charEigenspace χ⁻¹) (v : V) :
+    dualCharEigenspaceEquiv ρ χ ℓ v = (ℓ : Dual k V) v :=
+  (rfl)
+
+@[simp]
+theorem coe_dualCharEigenspaceEquiv_symm_apply (ρ : Representation k G V) (χ : G →* kˣ)
+    (f : IntertwiningMap ρ (ofLinearCharacter χ)) :
+    ((dualCharEigenspaceEquiv ρ χ).symm f : Dual k V) = f.toLinearMap :=
+  (rfl)
+
+end Dual
+
+/-- **Two lines over a domain have a nonzero intertwining map between them exactly when their
+characters agree.** -/
+@[simp]
+theorem nontrivial_intertwiningMap_ofLinearCharacter_iff [CommSemiring k] [IsCancelMulZero k]
+    [Nontrivial k] {χ ψ : G →* kˣ} :
+    Nontrivial (IntertwiningMap (ofLinearCharacter χ) (ofLinearCharacter ψ)) ↔ χ = ψ := by
+  rw [(intertwiningMapOfLinearCharacterEquiv χ (ofLinearCharacter ψ)).toEquiv.nontrivial_congr,
+    Submodule.nontrivial_iff_ne_bot, ne_eq, weightSpace_ofLinearCharacter_eq_bot_iff, not_not,
+    eq_comm]
 
 end Representation

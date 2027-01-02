@@ -61,6 +61,8 @@ homomorphism `G → G ⧸ S` together with the inclusion `Xˢ ↪ X`.
   `G`-stable submodule when `S` is normal.
 * `ContRepresentation.Equiv.map_invariants_restrict`: an equivalence of continuous representations
   maps the vectors fixed by a restriction onto the vectors fixed by the same restriction.
+* `ContRepresentation.invariants_restrict_of_surjective`: restriction along a surjective
+  homomorphism does not change the invariants.
 * `ContRepresentation.invariants_restrict_bot`,
   `ContRepresentation.invariants_restrict_top`: the two degenerate subgroups.
 * `TopRep.quotientToInvariantsMap_comp_quotientToInvariantsι`: naturality of the inclusion of the
@@ -180,6 +182,16 @@ theorem Equiv.map_invariants_restrict (e : ρ.Equiv σ) (f : H →* G) :
   · exact (e.apply_mem_invariants_restrict_iff f (e.symm w)).mp (by rwa [e.apply_symm_apply])
 
 end Equiv
+
+/-- Restricting a representation along a surjective homomorphism does not change its invariant
+vectors. -/
+theorem invariants_restrict_of_surjective {R G H V : Type*} [Ring R] [Monoid G] [Monoid H]
+    [AddCommGroup V] [TopologicalSpace V] [IsTopologicalAddGroup V] [Module R V]
+    (π : ContRepresentation R G V) {f : H →* G} (hf : Function.Surjective f) :
+    (π.restrict f).invariants = π.invariants := by
+  ext v
+  simp only [mem_invariants, restrict_apply_apply]
+  exact (hf.forall (p := fun g ↦ π g v = v)).symm
 
 variable {R G V : Type*} [Ring R] [Group G] [AddCommGroup V] [TopologicalSpace V]
   [IsTopologicalAddGroup V] [Module R V]

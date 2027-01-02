@@ -46,6 +46,8 @@ functors satisfy `Substitution.toFunctor_comp` and `Substitution.toFunctor_id`.
   across independent universes.
 * `FreeRigid.Hom.subst` and `FreeRigid.HomEquiv.subst`: raw substitution and its soundness for the
   rigid monoidal axioms.
+* `FreeRigid.Hom.subst_subst_heq_of_comm`: commuting squares of substitutions act equally
+  on raw expressions across the boundary identifications.
 * `Substitution.toFunctor`: the induced strict monoidal functor, preserving chosen duals.
 * `Substitution.id` and `Substitution.comp`, with `id_comp`, `comp_id`, `comp_assoc`,
   `toFunctor_id` and `toFunctor_comp`.
@@ -560,6 +562,15 @@ theorem Hom.subst_subst_heq (σ : Substitution S T) (τ : Substitution T U)
   | whiskerLeft X f hf => exact whiskerLeft_heq (h X) (h _) (h _) hf
   | whiskerRight f X hf => exact whiskerRight_heq (h _) (h _) (h X) hf
   | tensor f g hf hg => exact tensor_heq (h _) (h _) (h _) (h _) hf hg
+
+/-- The two paths around a commuting square of substitutions agree on every raw expression
+up to identification of the substituted boundaries. -/
+theorem Hom.subst_subst_heq_of_comm {V : DualitySignature.{u''', v'''}}
+    (ρ : Substitution S T) (τ : Substitution T V) (σ : Substitution S U) (υ : Substitution U V)
+    (h : ρ.comp τ = σ.comp υ) {X Y : RigidObject S.Obj} (f : Hom X Y) :
+    (f.subst ρ).subst τ ≍ (f.subst σ).subst υ := by
+  have he : f.subst (ρ.comp τ) ≍ f.subst (σ.comp υ) := by rw [h]
+  exact (f.subst_subst_heq ρ τ).trans (he.trans (f.subst_subst_heq σ υ).symm)
 
 end FreeRigid
 

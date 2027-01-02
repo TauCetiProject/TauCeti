@@ -91,7 +91,7 @@ theorem hankelDet_pos_and_shift_iff_exists_represents (m : ℕ → ℝ) :
   -- the Hankel determinants of `m` see the number of points of the support
   have hdet {μ : Measure ℝ} (h : Represents μ m) (n : ℕ) :
       0 < hankelDet m n ↔ (n : ℕ∞) ≤ μ.support.encard := by
-    rw [← OrthogonalPolynomials.hankelDet_moment_pos_iff h.integrable_pow]
+    rw [← OrthogonalPolynomials.hankelDet_moment_pos_iff (fun k _ ↦ h.integrable_pow k)]
     simp only [ProbabilityTheory.moment_def, Pi.pow_apply, id_eq, h.integral_pow]
   refine ⟨fun ⟨h₀, h₁⟩ => ?_, fun ⟨μ, h, hμ, hinf⟩ => ⟨fun n => ?_, fun n => ?_⟩⟩
   · have hpsd {s : ℕ → ℝ} (hs : ∀ n, 0 < hankelDet s n) :

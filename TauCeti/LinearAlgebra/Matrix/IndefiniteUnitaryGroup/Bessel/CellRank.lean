@@ -44,6 +44,8 @@ changes the two flags only by unitriangular changes of their spanning families.
 * `TauCeti.BesselHasCellRank.isLeast_besselNormOnePairOccursFrom`,
   `TauCeti.BesselHasCellRank.unique`: for self-adjoint `N`, the cell rank is the least index from
   which norm-one pairs occur; a matrix has at most one cell rank.
+* `TauCeti.BesselHasCellRank.apply_last_eq_zero_of_mulVec_eq_zero`: over an integral domain, if `γ`
+  has a cell rank, every kernel vector of the translated frame matrix has last coordinate zero.
 * `TauCeti.BesselHasCellRank.of_mul_eq_one`, `TauCeti.besselHasCellRank_inv_iff`: for
   self-adjoint `N`, an isometry and its inverse have the same cell ranks.
 
@@ -239,9 +241,10 @@ private theorem isLeast_besselNormOnePairOccursFrom_of_besselFrameDiscriminant_e
     BesselNormOnePairOccursFrom.exists_mulVec_eq (b := ⟨i, by omega⟩) hi le_rfl
   have hlast : x (Fin.last ϱ) = 0 :=
     (habove (Fin.last ϱ) (Fin.mk_lt_mk.2 (by omega))).1
-  refine frameMinor_eq_zero_of_mulVec_eq_zero (x := x') (fun h0 ↦ by simp [h0] at hx'i) ?_
-    fun b hb ↦ (habove b (Fin.mk_lt_mk.2 (by omega))).2
-  rw [frameGram_mulVec_eq_single_of_mulVec_eq _ hxx', hlast, mul_zero, Pi.single_zero]
+  refine frameMinor_eq_zero_of_mulVec_eq_zero (x := x') (fun h0 ↦ by simp [h0] at hx'i)
+    (fun a _ ↦ ?_) fun b hb ↦ (habove b (Fin.mk_lt_mk.2 (by omega))).2
+  rw [frameGram_mulVec_eq_single_of_mulVec_eq _ hxx', hlast, mul_zero, Pi.single_zero,
+    Pi.zero_apply]
 
 /-- For self-adjoint `N`, a cell rank `j` of `γ` is the least index from which norm-one pairs occur
 for `γ`. -/
@@ -265,6 +268,53 @@ theorem unique [IsDomain K] (h : BesselHasCellRank N j γ) {j' : Fin (ϱ + 2)}
   · have := h.lt_iff_besselFrameDiscriminant_ne_zero.2 hdisc
     have := h'.lt_iff_besselFrameDiscriminant_ne_zero.2 hdisc
     omega
+
+/-- Over an integral domain, if `γ` has a cell rank, every kernel vector of the translated Bessel
+frame matrix has last coordinate zero. -/
+theorem apply_last_eq_zero_of_mulVec_eq_zero [IsDomain K] (h : BesselHasCellRank N j γ)
+    {x : Fin (ϱ + 1) → K}
+    (hx : (γ * besselFrameMatrix) *ᵥ x = 0) : x (Fin.last ϱ) = 0 := by
+  have hx' : γ.submatrix id besselFrame *ᵥ x = 0 := by
+    rw [submatrix_besselFrame_mulVec, mulVec_mulVec, hx]
+  by_cases hj : ϱ < (j : ℕ)
+  · -- At full order the frame Gram matrix kills `x` and has nonzero determinant.
+    have hGram := frameGram_mulVec_eq_single_of_mulVec_eq (middleGram N) (x := 0) (x' := x)
+      (γ := γ) (by rw [mulVec_zero, hx'])
+    rw [Pi.zero_apply, mul_zero, Pi.single_zero] at hGram
+    by_contra hne
+    exact h.frameMinor_ne_zero (frameMinor_eq_zero_of_mulVec_eq_zero
+      (fun h0 ↦ hne (by rw [h0, Pi.zero_apply])) (fun a _ ↦ congrFun hGram a)
+      fun b hb ↦ absurd b.isLt (by omega))
+  -- Use the pair `f y = γ f y'` at the last index to cancel the last coordinate of `x`, then a
+  -- second shared vector to cancel the other coordinates from `j` on.
+  obtain ⟨y, y', hy, hyc, hy', -⟩ :=
+    h.normOnePairOccursFrom.exists_mulVec_eq (b := Fin.last ϱ) (by simpa using hj)
+  obtain ⟨u, u', hu, hu', hzero⟩ :=
+    h.normOnePairOccursFrom.exists_mulVec_eq_and_apply_eq (x (Fin.last ϱ) • y' - x)
+  have hulast : u (Fin.last ϱ) = 0 :=
+    (hzero ϱ (fun a ha ↦ by simp [Fin.last_le_iff.1 ha, hy']) (Fin.last ϱ) le_rfl).1
+  let v := x (Fin.last ϱ) • y - u
+  let w := x (Fin.last ϱ) • y' - x - u'
+  have hvw : (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix id besselFrame *ᵥ v =
+      γ.submatrix id besselFrame *ᵥ w := by
+    simp only [v, w, mulVec_sub, mulVec_smul, hy, hu, hx', sub_zero]
+  -- The coefficients `w` vanish from `j` on, and the first `j` rows of the Gram matrix kill `w`.
+  have hw : w = 0 := by
+    by_contra hne
+    refine h.frameMinor_ne_zero (frameMinor_eq_zero_of_mulVec_eq_zero hne (fun a ha ↦ ?_)
+      fun a ha ↦ by simp [w, hu' a ha])
+    have hlast : a ≠ Fin.last ϱ := by
+      rintro rfl
+      exact hj (by simpa using ha)
+    rw [frameGram_mulVec_eq_single_of_mulVec_eq _ hvw, Pi.single_eq_of_ne hlast]
+  have hv : v = 0 := by
+    refine mulVec_besselFrameMatrix_mulVec_injective (κ := κ)
+      (mulVec_injective_of_isUnit isUnit_one) ?_
+    simp only [← submatrix_besselFrame_mulVec, hvw, hw, mulVec_zero]
+  have hxy : x (Fin.last ϱ) * y (Fin.last ϱ) = 0 := by
+    simpa only [v, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, hulast, sub_zero, Pi.zero_apply]
+      using congrFun hv (Fin.last ϱ)
+  rw [← mul_one (x (Fin.last ϱ)), ← hyc, ← mul_assoc, hxy, zero_mul]
 
 end BesselHasCellRank
 

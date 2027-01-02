@@ -9,6 +9,7 @@ public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Data.List.ToFinsupp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Finsupp.Nat
 import TauCeti.Data.Finsupp.Weight
 
 /-!
@@ -32,6 +33,8 @@ degrees.
 
 ## Main results
 
+* `TauCeti.IsAdmissibleSequence.filter_ne_zero_of_isChain`: a sequence with `iⱼ ≥ p iⱼ₊₁` for
+  all `j` becomes admissible when its zeros are removed.
 * `TauCeti.IsAdmissibleSequence.weight_pow_admissibleExponent`: `∑ rⱼ p ^ (j - 1) = i₁` for
   admissible sequences.
 * `TauCeti.IsAdmissibleSequence.weight_pow_sub_one_admissibleExponent`:
@@ -39,7 +42,8 @@ degrees.
 
 ## References
 
-* J. Milnor, *The Steenrod algebra and its dual*, Ann. of Math. (2) 67 (1958), 150–171, §4.
+* J. Milnor, *The Steenrod algebra and its dual*, Ann. of Math. (2) 67 (1958), 150–171, §5, the
+  construction before Lemma 8 and Lemma 8.
 -/
 
 public section
@@ -71,6 +75,16 @@ theorem isAdmissibleSequence_cons {i : ℕ} {l : List ℕ} :
     IsAdmissibleSequence p (i :: l) ↔
       i ≠ 0 ∧ p * l.headD 0 ≤ i ∧ IsAdmissibleSequence p l := by
   cases l <;> simp only [isAdmissibleSequence_iff] <;> grind
+
+/-- Removing the zeros from a sequence `i₁, …, iₖ` with `iⱼ ≥ p iⱼ₊₁` gives an admissible
+sequence. -/
+theorem IsAdmissibleSequence.filter_ne_zero_of_isChain {l : List ℕ}
+    (hl : l.IsChain fun i j ↦ p * j ≤ i) : IsAdmissibleSequence p (l.filter (· ≠ 0)) := by
+  have : IsTrans ℕ fun i j ↦ p * j ≤ i := ⟨fun a b c hab hbc ↦ by
+    rcases p.eq_zero_or_pos with rfl | hp
+    · simp
+    · exact hbc.trans ((Nat.le_mul_of_pos_left b hp).trans hab)⟩
+  exact isAdmissibleSequence_iff.2 ⟨hl.sublist List.filter_sublist, by simp⟩
 
 /-- The exponents `rⱼ = iⱼ - p iⱼ₊₁` of a sequence `i₁, i₂, …`, extended by zero. The value at `s`
 is `r` with index `s + 1`. -/
@@ -168,18 +182,11 @@ theorem admissibleExponent_injOn :
 /-- For `p ≠ 0`, every finitely supported family of exponents belongs to an admissible sequence. -/
 private theorem exists_isAdmissibleSequence_admissibleExponent_eq (hp : p ≠ 0) (c : ℕ →₀ ℕ) :
     ∃ l, IsAdmissibleSequence p l ∧ admissibleExponent p l = c := by
-  obtain ⟨n, hn⟩ : ∃ n, ∀ s, n ≤ s → c s = 0 := by
-    obtain ⟨n, hn⟩ := c.support.exists_nat_subset_range
-    exact ⟨n, fun s hs ↦ by_contra fun h ↦
-      absurd (hn (mem_support_iff.2 h)) (by simpa using hs)⟩
+  obtain ⟨n, hn⟩ := c.exists_forall_le_eq_zero
   induction n generalizing c with
   | zero => exact ⟨[], by simp, by ext s; simp [hn s (Nat.zero_le s)]⟩
   | succ n ih =>
-    have hc : c = single 0 (c 0) +
-        (c.comapDomain (· + 1) (add_left_injective 1).injOn).mapDomain (· + 1) :=
-      (single_add_erase 0 c).symm.trans
-        (congrArg (single 0 (c 0) + ·) (mapDomain_comapDomain_nat_add_one c).symm)
-    obtain ⟨l, hl, hlc⟩ := ih (c.comapDomain (· + 1) (add_left_injective 1).injOn) fun s hs ↦ by
+    obtain ⟨l, hl, hlc⟩ := ih c.natTail fun s hs ↦ by
       simpa using hn (s + 1) (by lia)
     by_cases h0 : c 0 + p * l.headD 0 = 0
     · obtain rfl : l = [] := by
@@ -187,12 +194,12 @@ private theorem exists_isAdmissibleSequence_admissibleExponent_eq (hp : p ≠ 0)
         | nil => rfl
         | cons i l => simp [hp, (isAdmissibleSequence_cons.1 hl).1] at h0
       refine ⟨[], by simp, ?_⟩
-      rw [hc, ← hlc, (Nat.add_eq_zero_iff.1 h0).1]
+      rw [← natCons_natTail c, ← hlc, (Nat.add_eq_zero_iff.1 h0).1]
       simp
     · refine ⟨(c 0 + p * l.headD 0) :: l,
         isAdmissibleSequence_cons.2 ⟨h0, Nat.le_add_left _ _, hl⟩, ?_⟩
-      rw [admissibleExponent_cons, hlc, Nat.add_sub_cancel]
-      exact hc.symm
+      rw [admissibleExponent_cons, hlc, Nat.add_sub_cancel, ← natCons_eq_single_add_mapDomain,
+        natCons_natTail]
 
 /-- **Admissible sequences correspond to exponents of monomials**: for `p ≠ 0`, the map
 `(i₁, i₂, …) ↦ (i₁ - p i₂, i₂ - p i₃, …)` is a bijection from admissible sequences to finitely

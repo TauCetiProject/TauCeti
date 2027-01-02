@@ -58,6 +58,8 @@ Riemannian volume of `g` to Lebesgue measure exactly, in every unitary Darboux c
   Darboux charts centred at the points of a compact set.
 * `TauCeti.SmoothTwoForm.IsUnitaryDarbouxChart.inner_coframe_mvfderiv`: the unitary coframe is an
   isometry for the compatible metric.
+* `TauCeti.SmoothTwoForm.IsUnitaryDarbouxChart.exists_linearIsometryEquiv`: at each point the
+  unitary coframe is a complex-linear isometry of the tangent space onto the model.
 * `TauCeti.SmoothTwoForm.IsUnitaryDarbouxChart.riemannianJacobian_symm_eq_one`: Darboux
   coordinates have unit Jacobian.
 * `TauCeti.SmoothTwoForm.IsUnitaryDarbouxChart.setLIntegral_inter_preimage`,
@@ -153,6 +155,23 @@ variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   (hg : ∀ (x : M) (u w : TangentSpace I x), ⟪u, w⟫ = form.eval₂ x u (J x w))
 
 include hg
+
+omit [FiniteDimensional ℝ W] in
+/-- **The unitary coframe at a point.** For the metric `g = form(·, J ·)`, the unitary coframe
+`S (e y) ∘ de_y` is a linear isometry of the tangent space at `y` onto `W` that carries `J` to
+`J₀`. -/
+theorem exists_linearIsometryEquiv (h : IsUnitaryDarbouxChart form J J₀ e S) {y : M}
+    (hy : y ∈ e.source) :
+    ∃ T : TangentSpace I y ≃ₗᵢ[ℝ] W, (∀ v, T v = S (e y) (mvfderiv I e y v)) ∧
+      ∀ v, T (J y v) = J₀ (T v) := by
+  let T₀ : TangentSpace I y →ₗᵢ[ℝ] W := (S (e y) ∘L mvfderiv I e y).toLinearMap.isometryOfInner
+    fun v w ↦ (h.inner_coframe_mvfderiv hy v w).trans (hg y v w).symm
+  have hT₀ : Function.Surjective T₀ :=
+    (h.surjective_coframe _ (e.map_source hy)).comp (e.bijective_mvfderiv (by simp) hy).surjective
+  have hT (v : TangentSpace I y) : LinearIsometryEquiv.ofSurjective T₀ hT₀ v =
+      S (e y) (mvfderiv I e y v) := by
+    simp [T₀, LinearMap.coe_isometryOfInner]
+  exact ⟨.ofSurjective T₀ hT₀, hT, fun v ↦ by simp only [hT]; exact h.coframe_mvfderiv y hy v⟩
 
 omit [FiniteDimensional ℝ W] in
 /-- **Darboux coordinates have unit Jacobian** for the metric `g = form(·, J ·)`. -/
@@ -483,8 +502,6 @@ private theorem IsSymplectic.exists_readsAs_lipschitzOnWith (hform : form.IsSymp
   have hinv : ContMDiffAt 𝓘(ℝ, W) I ∞ e.symm (e p) := e.symm.contMDiffOn.contMDiffAt hpt
   have hKp := hK.contDiffOn.contDiffAt hpt
   obtain ⟨C, t, ht, hC⟩ := (hKp.of_le (by simp)).exists_lipschitzOnWith
-  have : IsContinuousRiemannianBundle W (fun x : W ↦ TangentSpace 𝓘(ℝ, W) x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, W)) (n := ∞)
   obtain ⟨C₁, t₁, ht₁, hC₁⟩ := ((e.contMDiffOn_toFun.contMDiffAt
     (e.open_source.mem_nhds hp)).of_le (by simp)).exists_lipschitzOnWith
   obtain ⟨r₂, hr₂, C₂, hC₂⟩ := IsRiemannianManifold.exists_lipschitzOnWith_of_contMDiffAt

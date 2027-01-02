@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TotalMonoidAlgebra.Basic
+public import TauCeti.Algebra.TotalMonoidAlgebra.Convolution
+public import TauCeti.Algebra.TotalMonoidAlgebra.MapDomain
+public import TauCeti.RingTheory.NovikovSeries.BaseChange
 public import TauCeti.RingTheory.NovikovSeries.Functoriality
 public import TauCeti.RingTheory.NovikovSeries.Grading
 import TauCeti.RingTheory.NovikovSeries.LeadingTerm
@@ -50,6 +52,10 @@ given.
 
 * `TotalAddMonoidAlgebra.toNovikovSeries_ofAddMonoidAlgebraRingHom`: on finitely supported functions
   the isomorphism is the inclusion `TauCeti.NovikovSeries.ofAddMonoidAlgebra`.
+* `TotalAddMonoidAlgebra.coeff_toNovikovSeries_smul`: the Novikov module action agrees with
+  convolution on coefficient families.
+* `TotalAddMonoidAlgebra.toNovikovSeries_mapDomain`: finite fibre sums agree with Novikov
+  pushforward for the pulled-back period.
 * `TotalAddMonoidAlgebra.isDomain_of_finite_setOf_le`: `S⟦P⟧` is a domain when `S` is a
   nontrivial ring and `S[P]` has no zero divisors.
 -/
@@ -99,6 +105,18 @@ theorem coeff_toNovikovSeries_symm (a : NovikovSeries S P ℓ) (p : P) :
     ((toNovikovSeries R hℓ).symm a).coeff p = a.coeff p :=
   (rfl)
 
+/-- The Novikov module action agrees with convolution on the coefficient family.
+For scalar coefficients, use `NovikovSeries.smul_eq_convolution` followed by
+`NovikovSeries.convolution_smulAddHom_eq_mul` to read the left side as a product. -/
+theorem coeff_toNovikovSeries_smul {N : Type*} [AddCommMonoid N] [Module S N]
+    (x : S⟦P⟧) (v : NovikovSeries N P ℓ) :
+    letI := NovikovSeries.module S N ℓ
+    (toNovikovSeries R hℓ x • v).coeff = convolution x v.coeff := by
+  funext p
+  rw [NovikovSeries.coeff_smul_eq_sum (s := antidiagonal p)
+    (fun a ha ↦ mem_antidiagonal.mp ha) fun _ _ h _ _ ↦ mem_antidiagonal.mpr h]
+  simp [convolution_apply]
+
 @[simp]
 theorem toNovikovSeries_single (p : P) (s : S) :
     toNovikovSeries R hℓ (single p s) = NovikovSeries.single p s := by
@@ -112,6 +130,24 @@ theorem toNovikovSeries_ofAddMonoidAlgebraRingHom (x : AddMonoidAlgebra S P) :
     toNovikovSeries R hℓ (ofAddMonoidAlgebraRingHom x) = NovikovSeries.ofAddMonoidAlgebra x := by
   ext p
   simp
+
+/-- For a period with finite sublevel sets, pushing forward formal series agrees with
+Novikov pushforward from the pulled-back period. Finite fibres ensure that the pulled-back
+period again has finite sublevel sets. -/
+theorem toNovikovSeries_mapDomain {Q : Type*} [AddMonoid Q] [HasAntidiagonal Q] [DecidableEq Q]
+    {L : Q →+ ℝ} (hL : ∀ c : ℝ, {q | L q ≤ c}.Finite)
+    (f : P →+ Q) (hf : ∀ q, (f ⁻¹' {q}).Finite) (x : S⟦P⟧) :
+    toNovikovSeries R hL (mapDomain f hf x) =
+      NovikovSeries.mapAlgHom (AlgHom.id R S) f
+        (N := L.comp f) (N' := L) ⟨1, one_pos, fun p ↦ by simp⟩
+        (toNovikovSeries R (ℓ := L.comp f)
+          (fun c ↦ (hL c).preimage' fun q _ ↦ hf q) x) := by
+  ext q
+  rw [coeff_toNovikovSeries, coeff_mapDomain, NovikovSeries.mapAlgHom_apply,
+    NovikovSeries.coeff_map_eq_sum _ _ _ _ (hf q).toFinset]
+  · simp
+  · simp
+  · simp
 
 end Algebra
 

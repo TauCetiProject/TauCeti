@@ -73,6 +73,8 @@ inequality of arithmetic and geometric means.
 ## Main statements
 
 * `Real.prod_rpow_add_prod_rpow_le_prod_add_rpow`: the weighted geometric mean is superadditive.
+* `Real.rpow_mul_rpow_add_le`: its case of two weights, Hölder's inequality for two terms
+  `a₁ ^ α b₁ ^ β + a₂ ^ α b₂ ^ β ≤ (a₁ + a₂) ^ α (b₁ + b₂) ^ β`, `α + β = 1`.
 * `Real.prod_rpow_inv_card_add_le`: the same at equal weights `1 / n`, and
   `Real.multiset_prod_map_rpow_inv_card_add_le` for families indexed by a multiset.
 * `Real.concaveOn_prod_rpow`: the geometric mean is concave on the nonnegative orthant.
@@ -99,6 +101,8 @@ inequality of arithmetic and geometric means.
   inequalities.
 * `NNReal.sq_le_mul_of_forall_two_mul_le`: the case `2 r ≤ q a + q⁻¹ b` in `ℝ≥0`, which gives
   `r ^ 2 ≤ a b`.
+* `ENNReal.sq_le_four_mul_mul_of_forall_le`: the same in `ℝ≥0∞`, where `Y ≤ ε A + ε⁻¹ B` for
+  every real `ε > 0`, with `A` and `B` finite, gives `Y ^ 2 ≤ 4 A B`.
 * `Real.mul_rpow_one_add_le_mul_sq_add`: Young's inequality
   `x y^(1 + θ) ≤ ν y^2 + ν^(1 - q) x^q`, `q = 2 / (1 - θ)`, `-1 ≤ θ < 1`, which absorbs `ν y^2`.
 * `Real.mul_le_mul_rpow_add_div_mul_rpow`: Young's inequality with a parameter,
@@ -179,6 +183,16 @@ theorem prod_rpow_add_prod_rpow_le_prod_add_rpow {ι : Type*} (s : Finset ι) {w
     _ ≤ ∑ i ∈ s, w i := Finset.sum_le_sum fun i hi =>
         mul_le_of_le_one_right (hw i hi) (div_self_le_one _)
     _ = 1 := hw'
+
+/-- **Hölder's inequality for two terms.** For nonnegative `a₁, a₂, b₁, b₂` and nonnegative
+exponents with `α + β = 1`, `a₁ ^ α * b₁ ^ β + a₂ ^ α * b₂ ^ β ≤ (a₁ + a₂) ^ α * (b₁ + b₂) ^ β`.
+This is `Real.prod_rpow_add_prod_rpow_le_prod_add_rpow` for two weights. -/
+theorem rpow_mul_rpow_add_le {a₁ a₂ b₁ b₂ α β : ℝ} (ha₁ : 0 ≤ a₁) (ha₂ : 0 ≤ a₂)
+    (hb₁ : 0 ≤ b₁) (hb₂ : 0 ≤ b₂) (hα : 0 ≤ α) (hβ : 0 ≤ β) (hαβ : α + β = 1) :
+    a₁ ^ α * b₁ ^ β + a₂ ^ α * b₂ ^ β ≤ (a₁ + a₂) ^ α * (b₁ + b₂) ^ β := by
+  simpa using prod_rpow_add_prod_rpow_le_prod_add_rpow Finset.univ (w := ![α, β])
+    (a := ![a₁, b₁]) (b := ![a₂, b₂]) (by simp [Fin.forall_fin_two, hα, hβ]) (by simpa using hαβ)
+    (by simp [Fin.forall_fin_two, ha₁, hb₁]) (by simp [Fin.forall_fin_two, ha₂, hb₂])
 
 /-- The geometric mean `(∏ i, μ i) ^ (1 / n)`, `n = card ι ≥ 1`, is positively homogeneous:
 `(∏ i, t * μ i) ^ (1 / n) = t * (∏ i, μ i) ^ (1 / n)` for `t ≥ 0` and `μ ≥ 0`. -/
@@ -507,6 +521,25 @@ namespace ENNReal
 
 open scoped ENNReal
 
+/-- **Optimizing a scale in `ℝ≥0∞`.** If `Y ≤ ε A + ε⁻¹ B` for every `ε > 0`, with `A` and `B`
+finite, then `Y ^ 2 ≤ 4 A B`. This is `Real.sq_le_four_mul_mul_of_forall_le` read in `ℝ≥0∞`. The
+finiteness assumptions exclude the case `∞ * 0`, in which `h` holds for every `Y`. -/
+theorem sq_le_four_mul_mul_of_forall_le {Y A B : ℝ≥0∞} (hA : A ≠ ∞) (hB : B ≠ ∞)
+    (h : ∀ ε : ℝ, 0 < ε → Y ≤ ENNReal.ofReal ε * A + ENNReal.ofReal ε⁻¹ * B) :
+    Y ^ 2 ≤ 4 * A * B := by
+  have hY : Y ≠ ∞ := ne_top_of_le_ne_top (by finiteness) (h 1 one_pos)
+  lift Y to NNReal using hY
+  lift A to NNReal using hA
+  lift B to NNReal using hB
+  have hreal : (Y : ℝ) ^ 2 ≤ 4 * A * B := by
+    refine (Real.sq_le_four_mul_mul_of_forall_le (a := B) (b := A) Y.coe_nonneg
+      fun ε hε ↦ ?_).trans_eq (by ring)
+    have h' := toReal_mono (by finiteness) (h ε hε)
+    simp (disch := finiteness) only [toReal_add, toReal_mul, coe_toReal, toReal_ofReal hε.le,
+      toReal_ofReal (inv_nonneg.2 hε.le)] at h'
+    exact h'.trans_eq (by ring)
+  exact_mod_cast hreal
+
 /-- The weighted AM-GM inequality in `ℝ≥0∞` for the real weights `1 - θ` and `θ`:
 `a ^ (1 - θ) * b ^ θ ≤ ofReal (1 - θ) * a + ofReal θ * b` for `0 ≤ θ ≤ 1`. -/
 theorem geom_mean_le_arith_mean2_weighted_ofReal {θ : ℝ} (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1)
@@ -568,7 +601,26 @@ end ENNReal
 
 namespace TauCeti
 
+/-- A uniform lower bound on a finite family gives a lower bound on its power sum
+raised to any nonnegative power. -/
+theorem mul_card_rpow_le_sum_rpow {ι : Type*} {s : Finset ι} {u : ι → ℝ} {m p q : ℝ}
+    (hm : 0 ≤ m) (hp : 0 ≤ p) (hq : 0 ≤ q) (hu : ∀ i ∈ s, m ≤ u i) :
+    m ^ (p * q) * (s.card : ℝ) ^ q ≤ (∑ i ∈ s, u i ^ p) ^ q := by
+  rw [Real.rpow_mul hm, ← Real.mul_rpow (by positivity) (by positivity)]
+  gcongr
+  rw [mul_comm, ← nsmul_eq_mul]
+  exact Finset.card_nsmul_le_sum _ _ _ fun i hi ↦ Real.rpow_le_rpow hm (hu i hi) hp
+
 open scoped ENNReal
+
+/-- Bound a finite sum of powers of norms by the full sum when the latter is finite. -/
+theorem sum_norm_rpow_le_of_ne_top {ι F : Type*} [SeminormedAddGroup F] {τ : ℝ}
+    {a : ι → F} (hτ : 0 ≤ τ) (hf : ∑' i, ‖a i‖ₑ ^ τ ≠ ⊤) (A : Finset ι) :
+    ∑ i ∈ A, ‖a i‖ ^ τ ≤ (∑' i, ‖a i‖ₑ ^ τ).toReal := by
+  rw [← ENNReal.ofReal_le_iff_le_toReal hf,
+    ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
+  simp only [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hτ, ofReal_norm]
+  exact _root_.sum_le_tsum A
 
 open ENNReal
 

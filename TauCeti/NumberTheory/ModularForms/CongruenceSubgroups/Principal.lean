@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.Algebra.Ring.SquareZero
 import TauCeti.GroupTheory.QuotientGroup.Map
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Card
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Elementary
 
 /-!
 # Principal congruence quotients, index formulas, and order obstructions
@@ -28,6 +29,9 @@ by Lean/Mathlib's infinite-cardinality convention):
   `Nat.card (SL(2, ℤ) ⧸ Δ.normalCore) ∣ Nat.card SL(2, ZMod N)`, via the canonical surjective
   reduction `CongruenceSubgroup.slZModToQuotientNormalCore` (finite-order divisibility for
   `N ≠ 0`, and trivial `ℕ`-divisibility `∣ 0` at `N = 0`).
+* `CongruenceSubgroup.eq_top_of_forall_dvd_apply_zero_one`: if `Γ(N) ≤ Γ` and `p` is prime to
+  `N`, a normal subgroup of `Γ` containing the matrices of `Γ` whose upper right entry is divisible
+  by `p` is all of `Γ`.
 
 ## References
 
@@ -208,5 +212,40 @@ theorem card_quotient_normalCore_dvd_of_Gamma_le {N : ℕ} {Δ : Subgroup SL(2, 
     (h : Gamma N ≤ Δ) :
     Nat.card (SL(2, ℤ) ⧸ Δ.normalCore) ∣ Nat.card SL(2, ZMod N) :=
   Subgroup.card_dvd_of_surjective (slZModToQuotientNormalCore_surjective h)
+
+/-- Let `Γ` contain `Γ(N)`, and let `p` be prime to `N`. A normal subgroup of `Γ` that contains
+the matrices of `Γ` whose upper right entry is divisible by `p` is all of `Γ`. Modulo `p`, this says
+that the normal closure of the lower triangular matrices is all of `SL₂(ℤ/pℤ)`. -/
+theorem eq_top_of_forall_dvd_apply_zero_one {N p : ℕ} (hpN : p.Coprime N)
+    {Γ : Subgroup SL(2, ℤ)} (hΓ : Gamma N ≤ Γ) {K : Subgroup Γ} [K.Normal]
+    (hK : ∀ γ : Γ, (p : ℤ) ∣ (γ : SL(2, ℤ)) 0 1 → γ ∈ K) : K = ⊤ := by
+  -- conjugation by an element of `Γ(N)` congruent to `S` modulo `p` exchanges the off-diagonal
+  -- entries modulo `p`, up to sign
+  obtain ⟨w, hw, hwS⟩ := exists_mem_Gamma_map_intCast_zmod_eq hpN
+    (SpecialLinearGroup.map (Int.castRingHom (ZMod p)) ModularGroup.S)
+  have hK' (γ : Γ) (h : (p : ℤ) ∣ (γ : SL(2, ℤ)) 1 0) : γ ∈ K := by
+    have hw₀₀ : ((w 0 0 : ℤ) : ZMod p) = 0 := by
+      simpa [ModularGroup.coe_S] using congr_fun₂ (congrArg Subtype.val hwS) 0 0
+    have hconj := hK (⟨w, hΓ hw⟩ * γ * ⟨w, hΓ hw⟩⁻¹) (by
+      rw [← ZMod.intCast_zmod_eq_zero_iff_dvd] at h ⊢
+      simp [Matrix.mul_apply, Fin.sum_univ_two, adjugate_fin_two, hw₀₀, h])
+    simpa [mul_assoc] using ‹K.Normal›.conj_mem _ hconj ⟨w, hΓ hw⟩⁻¹
+  -- the kernel of reduction modulo `p` lies in `K`, so it suffices that the image of `K` contains
+  -- the transvections, which generate the image of `SL₂(ℤ)`
+  let r := SpecialLinearGroup.map (n := Fin 2) (Int.castRingHom (ZMod p))
+  have hker : (r.comp Γ.subtype).ker ≤ K := fun γ hγ ↦
+    hK γ (mem_Gamma_iff_dvd.1 (Gamma_mem'.2 hγ)).2.1
+  have htop : ⊤ ≤ (K.map (r.comp Γ.subtype)).comap r := by
+    rw [← elementary_int_eq_top, elementary_le_iff]
+    intro i j hij c
+    obtain ⟨δ, hδ, hδr⟩ := exists_mem_Gamma_map_intCast_zmod_eq hpN (r (transvection hij c))
+    have hji : (p : ℤ) ∣ δ j i := by
+      rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+      simpa [r, transvection_coe, hij.symm] using congr_fun₂ (congrArg Subtype.val hδr) j i
+    refine ⟨⟨δ, hΓ hδ⟩, ?_, hδr⟩
+    fin_cases i <;> fin_cases j
+    exacts [absurd rfl hij, hK' _ hji, hK _ hji, absurd rfl hij]
+  rw [← Subgroup.comap_map_eq_self hker]
+  exact (Subgroup.eq_top_iff' _).2 fun γ ↦ htop (Subgroup.mem_top (γ : SL(2, ℤ)))
 
 end CongruenceSubgroup

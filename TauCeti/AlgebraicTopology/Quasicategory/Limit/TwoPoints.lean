@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Quasicategory.CategoricalEquivalence
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Leg
 public import TauCeti.AlgebraicTopology.Quasicategory.ZeroVertex
-public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Pushout
 
 /-!
@@ -20,8 +19,15 @@ as its leg to `x`: the projection from cones over the pair to cones over `x` is 
 fibration (`SSet.slice.rlp_map_ι_one_descOne`), so that cones over the pair with the same leg to
 `x` are isomorphic in the homotopy category of cones (`SSet.slice.nonempty_iso_of_leg_edge_eq`).
 If `x` is terminal as well, then also the projection from cones over the pair to their cone points
-is a trivial fibration (`SSet.slice.rlp_π_descOne`). The dual statements hold for cocones and
-initial vertices.
+is a trivial fibration (`SSet.slice.rlp_monomorphisms_π_of_forall_isTerminalVertex`). The dual
+statements hold for cocones and initial vertices.
+
+For an arbitrary pair `p : ∂Δ[1] ⟶ C`, the join `Y ⋆ ∂Δ[1]` is the union of two copies of
+`Y ⋆ Δ[0]` along `Y`. So any two edges with a common source to the points of `p` are the legs of a
+cone over `p` (`SSet.slice.exists_leg_edge_eq`), and an edge between the cone points of two cones
+lifts to an edge of the slice as soon as it is compatible with both pairs of legs up to some
+`2`-simplices (`SSet.Edge.exists_slice_edge_map_π_eq`). Dually for the coslice
+(`SSet.coslice.exists_leg_edge_eq`, `SSet.Edge.exists_coslice_edge_map_π_eq`).
 
 ## References
 
@@ -60,15 +66,6 @@ lemma rlp_map_ι_one_descOne (x : C _⦋0⦌) (hy : C.IsTerminalVertex y) :
   rw [← cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp _ (slice.π q), slice.map_π,
     Category.comp_id]
   exact (isTerminalVertex_iff_rlp_monomorphisms_π y).1 hy
-
-/-- If `x` and `y` are terminal, then the projection from cones over the pair `x`, `y` to their
-cone points is a trivial fibration. -/
-lemma rlp_π_descOne (hx : C.IsTerminalVertex x) (hy : C.IsTerminalVertex y) :
-    (monomorphisms SSet.{u}).rlp (slice.π (boundary.descOne x y)) := by
-  rw [← Category.comp_id (slice.π _), ← slice.map_π (q := yonedaEquiv.symm x) (boundary.ι 1) (𝟙 C)
-    (by rw [Category.comp_id, boundary.ι_one_comp_descOne])]
-  exact (monomorphisms SSet.{u}).rlp.comp_mem _ _ (rlp_map_ι_one_descOne x hy)
-    ((isTerminalVertex_iff_rlp_monomorphisms_π x).1 hx)
 
 /-- If `y` is terminal, then two cones over the pair `x`, `y` with the same leg at `x` are
 isomorphic in the homotopy category of cones. -/
@@ -110,16 +107,6 @@ lemma rlp_map_ι_one_descOne (x : C _⦋0⦌) (hy : C.IsInitialVertex y) :
     Category.comp_id]
   exact (isInitialVertex_iff_rlp_monomorphisms_π y).1 hy
 
-/-- If `x` and `y` are initial, then the projection from cocones under the pair `x`, `y` to their
-cone points is a trivial fibration. -/
-lemma rlp_π_descOne (hx : C.IsInitialVertex x) (hy : C.IsInitialVertex y) :
-    (monomorphisms SSet.{u}).rlp (coslice.π (boundary.descOne x y)) := by
-  rw [← Category.comp_id (coslice.π _),
-    ← coslice.map_π (q := yonedaEquiv.symm x) (boundary.ι 1) (𝟙 C)
-    (by rw [Category.comp_id, boundary.ι_one_comp_descOne])]
-  exact (monomorphisms SSet.{u}).rlp.comp_mem _ _ (rlp_map_ι_one_descOne x hy)
-    ((isInitialVertex_iff_rlp_monomorphisms_π x).1 hx)
-
 /-- If `y` is initial, then two cocones under the pair `x`, `y` with the same leg at `x` are
 isomorphic in the homotopy category of cocones. -/
 lemma nonempty_iso_of_leg_edge_eq (hy : C.IsInitialVertex y)
@@ -140,6 +127,117 @@ lemma nonempty_iso_of_leg_edge_eq (hy : C.IsInitialVertex y)
 
 end coslice
 
+/-! ### Vertices and edges of cones over two points -/
+
+section Gluing
+
+variable {p : (∂Δ[1] : SSet.{u}) ⟶ C}
+
+namespace slice
+
+/-- Two edges with a common source `w` to the two points of `p` are the legs of a cone over `p`
+with cone point `w`. -/
+lemma exists_leg_edge_eq (w : C _⦋0⦌)
+    (f : ∀ i : Fin 2, C.Edge w (p.app _ (yonedaEquiv (boundary.ι i)))) :
+    ∃ x : (slice p) _⦋0⦌, (π p).app _ x = w ∧
+      ∀ i : Fin 2, (leg x (yonedaEquiv (boundary.ι i))).edge = (f i).edge := by
+  let g (i : Fin 2) := (join.coneEdgeEquiv _ w).symm (f i)
+  have hinl (i : Fin 2) : join.inl _ _ ≫ (g i).val = const w := (g i).property.1
+  have hinr (i : Fin 2) : join.inr _ _ ≫ (g i).val = boundary.ι i ≫ p := by
+    rw [(g i).property.2, ← yonedaEquiv_symm_zero, boundary.yonedaEquiv_symm_app_yonedaEquiv_ι]
+  obtain ⟨F, hF⟩ := join.exists_map_id_boundary_ι_comp_eq Δ[0] (fun i ↦ (g i).val)
+    ((hinl 0).trans (hinl 1).symm)
+  have hp : join.inr _ _ ≫ F = p := boundary.hom_ext fun i ↦ by
+    rw [← join.inr_map_assoc (𝟙 Δ[0]), hF, hinr]
+  have hw : join.inl _ _ ≫ F = const w := by
+    rw [← hinl 0, ← hF, join.inl_map_assoc, Category.id_comp]
+  exact ⟨objEquiv.symm ⟨F, hp⟩, by simp [hw, yonedaEquiv_const], fun i ↦ by simp [leg_edge, hF, g]⟩
+
+/-- An edge `e` between the cone points of two cones `x` and `x'` over two points is the image of an
+edge from `x` to `x'` of the slice, if some `2`-simplices exhibit the legs of `x` as the composites
+of `e` with the legs of `x'`. -/
+lemma _root_.SSet.Edge.exists_slice_edge_map_π_eq {x x' : (slice p) _⦋0⦌}
+    (e : C.Edge ((π p).app _ x) ((π p).app _ x'))
+    (h : ∀ i : Fin 2, Edge.CompStruct e (leg x' (yonedaEquiv (boundary.ι i)))
+      (leg x (yonedaEquiv (boundary.ι i)))) :
+    ∃ η : (slice p).Edge x x', η.map (π p) = e := by
+  choose g hinl hinr h₁ h₀ using fun i ↦ (h i).exists_join_map_left
+  obtain ⟨F, hF⟩ := join.exists_map_id_boundary_ι_comp_eq Δ[1] g ((hinl 0).trans (hinl 1).symm)
+  have hp : join.inr _ _ ≫ F = p := boundary.hom_ext fun i ↦ by
+    rw [← join.inr_map_assoc (𝟙 Δ[1]), hF, hinr, boundary.yonedaEquiv_symm_app_yonedaEquiv_ι]
+  have he : join.inl _ _ ≫ F = yonedaEquiv.symm e.edge := by
+    rw [← hinl 0, ← hF, join.inl_map_assoc, Category.id_comp]
+  -- The faces of the simplex `objEquiv.symm ⟨F, hp⟩` are the cones `x` and `x'`.
+  have hface (j : Fin 2) (y : (slice p) _⦋0⦌) (hy : ∀ i, join.map (stdSimplex.δ j) (𝟙 _) ≫ g i =
+      (join.stdSimplexIso 0 0).hom ≫ yonedaEquiv.symm (leg y (yonedaEquiv (boundary.ι i))).edge) :
+      (slice p).δ j (objEquiv.symm ⟨F, hp⟩) = y :=
+    objEquiv.injective (Subtype.ext (join.hom_ext_map_id_boundary_ι fun i ↦ by
+      have hy' := map_id_comp_objEquiv y (yonedaEquiv (boundary.ι i))
+      rw [Equiv.symm_apply_apply] at hy'
+      rw [hy', ← hy, objEquiv_δ_coe, Equiv.apply_symm_apply, ← join.map_id_comp_id_map_assoc, hF]))
+  refine ⟨Edge.mk _ (hface 1 x h₁) (hface 0 x' h₀), Edge.ext ?_⟩
+  -- `rw [Edge.mk_edge]` would elaborate the default arguments of `Edge.mk` as goals, so the
+  -- underlying simplex of the edge is read off by `change`.
+  rw [Edge.map_edge]
+  change (π p).app _ (objEquiv.symm ⟨F, hp⟩) = e.edge
+  simp [he]
+
+end slice
+
+namespace coslice
+
+/-- Two edges with a common target `w` from the two points of `p` are the legs of a cocone under
+`p` with cone point `w`. -/
+lemma exists_leg_edge_eq (w : C _⦋0⦌)
+    (f : ∀ i : Fin 2, C.Edge (p.app _ (yonedaEquiv (boundary.ι i))) w) :
+    ∃ x : (coslice p) _⦋0⦌, (π p).app _ x = w ∧
+      ∀ i : Fin 2, (leg x (yonedaEquiv (boundary.ι i))).edge = (f i).edge := by
+  let g (i : Fin 2) := (join.coneEdgeEquiv w _).symm (f i)
+  have hinr (i : Fin 2) : join.inr _ _ ≫ (g i).val = const w := (g i).property.2
+  have hinl (i : Fin 2) : join.inl _ _ ≫ (g i).val = boundary.ι i ≫ p := by
+    rw [(g i).property.1, ← yonedaEquiv_symm_zero, boundary.yonedaEquiv_symm_app_yonedaEquiv_ι]
+  obtain ⟨F, hF⟩ := join.exists_map_boundary_ι_id_comp_eq Δ[0] (fun i ↦ (g i).val)
+    ((hinr 0).trans (hinr 1).symm)
+  have hp : join.inl _ _ ≫ F = p := boundary.hom_ext fun i ↦ by
+    rw [← join.inl_map_assoc (boundary.ι i) (𝟙 Δ[0]), hF, hinl]
+  have hw : join.inr _ _ ≫ F = const w := by
+    rw [← hinr 0, ← hF, join.inr_map_assoc, Category.id_comp]
+  exact ⟨objEquiv.symm ⟨F, hp⟩, by simp [hw, yonedaEquiv_const], fun i ↦ by simp [leg_edge, hF, g]⟩
+
+/-- An edge `e` between the cone points of two cocones `x` and `x'` under two points is the image of
+an edge from `x` to `x'` of the coslice, if some `2`-simplices exhibit the legs of `x'` as the
+composites of the legs of `x` with `e`. -/
+lemma _root_.SSet.Edge.exists_coslice_edge_map_π_eq {x x' : (coslice p) _⦋0⦌}
+    (e : C.Edge ((π p).app _ x) ((π p).app _ x'))
+    (h : ∀ i : Fin 2, Edge.CompStruct (leg x (yonedaEquiv (boundary.ι i))) e
+      (leg x' (yonedaEquiv (boundary.ι i)))) :
+    ∃ η : (coslice p).Edge x x', η.map (π p) = e := by
+  choose g hinr hinl h₁ h₀ using fun i ↦ (h i).exists_join_map_right
+  obtain ⟨F, hF⟩ := join.exists_map_boundary_ι_id_comp_eq Δ[1] g ((hinr 0).trans (hinr 1).symm)
+  have hp : join.inl _ _ ≫ F = p := boundary.hom_ext fun i ↦ by
+    rw [← join.inl_map_assoc (boundary.ι i) (𝟙 Δ[1]), hF, hinl,
+      boundary.yonedaEquiv_symm_app_yonedaEquiv_ι]
+  have he : join.inr _ _ ≫ F = yonedaEquiv.symm e.edge := by
+    rw [← hinr 0, ← hF, join.inr_map_assoc, Category.id_comp]
+  -- The faces of the simplex `objEquiv.symm ⟨F, hp⟩` are the cocones `x` and `x'`.
+  have hface (j : Fin 2) (y : (coslice p) _⦋0⦌) (hy : ∀ i, join.map (𝟙 _) (stdSimplex.δ j) ≫ g i =
+      (join.stdSimplexIso 0 0).hom ≫ yonedaEquiv.symm (leg y (yonedaEquiv (boundary.ι i))).edge) :
+      (coslice p).δ j (objEquiv.symm ⟨F, hp⟩) = y :=
+    objEquiv.injective (Subtype.ext (join.hom_ext_map_boundary_ι_id fun i ↦ by
+      have hy' := map_id_comp_objEquiv y (yonedaEquiv (boundary.ι i))
+      rw [Equiv.symm_apply_apply] at hy'
+      rw [hy', ← hy, objEquiv_δ_coe, Equiv.apply_symm_apply, join.map_id_comp_id_map_assoc, hF]))
+  refine ⟨Edge.mk _ (hface 1 x h₁) (hface 0 x' h₀), Edge.ext ?_⟩
+  -- `rw [Edge.mk_edge]` would elaborate the default arguments of `Edge.mk` as goals, so the
+  -- underlying simplex of the edge is read off by `change`.
+  rw [Edge.map_edge]
+  change (π p).app _ (objEquiv.symm ⟨F, hp⟩) = e.edge
+  simp [he]
+
+end coslice
+
+end Gluing
+
 namespace HomotopyCategory
 
 variable [Quasicategory C]
@@ -152,7 +250,8 @@ lemma isEquivalence_mapHomotopyCategory_slice_π {x y : C _⦋0⦌} (hx : C.IsTe
   (QCat.IsCategoricalEquivalence.of_rlp_monomorphisms
     (X := ⟨slice (boundary.descOne x y), slice.quasicategory _⟩) (Y := ⟨C, ‹_›⟩)
     (p := ObjectProperty.homMk (slice.π _))
-    (slice.rlp_π_descOne hx hy)).isEquivalence_mapHomotopyCategory
+    (slice.rlp_monomorphisms_π_of_forall_isTerminalVertex
+      (boundary.forall_descOne_app.2 ⟨hx, hy⟩))).isEquivalence_mapHomotopyCategory
 
 /-- The homotopy category of cocones under two initial vertices of a quasicategory is equivalent
 to the homotopy category of the quasicategory. -/
@@ -162,7 +261,8 @@ lemma isEquivalence_mapHomotopyCategory_coslice_π {x y : C _⦋0⦌} (hx : C.Is
   (QCat.IsCategoricalEquivalence.of_rlp_monomorphisms
     (X := ⟨coslice (boundary.descOne x y), coslice.quasicategory _⟩) (Y := ⟨C, ‹_›⟩)
     (p := ObjectProperty.homMk (coslice.π _))
-    (coslice.rlp_π_descOne hx hy)).isEquivalence_mapHomotopyCategory
+    (coslice.rlp_monomorphisms_π_of_forall_isInitialVertex
+      (boundary.forall_descOne_app.2 ⟨hx, hy⟩))).isEquivalence_mapHomotopyCategory
 
 end HomotopyCategory
 

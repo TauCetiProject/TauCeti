@@ -25,6 +25,8 @@ is the counterpart of `CoxeterSystem.diagramAut`.
 
 * `CoxeterMatrix.HeckeAlgebra.parabolicHom`: the homomorphism with `T i ↦ T (f i)`.
 * `CoxeterMatrix.HeckeAlgebra.diagramAut`: the automorphism induced by a diagram automorphism.
+* `CoxeterMatrix.HeckeAlgebra.diagramAutHom` bundles a monoid action by diagram automorphisms.
+* `CoxeterMatrix.HeckeAlgebra.diagramMulSemiringAction` gives the corresponding local action.
 
 ## Main results
 
@@ -32,6 +34,8 @@ is the counterpart of `CoxeterSystem.diagramAut`.
   images of the elements `T_w`.
 * `CoxeterMatrix.HeckeAlgebra.diagramAut_refl`, `CoxeterMatrix.HeckeAlgebra.diagramAut_symm`,
   `CoxeterMatrix.HeckeAlgebra.diagramAut_trans`: functoriality in the diagram automorphism.
+* `CoxeterMatrix.HeckeAlgebra.smulCommClass_diagramMulSemiringAction`: the diagram action
+  commutes with the coefficient semiring.
 
 ## References
 
@@ -160,5 +164,65 @@ theorem diagramAut_symm_Tw {W : Type*} [Group W] (cs : CoxeterSystem M W) (w : W
   rw [AlgEquiv.symm_apply_eq, diagramAut_Tw, MulEquiv.apply_symm_apply]
 
 end DiagramAut
+
+section DiagramAction
+
+variable {Ω : Type*} [Monoid Ω] (ρ : Ω →* Equiv.Perm B)
+  (h : ∀ τ i j, M (ρ τ i) (ρ τ j) = M i j)
+
+/-- An action on the nodes preserving the Coxeter matrix induces an action on its Hecke
+algebra by algebra automorphisms. -/
+def diagramAutHom : Ω →* (M.HeckeAlgebra c ≃ₐ[R] M.HeckeAlgebra c) where
+  toFun τ := diagramAut c (ρ τ) (h τ)
+  map_one' := by
+    simp only [map_one, Equiv.Perm.one_def, diagramAut_refl, AlgEquiv.aut_one]
+  map_mul' τ σ := by
+    simp only [map_mul, Equiv.Perm.mul_def, AlgEquiv.aut_mul]
+    exact (diagramAut_trans c (ρ σ) (h σ) (ρ τ) (h τ)
+      (fun i j ↦ (h τ (ρ σ i) (ρ σ j)).trans (h σ i j))).symm
+
+/-- Evaluation gives the algebra automorphism of the specified node permutation. -/
+@[simp]
+theorem diagramAutHom_apply (τ : Ω) :
+    diagramAutHom c ρ h τ = diagramAut c (ρ τ) (h τ) :=
+  (rfl)
+
+/-- The monoid action induced by diagram automorphisms. Install it locally with
+`letI := diagramMulSemiringAction c ρ h` to fix the action even for concrete coefficients. -/
+@[instance_reducible]
+def diagramMulSemiringAction : MulSemiringAction Ω (M.HeckeAlgebra c) :=
+  MulSemiringAction.compHom (M.HeckeAlgebra c) (diagramAutHom c ρ h)
+
+/-- The diagram action evaluates the automorphism induced by the node permutation. -/
+theorem diagramMulSemiringAction_smul (τ : Ω) (x : M.HeckeAlgebra c) :
+    letI := diagramMulSemiringAction c ρ h
+    τ • x = diagramAut c (ρ τ) (h τ) x := by
+  simpa only [AlgEquiv.smul_def, diagramAutHom_apply] using
+    MulAction.compHom_smul_def (diagramAutHom c ρ h) τ x
+
+/-- The diagram action commutes with scalar multiplication. After installing
+`letI := diagramMulSemiringAction c ρ h`, use
+`letI := smulCommClass_diagramMulSemiringAction c ρ h` for scalar compatibility. -/
+theorem smulCommClass_diagramMulSemiringAction :
+    letI := diagramMulSemiringAction c ρ h
+    SMulCommClass Ω R (M.HeckeAlgebra c) :=
+  SMul.comp.smulCommClass (α := M.HeckeAlgebra c) (β := R) (⇑(diagramAutHom c ρ h))
+
+/-- The diagram action permutes the generators. -/
+@[simp]
+theorem diagramMulSemiringAction_smul_T (τ : Ω) (i : B) :
+    letI := diagramMulSemiringAction c ρ h
+    τ • T M c i = T M c (ρ τ i) :=
+  (diagramMulSemiringAction_smul c ρ h τ _).trans (diagramAut_T c (ρ τ) (h τ) i)
+
+/-- The diagram action permutes the reduced-word elements. -/
+@[simp]
+theorem diagramMulSemiringAction_smul_Tw {W : Type*} [Group W] (cs : CoxeterSystem M W)
+    (τ : Ω) (w : W) :
+    letI := diagramMulSemiringAction c ρ h
+    τ • Tw c cs w = Tw c cs (cs.diagramAut (ρ τ) (h τ) w) :=
+  (diagramMulSemiringAction_smul c ρ h τ _).trans (diagramAut_Tw c (ρ τ) (h τ) cs w)
+
+end DiagramAction
 
 end CoxeterMatrix.HeckeAlgebra

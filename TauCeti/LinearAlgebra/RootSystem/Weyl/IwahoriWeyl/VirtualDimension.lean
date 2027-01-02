@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Defect
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.FiniteFactor
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Parity
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.BaseChange
 
 /-!
 # The virtual dimension of an affine Deligne–Lusztig variety
@@ -51,6 +52,8 @@ This file is about the Iwahori–Weyl group only. The statements on `X_w(g)` are
 * `RootPairing.Base.virtualDimension_mul_mul_inv`: `d_w(v)` does not change under `σ`-conjugation of
   `v` by elements periodic under `σ`. So **it depends only on the `σ`-conjugacy class of `v`** if
   `σ` has finite order.
+* `RootPairing.Base.virtualDimension_eq_iwahoriWeylLength_sub_iff`: when `d_w(v)` is
+  `ℓ(w) - ⟨ν_v, 2ρ⟩`.
 * `RootPairing.Base.virtualDimension_sub_virtualDimension`: the difference `d_w(v) - d_w'(v)` does
   not depend on `v`.
 * `RootPairing.Base.virtualDimension_of_mem_corootKer`: the Newton point does not contribute if all
@@ -61,8 +64,10 @@ This file is about the Iwahori–Weyl group only. The statements on `X_w(g)` are
   `RootPairing.Base.exists_intCast_eq_virtualDimension`: **the virtual dimension is an integer** if
   `v` is straight and periodic under `σ`, and `w` and `v` have the same Kottwitz invariant.
 * `RootPairing.Base.virtualDimension_self_nonneg`: `0 ≤ d_v(v)`.
+* `RootPairing.Base.virtualDimension_weylGroupToExtendedAffine_mul_cocharacterTranslation`:
+  `d_{x t_λ}(v) = ℓ(x) + (⟨2ρ, λ⟩ - def(v)) / 2 - ⟨ν_v, ρ⟩` for `x ∈ W` and a dominant `λ`.
 * `RootPairing.Base.virtualDimension_weylGroupToExtendedAffine_one` and
-  `RootPairing.Base.virtualDimension_weylGroupToExtendedAffine_mul_cocharacterTranslation`:
+  `virtualDimension_weylGroupToExtendedAffine_mul_cocharacterTranslation_cocharacterTranslation`:
   `d_x(1) = ℓ(x)` and `d_{x t_λ}(t_λ) = ℓ(x)` for `x ∈ W` and a dominant `λ` periodic under `σ`.
 
 ## References
@@ -115,6 +120,18 @@ theorem virtualDimension_eq_twoWeylVector : b.virtualDimension σ w v =
     invOf_eq_inv]
   ring
 
+/-- **The virtual dimension is `ℓ(w) - ⟨ν_v, 2ρ⟩`** if and only if
+`ℓ(w) - ℓ(η_σ(w)) = ⟨ν_v, 2ρ⟩ - def(v)`. -/
+theorem virtualDimension_eq_iwahoriWeylLength_sub_iff :
+    b.virtualDimension σ w v = b.iwahoriWeylLength w -
+        (P.baseChange ℚ).toLinearMap (twoWeylVector (P.baseChange ℚ) (b.baseChange ℚ))
+          (b.dominantNewtonPoint φ v) ↔
+      (b.iwahoriWeylLength w - (inversions P b (b.finiteFactor σ w)).ncard : ℚ) =
+        (P.baseChange ℚ).toLinearMap (twoWeylVector (P.baseChange ℚ) (b.baseChange ℚ))
+          (b.dominantNewtonPoint φ v) - P.defect σ v := by
+  rw [virtualDimension_eq_twoWeylVector]
+  constructor <;> intro h <;> linarith
+
 /-- **The difference of two virtual dimensions** for the same `v` depends only on the lengths of the
 elements and of their finite factors. -/
 theorem virtualDimension_sub_virtualDimension (w' : P.extendedAffineWeylGroup) :
@@ -142,14 +159,8 @@ theorem virtualDimension_of_mem_corootKer
     (hv : b.dominantNewtonPoint φ v ∈ (P.flip.baseChange ℚ).corootKer) :
     b.virtualDimension σ w v =
       (b.iwahoriWeylLength w + (inversions P b (b.finiteFactor σ w)).ncard - P.defect σ v) / 2 := by
-  have h : (P.baseChange ℚ).toLinearMap (twoWeylVector (P.baseChange ℚ) (b.baseChange ℚ))
-      (b.dominantNewtonPoint φ v) = 0 := by
-    have hroot (i : ι) : (P.flip.baseChange ℚ).coroot' i = (P.baseChange ℚ).root' i := by
-      ext y
-      simp [root']
-    rw [twoWeylVector_def, map_sum, LinearMap.sum_apply]
-    exact Finset.sum_eq_zero fun i _ ↦ by rw [← root', ← hroot, mem_corootKer.mp hv i]
-  rw [virtualDimension_eq_twoWeylVector, h, sub_zero]
+  rw [virtualDimension_def, toLinearMap_weylVector_baseChange_eq_zero_of_mem_corootKer ℚ b hv,
+    sub_zero]
 
 /-- `d_w(1) = (ℓ(w) + ℓ(η_σ(w))) / 2`. -/
 @[simp]
@@ -174,10 +185,28 @@ theorem virtualDimension_of_isStraight (hp : v ∈ periodicPts φ)
   rw [virtualDimension_eq_twoWeylVector,
     (isStraight_iff_iwahoriWeylLength_eq σ.property (fun _ ↦ rfl) hp).mp hv]
 
+/-- **The virtual dimension of `x t_λ`** for `x` in the finite Weyl group and a dominant cocharacter
+`λ` is `ℓ(x) + (⟨2ρ, λ⟩ - def(v)) / 2 - ⟨ν_v, ρ⟩`, for the sum `2ρ` of the positive roots and any
+`v`. -/
+theorem virtualDimension_weylGroupToExtendedAffine_mul_cocharacterTranslation {lam : N}
+    (hlam : lam ∈ dominantChamber P.flip b.flip) (x : P.weylGroup) :
+    b.virtualDimension σ (P.weylGroupToExtendedAffine x * P.cocharacterTranslation (.ofAdd lam)) v =
+      (inversions P b x).ncard + (P.toLinearMap (twoWeylVector P b) lam - P.defect σ v) / 2 -
+        (P.baseChange ℚ).toLinearMap (weylVector (P.baseChange ℚ) (b.baseChange ℚ))
+          (b.dominantNewtonPoint φ v) := by
+  have hlen : (b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd lam)) : ℚ) =
+      P.toLinearMap (twoWeylVector P b) lam := by
+    exact_mod_cast b.iwahoriWeylLength_cocharacterTranslation_of_mem_dominantChamber hlam
+  rw [virtualDimension_def,
+    b.iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_of_mem_dominantChamber
+      hlam, finiteFactor_weylGroupToExtendedAffine_mul, normalFormRight_cocharacterTranslation hlam,
+    normalFormLeft_cocharacterTranslation hlam, map_one, one_mul, mul_one, Nat.cast_add, hlen]
+  ring
+
 /-- For dominant `λ` which is periodic under `σ` and `x` in the finite Weyl group,
 `d_{x t_λ}(t_λ) = ℓ(x)`. In particular `d_{t_λ}(t_λ) = 0`. -/
-theorem virtualDimension_weylGroupToExtendedAffine_mul_cocharacterTranslation {lam : N}
-    (hlam : lam ∈ dominantChamber P.flip b.flip)
+theorem virtualDimension_weylGroupToExtendedAffine_mul_cocharacterTranslation_cocharacterTranslation
+    {lam : N} (hlam : lam ∈ dominantChamber P.flip b.flip)
     (hp : P.cocharacterTranslation (.ofAdd lam) ∈ periodicPts φ) (x : P.weylGroup) :
     b.virtualDimension σ (P.weylGroupToExtendedAffine x * P.cocharacterTranslation (.ofAdd lam))
       (P.cocharacterTranslation (.ofAdd lam)) = (inversions P b x).ncard := by

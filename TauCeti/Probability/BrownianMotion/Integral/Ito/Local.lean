@@ -9,8 +9,13 @@ public import Mathlib.Probability.Process.LocalProperty
 public import TauCeti.Probability.BrownianMotion.Integral.Energy.Localization
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.L2
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Stopping
+import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.Probability.BrownianMotion.Integral.Continuous
 import TauCeti.Probability.BrownianMotion.Integral.Progressive
+import TauCeti.Probability.BrownianMotion.Predictable
 import TauCeti.Probability.Martingale.Local.Congruence
+import TauCeti.Probability.Martingale.Local.Plateau
+import TauCeti.Probability.Process.Indistinguishable
 import TauCeti.Probability.Process.Patching
 import TauCeti.Probability.Process.StopIndicator
 import TauCeti.Probability.Process.Stopping
@@ -31,11 +36,18 @@ stopping and localization stability (`TauCeti.Probability.IsItoIntegral.stoppedP
   native local martingales on the raw filtration (whose real-valued compensator path continuity and
   monotonicity are in `TauCeti.LocallyBrownianIntegrable.ae_continuous_integral_sq_timeMeasure` and
   `TauCeti.LocallyBrownianIntegrable.ae_monotone_integral_sq_timeMeasure`);
+* `TauCeti.Probability.IsItoIntegral.ae_forall_apply_eq_of_ae_eq_zero`: almost surely, an Itô
+  integral is constant on every time interval on which its integrand vanishes almost everywhere;
+* `TauCeti.Probability.IsItoIntegral.ae_forall_nonneg_of_eq_zero_of_neg`: a process
+  `x + δ t + ∫₀ᵗ H dW` with `δ, x ≥ 0`, whose integrand vanishes where the process is negative, is
+  nonnegative;
 * `TauCeti.LocallyBrownianIntegrable.exists_isItoIntegral` and
   `TauCeti.Probability.IsFilteredPreBrownianReal.exists_isItoIntegral_of_isStronglyProgressive`:
   existence of a strongly progressive continuous local-martingale Itô integral for
   `LocallyBrownianIntegrable` integrands (and predictable representative for strongly progressive
-  inputs) whenever `W` has a.s. continuous paths.
+  inputs), without path continuity of `W`;
+* `TauCeti.Probability.IsFilteredPreBrownianReal.exists_isItoIntegral_comp`: existence of the Itô
+  integral of `g (B)` for a locally bounded Borel function `g`, up to a predictable representative.
 
 No completeness or right continuity of the filtration is assumed anywhere; transport of
 `IsItoIntegral` to the completion and usual augmentation is in
@@ -148,6 +160,60 @@ theorem locally_martingale_sq_sub
   rw [hstop_sub, ← hE_eq]
   simp only [energyStage, τ]
 
+/-- An Itô integral is almost surely constant on every time interval on which its integrand
+vanishes almost everywhere. -/
+theorem ae_forall_apply_eq_of_ae_eq_zero (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hI : IsItoIntegral ℱ P W H I) :
+    ∀ᵐ ω ∂P, ∀ s t, s ≤ t → (∀ᵐ u ∂timeMeasure t, s < u → H u ω = 0) → I t ω = I s ω := by
+  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
+  obtain ⟨V, hVp, hV, hVI⟩ := hI.exists_isStronglyPredictable_indist hW.adapted
+  have hloc := hI.locallyBrownianIntegrable
+  filter_upwards [(hV.locally_martingale hW hVp.isStronglyProgressive
+      ).ae_forall_apply_eq_iff_forall_mem_Icc hV.ae_continuous
+      (A := fun t ω ↦ ∫ u, H u ω ^ 2 ∂timeMeasure t)
+      (by simpa only [Real.norm_eq_abs, sq_abs] using
+        hV.locally_martingale_sq_sub hW hVp.isStronglyProgressive)
+      (hloc.ae_monotone_integral_sq_timeMeasure.and hloc.ae_continuous_integral_sq_timeMeasure),
+    hVI] with ω hω hVω s t hst h0
+  rw [← hVω, ← hVω]
+  refine (hω s t hst).1 ?_ t ⟨hst, le_rfl⟩
+  rw [← min_eq_left hst, ← timeMeasure_restrict_Iic]
+  exact setIntegral_eq_integral_of_ae_compl_eq_zero <| h0.mono fun u hu hus ↦ by
+    simp [hu (not_le.1 hus)]
+
+/-- **Nonnegativity of solutions.** Let `Z_t = x + δ t + I_t` for all `t` almost surely, where
+`δ, x ≥ 0` and `I` is an Itô integral of an integrand `H` which vanishes almost everywhere where
+`Z < 0`. Then almost every path of `Z` is nonnegative. In particular this holds for `H = 2 √Z`,
+because `√z = 0` for `z ≤ 0`. -/
+theorem ae_forall_nonneg_of_eq_zero_of_neg {Z : ℝ≥0 → Ω → ℝ} {δ x : ℝ}
+    (hW : IsFilteredPreBrownianReal ℱ W P) (hI : IsItoIntegral ℱ P W H I) (hδ : 0 ≤ δ) (hx : 0 ≤ x)
+    (hH : ∀ T, ∀ᵐ p ∂(timeMeasure T).prod P, Z p.1 p.2 < 0 → H p.1 p.2 = 0)
+    (hZ : ∀ᵐ ω ∂P, ∀ t, Z t ω = x + δ * t + I t ω) : ∀ᵐ ω ∂P, ∀ t, 0 ≤ Z t ω := by
+  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
+  have hH' : ∀ᵐ ω ∂P, ∀ n : ℕ, ∀ᵐ u ∂timeMeasure n, Z u ω < 0 → H u ω = 0 :=
+    ae_all_iff.2 fun n ↦ Measure.ae_ae_snd_of_ae_prod _ _ (hH n)
+  filter_upwards [hI.ae_forall_apply_eq_of_ae_eq_zero hW, hH', hZ, hI.ae_continuous,
+    hI.eval_zero_ae_eq_zero] with ω hconst hHω hZω hc h0 t
+  have hcZ : Continuous (Z · ω) := by
+    simp only [hZω]
+    fun_prop
+  have hZ0 : 0 ≤ Z 0 ω := by simpa [hZω 0, h0] using hx
+  by_contra! hneg
+  -- the last time `s` before `t` at which the path is nonnegative
+  let S := Set.Icc 0 t ∩ (Z · ω) ⁻¹' Set.Ici 0
+  have hS : IsCompact S := isCompact_Icc.inter_right (isClosed_Ici.preimage hcZ)
+  obtain ⟨s, hsS, hs⟩ := hS.exists_isGreatest ⟨0, ⟨le_rfl, zero_le⟩, hZ0⟩
+  have hst : s ≤ t := hsS.1.2
+  obtain ⟨n, hn⟩ := exists_nat_ge t
+  have hI' := hconst s t hst <| by
+    filter_upwards [ae_mono (timeMeasure_mono hn) (hHω n), ae_mem_Ioc_timeMeasure t]
+      with u hu hut hsu
+    exact hu (not_le.1 fun h ↦ (hs ⟨⟨zero_le, hut.2⟩, h⟩).not_gt hsu)
+  have h1 : 0 ≤ Z s ω := hsS.2
+  have h2 : δ * s ≤ δ * t := mul_le_mul_of_nonneg_left (NNReal.coe_le_coe.2 hst) hδ
+  rw [hZω] at h1 hneg
+  linarith
+
 end IsItoIntegral
 
 end Probability
@@ -155,11 +221,11 @@ end Probability
 /-! ### Localized existence -/
 
 /-- **Existence of the localized continuous Brownian Itô integral**: every
-`LocallyBrownianIntegrable` integrand against an a.s. continuous filtered pre-Brownian motion `W`
-admits a strongly progressive continuous local-martingale Itô integral on the raw filtration. -/
+`LocallyBrownianIntegrable` integrand against a filtered pre-Brownian motion `W` admits a strongly
+progressive continuous local-martingale Itô integral on the raw filtration. The paths of `W` need
+not be continuous. -/
 theorem LocallyBrownianIntegrable.exists_isItoIntegral
     (hW : Probability.IsFilteredPreBrownianReal ℱ W P)
-    (hcont : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω))
     (hH : LocallyBrownianIntegrable ℱ P H) :
     ∃ I : ℝ≥0 → Ω → ℝ, Probability.IsItoIntegral ℱ P W H I ∧ IsStronglyProgressive ℱ I ∧
       Locally (fun X ↦ Martingale X ℱ P) ℱ I P := by
@@ -168,7 +234,7 @@ theorem LocallyBrownianIntegrable.exists_isItoIntegral
   have hτ_loc : IsLocalizingSequence ℱ τ P := hH.isLocalizingSequence_energyLocalizer
   have hHs (k : ℕ) : BrownianIntegrable ℱ P (Probability.IsItoIntegral.energyStage H k) :=
     hH.isStronglyPredictable.brownianIntegrable_ite_le_energyLocalizer ((k : ℝ≥0) + 1)
-  choose U hU_ito hU_pred _ using fun k ↦ (hHs k).exists_isItoIntegral hW hcont
+  choose U hU_ito hU_pred _ using fun k ↦ (hHs k).exists_isItoIntegral hW
   have hcompat (k m : ℕ) (hkm : k ≤ m) : MeasureTheory.stoppedProcess (U m) (τ k) ≡ᵐ[P] U k := by
     have hcut : (fun (t : ℝ≥0) ω ↦ if (t : WithTop ℝ≥0) ≤ τ k ω then
         Probability.IsItoIntegral.energyStage H m t ω else 0) =
@@ -191,9 +257,9 @@ theorem LocallyBrownianIntegrable.exists_isItoIntegral
         (hω T).mono fun k hk ↦ (Probability.ae_mem_Ioc_timeMeasure T).mono fun s hs ↦ hk hs.2
   exact ⟨I, hI_ito, hI_prog, hI_ito.locally_martingale hW hI_prog⟩
 
-/-- **Existence of the Itô integral for strongly progressive integrands.** Against an almost
-surely continuous filtered pre-Brownian motion, every strongly progressive integrand with almost
-surely finite pathwise square energy on every finite horizon admits a predictable representative `G`
+/-- **Existence of the Itô integral for strongly progressive integrands.** Against a
+filtered pre-Brownian motion, every strongly progressive integrand with almost surely finite
+pathwise square energy on every finite horizon admits a predictable representative `G`
 agreeing with `H` almost everywhere with respect to `(timeMeasure T).prod P` on every finite
 horizon `T`, together with a strongly progressive, almost surely continuous Itô integral `I` of `G`
 that is a native local martingale on the raw filtration. By
@@ -201,7 +267,6 @@ that is a native local martingale on the raw filtration. By
 indistinguishable Itô integrals. -/
 theorem Probability.IsFilteredPreBrownianReal.exists_isItoIntegral_of_isStronglyProgressive
     (hW : Probability.IsFilteredPreBrownianReal ℱ W P)
-    (hcont : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω))
     (hH : IsStronglyProgressive ℱ H)
     (hHmem : ∀ᵐ ω ∂P, ∀ T : ℝ≥0, MemLp (fun t ↦ H t ω) 2 (Probability.timeMeasure T)) :
     ∃ G I : ℝ≥0 → Ω → ℝ,
@@ -215,7 +280,30 @@ theorem Probability.IsFilteredPreBrownianReal.exists_isItoIntegral_of_isStrongly
     filter_upwards [hHmem] with ω hω
     exact (hω n).aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.mp (hω n)
   obtain ⟨G, hG_loc, hGH⟩ := hH.exists_locallyBrownianIntegrable_ae_prod henergy
-  obtain ⟨I, hI, hIprog, hIloc⟩ := hG_loc.exists_isItoIntegral hW hcont
+  obtain ⟨I, hI, hIprog, hIloc⟩ := hG_loc.exists_isItoIntegral hW
   exact ⟨G, I, hG_loc.isStronglyPredictable, hGH, hI, hIprog, hIloc⟩
+
+/-- **Itô integrals of locally bounded Borel functions of a Brownian motion.** Let `B` be a
+pre-Brownian motion relative to the filtration, with almost surely continuous paths, and let `g` be
+a Borel function that is bounded on bounded sets. The integrand `g (B)` need only be predictable up
+to a null set, so the integral is taken of a predictable process `H` that agrees with `g (B)` almost
+everywhere on every finite horizon. -/
+theorem Probability.IsFilteredPreBrownianReal.exists_isItoIntegral_comp {B : ℝ≥0 → Ω → ℝ}
+    (hB : Probability.IsFilteredPreBrownianReal ℱ B P) (hc : ∀ᵐ ω ∂P, Continuous (B · ω))
+    {g : ℝ → ℝ} (hg : Measurable g) (hgb : ∀ R : ℝ, ∃ C : ℝ, ∀ x, |x| ≤ R → |g x| ≤ C) :
+    ∃ H I, Probability.IsItoIntegral ℱ P B H I ∧
+      ∀ T, Function.uncurry H =ᵐ[(Probability.timeMeasure T).prod P]
+        Function.uncurry fun s ω ↦ g (B s ω) := by
+  have := (hB.hasLaw_eval 0).isProbabilityMeasure
+  obtain ⟨W, hp, hWB, hW, hWeq⟩ := hB.exists_isStronglyPredictable_isBrownianReal_indist hc
+  have hb : ∀ᵐ ω ∂P, ∀ T : ℝ≥0, ∃ R : ℝ, ∀ t ≤ T, ‖W t ω‖ ≤ R := by
+    filter_upwards [hWB.cont] with ω hω T
+    obtain ⟨R, hR⟩ := (isCompact_Icc (a := (0 : ℝ≥0)) (b := T)).exists_bound_of_continuousOn
+      hω.continuousOn
+    exact ⟨R, fun t ht ↦ hR t ⟨bot_le, ht⟩⟩
+  obtain ⟨I, hI, -⟩ := (hp.locallyBrownianIntegrable_comp hb hg hgb).exists_isItoIntegral hW
+  exact ⟨_, I, hI.congr_integrator hWeq.ae_eq_eval, fun T ↦
+    (ProbabilityTheory.Indistinguishable.uncurry_ae_eq_prod hWeq
+      (Probability.timeMeasure T)).fun_comp g⟩
 
 end TauCeti

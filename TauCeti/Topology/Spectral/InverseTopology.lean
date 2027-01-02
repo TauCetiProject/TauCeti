@@ -106,17 +106,24 @@ theorem isClosed_inverseTopology_of_isOpen {s : Set X} (hs : IsOpen s) (hc : IsC
   @IsClosed.mk X (inverseTopology X) s
     (isOpen_inverseTopology_of_isClosed hs.isClosed_compl (by rwa [compl_compl]))
 
-/-- The open subsets of the inverse topology are exactly the unions of closed subsets with
-quasi-compact complement, that is, the Thomason subsets. -/
-theorem isOpen_inverseTopology_iff_sUnion {s : Set X} :
-    IsOpen[inverseTopology X] s ↔
-      ∃ S : Set (Set X), (∀ t ∈ S, IsClosed t ∧ IsCompact tᶜ) ∧ s = ⋃₀ S := by
+variable (X) in
+/-- The closed sets with quasi-compact complement form a basis for the inverse topology. -/
+theorem isTopologicalBasis_inverseTopology :
+    @IsTopologicalBasis X (inverseTopology X) {s : Set X | IsClosed s ∧ IsCompact sᶜ} := by
   have hb := @isTopologicalBasis_of_subbasis_of_inter X (inverseTopology X) _
     (inverseTopology_def X) (fun _ hs _ ht ↦ show IsClosed (_ ∩ _) ∧ IsCompact (_ ∩ _)ᶜ from
       ⟨hs.1.inter ht.1, by rw [compl_inter]; exact hs.2.union ht.2⟩)
   rw [insert_eq_of_mem (show univ ∈ {t : Set X | IsClosed t ∧ IsCompact tᶜ} from
     ⟨isClosed_univ, by simp⟩)] at hb
-  exact @IsTopologicalBasis.open_iff_eq_sUnion X (inverseTopology X) _ hb s
+  exact hb
+
+/-- The open subsets of the inverse topology are exactly the unions of closed subsets with
+quasi-compact complement, that is, the Thomason subsets. -/
+theorem isOpen_inverseTopology_iff_sUnion {s : Set X} :
+    IsOpen[inverseTopology X] s ↔
+      ∃ S : Set (Set X), (∀ t ∈ S, IsClosed t ∧ IsCompact tᶜ) ∧ s = ⋃₀ S :=
+  @IsTopologicalBasis.open_iff_eq_sUnion X (inverseTopology X) _
+    (isTopologicalBasis_inverseTopology X) s
 
 variable (X) in
 /-- The constructible topology refines the inverse topology. -/
@@ -308,8 +315,8 @@ theorem isClosed_inverseTopology_iff {s : Set X} :
   refine ⟨fun h ↦ ⟨hpc.1 (@IsClosed.isProConstructible X (inverseTopology X) _ s h),
     hsp.1 (@IsClosed.stableUnderSpecialization X (inverseTopology X) s h)⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
   exact (@IsProConstructible.isClosed_iff_stableUnderSpecialization X (inverseTopology X)
-    (compactSpace_inverseTopology X) (quasiSober_inverseTopology X) _
-    (quasiSeparatedSpace_inverseTopology X) s (hpc.2 h₁)).2 (hsp.2 h₂)
+    (quasiSober_inverseTopology X) _ (quasiSeparatedSpace_inverseTopology X) s
+    (hpc.2 h₁)).2 (hsp.2 h₂)
 
 /-- On a compact, quasi-sober, quasi-separated prespectral space (for instance a spectral space),
 the open subsets of the inverse topology are exactly the subsets stable under specialization whose
