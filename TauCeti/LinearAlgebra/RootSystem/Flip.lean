@@ -53,6 +53,8 @@ construction of the Langlands dual group with its Galois action.
 * `RootPairing.Base.map_flip_eq_of_map_eq`: if an equivalence carries a base `b` to a base `c`, then
   its flip carries the flip of `c` to the flip of `b`.
 * `RootPairing.Base.flip_map`: transporting a base along an equivalence commutes with flipping.
+* `RootPairing.Base.map_flip_map_flip`: the flip of an equivalence `e` carries the dual of the base
+  `b.map e` back to the dual of `b`.
 * `RootPairing.Equiv.flip_mul`: flipping reverses products of automorphisms, and
   `RootPairing.Equiv.flip_mul_eq_flip_mul_flip_iff` shows that it preserves the product of two
   automorphisms only when they commute; so the inversion in `autFlip` cannot be omitted.
@@ -72,6 +74,8 @@ construction of the Langlands dual group with its Galois action.
 * `RootPairing.Equiv.autFlip_mem_stabilizer_iff`: `autFlip P f` stabilizes a set of root indices,
   such as the support of a base and hence of its flip, exactly when `f` does.
 * `RootPairing.Equiv.autFlip_autCongr`: `autFlip` is natural for equivalences of root pairings.
+* `RootPairing.Equiv.autFlip_toHom_comp_flip`: `autFlip` turns automorphisms intertwined by a
+  morphism into automorphisms intertwined by its flip.
 * `RootPairing.Equiv.autFlip_mul_inv_mem_weylGroup`: `autFlip` preserves correspondence of
   automorphisms up to the Weyl group.
 
@@ -239,6 +243,16 @@ theorem weightEquiv_flip (e : P.Equiv Q) : e.flip.weightEquiv = e.coweightEquiv 
 @[simp]
 theorem coweightEquiv_flip (e : P.Equiv Q) : e.flip.coweightEquiv = e.weightEquiv :=
   (rfl)
+
+/-- **The transport of the dual base along the flip of an equivalence.** The flip of `e : P ≃ Q`
+goes from `Q.flip` to `P.flip`, and it carries the dual of the base `b.map e` of `Q` to the dual of
+the base `b` of `P`. -/
+@[simp]
+theorem _root_.RootPairing.Base.map_flip_map_flip (b : P.Base) (e : P.Equiv Q) :
+    (b.map e).flip.map e.flip = b.flip := by
+  classical
+  refine Base.ext (Finset.ext fun i ↦ ?_)
+  simp [Base.support_map_eq]
 
 /-- The flip of the identity equivalence is the identity equivalence of the flipped pairing. -/
 @[simp]
@@ -413,6 +427,14 @@ theorem autFlip_autCongr (e : P.Equiv Q) (f : P.Aut) :
     autFlip Q (e.autCongr f) = (Equiv.symm Q.flip P.flip e.flip).autCongr (autFlip P f) := by
   rw [autFlip_apply, autFlip_apply, ← map_inv, autCongr_apply, autCongr_apply, flip_comp,
     flip_comp, flip_symm, comp_assoc, symm_symm]
+
+/-- **`RootPairing.Equiv.autFlip` is natural in morphisms**: if a morphism `f : P → Q` intertwines
+the automorphisms `e` and `e'`, then `f.flip : Q.flip → P.flip` intertwines their duals. -/
+theorem autFlip_toHom_comp_flip {e : P.Aut} {e' : Q.Aut} {f : P.Hom Q}
+    (h : e'.toHom.comp f = f.comp e.toHom) :
+    (autFlip P e).toHom.comp f.flip = f.flip.comp (autFlip Q e').toHom := by
+  rw [autFlip_apply, autFlip_apply, toHom_flip, toHom_flip, ← Hom.flip_comp, ← Hom.flip_comp,
+    inv_eq_symm, inv_eq_symm, comp_symm_toHom_of_toHom_comp h]
 
 /-- **Dualizing preserves correspondence up to the Weyl group**: if `g'` and the conjugate `e g e⁻¹`
 differ by the Weyl group of `Q`, then their duals `autFlip Q g'` and `autFlip P g` correspond under

@@ -34,7 +34,9 @@ becomes the gradient equation `∂_s u = ∇H(u)` for the metric `g_J`.
 
 For a smooth almost complex structure `J` on `M`, with no compatibility assumed, the field `J X_f`
 of a `C^(n+1)` function `f` is `C^n`
-(`TauCeti.SmoothTwoForm.IsNondegenerate.contMDiff_apply_hamiltonianVectorField`).
+(`TauCeti.SmoothTwoForm.IsNondegenerate.contMDiff_apply_hamiltonianVectorField`), and
+`J X_{ε f} = ε J X_f` for a real constant `ε`
+(`TauCeti.SmoothTwoForm.apply_hamiltonianVectorField_const_smul`).
 
 ## References
 
@@ -49,11 +51,25 @@ public section
 open Bundle
 open scoped ContDiff Manifold RealInnerProductSpace
 
-namespace TauCeti.SmoothTwoForm.IsNondegenerate
+namespace TauCeti.SmoothTwoForm
 
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M] {σ : SmoothTwoForm I M}
+
+/-- The field `J X_f` commutes with multiplication of `f` by a real constant:
+`J X_{ε f} = ε J X_f`. -/
+theorem apply_hamiltonianVectorField_const_smul {J : SmoothAlmostComplexStructure I M} {f : M → ℝ}
+    (ε : ℝ) :
+    (fun x ↦ J x (σ.hamiltonianVectorField (ε • f) x)) =
+      ε • fun x ↦ J x (σ.hamiltonianVectorField f x) := by
+  funext x
+  rw [hamiltonianVectorField_const_smul]
+  exact map_smul (J.toEndomorphism x) ε _
+
+namespace IsNondegenerate
+
+variable [FiniteDimensional ℝ E]
 
 /-- **Regularity of `J X_f`.** For a nondegenerate two-form and a smooth almost complex structure
 `J` on a finite-dimensional manifold, the vector field `J X_f` of a `C^(n+1)` function `f` is `C^n`,
@@ -88,4 +104,6 @@ theorem hamiltonianVectorField_eq_neg_apply_mgradient (h : σ.IsNondegenerate)
   rw [← h.apply_hamiltonianVectorField_eq_mgradient hJ, AlmostComplexStructure.apply_apply,
     neg_neg]
 
-end TauCeti.SmoothTwoForm.IsNondegenerate
+end IsNondegenerate
+
+end TauCeti.SmoothTwoForm

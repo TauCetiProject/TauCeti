@@ -30,10 +30,10 @@ linear over any ring for which `A` is linear.
 The map reverses composition: for a second pair `(B, d)`, the composite pair
 `(A ⋙ B, P ⋙ A ⋙ B ≅ P ⋙ B ≅ P)` acts by the action of `(B, d)` after that of `(A, c)`.
 It is natural in `M` for all shifted morphisms `M ⟶ M'⟦m⟧`, so in particular it commutes with
-the connecting morphisms of distinguished triangles. It commutes with precomposition by the
-endomorphisms of `V` coming from endomorphisms of `U`; for `U = Λ_X` and `V = Λ_Y` these include
-the right multiplications by elements of `Λ`, so this is its compatibility with the coefficients
-for every ring `Λ`.
+the connecting morphisms of distinguished triangles. It is also natural in `U`: for a second
+isomorphism `V' ≅ P U'` and a morphism `U ⟶ U'`, it commutes with precomposition by the induced
+morphism `V ⟶ V'`. For `U = U' = Λ_X` and `V = V' = Λ_Y` these include the right multiplications by
+elements of `Λ`, so this is its compatibility with the coefficients for every ring `Λ`.
 
 ## Main declarations
 
@@ -44,8 +44,8 @@ for every ring `Λ`.
 * `CategoryTheory.Functor.derivedCoverAction_id`: the identity pair acts by the identity.
 * `CategoryTheory.Functor.derivedCoverAction_naturality`: naturality for shifted morphisms of the
   coefficient complex.
-* `CategoryTheory.Functor.derivedCoverAction_singleFunctor_map_comp`: compatibility with the
-  endomorphisms of the coefficient object.
+* `CategoryTheory.Functor.derivedCoverAction_singleFunctor_map_comp`: compatibility with
+  morphisms of the coefficient object.
 * `CategoryTheory.Functor.derivedCoverAction_smul`: linearity over the scalars of `A`.
 
 ## References
@@ -170,20 +170,21 @@ lemma derivedCoverAction_naturality {M M' : DerivedCategory C} {n m n' : ℤ}
     ShiftedHom.comp_assoc _ _ _ h (zero_add m) (by omega), f.map_naturality,
     ← ShiftedHom.comp_assoc _ _ _ (zero_add n) (add_zero m) (by omega)]
 
-/-- **Compatibility with endomorphisms of the coefficient object.** For an endomorphism `g` of
-`U`, the action commutes with precomposition by the endomorphism `ε ≫ P g ≫ ε⁻¹` of `V`, placed
-in degree `0`. For `U = Λ_X` and `V = Λ_Y`, taking `g` induced by a right multiplication of `Λ`
-gives the compatibility with right multiplication by `Λ` on the constant sheaf, for every ring
-`Λ`. -/
-lemma derivedCoverAction_singleFunctor_map_comp (g : U ⟶ U) (M : DerivedCategory C) {n : ℤ}
-    (x : ShiftedHom ((singleFunctor D 0).obj V) (P.mapDerivedCategory.obj M) n) :
-    P.derivedCoverAction ε A c M n ((singleFunctor D 0).map (ε.hom ≫ P.map g ≫ ε.inv) ≫ x) =
-      (singleFunctor D 0).map (ε.hom ≫ P.map g ≫ ε.inv) ≫ P.derivedCoverAction ε A c M n x := by
+/-- **Compatibility with morphisms of the coefficient object.** For a second object `U'` with an
+isomorphism `ε' : V' ≅ P U'` and a morphism `g : U ⟶ U'`, the actions commute with precomposition by
+the morphism `ε ≫ P g ≫ ε'⁻¹ : V ⟶ V'`, placed in degree `0`. For `U' = U = Λ_X` and
+`V' = V = Λ_Y`, taking `g` induced by a right multiplication of `Λ` gives the compatibility with
+right multiplication by `Λ` on the constant sheaf, for every ring `Λ`. -/
+lemma derivedCoverAction_singleFunctor_map_comp {U' : C} {V' : D} (ε' : V' ≅ P.obj U') (g : U ⟶ U')
+    (M : DerivedCategory C) {n : ℤ}
+    (x : ShiftedHom ((singleFunctor D 0).obj V') (P.mapDerivedCategory.obj M) n) :
+    P.derivedCoverAction ε A c M n ((singleFunctor D 0).map (ε.hom ≫ P.map g ≫ ε'.inv) ≫ x) =
+      (singleFunctor D 0).map (ε.hom ≫ P.map g ≫ ε'.inv) ≫ P.derivedCoverAction ε' A c M n x := by
   have hc := c.inv.naturality g
   dsimp at hc
   rw [derivedCoverAction_apply, derivedCoverAction_apply,
-    mapShiftedHomSingle_singleFunctor_map_comp A (ε.hom ≫ c.inv.app U ≫ A.map ε.inv)
-      (ε.hom ≫ c.inv.app U ≫ A.map ε.inv) (ε.hom ≫ P.map g ≫ ε.inv) (ε.hom ≫ P.map g ≫ ε.inv)
+    mapShiftedHomSingle_singleFunctor_map_comp A (ε'.hom ≫ c.inv.app U' ≫ A.map ε'.inv)
+      (ε.hom ≫ c.inv.app U ≫ A.map ε.inv) (ε.hom ≫ P.map g ≫ ε'.inv) (ε.hom ≫ P.map g ≫ ε'.inv)
       (by simp [reassoc_of% hc]), Category.assoc]
 
 /-- The action is linear over every ring of scalars for which `A` is linear. -/
