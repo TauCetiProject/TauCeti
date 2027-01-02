@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.EReal.Operations
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import TauCeti.MeasureTheory.Measure.Inf
 import TauCeti.MeasureTheory.Measure.WithDensity.Lattice
 import TauCeti.MeasureTheory.Measure.WithDensity.Restrict
 
@@ -122,22 +123,9 @@ theorem isHahnDecomposition_setOf_rnDeriv_le {P Q : Measure α} [P.HaveLebesgueD
 theorem inf_eq_withDensity_min_rnDeriv {P Q : Measure α} [P.HaveLebesgueDecomposition μ]
     [Q.HaveLebesgueDecomposition μ] (hP : P ≪ μ) :
     P ⊓ Q = μ.withDensity fun x ↦ min (P.rnDeriv μ x) (Q.rnDeriv μ x) := by
-  -- The singular part of `Q` is carried by a `μ`-null set, which `P ⊓ Q` does not charge.
   have hinf : P ⊓ Q = P ⊓ μ.withDensity (Q.rnDeriv μ) := by
-    refine le_antisymm (le_inf inf_le_left (Measure.le_iff.2 fun A _ ↦ ?_))
-      (inf_le_inf_left P (Q.withDensity_rnDeriv_le μ))
-    have hs := Q.mutuallySingular_singularPart μ
-    have hnull : (P ⊓ Q) hs.nullSetᶜ = 0 :=
-      Measure.absolutelyContinuous_of_le inf_le_left (hP hs.measure_compl_nullSet)
-    have hQB {B : Set α} (hB : Q.singularPart μ B = 0) :
-        Q B = μ.withDensity (Q.rnDeriv μ) B := by
-      conv_lhs => rw [← Q.singularPart_add_rnDeriv μ]
-      rw [_root_.add_apply, hB, zero_add]
-    calc (P ⊓ Q) A = (P ⊓ Q) (A ∩ hs.nullSet) := (measure_inter_conull hnull).symm
-      _ ≤ Q (A ∩ hs.nullSet) := Measure.le_iff'.1 inf_le_right _
-      _ = μ.withDensity (Q.rnDeriv μ) (A ∩ hs.nullSet) :=
-        hQB (measure_mono_null Set.inter_subset_right hs.measure_nullSet)
-      _ ≤ μ.withDensity (Q.rnDeriv μ) A := measure_mono Set.inter_subset_left
+    conv_lhs => rw [← Q.singularPart_add_rnDeriv μ]
+    exact ((Q.mutuallySingular_singularPart μ).mono_ac .rfl hP).inf_add_eq_inf _
   rw [hinf]
   conv_lhs => rw [← P.withDensity_rnDeriv_eq μ hP]
   exact (withDensity_inf (P.measurable_rnDeriv μ).aemeasurable

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Probability.Exchangeability.Basic
-import TauCeti.MeasureTheory.Measure.Bool
+import TauCeti.MeasureTheory.Measure.Bool.Basic
 import TauCeti.Probability.DeFinetti.Theorem
 
 /-!
