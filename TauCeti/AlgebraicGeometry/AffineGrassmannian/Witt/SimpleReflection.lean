@@ -11,7 +11,6 @@ public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.WittVector.Teichmuller
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Incidence
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Minors
-import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
