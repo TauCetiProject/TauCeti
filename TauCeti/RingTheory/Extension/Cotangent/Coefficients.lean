@@ -109,6 +109,10 @@ theorem mem_coeffH1Cotangent {x : N ⊗[S] P.Cotangent} :
     x ∈ P.coeffH1Cotangent T N ↔ P.cotangentComplex.lTensor N x = 0 :=
   Iff.rfl
 
+theorem coeffH1Cotangent_eq_ker :
+    P.coeffH1Cotangent T N = LinearMap.ker (AlgebraTensorModule.lTensor T N P.cotangentComplex) :=
+  (rfl)
+
 end Def
 
 namespace coeffH1Cotangent
@@ -602,8 +606,7 @@ theorem finrank_coeffH1Cotangent_add_finrank_tensor_cotangentSpace (P : Extensio
   have h₁ := d.finrank_range_add_finrank_ker
   have h₂ := p.finrank_range_add_finrank_ker
   rw [LinearMap.range_eq_top.mpr hp, finrank_top, hdp] at h₂
-  -- By definition, the homology with coefficients in `F` is the kernel of `d`.
-  have h₃ : P.coeffH1Cotangent F F = LinearMap.ker d := rfl
+  have h₃ : P.coeffH1Cotangent F F = LinearMap.ker d := P.coeffH1Cotangent_eq_ker
   rw [h₃]
   lia
 
@@ -631,7 +634,8 @@ theorem finrank_tensor_cotangent_add_finrank_tensor_cotangentSpace {S' : Type*} 
   -- The first homology and the fibres of the differentials of `S` and `S'` are finite-dimensional.
   -- So both conormal fibres are, and both fibres of `S ⊗[P] Ω[P⁄R]`.
   let d := AlgebraTensorModule.lTensor F F P₁.cotangentComplex
-  have : Module.Finite F (LinearMap.ker d) := .equiv e.symm
+  have : Module.Finite F (LinearMap.ker d) :=
+    .equiv (e.symm ≪≫ₗ .ofEq _ _ P₁.coeffH1Cotangent_eq_ker)
   have : Module.Finite F ((F ⊗[S] P₁.Cotangent) ⧸ LinearMap.ker d) :=
     .equiv d.quotKerEquivRange.symm
   have : Module.Finite F (F ⊗[S] P₁.Cotangent) := .of_submodule_quotient (LinearMap.ker d)

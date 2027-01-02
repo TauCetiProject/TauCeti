@@ -67,6 +67,9 @@ forms `ψ` are the `χ⁻¹`-eigenvectors of the dual representation.
 * `CategoryTheory.Functor.CorepresentableBy.toSingularityAlgebra_surjective` and
   `CategoryTheory.Functor.CorepresentableBy.ker_toSingularityAlgebra`: this map is surjective, and
   the equations of its kernel.
+* `CategoryTheory.Functor.CorepresentableBy.coe_singularityAlgebraPointsEquiv_comp_tmul` and
+  `CategoryTheory.Functor.CorepresentableBy.coeffH1CotangentEquivCharEigenspace_pointsEquiv`: the
+  description of the points of `Sing` is natural in `B` and agrees with that of the first homology.
 
 ## References
 
@@ -106,7 +109,8 @@ theorem mem_range_dualMap_cotangentComplex_iff_mem_coinvariantsKer
     (hI : (presentationRelator f h (baumslagSolitarRelator (q : ℤ) 1)).identityIdeal =
       (presentationExtension f h).ker)
     {φ : Module.Dual A (presentationExtension f h).Cotangent} {z : A ⊗[k] 𝔤[k, H]}
-    (hz : conormalDualMap hI.le φ = Module.Dual.baseChangeLinearMapEquiv z) :
+    (hz : Derivation.cotangentLinearEquiv (conormalDualMap hI.le φ) =
+      Derivation.tangentScalarExtensionEquiv z) :
     φ ∈ LinearMap.range (presentationExtension f h).cotangentComplex.dualMap ↔
       z ∈ Coinvariants.ker (charTwist χ⁻¹ c.adjointRepresentation) := by
   have hΓ : Subgroup.closure {f (.of false), f (.of true)} = ⊤ := by
@@ -145,27 +149,30 @@ private def dualCotangentEquiv :
       A ⊗[k] 𝔤[k, H] :=
   .ofBijective _ (conormalDualMap_bijective (conormalMap_presentationRelator_bijective _
     (identityIdeal_presentationRelator e hc hf hr) hd hA)) ≪≫ₗ
-      (Module.Dual.baseChangeLinearMapEquiv (A := A)).symm
+      Derivation.cotangentLinearEquiv ≪≫ₗ Derivation.tangentScalarExtensionEquiv.symm
 
-private theorem baseChangeLinearMapEquiv_dualCotangentEquiv
+private theorem tangentScalarExtensionEquiv_dualCotangentEquiv
     (φ : Module.Dual A (presentationExtension f (presentationHom_surjective e hc hf)).Cotangent) :
-    Module.Dual.baseChangeLinearMapEquiv (e.dualCotangentEquiv hc hf hr hd hA φ) =
-      conormalDualMap (identityIdeal_presentationRelator e hc hf hr).le φ := by
-  rw [dualCotangentEquiv, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply,
-    LinearEquiv.ofBijective_apply]
+    Derivation.tangentScalarExtensionEquiv (e.dualCotangentEquiv hc hf hr hd hA φ) =
+      Derivation.cotangentLinearEquiv
+        (conormalDualMap (identityIdeal_presentationRelator e hc hf hr).le φ) := by
+  rw [dualCotangentEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    LinearEquiv.apply_symm_apply, LinearEquiv.ofBijective_apply]
 
 /-- The module `H¹(L^∨)`, computed by the presentation of `A` by the coordinate ring of `G × G`, is
 the module of twisted coinvariants. -/
 private def presentationExtensionEquivCoinvariants :
     (presentationExtension f (presentationHom_surjective e hc hf)).H1DualCotangentComplex ≃ₗ[A]
       (charTwist χ⁻¹ c.adjointRepresentation).Coinvariants :=
-  Submodule.Quotient.equiv _ _ (e.dualCotangentEquiv hc hf hr hd hA) (by
+  -- By definition, the coinvariants of `σ` are the quotient by `Representation.Coinvariants.ker σ`.
+  Submodule.Quotient.equiv _ (Coinvariants.ker (charTwist χ⁻¹ c.adjointRepresentation))
+    (e.dualCotangentEquiv hc hf hr hd hA) (by
     have hr1 : f (baumslagSolitarRelator (q : ℤ) 1) = 1 :=
       MonoidHom.mem_ker.1 (hr ▸ Subgroup.subset_normalClosure rfl)
     ext z
     rw [Submodule.mem_map_equiv, mem_range_dualMap_cotangentComplex_iff_mem_coinvariantsKer hf hr1
       hF hτ _ (identityIdeal_presentationRelator e hc hf hr)]
-    rw [← e.baseChangeLinearMapEquiv_dualCotangentEquiv hc hf hr hd hA,
+    rw [← e.tangentScalarExtensionEquiv_dualCotangentEquiv hc hf hr hd hA,
       LinearEquiv.apply_symm_apply])
 
 private theorem presentationExtensionEquivCoinvariants_mk
@@ -189,16 +196,17 @@ def coinvariantsEquivH1DualCotangentComplex :
 
 /-- The isomorphism `coinvariantsEquivH1DualCotangentComplex` for the presentation of `A` by the
 coordinate ring of `G × G`. The class of `z` corresponds to the class of the linear form `φ` on the
-conormal module such that `φ`, as a linear map on the cotangent space at the identity, is `z`. -/
+conormal module such that `φ` and `z` are the same tangent vector at the identity. -/
 theorem coinvariantsEquivH1DualCotangentComplex_mk
     {φ : Module.Dual A (presentationExtension f (presentationHom_surjective e hc hf)).Cotangent}
     {z : A ⊗[k] 𝔤[k, H]}
-    (hz : conormalDualMap (identityIdeal_presentationRelator e hc hf hr).le φ =
-      Module.Dual.baseChangeLinearMapEquiv z) :
+    (hz : Derivation.cotangentLinearEquiv
+      (conormalDualMap (identityIdeal_presentationRelator e hc hf hr).le φ) =
+        Derivation.tangentScalarExtensionEquiv z) :
     e.coinvariantsEquivH1DualCotangentComplex hc hf hr hF hτ hd hA (Coinvariants.mk _ z) =
       (presentationExtension f (presentationHom_surjective e hc hf)).equivH1DualCotangentComplex
         (Submodule.Quotient.mk φ) := by
-  rw [← e.baseChangeLinearMapEquiv_dualCotangentEquiv hc hf hr hd hA,
+  rw [← e.tangentScalarExtensionEquiv_dualCotangentEquiv hc hf hr hd hA,
     EmbeddingLike.apply_eq_iff_eq] at hz
   rw [coinvariantsEquivH1DualCotangentComplex, LinearEquiv.trans_apply,
     EmbeddingLike.apply_eq_iff_eq, LinearEquiv.symm_apply_eq,
@@ -343,6 +351,35 @@ theorem coe_singularityAlgebraPointsEquiv_tmul (B : Type*) [CommRing B] [Algebra
       (b ⊗ₜ ξ) =
         b * x (e.toSingularityAlgebra hc hf hr hF hτ hd hA (SymmetricAlgebra.ι A _ (1 ⊗ₜ ξ))) := by
   simp [singularityAlgebraPointsEquiv]
+
+/-- The linear form of a point of the scheme of singularities is natural in the algebra of
+values. -/
+theorem coe_singularityAlgebraPointsEquiv_comp_tmul {B B' : Type*} [CommRing B] [Algebra k B]
+    [Algebra A B] [IsScalarTower k A B] [CommRing B'] [Algebra k B'] [Algebra A B']
+    [IsScalarTower k A B'] (g : B →ₐ[A] B') (x : TauCeti.Algebra.SingularityAlgebra k A →ₐ[A] B)
+    (b : B') (ξ : 𝔤[k, H]) :
+    (e.singularityAlgebraPointsEquiv hc hf hr hF hτ hd hA B' (g.comp x) :
+      Module.Dual B' (B' ⊗[k] 𝔤[k, H])) (b ⊗ₜ ξ) =
+        b * g ((e.singularityAlgebraPointsEquiv hc hf hr hF hτ hd hA B x :
+          Module.Dual B (B ⊗[k] 𝔤[k, H])) (1 ⊗ₜ ξ)) := by
+  simp
+
+/-- **The points of the scheme of singularities and the fibre agree.** The linear form of a point is
+that of the homology class that `TauCeti.Algebra.SingularityAlgebra.pointsEquiv` gives. -/
+@[simp]
+theorem coeffH1CotangentEquivCharEigenspace_pointsEquiv
+    [hP : TauCeti.Algebra.HasFiniteProjectiveConormal.{v} k A] (B : Type*) [CommRing B]
+    [Algebra k B] [Algebra A B] [IsScalarTower k A B] (P : Algebra.Extension k A)
+    [Algebra.FormallySmooth k P.Ring] (x : TauCeti.Algebra.SingularityAlgebra k A →ₐ[A] B) :
+    e.coeffH1CotangentEquivCharEigenspace hc hf hr hF hτ hd hA B P
+      (TauCeti.Algebra.SingularityAlgebra.pointsEquiv P B x) =
+        e.singularityAlgebraPointsEquiv hc hf hr hF hτ hd hA B x := by
+  have hP' : TauCeti.Algebra.HasFiniteProjectiveConormal.{u} k A :=
+    .of_locally_isStandardSyntomicOfRelativeDimension hA
+  rw [TauCeti.Algebra.SingularityAlgebra.pointsEquiv_universe_eq (hS := hP) (hS' := hP') P B]
+  refine Subtype.ext (TensorProduct.AlgebraTensorModule.curry_injective <|
+    LinearMap.ext_ring <| LinearMap.ext fun ξ ↦ ?_)
+  simp
 
 private theorem surjective_comp_mk :
     Function.Surjective

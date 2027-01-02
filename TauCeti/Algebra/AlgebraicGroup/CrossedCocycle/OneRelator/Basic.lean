@@ -190,7 +190,8 @@ private theorem ofHom_presentationHom :
   refine (corepresentableByTensorProduct f ρ).homEquiv.injective <|
     (corepresentableByTensorProduct_homEquiv _).trans <| ext_freeGroup fun b ↦ ?_
   refine .trans ?_ (crossedCocycleFunctor.homEquiv_comapHom_apply _ e f _ _).symm
-  rw [hc, ofFreeGroup_of]
+  rw [hc, ofFreeGroup_of, CommAlgCat.hom_ofHom]
+  -- The goal has the algebra `A` as `CommAlgCat.of k A`, which is `A` by definition.
   exact pairPointEquiv_presentationHom c b
 
 variable (hf : Function.Surjective f)
@@ -203,8 +204,8 @@ coordinate ring of `G × G` to `A` is the ideal of the locus where `r` has the v
 theorem ker_presentationHom {r : FreeGroup Bool} (hr : f.ker = Subgroup.normalClosure {r}) :
     RingHom.ker (presentationHom f c : H ⊗[k] H →+* A) = (relatorPoint f ρ r).identityIdeal := by
   let E := corepresentableByTensorProduct f ρ
-  refine (congrArg (fun g : .of k (H ⊗[k] H) ⟶ A ↦ RingHom.ker (g.hom : H ⊗[k] H →+* A))
-    (ofHom_presentationHom e hc)).trans <| (crossedCocycleFunctor.ker_comapHom _ _ _
+  rw [← CommAlgCat.hom_ofHom (presentationHom f c), ofHom_presentationHom e hc]
+  refine (crossedCocycleFunctor.ker_comapHom _ _ _
       (HopfAlgebra.pointsCorepresentableBy H) hf E hr e).trans ?_
   refine (crossedCocycleFunctor.relatorIdeal_pointsFunctor _ _ _ E
     (Algebra.adjoin_univ k H)).trans ?_
@@ -218,12 +219,11 @@ theorem ker_presentationHom {r : FreeGroup Bool} (hr : f.ker = Subgroup.normalCl
 /-- The scheme of crossed cocycles of a group with two generators is a closed subscheme of
 `G × G`. -/
 theorem presentationHom_surjective : Function.Surjective (presentationHom f c) := by
-  have h := crossedCocycleFunctor.surjective_of_homEquiv_apply_eq _ _ _ _ _
+  rw [← CommAlgCat.hom_ofHom (presentationHom f c), ofHom_presentationHom e hc]
+  exact crossedCocycleFunctor.surjective_of_homEquiv_apply_eq _ _ _ _ _
     (corepresentableByTensorProduct f ρ) e
     (crossedCocycleFunctor.homEquiv_comapHom_apply _ e f fun _ ↦ rfl)
     (fun _ _ _ hg ↦ AlgHom.mapValue_injective hg) hf
-  exact (congrArg (fun g : .of k (H ⊗[k] H) ⟶ A ↦ Function.Surjective g.hom)
-    (ofHom_presentationHom e hc)).mpr h
 
 end Universal
 

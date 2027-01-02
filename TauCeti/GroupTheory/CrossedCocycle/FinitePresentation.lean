@@ -305,7 +305,7 @@ theorem ker_comapHom {A : CommAlgCat.{v} k}
       (E'.homEquiv_uniqueUpToIso_hom R)
   have h' := congrArg (fun g : T ⟶ .of k (T ⧸ relatorIdeal P _ _ e E rels) ↦
     RingHom.ker (g.hom : T →+* T ⧸ relatorIdeal P _ _ e E rels)) h
-  rw [CommAlgCat.hom_quotientMk] at h'
+  rw [CommAlgCat.hom_quotientMk, CommAlgCat.hom_comp] at h'
   exact (RingHom.ker_comp_of_injective _
     (CommAlgCat.algEquivOfIso (E'.uniqueUpToIso R)).injective).symm.trans (h'.trans Ideal.mk_ker)
 

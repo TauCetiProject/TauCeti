@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CrossedCocycle.Deformation
 public import TauCeti.Algebra.AlgebraicGroup.CrossedCocycle.OneRelator.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Conormal
-public import TauCeti.LinearAlgebra.Dual.BaseChange
 public import TauCeti.RingTheory.Extension.Cotangent.Projective
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Kaehler
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Product.Basic
@@ -27,9 +26,9 @@ A linear form on `I/I²` is then given by an element of `A ⊗ 𝔤`, because `I
 functions `x - ε(x)` at the value of the relator. A linear form on `A ⊗ Ω` is a deformation of `c`
 to a crossed cocycle over `A[ε]` of the *free* group. Such a deformation has the values
 `(1 + ε z(w)) c(w)`, where `z` is a one-cocycle of the free group for the adjoint representation of
-`c`, by `TauCeti.CrossedCocycle.exists_infinitesimalDeformation_eq_iff`. It is determined by its
-values `v` at the two generators. The value of `z` at `r` is the Fox derivative of `r` at `v`. So
-the dual of the differential is the Fox derivative of the relator.
+`c`, by `TauCeti.CrossedCocycle.exists_infinitesimalDeformation_freeCocycle_eq_iff`. It is
+determined by its values `v` at the two generators. The value of `z` at `r` is the Fox derivative of
+`r` at `v`. So the dual of the differential is the Fox derivative of the relator.
 
 If `G` is smooth, then `Ω` is the sum of two copies of the base change of `ω`. If moreover `A` is
 locally standard syntomic of the same relative dimension as `G`, then `I/I²` is the base change of
@@ -167,58 +166,56 @@ local notation "𝔤" => Module.Dual k (CotangentSpace k H)
 values of a deformation `w ↦ (1 + ε z(w)) c(w)`. -/
 private theorem exists_forall_pairPointEquiv_eq {Φ : H ⊗[k] H →ₐ[k] TrivSqZeroExt A A}
     (hΦ : (TrivSqZeroExt.fstHom k A A).comp Φ = presentationHom f c) :
-    ∃ v : Bool → A ⊗[k] 𝔤, ∀ b, infinitesimalDeformation f c v (.of b) = pairPointEquiv Φ b := by
-  obtain ⟨v, hv⟩ := exists_infinitesimalDeformation_eq_iff (f := f) (c := c)
+    ∃ v : Bool → A ⊗[k] 𝔤, ∀ b, infinitesimalDeformation f c _
+      (Representation.freeCocycle_mul (c.adjointRepresentation.comp f) v) (.of b) =
+        pairPointEquiv Φ b := by
+  obtain ⟨v, hv⟩ := exists_infinitesimalDeformation_freeCocycle_eq_iff (f := f) (c := c)
     (c' := ofFreeGroup (pairPointEquiv Φ)) |>.2 fun b ↦ by
       rw [ofFreeGroup_of, ← pairPointEquiv_comp, hΦ, pairPointEquiv_presentationHom]
   exact ⟨v, fun b ↦ by rw [hv, ofFreeGroup_of]⟩
 
-/-- Let the linear form `ψ` on `A ⊗ Ω` be the derivation that corresponds to a deformation with
-values `v` at the generators. Then the restriction of `ψ` to the conormal module is the value at the
-relator of the one-cocycle with values `v` at the generators. -/
+/-- Let the linear form `ψ` on `A ⊗ Ω` be the derivation that corresponds to the deformation of `c`
+for a one-cocycle `z`. Then the restriction of `ψ` to the conormal module is the value of `z` at the
+relator. -/
 private theorem conormalDualMap_dualMap_cotangentComplex
     (h : Function.Surjective (presentationHom f c)) {r : FreeGroup Bool}
     (hr : (presentationRelator f h r).identityIdeal ≤ (presentationExtension f h).ker)
-    {Φ : (presentationExtension f h).Ring →ₐ[k] TrivSqZeroExt A A} {v : Bool → A ⊗[k] 𝔤}
-    (hv : AlgHom.mapValue Φ (presentationRelator f h r) = infinitesimalDeformation f c v r)
+    {Φ : (presentationExtension f h).Ring →ₐ[k] TrivSqZeroExt A A} {z : FreeGroup Bool → A ⊗[k] 𝔤}
+    {hz : ∀ w w', z (w * w') = c.adjointRepresentation.comp f w (z w') + z w}
+    (hv : AlgHom.mapValue Φ (presentationRelator f h r) = infinitesimalDeformation f c z hz r)
     {ψ : Module.Dual A (presentationExtension f h).CotangentSpace}
     (hψ : ∀ x, ψ (1 ⊗ₜ KaehlerDifferential.D k (presentationExtension f h).Ring x) = (Φ x).snd) :
-    conormalDualMap hr ((presentationExtension f h).cotangentComplex.dualMap ψ) =
-      Module.Dual.baseChangeLinearMapEquiv
-        (Representation.freeCocycle (c.adjointRepresentation.comp f) v r) := by
-  refine LinearMap.ext fun t ↦ ?_
-  obtain ⟨x, rfl⟩ := cotangentMap_surjective k H t
+    cotangentLinearEquiv (conormalDualMap hr ((presentationExtension f h).cotangentComplex.dualMap
+      ψ)) = tangentScalarExtensionEquiv (z r) := by
   -- By definition, `presentationRelator f h r` is `relatorPoint f ρ r`.
   have hc : c (f r) = 1 :=
     identityIdeal_relatorPoint_le_iff.1 (hr.trans_eq (ker_presentationExtension h))
   rw [infinitesimalDeformation_apply, hc, _root_.map_one, mul_one] at hv
+  ext x
+  apply (CounitAlgebra.algEquivSelf k H A).injective
   -- The value of the deformation at `r` is `1 + ε z(r)`, and its infinitesimal part is `z(r)`.
-  have h2 : TrivSqZeroExt.snd ((AlgHom.mapValue Φ (presentationRelator f h r)).ofConv x) = _ :=
-    hv ▸ LinearMap.congr_fun (sndHom_comp_dualNumberPoint _) x
-  -- Both identifications of `A ⊗ 𝔤` with the linear maps `ω → A` send `a ⊗ φ` to `a • φ`.
-  have h3 (z : A ⊗[k] 𝔤) : dualTensorHom k (CotangentSpace k H) A (TensorProduct.comm k A 𝔤 z) =
-      Module.Dual.baseChangeLinearMapEquiv z := by
-    induction z using TensorProduct.inductionOn with
-    | add _ _ hz hw => simp only [map_add, hz, hw]
-    | tmul a φ => ext; simp [Algebra.smul_def, mul_comm]
-  have h4 (z : A ⊗[k] 𝔤) : CounitAlgebra.algEquivSelf k H A (tangentScalarExtensionEquiv z x) =
-      Module.Dual.baseChangeLinearMapEquiv z (cotangentMap k H x) := by
-    rw [tangentScalarExtensionEquiv_eq_dualTensorHom, algEquivSelf_cotangentLinearEquiv_apply, h3]
-  rw [conormalDualMap_apply_cotangentMap, ← h4, LinearMap.dualMap_apply,
-    Algebra.Extension.cotangentComplex_mk, map_sub, Derivation.map_algebraMap, sub_zero, hψ]
-  simpa [AlgHom.mapValue_apply] using h2
+  have h2 : (Φ ((presentationRelator f h r).ofConv x)).snd =
+      CounitAlgebra.algEquivSelf k H A (tangentScalarExtensionEquiv (z r) x) := by
+    rw [← AlgHom.comp_apply, ← ofConv_toConv (Φ.comp _), ← AlgHom.mapValue_apply, hv,
+      dualNumberPoint_apply, TrivSqZeroExt.snd_add, TrivSqZeroExt.snd_inl, TrivSqZeroExt.snd_inr,
+      zero_add]
+  rw [algEquivSelf_cotangentLinearEquiv_apply, conormalDualMap_apply_cotangentMap,
+    LinearMap.dualMap_apply, Algebra.Extension.cotangentComplex_mk, map_sub,
+    Derivation.map_algebraMap, sub_zero, hψ, h2]
 
 /-- **The dual of the differential is the Fox derivative of the relator.** Let `Spec A` be the locus
 in `G × G` where the relator `r` has the value one, and let `I` be the kernel of the presentation of
 `A`. A linear form on `I/I²` is the restriction of a linear form on `A ⊗ Ω` if and only if it is the
-value at `r` of a one-cocycle of the free group, for the adjoint representation of `c`. -/
+value at `r` of a one-cocycle of the free group, for the adjoint representation of `c`. Here linear
+maps `ω → A` and elements of `A ⊗ 𝔤` are compared as tangent vectors at the identity with values
+in `A`. -/
 theorem mem_range_dualMap_cotangentComplex_iff
     (h : Function.Surjective (presentationHom f c)) {r : FreeGroup Bool}
     (hI : (presentationRelator f h r).identityIdeal = (presentationExtension f h).ker)
     (ω : Module.Dual A (presentationExtension f h).Cotangent) :
     ω ∈ LinearMap.range (presentationExtension f h).cotangentComplex.dualMap ↔
-      ∃ v : Bool → A ⊗[k] 𝔤, conormalDualMap hI.le ω =
-        Module.Dual.baseChangeLinearMapEquiv
+      ∃ v : Bool → A ⊗[k] 𝔤, cotangentLinearEquiv (conormalDualMap hI.le ω) =
+        tangentScalarExtensionEquiv
           (Representation.freeCocycle (c.adjointRepresentation.comp f) v r) := by
   constructor
   · rintro ⟨ψ, rfl⟩
@@ -233,7 +230,8 @@ theorem mem_range_dualMap_cotangentComplex_iff
       (mapValue_relatorPoint hv r) fun x ↦
         (derivationToTrivSqZeroExtEquivLift_apply_snd D x).symm⟩
   · rintro ⟨v, hv⟩
-    obtain ⟨Φ, hΦ⟩ := pairPointEquiv.surjective fun b ↦ infinitesimalDeformation f c v (.of b)
+    obtain ⟨Φ, hΦ⟩ := pairPointEquiv.surjective fun b ↦ infinitesimalDeformation f c _
+      (Representation.freeCocycle_mul (c.adjointRepresentation.comp f) v) (.of b)
     have hΦ' : (TrivSqZeroExt.fstHom k A A).comp Φ = presentationHom f c :=
       pairPointEquiv.injective <| funext fun b ↦ by
         rw [pairPointEquiv_comp, hΦ, mapValue_fstHom_infinitesimalDeformation,
@@ -241,7 +239,8 @@ theorem mem_range_dualMap_cotangentComplex_iff
     let D : Derivation k (presentationExtension f h).Ring A :=
       (derivationToTrivSqZeroExtEquivLift k (presentationExtension f h).Ring A).symm
         ⟨Φ, hΦ'.trans (toAlgHom_presentationExtension h).symm⟩
-    refine ⟨D.liftKaehlerDifferential.liftBaseChange A, conormalDualMap_injective hI ?_⟩
+    refine ⟨D.liftKaehlerDifferential.liftBaseChange A,
+      conormalDualMap_injective hI (cotangentLinearEquiv.injective ?_)⟩
     rw [hv]
     -- By definition, `presentationRelator f h r` is `relatorPoint f ρ r`.
     refine conormalDualMap_dualMap_cotangentComplex h hI.le (Φ := Φ)

@@ -108,7 +108,7 @@ theorem conormalMap_bijective (h : δ.identityIdeal = P.ker)
     have := Module.free_of_flat_of_isLocalRing (R := Localization.AtPrime m)
       (P := LocalizedModule.AtPrime m (A ⊗[k] CotangentSpace k H))
     have hs := LocalizedModule.map_surjective m.primeCompl _ (conormalMap_surjective h)
-    hs.bijective_of_finrank_le (hr m)
+    hs.bijective_of_finrank_le (by simpa only [Module.rankAtStalk] using hr m)
 
 /-- **The dual of the conormal map.** It sends a linear form `φ` on the conormal module `I/I²` to
 the linear map on the cotangent space `ω` at the identity that sends the class of `x` to the value
