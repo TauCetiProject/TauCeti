@@ -44,7 +44,10 @@ self-dual Haar measures and Fourier inversion on these spaces.
   `-ν(ψ) ≤ m`.
 * `AddChar.conductorExponent_eq_iff`: `ν(ψ) = n` exactly when `ψ` is trivial on `P ^ (-n)` and
   nontrivial on `P ^ (-n - 1)`.
-* `AddChar.conductorExponent_mulShift`: `ν(ψ_b) = ν(ψ) + v_K(b)`.
+* `AddChar.conductorExponent_mulShift`: `ν(ψ_b) = ν(ψ) + v_K(b)`, and
+  `AddChar.exists_conductorExponent_mulShift_eq_zero`: some `ψ_b` has conductor exponent `0`.
+* `AddChar.exists_mulShift_integer_eq_one_and_inv_uniformizer_mul_ne_one`: some `ψ_b` is
+  trivial on `O` and nontrivial on `π⁻¹ O`, for a uniformizer `π`.
 * `AddChar.forall_mul_eq_one_iff_valuation_le`: the annihilator of `P ^ m` under `ψ (x * y)` is
   `P ^ (-ν(ψ) - m)`.
 * `AddChar.forall_dotProduct_eq_one_iff_forall_valuation_le` and
@@ -78,11 +81,26 @@ variable (ψ : AddChar K M) in
 `ψ` is trivial on the fractional ideal `P ^ (-ν(ψ))` and nontrivial on `P ^ (-ν(ψ) - 1)`, where
 `P ^ m = {x | valuation K x ≤ uniformizer K ^ m}`. This characterization
 (`AddChar.conductorExponent_eq_iff`) holds when `ψ` is nontrivial and trivial on a neighbourhood
-of `0`; otherwise the value is meaningless. -/
+of `0`; otherwise the value is `0` (`AddChar.conductorExponent_one`,
+`AddChar.conductorExponent_eq_zero_of_notMem_nhds_zero`). -/
 def conductorExponent : ℤ :=
   -sInf {m : ℤ | ∀ x : K, valuation K x ≤ uniformizer K ^ m → ψ x = 1}
 
 variable {ψ : AddChar K M}
+
+/-- By convention, the trivial character has conductor exponent `0`. -/
+@[simp]
+theorem conductorExponent_one : (1 : AddChar K M).conductorExponent = 0 := by
+  simp [conductorExponent]
+
+/-- By convention, a character that is not trivial on any neighbourhood of `0` has conductor
+exponent `0`. -/
+theorem conductorExponent_eq_zero_of_notMem_nhds_zero (h : {x | ψ x = 1} ∉ 𝓝 (0 : K)) :
+    ψ.conductorExponent = 0 := by
+  have he : {m : ℤ | ∀ x : K, valuation K x ≤ uniformizer K ^ m → ψ x = 1} = ∅ :=
+    Set.eq_empty_of_forall_notMem fun m hm ↦ h (Filter.mem_of_superset
+      ((hasBasis_nhds_zero_valuation_le_uniformizer_zpow K).mem_of_mem (i := m) trivial) hm)
+  rw [conductorExponent, he, Int.csInf_empty, neg_zero]
 
 /-- A nontrivial additive character of `K` which is trivial on a neighbourhood of `0` is trivial
 on the fractional ideal `P ^ m` exactly when `-ν(ψ) ≤ m`. -/
@@ -169,6 +187,38 @@ theorem conductorExponent_mulShift (h0 : {x | ψ x = 1} ∈ 𝓝 (0 : K)) (h1 : 
   have h₁ := (key (-(ψ.mulShift (b : K)).conductorExponent)).1 le_rfl
   have h₂ := (key (-ψ.conductorExponent - (normalizedValuation K b).toAdd)).2 (by omega)
   omega
+
+/-- Some shift `x ↦ ψ (b * x)` of an additive character has conductor exponent `0`. For the trivial
+character and for characters that are not trivial on any neighbourhood of `0`, the conductor
+exponent is `0` by convention. -/
+theorem exists_conductorExponent_mulShift_eq_zero (ψ : AddChar K M) :
+    ∃ b : Kˣ, (ψ.mulShift (b : K)).conductorExponent = 0 := by
+  by_cases hψ : ψ.conductorExponent = 0
+  · exact ⟨1, by rwa [Units.val_one, mulShift_one]⟩
+  have h1 : ψ ≠ 1 := by
+    rintro rfl
+    exact hψ conductorExponent_one
+  have h0 : {x | ψ x = 1} ∈ 𝓝 (0 : K) :=
+    not_imp_comm.1 conductorExponent_eq_zero_of_notMem_nhds_zero hψ
+  obtain ⟨b, hb⟩ := normalizedValuation_surjective (K := K) (.ofAdd (-ψ.conductorExponent))
+  exact ⟨b, by rw [conductorExponent_mulShift h0 h1, hb, toAdd_ofAdd, add_neg_cancel]⟩
+
+/-- Some shift `x ↦ ψ (b * x)` of a nontrivial additive character which is trivial on a
+neighbourhood of `0` is trivial on `𝒪[K]` and nontrivial on `π⁻¹ 𝒪[K]`, for a uniformizer `π`. -/
+theorem exists_mulShift_integer_eq_one_and_inv_uniformizer_mul_ne_one
+    (h0 : {x | ψ x = 1} ∈ 𝓝 (0 : K)) (h1 : ψ ≠ 1) {π : Kˣ} (hπ : IsUniformizer K π) :
+    ∃ b : Kˣ, (∀ x : 𝒪[K], ψ.mulShift (b : K) (algebraMap 𝒪[K] K x) = 1) ∧
+      ∃ x : 𝒪[K], ψ.mulShift (b : K) ((π : K)⁻¹ * algebraMap 𝒪[K] K x) ≠ 1 := by
+  obtain ⟨b, hb⟩ := ψ.exists_conductorExponent_mulShift_eq_zero
+  obtain ⟨h, y, hy, hy1⟩ := (conductorExponent_eq_iff (setOf_mulShift_eq_one_mem_nhds_zero h0 _)
+    ((ψ.mulShift_unit_eq_one_iff b.isUnit).not.2 h1)).1 hb
+  refine ⟨b, fun x ↦ h _ ?_, ?_⟩
+  · rw [neg_zero, zpow_zero, Algebra.algebraMap_ofSubring]
+    exact (Valuation.mem_integer_iff _ _).1 x.property
+  have hπy := (valuation_mul_le_uniformizer_zpow_iff π y _).2 hy
+  rw [(isUniformizer_def π).1 hπ, toAdd_ofAdd, neg_zero, zero_sub, neg_add_cancel, zpow_zero] at hπy
+  refine ⟨⟨π * y, (Valuation.mem_integer_iff _ _).2 hπy⟩, ?_⟩
+  rwa [Algebra.algebraMap_ofSubring, Subring.subtype_apply, inv_mul_cancel_left₀ π.ne_zero]
 
 /-- **Duality of fractional ideals.** For a nontrivial additive character `ψ` of `K` which is
 trivial on a neighbourhood of `0`, the annihilator of `P ^ m` under the pairing `ψ (x * y)` is

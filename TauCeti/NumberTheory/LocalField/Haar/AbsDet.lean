@@ -26,6 +26,8 @@ powers are continuous. At diagonal matrices of powers of a uniformizer they are 
 ## Main results
 
 * `Matrix.GeneralLinearGroup.absDet_eq_one_of_mem_integralGL`: `|det k| = 1` for `k ∈ GL_ι(𝒪[F])`.
+* `Matrix.GeneralLinearGroup.absDet_diagonal_mulSingle_pow`: `|det d| = q ^ (-m)` for
+  `d = diag(1, …, ϖ ^ m, …, 1)`.
 * `Matrix.GeneralLinearGroup.continuous_absDet_cpow`: `g ↦ |det g| ^ s` is continuous.
 * `Matrix.GeneralLinearGroup.absDet_diagonal_zpow_cpow`: the powers of `|det diag(π ^ aᵢ)|`.
 -/
@@ -46,6 +48,13 @@ theorem absDet_eq_one_of_mem_integralGL {k : GL ι F} (hk : k ∈ integralGL �
   obtain ⟨k, rfl⟩ := hk
   rw [absDet_apply, GeneralLinearGroup.map_det, Algebra.algebraMap_ofSubring]
   exact Units.distribHaarChar_map_subtype_eq_one _
+
+/-- The modulus of `diag(1, …, ϖ ^ m, …, 1)`, for a uniformizer `ϖ`, is `q ^ (-m)`, where `q` is the
+number of elements of the residue field. -/
+theorem absDet_diagonal_mulSingle_pow {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ) (i : ι) (m : ℕ) :
+    absDet (GeneralLinearGroup.diagonal (Pi.mulSingle i (ϖ ^ m))) =
+      ((Nat.card 𝓀[F] : ℝ≥0) ^ m)⁻¹ := by
+  rw [absDet_apply, det_diagGL_mulSingle, map_pow, distribHaarChar_of_isUniformizer hϖ, inv_pow]
 
 /-- The function `g ↦ |det g| ^ s` is continuous on `GL_ι(F)`, for every complex `s`. -/
 theorem continuous_absDet_cpow (s : ℂ) :

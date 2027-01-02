@@ -20,7 +20,8 @@ import TauCeti.Topology.Algebra.Module.ModuleTopology
 a linear automorphism of a finite-dimensional vector space over a locally compact second
 countable field, with the module topology and its Borel measurable structure: the scaling
 factor is the Haar character of the inverse determinant. The corresponding change of variables in
-an integral is `LinearEquiv.integral_comp_addHaar`.
+an integral is `LinearEquiv.integral_comp_addHaar`, and `LinearEquiv.setIntegral_comp_addHaar` for
+the integral over a set.
 `LinearEquiv.measurePreserving_addHaar_of_distribHaarChar_det_eq_one` gives invariance when the
 determinant has Haar character one, in particular when it squares to one by
 `LinearEquiv.measurePreserving_addHaar_of_det_sq_eq_one`.
@@ -29,7 +30,8 @@ applies this to left-separating forms using `TauCeti.BilinForm.IsIsometry.det_sq
 
 For right multiplication by `g ∈ GLₙ(K)` on `m × n` matrices, whose determinant is `(det g) ^ m`,
 the pushforward is `Matrix.GeneralLinearGroup.map_mul_right_addHaar` and the change of variables in
-an integral is `Matrix.GeneralLinearGroup.integral_comp_mul_right_addHaar`.
+an integral is `Matrix.GeneralLinearGroup.integral_comp_mul_right_addHaar`. For the action of `g` on
+column vectors it is `Matrix.GeneralLinearGroup.setIntegral_comp_smul_addHaar`.
 
 ## References
 
@@ -79,17 +81,26 @@ theorem map_addHaar_eq_smul (e : V ≃ₗ[K] V) (μ : Measure V) [μ.IsAddHaarMe
     ← Measure.map_map (measurable_const_smul g) c.continuous.measurable]
   exact hg
 
+/-- **Change of variables for a linear automorphism in an integral over a set**: substituting `e x`
+for `x` in the integral of a function over a set `s`, with respect to an additive Haar measure,
+divides it by the Haar character of the determinant of `e`. -/
+theorem setIntegral_comp_addHaar {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (e : V ≃ₗ[K] V) (μ : Measure V) [μ.IsAddHaarMeasure] (f : V → E) (s : Set V) :
+    ∫ x in e ⁻¹' s, f (e x) ∂μ = (distribHaarChar K e.det)⁻¹ • ∫ x in s, f x ∂μ := by
+  have he : MeasurableEmbedding e := by
+    simpa only [ContinuousLinearEquiv.coe_toHomeomorph,
+      LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology] using
+      e.toContinuousLinearEquivOfIsModuleTopology.toHomeomorph.measurableEmbedding
+  rw [← he.setIntegral_map, map_addHaar_eq_smul, Measure.restrict_smul,
+    integral_smul_nnreal_measure, map_inv]
+
 /-- **Change of variables for a linear automorphism**: substituting `e x` for `x` in an integral
 with respect to an additive Haar measure divides it by the Haar character of the determinant of
 `e`. -/
 theorem integral_comp_addHaar {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (e : V ≃ₗ[K] V) (μ : Measure V) [μ.IsAddHaarMeasure] (f : V → E) :
     ∫ x, f (e x) ∂μ = (distribHaarChar K e.det)⁻¹ • ∫ x, f x ∂μ := by
-  rw [← map_inv, ← integral_smul_nnreal_measure, ← map_addHaar_eq_smul]
-  simpa only [ContinuousLinearEquiv.coe_toHomeomorph,
-    LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology] using
-    (e.toContinuousLinearEquivOfIsModuleTopology.toHomeomorph.measurableEmbedding.integral_map
-      f).symm
+  simpa using e.setIntegral_comp_addHaar μ f Set.univ
 
 /-- A linear automorphism whose determinant has Haar character one preserves additive Haar
 measure on a finite-dimensional vector space over a locally compact second countable field,
@@ -135,6 +146,20 @@ theorem integral_comp_mul_right_addHaar {E : Type*} [NormedAddCommGroup E] [Norm
       (distribHaarChar K (det g) ^ Fintype.card m)⁻¹ • ∫ x, f x ∂μ := by
   simpa only [mulRightMatrixLinearEquiv_apply, det_mulRightMatrixLinearEquiv, map_pow] using
     (mulRightMatrixLinearEquiv m K g).integral_comp_addHaar μ f
+
+omit [Fintype m] [MeasurableSpace (Matrix m n K)] [BorelSpace (Matrix m n K)] in
+/-- **Change of variables for the action of `GLₙ(K)` on column vectors**: substituting `g x` for `x`
+in the integral of a function over a set `s ⊆ Kⁿ` divides it by `|det g|`. -/
+theorem setIntegral_comp_smul_addHaar {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [MeasurableSpace (n → K)] [BorelSpace (n → K)] (g : GL n K) (μ : Measure (n → K))
+    [μ.IsAddHaarMeasure] (f : (n → K) → E) (s : Set (n → K)) :
+    ∫ x in (g • ·) ⁻¹' s, f (g • x) ∂μ = (distribHaarChar K (det g))⁻¹ • ∫ x in s, f x ∂μ := by
+  -- the linear automorphism `x ↦ g x`
+  obtain ⟨e, rfl⟩ := (Pi.basisFun K n).toGL.surjective g
+  have he : ⇑e = ((Pi.basisFun K n).toGL e • ·) := funext fun x ↦ by
+    rw [Units.smul_def, smul_eq_mulVec, Module.Basis.val_toGL_basisFun_mulVec]
+  rw [Module.Basis.det_toGL, ← he]
+  simpa only [he] using e.setIntegral_comp_addHaar μ f s
 
 end Matrix.GeneralLinearGroup
 

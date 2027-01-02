@@ -37,8 +37,10 @@ theory of orthogonal polynomials on the unit circle; this file gives its algebra
   `q * reflect N (q.map conj)` by `C (c * conj c)`.
 * `Polynomial.coeff_sub_eq_conj_coeff_of_reflect_map_conj_eq`: if `reflect N (P.map conj) = P`,
   then `P.coeff (N - i) = conj (P.coeff i)` for `i ≤ N`.
-* `Polynomial.isRoot_inv_conj_of_reflect_map_conj_eq`: if moreover `P.natDegree ≤ N`, then the
-  roots of `P` come in pairs `ζ`, `(conj ζ)⁻¹`.
+* `Polynomial.roots_map_inv_conj_of_reflect_map_conj_eq_C_mul`: if `P.natDegree ≤ N` and
+  `reflect N (P.map conj)` is a multiple of `P` by a constant, then the multiset of roots of `P` is
+  stable under `ζ ↦ (conj ζ)⁻¹`, and `Polynomial.isRoot_inv_conj_of_reflect_map_conj_eq`: if the
+  two are equal, then the roots of `P` come in pairs `ζ`, `(conj ζ)⁻¹`.
 * `TauCeti.eval_reversedPoly_of_ne_zero`: for `p.natDegree ≤ n` and `x ≠ 0`,
   `reversedPoly n p` takes the value `x ^ n * conj (p ((conj x)⁻¹))` at `x`.
 * `TauCeti.reversedPoly_reversedPoly`: the reversal of a fixed degree is an involution.
@@ -98,16 +100,35 @@ theorem coeff_sub_eq_conj_coeff_of_reflect_map_conj_eq {N : ℕ} {P : ℂ[X]}
   conv_lhs => rw [← h]
   rw [coeff_reflect, revAt_le (Nat.sub_le N i), Nat.sub_sub_self hi, coeff_map]
 
+/-- If the conjugate reflection of a complex polynomial `P` of degree at most `N` is a multiple of
+`P` by a constant, then the multiset of roots of `P` is stable under `ζ ↦ (conj ζ)⁻¹`. -/
+theorem roots_map_inv_conj_of_reflect_map_conj_eq_C_mul {N : ℕ} {P : ℂ[X]} {c : ℂ}
+    (hP : P.natDegree ≤ N) (h : reflect N (P.map (starRingEnd ℂ)) = C c * P) :
+    P.roots.map (fun ζ ↦ (conj ζ)⁻¹) = P.roots := by
+  have hinv : Function.Involutive fun ζ : ℂ ↦ (conj ζ)⁻¹ := fun ζ ↦ by simp
+  rcases eq_or_ne P 0 with rfl | hP0
+  · simp
+  have hc : c ≠ 0 := by
+    rintro rfl
+    rw [C_0, zero_mul, reflect_eq_zero_iff] at h
+    exact Polynomial.map_ne_zero hP0 h
+  ext ζ
+  rw [← hinv ζ, Multiset.count_map_eq_count' _ _ hinv.injective, hinv ζ, count_roots, count_roots]
+  rcases eq_or_ne ζ 0 with rfl | hζ
+  · simp
+  rw [← rootMultiplicity_C_mul (p := P) (x := ζ) hc, ← h,
+    rootMultiplicity_reflect_eq_inv _ (by rwa [natDegree_map]) hζ,
+    eq_rootMultiplicity_map (starRingEnd ℂ).injective (conj ζ)⁻¹, map_inv₀, starRingEnd_self_apply]
+
 /-- The roots of a complex polynomial `P` of degree at most `N` with
 `reflect N (P.map conj) = P` come in pairs `ζ`, `(conj ζ)⁻¹`. -/
 theorem isRoot_inv_conj_of_reflect_map_conj_eq {N : ℕ} {P : ℂ[X]} (hP : P.natDegree ≤ N)
     (h : reflect N (P.map (starRingEnd ℂ)) = P) {ζ : ℂ} (hζ : P.IsRoot ζ) :
     P.IsRoot (conj ζ)⁻¹ := by
-  rcases eq_or_ne ζ 0 with rfl | hζ0
-  · simpa using hζ
-  rw [← h, isRoot_reflect_inv_iff _ (by rwa [natDegree_map]) ((_root_.map_ne_zero _).2 hζ0),
-    isRoot_map_iff (starRingEnd ℂ).injective]
-  exact hζ
+  rcases eq_or_ne P 0 with rfl | hP0
+  · simp
+  rw [← mem_roots hP0, ← roots_map_inv_conj_of_reflect_map_conj_eq_C_mul (c := 1) hP (by simpa)]
+  exact Multiset.mem_map_of_mem _ ((mem_roots hP0).2 hζ)
 
 end Polynomial
 
