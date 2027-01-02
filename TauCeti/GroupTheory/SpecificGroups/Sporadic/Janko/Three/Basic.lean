@@ -43,6 +43,8 @@ and the surjection is not shown to be injective.
   has order `19`.
 * `TauCeti.Sporadic.J3.aImage`, `TauCeti.Sporadic.J3.bImage`: the generators as functions on the
   numbers of the points, in the form the kernel evaluates.
+* `TauCeti.Sporadic.J3.aImage_aImage`, `TauCeti.Sporadic.J3.iterate_three_bImage`: on the numbers
+  of the points, `aImage` is an involution and the third iterate of `bImage` is the identity.
 * `TauCeti.Sporadic.J3.presentationImage`: the images of the presentation generators.
 * `TauCeti.Sporadic.J3.lift_presentationImage_toFreeGroup_eq_one`: every transcribed relator of
   the presentation of `J₃` holds at those images.
@@ -813,6 +815,41 @@ theorem orderOf_b : orderOf b = 3 :=
 theorem orderOf_a_mul_b : orderOf (a * b) = 19 :=
   have : Fact (Nat.Prime 19) := ⟨by decide⟩
   orderOf_eq_prime relator3 (DFunLike.ne_iff.mpr ⟨0, by decide +kernel⟩)
+
+/-! ### The generators on the numbers of the points
+
+A number below `6156` is the number of a point, so the orders of the generators give relations
+between `aImage` and `bImage` there. -/
+
+/-- The values of `aImage` are numbers of points. -/
+theorem aImage_lt (k : ℕ) : aImage k < 6156 := by
+  -- `aImage` calls `Nat.mod`, the function behind `%`
+  have hmod (m n : ℕ) : Nat.mod m n = m % n := rfl
+  rw [aImage, Nat.force_eq, hmod]
+  exact Nat.mod_lt _ (by norm_num)
+
+/-- The values of `bImage` are numbers of points. -/
+theorem bImage_lt (k : ℕ) : bImage k < 6156 := by
+  -- `bImage` calls `Nat.mod`, the function behind `%`
+  have hmod (m n : ℕ) : Nat.mod m n = m % n := rfl
+  rw [bImage, Nat.force_eq, hmod]
+  exact Nat.mod_lt _ (by norm_num)
+
+/-- The generator `a` is an involution on the numbers of the points. -/
+theorem aImage_aImage {k : ℕ} (hk : k < 6156) : aImage (aImage k) = k := by
+  have h := congrArg (fun σ : Equiv.Perm (Fin 6156) ↦ (σ ⟨k, hk⟩ : ℕ)) (pow_orderOf_eq_one a)
+  simpa only [orderOf_a, pow_two, Equiv.Perm.mul_apply, Equiv.Perm.one_apply, a_apply_val] using h
+
+/-- The third iterate of the generator `b` fixes the numbers of the points. -/
+theorem iterate_three_bImage {k : ℕ} (hk : k < 6156) : bImage^[3] k = k := by
+  have h := congrArg (fun σ : Equiv.Perm (Fin 6156) ↦ (σ ⟨k, hk⟩ : ℕ)) (pow_orderOf_eq_one b)
+  simpa only [orderOf_b, pow_succ, pow_zero, one_mul, Equiv.Perm.mul_apply, Equiv.Perm.one_apply,
+    b_apply_val, Function.iterate_succ_apply, Function.iterate_zero_apply] using h
+
+/-- On the numbers of the points, an exponent of `b` matters only modulo `3`. -/
+theorem iterate_mod_three_bImage (i : ℕ) {k : ℕ} (hk : k < 6156) :
+    bImage^[i % 3] k = bImage^[i] k :=
+  Function.IsPeriodicPt.iterate_mod_apply (iterate_three_bImage hk) i
 
 /-! ### The assignment and the surjection -/
 

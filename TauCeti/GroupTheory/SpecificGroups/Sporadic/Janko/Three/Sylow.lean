@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Janko.Three.Basic
-import TauCeti.Data.Nat.Bit.Field
-import TauCeti.Data.Nat.Bit.Pack
+import TauCeti.Data.List.Force
 import TauCeti.Data.Nat.Bitwise
-import TauCeti.Data.Set.Card
 import TauCeti.GroupTheory.GroupAction.Closure
-import TauCeti.GroupTheory.GroupAction.CommutePrimeOrder
+import TauCeti.GroupTheory.GroupAction.Orbit.Closure
+import TauCeti.GroupTheory.GroupAction.PrimePowerOrder
 import TauCeti.GroupTheory.Perm.InvariantRelation
+import TauCeti.GroupTheory.SpecificGroups.Sporadic.Janko.Three.Transversal
 import TauCeti.GroupTheory.Sylow.Basic
 
 /-!
@@ -21,12 +21,10 @@ import TauCeti.GroupTheory.Sylow.Basic
 The square of `19` does not divide the order of the permutation model `TauCeti.Sporadic.J3` of
 the third Janko group `J₃` on `6156` points (`TauCeti.Sporadic.not_nineteen_sq_dvd_natCard_J3`).
 Since `J3.a * J3.b` has order `19`, the Sylow `19`-subgroups of the model have order `19`
-(`TauCeti.Sporadic.natCard_eq_nineteen_of_sylow_J3`). The order of the model is not used, and is
-not determined here. Instead, an element of the model whose order is a power of `19` and that
-commutes with `J3.a * J3.b` is a power of `J3.a * J3.b`
-(`TauCeti.Sporadic.J3.mem_zpowers_a_mul_b_of_commute`), and a subgroup of order `19 ^ 2` that
-contains `J3.a * J3.b` would be commutative
-(`TauCeti.not_sq_dvd_natCard_of_forall_commute_mem_zpowers`).
+(`TauCeti.Sporadic.natCard_eq_nineteen_of_sylow_J3`), and an element of the model whose order is a
+power of `19` and that commutes with `J3.a * J3.b` is a power of `J3.a * J3.b`
+(`TauCeti.Sporadic.J3.mem_zpowers_a_mul_b_of_commute`). The order of the model is not used, and is
+not determined here.
 
 That the square of a prime `p` dividing the degree does not divide the order is the condition on
 the order of a group in the simplicity criterion
@@ -34,29 +32,33 @@ the order of a group in the simplicity criterion
 
 ## The proof
 
-Write `c` for `J3.a * J3.b`, which fixes no point, and let `h` be an element of the model whose
-order is a power of `19` and that commutes with `c`. The model preserves a graph on the `6156`
-points, in which the neighbours of a point are listed in a row of `85` entries.
+An element of the model whose order is a power of `19` and that fixes a point is trivial. So a
+subgroup of order `19 ^ 2` would act freely, and `19 ^ 2` would divide the number `6156` of points
+(`TauCeti.dvd_natCard_of_forall_eq_one_of_smul_eq`), which it does not.
 
-* For a point `y` and `i = 1, 2, 3, 4, 6, 7`, whether `y` and its image under `c ^ i` have a
-  common neighbour does not change when `h` or `c` is applied to `y`. Fewer than `19 ^ 2` points
-  share the six truth values of a given point, so `h` maps every orbit of `c` to itself
-  (`Commute.exists_smul_eq_pow_smul_of_ncard_lt`).
-* If the orbit of a point `z` under `c` contains a neighbour of a point `y` and a point that is
-  not a neighbour of `y`, then `h` moves `y` and `z` along their orbits by the same power of `c`
-  (`Commute.smul_eq_pow_smul_of_rel`). Chains of such pairs join the point `0` to every point, so
-  `h` acts as a single power of `c`, and is that power
-  (`Commute.mem_zpowers_of_reflTransGen`).
+Let `h` be such an element. The model preserves a graph on the `6156` points in which every point
+has `85` neighbours. The neighbours of a point form `17` cliques of `5` points, and neighbours in
+different cliques are not adjacent. If `h` fixes a point, then it permutes the `17` cliques of
+neighbours of that point. As `17 < 19`, it maps each of them to itself, and as `5 < 19`, it fixes
+their points (`Nat.Prime.smul_eq_of_rel_of_ncard_lt`). So `h` fixes the neighbours of every point
+that it fixes. The graph is connected, because the model is transitive and the point `0` is joined
+to its images under `J3.a` and `J3.b`; so `h` fixes all points.
 
 ## The certificate
 
-The graph is recorded by the `85` neighbours of the point `0` and by a tree on the points whose
-edges lead from a point to its image under `J3.a` or `J3.b`: the neighbours of a point are the
-images of the neighbours of the point `0` along the path of the tree. The kernel computes them
-for every point and checks, by `decide +kernel`, that `J3.a` and `J3.b` map neighbours of a point
-to neighbours of its image, that `c` fixes no point, that fewer than `19 ^ 2` points share six
-truth values, and that the pairs above with `z` itself adjacent to `y` and the image of `z` under
-`c` not adjacent to `y` reach every point from the point `0` in three rounds.
+The graph is recorded by the neighbours of the point `0` and by a tree on the orbits of `J3.b`,
+whose edges lead from an orbit to another one by `J3.a`. The neighbours of a point are the images
+of the neighbours of the point `0` along the path of the tree. For the edges of the tree, and for
+the orbits of `J3.b` with three points, the generators then map neighbours to neighbours by
+definition. The kernel checks this, by `decide +kernel`, for the other edges: these are about a
+sixth of the points for `J3.a`, and the fixed points of `J3.b`. It also checks that the neighbours
+of the point `0` form the `17` cliques, and that paths of two edges lead from the point `0` to its
+images under `J3.a` and `J3.b`.
+
+As in the proof of `TauCeti.Sporadic.card_He`, in
+`TauCeti.GroupTheory.SpecificGroups.Sporadic.Held.Order`, the rows of neighbours are not stored but
+computed from the row of the point `0` by applying the generators, and the kernel checks the
+invariance on the computed rows.
 
 The neighbours of the point `0` and the tree were found by a computer search. They are private
 computation data: only the kernel-checked facts enter the proofs, so nothing depends on how they
@@ -64,10 +66,10 @@ were found.
 
 ## Main declarations
 
-* `TauCeti.Sporadic.J3.mem_zpowers_a_mul_b_of_commute`: an element of the model of `19`-power
-  order that commutes with `J3.a * J3.b` is a power of `J3.a * J3.b`.
 * `TauCeti.Sporadic.not_nineteen_sq_dvd_natCard_J3`: the square of `19` does not divide the order
   of the model.
+* `TauCeti.Sporadic.J3.mem_zpowers_a_mul_b_of_commute`: an element of the model of `19`-power
+  order that commutes with `J3.a * J3.b` is a power of `J3.a * J3.b`.
 * `TauCeti.Sporadic.natCard_eq_nineteen_of_sylow_J3`: the Sylow `19`-subgroups of the model have
   order `19`.
 -/
@@ -80,441 +82,449 @@ namespace J3
 
 /-! ### The data -/
 
-/-- The row of the point `0`: the `85` points adjacent to it, as fields of width `13`. -/
-private noncomputable def rowZero : ℕ :=
-  Nat.ofDigits (2 ^ 368)
-    [0x73579a94cba64b2ec9754b905a32c29564a9e4fd270936092a4412098f446f236d17a8b2435218e0b8008c02e00f,
-     0xa4718360dab6d38695330d91cc306082f8d78cbc0529a86936a9ad4afa4f122c8fb45f2134ff47e33d51da8ece6f,
-     0x7feb665aeed2d65ab1f57febf1570ab753d6955464a014fe678b2fb8ffc59628f13988ec4061cf0dd862c101f94f,
-     0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001]
+/-- The neighbours of the point `0`, in `17` cliques of `5` points: two of them are adjacent exactly
+when they lie in the same clique. -/
+private def cliques : List (List ℕ) :=
+    [[15, 1359, 2299, 2326, 5694], [23, 1249, 1413, 1480, 2399], [35, 713, 877, 2125, 6142],
+     [368, 1443, 1783, 4160, 5122], [398, 4042, 4317, 5486, 5782], [425, 757, 977, 1962, 3214],
+     [889, 1493, 3120, 3419, 4353], [1043, 1089, 2019, 3008, 4423], [1173, 1277, 1895, 2364, 5220],
+     [1240, 2586, 3043, 3459, 5836], [1369, 1611, 1711, 3370, 4607],
+     [1497, 3632, 4293, 4859, 5290], [1629, 2042, 3088, 4381, 4409],
+     [1701, 3267, 4004, 5365, 5819], [1898, 3384, 4453, 5061, 5113],
+     [2238, 2477, 2485, 2643, 3014], [4327, 5488, 5624, 5631, 5722]]
 
-/-- A tree on the points, rooted at the point `0`, each of whose edges leads from a point to its
-image under the generator `a` or `b`. Field `x` of width `7` is `2 * (n + 1) + t`, where `n` is
-the number of edges from the point `0` to the point `x` and the last of them, when `x ≠ 0`, is an
-edge of the generator `a` if `t = 0` and of the generator `b` if `t = 1`. -/
+/-- A tree on the orbits of `b`, rooted at the orbit of the point `0`. Field `x` of width `6` is
+`4 * n + i`, where `n` is the depth of the orbit of the point `x` and `x` is the image under
+`b ^ i` of the first point of that orbit. The image under `a` of the first point of an orbit of
+depth `n + 1` lies in an orbit of depth `n`. -/
 private noncomputable def treeTable : ℕ :=
   Nat.ofDigits (2 ^ 368)
-    [0x272b9b3974bd9c260a992a5e81aba48bda366aad8a868c19b07091bc076b9cb562ddd345ced7b57ad16b660e9c82,
-     0xb76eb5b9d5cc91b56a698be76a1daf662d83d78ddbad50dddb866d1a2b70d54b56ecdbb074d9b321ab543b6aa91b,
-     0x93a3cbdc367ae56b566f542572b9caf7e7542754bdc856acd63160bd41f4ca942868f4f1f70fdc163e8954160ede,
-     0xd0b86ad5aab56bdb2c48edaa368c9cbd7f0d8ae44f5d2556e5eb5581dac078edab280d9bb26eedd1982bdaa274e5,
-     0x05eb26098d3356f5bb76f057b556d9e3d5cb96ba5edd6a6643d6bd7abcfa43d15abb4ce4d3f7aa60b77c4de2a44c,
-     0xabddba6a9d51f74f4e3a5ced835626972c7ec1da348bdaa956add304ebd6324c8daae44cdc27808df2e5ec15ab65,
-     0x56915a668ed43f6abda314e51c3270bd8a95af1ab948bd5bb6ef5c385495d37729dc9e628daa54ad5c2642e58394,
-     0x576b992c66f992f62d9f3366c1d255aa61b56ec57b072cde3656b9b3d64f5e2a86c5ab380b9e3586dcda862adbb5,
-     0x3828e9d346aecbb57eb992b70cd9358065b295c29cb356bdb3862c193a5ac5b2e729dda972b12974acd93a54b1c2,
-     0xe337aa9ab654a9bb9769c9b170dd72f60d1abf7ac1d3d3ae0ec684c5a2964d16ab7cd9d396eb9db65d05eab7cb9e,
-     0x163f2afd43276914b23af583c68d992770c59316ec57b65cfd63b7af993b6aedaae670613d54adbb974e98b55ac1,
-     0xed4355d0172c5699ea332cdab37ec98b96cdd8373685a8e4ee19bd58ad2b87295cbb7ec1a4268a59b05cb5f3546b,
-     0x89d8b366cd6335ce5dad6295e9b78c15b766aa1b368dd89970a14c24b04cb644854b166b9aaf74ad82d76b15154e,
-     0x7cad9b45ced3345295a367ea5ab46a79d3f54c9fbb64ad9b960d9fbb5e9e03286d17b152e5faf4d019b27899a2f5,
-     0xd288cd9c62d9db156c99b5689d6334ee1c2030e1c2754b1e4054d9a37728542e66f8d323edd9305addc3f74859b3,
-     0xa16ab1ab770e8e2a64b5a9e60e483b5ea9bb07ccdbbb6ca57965a9172b78f5cbd525d3b576ddab166396b772dd9a,
-     0xaa474add2944b5bb056e16bf6ed15315cc5e2e3cb5a2e7a7df3a5ab5ead58d5b325ac1ba958c5f3b6ce97b47ae59,
-     0xd8b546d58b77adde3a74cddb938ddc2f6aad4af42dd8c178d59b56cccc895cd99234c6d2bb60c9920529991f5aad,
-     0xc5dad62c54af6095ebc66b1da84ef09315ec5cb06addebe4ccdb9a6e9d7b96ab5aba56d9b3a54761276cddb2e66d,
-     0xac9b2b6ed59ad5e9ce2f54bdd3f6cdde2d687d8356b05c316edd82a76adf2d4e94db14ea9e3146821bd7275d2d64,
-     0x66857ba68cd9aa76b1ab266d9b2a427d6b860c609576ddb1e44c5dbe78f173d7ae98b962f53376aedab15ccda2c5,
-     0x93cf9dad58d15336eedcb80cd9cba52c583b5e9dab17ee18af58ad7ba62e15bf50d98ad7cf14266cf18327ee1c2f,
-     0xb06eb922a54e22ba6abce1850ecd3170b15a66cddda16ef59276ec91b070c192e5c80f3b5cada1d5ca983d74b47b,
-     0x4b562dde2466dd4af66d993b68a51bd72b973254e1f287cb95b462a1fbb56bda2574d1cb76ee55ad62a20ad5ee55,
-     0xd6aa66c10b34cc493662a19b760cd52878cddb682edab95a918b776d5c376ea55bb6cbddb672a1bb65acc8ad6ee9,
-     0xd17b05cf11b36c8df2662c55b766d97b458f183a6ab5e355acd62f6505ea864d97b45cdd52778e5d3684fd3b46ea,
-     0xead8ba56dd8b26cd50256aedaa52299eb74ed18b24ec5baa6eddbaf649dab45f059b068c203376b9ab842b5b3e46,
-     0x4c998bf70a19af62bdbbc72dd8b664ee1b152ddfb072bd8376cc193750e913863055a35ac5ab27ee9a2f58edaa65,
-     0x35eb19375af993c30c9c3c726dbaa7d0909e0e95d2b6ec14346b0d8324ab8eb980d20b968ad82d78f96396a8d9bc,
-     0xb666f0f3c5cada2d68f4db4770d9a752b1bb96cd8bbc76e882064b97b964dddb572c993858b1fbb6ed9ab73cd92b,
-     0xc3176e9a3c509562c50ee1ae5a9d9ba3ce59317a517346c8d83942b52b362d1eb360cd63782419314addd1766d99,
-     0x983e68a1aa966e99b348c99323eb60234eaceaf50b583952ad5b94c95caf74c5bb47091e3564557b66a6d4392aa9,
-     0x61bc142a56ba44c503476c98ae68e14ba66d5dba4cdd7b35ea5a2b6a6dbb554d19355ac91ad30bdab360d592080a,
-     0xec1e3c68a56b660e1b3966a9fb554f57bd645db2b76f9db976f1b3770a5a2f58edb3540d99bc7ad4eaa3891fb976,
-     0x685103958f9db35ae982e6ae9c3e6c798b85ab1b2d68d573c7ad5ca8487de2e7cc4ca27ebd43376e0f2a66d1cbb7,
-     0x56ad5cad72958397ab1eb65ea1b997cad6ba6ad1e2e72dd83178d599c6c9603c80a4f3976d1b336cedba170c88a1,
-     0x2e76eddba66d9dbc58b8f2b80b54b45ce123170add3b7ecdd3354a98a97d05a3d66b55bb7aad83424b4a9c72cdab,
-     0x6a35c9d12f5ae5a2d72b582e5a6daaf72c97b466c95b762c5f3972e58ac52ed430668180b40bdc2c68e953662dde,
-     0x9ab162e8ab864e5a32628cab564e482a58bdf2e82bd3ab6ea912d42ed62c5ed95ba5abdc2962b19b746e1eb55ebd,
-     0xcd3b242adfb356c9d3b70b1f2f5ee4c2f6cb56b762d16115add7af3ec4f3866c21bc74eddbd73057bb58ddc3368b,
-     0x6ad5bb54c572d7acda1656ddeb85c9dbc356e5e316cc4c985499db874a183e66d5ab478f1a2e6cfdeaf3ed53b97c,
-     0x5add8356acdcbd5c4dc2686d9abf3acdfbd62f56b75ee54b462994bd64c91b56cb51316ed1f2c5ad10af7c795348,
-     0x736b1c9d52cd3313ec0eae84ce03a72cddb372ad7bf668d6b532a9bb670d21aa790dd1768c5fb774d972d71091b5,
-     0xae4ccdcb362e59b47ebd9b174cd8b262e15355ae18356eb9fab589d59f5cda0bc7a59aaf68b1bbd76c9bb152adb3,
-     0x73d53061b54af19af42cd9bb6eed83d5a7dc3814adcb86ee4c3c68e5ec064ed8b76efdca370a192f60c9aae54c12,
-     0x98247295637710db2970cde3660e97ba56ed8a4470164222bdcb45a95c3d76eda2e5aed79742fd7b06cdd2ab76b9,
-     0xf614386d512e6ac10bb54ad2af6f05e3764fde307aa89ad770163376a5cb052c9ca576a573176a5d9c6cf4e385cd,
-     0x2e5d193ec14b266e16315908ea16a75ca572e16b252e1fb03eb9eb666bdf3d6ed5cba76d58385cedaae68e8fa44c,
-     0x50d5c3750da12f58a1b3810fda3076e5cb87b0d5b664d18a768719264cd59bb58d15b760cd1b064e9bac5cd58257,
-     0x450bd5b874f513b6ef583774d173a6abdbb218a21b764c56ad6289c29730562a78fd13970cda2e52bd6b362f58b2,
-     0xad6abdab85ee9c3b6c8d7b25ae18b76af17b134bdbb662edcb476b59b73add8b06ace0365ecd33360bd73166d15b,
-     0x69e60e98bf67052be5c597c072b1ea766dd5b572c952170c15b966a9b346ed57b476d59ba48e1a1e4ab12303aa5b,
-     0x1bb970e1b2058ccfbb76e1db15ed5eb374e9ab45ce92b44ee4d2452e5b2b7aadd1d7cd96a174ed7b06af943b6add,
-     0xcd9207edda285ce55b87f0e1bb82cd8ac76f5c2f60eddaf1acdc976ee54b3748ddbf62ed32283059be62d9fa25c1,
-     0x8fd8ae88addb76cb9dad46fdebd72ddb9c56d9db350bd62f52959bd6cbd72956f59314cb99ad609543c6aacdb25a,
-     0x4ad1a3052c982d66e56a97eb15c14cc0b296f1dcbe569903942d1fa66ae5c3e66c553e46d9d3d6ac5ebd54ad2aa6,
-     0x94eb1b2c76e98b66cf1fba50d963a60c9b2f72cd72d66f5c3258b57ac62b5c1672b5fb17e7d9b66b05bbc6eaddb8,
-     0xb940b19b45ed57b382e5abe3ce9baf7ef1f3f6ca59b5529d03d74e99b83cc5ea756c5a9d66b152e5ead7bd60f4f3,
-     0xeb26b05e3d7ea19423add9bc56a583b6e89bb97e95bb76ed993d5e95eb54ecd72e68d1c19569d0b672c58aa7aedc,
-     0x53a880b5eb06ce592956bd6b062e60af6255c276ec5ea950c9da736f9a36487d33962e54a560d16b35855c3c6898,
-     0xc9a296b0d6b246918365abd92e6e65c2866e53ae48c5eae3ad60b170e5c2f56ddd315ee162d66cd1264cb1634562,
-     0xad9bbb729dc2854e551b4afd53b6ec58b87addeb56af17b86cf103c5abdc2172c983278f5cb736ad8c348c1daa48,
-     0x5eb9ab372b192474de03d88bd6bc52e9c937aad13d6ad16b964d923176d9e2a54b192876e109d6ec8f305acd6a46,
-     0xf70c19b166c59c1769dbb964e953f60e53af46e5aa77691ea862ad9397251cb45ab1d3772d18b74261c1f7a55b37,
-     0xad6ae9c3a70b56a354bd83348f58396ceddc06ca902a5aa5b3a7ac1d2652a59b482fd7af74edd3250817b360f90a,
-     0xb9e76e4ba464e9b2862c5ca33eede3042c5bc35ec5a375ae5b3d76d8d33507d7bb64d5bbc4699b3d6ac9d3264951,
-     0x9a3648c60334acdebe44c99ac34a5fb07acd4bb38cd2336ce1eb76aad84054f15b978e5a3460d5bb57cbda335261,
-     0xed6316ad1ea776dd8a652d9b9f70a51bd5cb15ab83115b17aed23c7269d91649d8b166e163f5ee59c17ab57366ed,
-     0xa859a06ae16296eee02a72da04152b9d8d78bde2e4689abe50e1bab64ad5317cc1cba56bdf9b6b0d93b3ac5c2876,
-     0x70c1eae5ad19354cf98b14ad1d4062d5b3752f9d2d7edcfaf5cbdabc56a9db95ec57c07f05abf6cfdc2e58e10ad4,
-     0x55ee5ab16eddfb25ec1aa662bd6b3468153256f5b2d52c16c56ec993b76e10aa78d97b86d1573170e1e3764b53aa,
-     0xb17ceddb866d1f2866bd6bf52859b95ef93b24905baa6cb5caf80fdabc6ebdbb560cdbbf72b57b95ed9a3556e5cb,
-     0x8b5730563b6cc1b3a66e1b3c46dd62c56ddebf6cc96af3cbd8b06e819325addcaf6ae58bf52e9eb07ae5a2c6cb92,
-     0x9c2b7aa54a86059ab57889c3446dd43d3ee95ba6ed9d31709d7a9643563970d5eae48fd7347add8bf62dd8365cbd,
-     0xf1b3b4ea9ea5670583370f99315ae992866d61b87af5f346cddbb86cd13b7749169b72f1ba570c5c2d3eb1ac066d,
-     0x0f90b550d58a84edde395e7d6be5871caf7aed3bb5ea5bb568ba2ae6cadc2e72d9c3b3cc57272cd9e3352d9dac68,
-     0x42c1b225271fb16ce5bbc7ed90b458c1e2f7aad82540e991852c19af68bd7a7489d3316ee17397a956b55d15d355,
-     0xb64c9cae50bddbd5cd58a868ed7ad76e5d2f54ad9b362b492a58c91af6cc57ba72c593150a5cbe50a98bb6ce9dab,
-     0x3f4eddbbb5eccfb376819b562d15b466ed6ba5ee14b46a7d8197eb1c325efd02d6ac5c3966d5a3b70e503b6cd1d3,
-     0x13266c5eb272bda3370b58b860b59b56e51db76ef9c1c6ae18aa6ab533c74bc8be80bdb3b78c1a275ec57b27afd6,
-     0x9a3e68fd8c34a51eaa76d14af4ee1eb1628d22968a1a3a76f53295671b336ca5c375eaddb468edca282ddfb858e1,
-     0xd523a54c5cb74e497bf6cb963556e599068b999b7acd6b464b603356d99b274b1daa74c5a3388b1e2b5a7583966a,
-     0xd056b050b18bd76b1c374f018b566dccc044cd63557058416cd19b848c5d3374819ae82c1ab662dd6297ca97c350,
-     0x48b9f345ce98b76aa1b8c7289b34729ce335cfe0b234e98b95709e364cb5cb05ab18af78b95c162c60b26cadcb37,
-     0x66aecbbe66fd8315a816356ab8db184f5c3956c1da770ad83378d5ab176b1cbe5c95ebe691152964bd3ae6e98fbb,
-     0xb45ae56aa3ad143174b1cbb66dd9bd7ad8e3468c5ab17edd7387addeb9710592a52bd8b656c9ab95499bc180ee13,
-     0xaa262c10ae64b57367ab5e9c52c1bb06109fbe6af983d70b59bb7685e9a4e9dca37efdbba6d094b368c5ba3609dd,
-     0x9b3d60a55bd5efdcb66ee1d3846b5c367eb18365e6d6b680b9d2f58edbaa1eb1a3d78e9d32744dbbd72bd3b64af5,
-     0xed33060c19b464a5cb170dd53b74a5d3760c563c64b5abd60dd03c6af16b448dd6b66aa1cb87ad56bf5cc5d2f4ad,
-     0x4d59b15cd97af6ed51334cd58af66e562276d5d433ccd8ba7aca0a35ec5bb170c1ab772899b56ef56b56711cb170,
-     0x3eaddb33ac15456271b2c7ab5ca970f5db062f9ba264fd9b172ada332f014b36ed563548b56b26aad4b172e5eb36,
-     0x762cdbb53ec53b64904f3d52cd9bb70bdc3164c5d246ad523a76d13356d053b35ac519a26b16b542d994054d1cbf,
-     0xb67ccde2854d1fb470b5f355cbcc3672b1b3570b1bb05aa98b068dd9b96ad973b64d602e7eb5ab550b14a458c5b3,
-     0x5c174ce1a754e9f355f0ddb562b183e3ea4db372912b576e93bb5ed5fb168b9daf78bd8b15ad53a27ef14b756e4e,
-     0x9fb47685cb76ad9f374ccdbc0406dbab66c9db642e562952c9ab666f5ab464d16ac62b9ba676d1c296ef1d3a86e5,
-     0xdd43f70eda3966e57b573057be66c0fa35c8de2368ed7306ad59427cd5aaf56c9ea470d562d64e1b2568a552d6ad,
-     0x0d97af62b5bbd4ac912d78ed8b45add93c62bd81d4ed51356ec93ae569dcb07061aa566d56a36ac1bc06ebdcb958,
-     0x3ce57a75ed5e8b5edd5b662c95b08095c346ed5eb15501aac4e8da3318ad8a93eadd1850d592858d5a397e959a68,
-     0xe6301b9c70b92bc6ed14a06aa0b3e66d99b076b8eb868991b98a8553332c972e68cd43d6e61ab456997326cd993f,
-     0x3256cd02582b55af72a99b278bdda76ed9b395cfdab752bdead7291db35c816b76aadea22ebcd3a5ee5cb470f582,
-     0xa3064dd2a970997366ecd4a55cdde4162f9d3260c963b3ca5a3946f58ba4c8602f48b59b462ed4b466a9bbf72b9d,
-     0xd72378bdcb742c5bb768919292ecd9396edd5275cdd89d68b1c3860897b9766da4366e5bc364d4b3460d593476a5,
-     0xc61257ed4db240a1c2d34dda3762b1e33544952b34b973964c1c246ad4db76cc58ac76d5eb1771513348e19b344c,
-     0x6b8bab6ce542e54c4cb954b0eba26d953984f20bd64a1aab24f63b640d1c3874dd9b96addcb1650603b32c9bb76e,
-     0x529d1af79159b1509de3c74b98aa7acd93b5cad7be7085d265e4ddae549a0a26acd4b67acd6424cc17355eeca3c6,
-     0xb66c9a2264f1db870e1a2f4ee553a68b152e5cf4ea17ec12b27e8992d68c1a2f7eadf3b68f54b858e5fbb62f1aaa,
-     0xc05efdeb060b10b34c95e394eedc3478a98b070bd1af6689c393cd9e4132e19b6830071a5aa5f3c42d4f3362c9a3,
-     0xf2d6afde2d52fde2d70d13aa5a957377ae9d3c649ddb766f5ba8708d79e7ebdb3562e9aa740cd8b366c5ab172a5b,
-     0xdb3c6cb1bb364b59bb4ad1b2866e1cac6e755ad4ae4d2d4cadfb768f0dad6ab9e3366d16b75c899376cddbb27a99,
-     0xa5bc262d13b15ec551f50715b46ef9cb876c22a7509cb2772e973c4cf532d5cd983672b9ba466a973d7cbdc0f610,
-     0x4998a476e133554fde2760c5fb77cfd4336cbdbbd3ec5a227665bb746d57c0608d0417089db664a183d6ad132d74,
-     0x64d4e3f6ac9fbb8494eaa64d9eb176b19b8749d94070c19a25cd572f62ddaac66cdab55addf2c62bd2b25ed59396,
-     0xb7acd5255eddd1f7af963164ee02864b143a648d81d46f1abe5af993964a1f3060d91c172d5cad62b62b954bddc3,
-     0x334e9602964b1c3b7c9da304899b295cadaab7acdd3270fd6b7683d3b264f59ab60e94be6ab1ebb66fcabc70ac73,
-     0x6b76cb44395ab95a96ab583980fd32e66e11b958adeb958d96375ecdabd6ec5ba760c553856cd1b474d5e3767112,
-     0x12b97ce5a316a8123554e56b96501baf70b92bf52998205ec599b6d0d2a572c53b974899b458d952b78c8bb974d5,
-     0x853b978ed3b46eb1ebf78d5c3574e9718808132a80dd23554dd83662e5dae86b1db3606981c60c96266a6592552c,
-     0x000000000000000000000000000000000000000000000000000000000000000000000000000000000007aedcb774]
+    [0x2a26292ea246a8aa0b2db22a74920a20858a74726a2caa2960aa8a68b60a70c68ba98aabb092d9aeba886ca30c80,
+     0x0824b7061ac35b1056083292dc69ba1a559286a5b948b1b20ba2986a32c25a6272abac86ca1eb2e769ba8b64c6eb,
+     0x86eba5902a75cada6cc68a68a6dc12d2695cc69b2d621b30bae86696e91ab64a62c59821822b41aaa82692581682,
+     0xad92496c8aa8a0a8a972c6155c5b1ab172d530ba1cadc0dca46296adb66a9e8a6c6482e999a2ac6ec759a8731a1d,
+     0x263086eb2a994828d28b9a825a608a1b28765925819aa872ab5dd5ac6896895e932ca292062a871a66ab28a9970c,
+     0x85c85c9b2932b629a2750b28b2195e9b0a6d8217b2a6ec3081ddada9aa9895eb5a766b1c76aa31762bacb9e916c7,
+     0x526a6a2c920c9aba4a289b1a2596cc2aaa8b1e95dca9aa68a6b2db2c7a8a6ea32c60da6aa6c24b6ebaa4a0aa5c69,
+     0x8862c2ab32a64c2e932ca5d24c28431b2cb6d465ca4a1eb26a2dd52b22908a65966b2ca609b0865b24aa1ba5a647,
+     0x9b1a32bb5a2aaaca60975db0921b6ab329669a8ca6c60a6c820a6ea9d3a2c2d926928b6ecacb2e5b05b6c29a21a2,
+     0xa9b2da2c496a8c8699ae826770a5aab2ca4a76aa5a68926cad664831372828c5c8a85b18acb2da61c2aa25aa586a,
+     0xdba699dc95c24869a64daab29a96c248747ad56c8168a6aa4a29c21926b6090e86e72a9b07a48a0c5a469a6ac65a,
+     0xda1a6c93172c89da29ca2b6a998b31a28cb1aa29ae928cb295ad2cda89a6769d668329a6c1caa691e9668a592992,
+     0xa594c9adaa996241a5548b0ba6964a6ec5d9267a8b9c42eb9e924d3482cb2eb99824a7242876aa64869caeb19a66,
+     0x6c2c8a6a618a6c2dbb296dbae996b649a9b30524a25a98a2a431a64ba8d29ab0a2289485c922c35ab284e86aba9a,
+     0xbad9a5c25385928a998126ad968a9875ca19862a9cb1eb21726b6876da70ba8926a2ab24725b24d56db08a2b6182,
+     0x268a9b64b6ebb0829b54ba29aea61a6d8acb32816d21baac2996e86966a8a6cadc2eba9caa52eb259a6866669a6e,
+     0xe5a5822c36c2db21a19aa6a729a5baab24aa1c2675a5617a0c25698ca9b59c26a6dba59697a699acb0a64b5c8703,
+     0x89d971b22964ba89689a8c20659970929c4eb69b98725b74c2e92da6c8aa9ad82ea6da65929a20868a25b65a6189,
+     0x99a2092dc252ad536b9e9288a5baeb6d125a6c8a5b3195eaa5c6c9a28258aca699718319a6c2e91ca34aa8daeb22,
+     0x2a1db2eb6abad761960ca68ad8a8b6482492cd6eaa2514829529b647a4b29a999b1b22ba8668b289a8a1c5b2926b,
+     0x79c9aaba6b29a5e7aab25ba9ca4a2e869361a6c6a9a69c5c9ae7699aaa2aa1e76eba892c86dc1dca886c8a0bae86,
+     0x6a930930b65c69966a24935ca4b2c9aca29819badc2cd3286ca9d860a645a682642c8609aaa6d820c62baecaeb71,
+     0xd61daaa99d29ccad76c9a4766a64a6d9a6a1eb6c9b5a68a28da5c68a70665b7166a864a2d769a5dc9c8a5869a6c8,
+     0x81ca70a24a5e9a6b6ca6ea28a31d65969c64b21a2da28a2e8328308ad8999a6aacc74b2692a95d9619ac8ae9a4a2,
+     0x6db70aa962d666964b6a970ab0526c32b55aa0c35594161b1eb68828a719297a95a9d28da6aa1a22cb482aa1e96c,
+     0xcc2aaa682ed4ca296aea4da2c96897473089db21b2d564b76a61864aadb304b0c6c318928969aaeaa9baca2c924c,
+     0x8a27a9719b62ba5a6ca1cd2aa0e8acb5582d3a4ba5aaeb3091d824829d2085d9b062d922b4ca2ea1ea2a7a176896,
+     0xa8a69c6c8298a989da22995b6d826a299686a0526969a2d99cd26b34b20c6196cb68828928662c5a79e56591ea2d,
+     0xdaadba0d6982ea72b11c25c70baab32b2eb21a2592aa2972ea70b6546461ccaab94ab575e9725a9628b68968b2c7,
+     0xa1462a830c667b0a24aacc36a18a687a4ca2a2e972ca9b60715ca6c6655cca692abac6249a8baec6ccb0b5e8b0a2,
+     0x28325458b6aba9a29aa5b99931b29c709a0c51ba69aaa64c28c66b26baaa98c21db0c6662dba8a25b2ea9ab68399,
+     0xd828a98b85725b26b30a2caaec28baebb6b6cb71924621d6676892d825c26c2ec66b2a920962c75b6eaa27ada5ea,
+     0xb646226ad92486d96d865ca19609aa66ebad96a85aa1d7228b1b21aa1b24851b61b68a699b0868969cadbae86486,
+     0x26a258a996890d86a9625a262da64dacb6dc2dbb29ae8aeb2ca28aa6a7136d92da29a5e469a3131c92ab64da56a5,
+     0xaa507adcac91eaae86ab66a2a494920b70b20a2e9aaaaab30b249b1b6a6aa86aba9764562c6d86cc2db24d2596d4,
+     0x7aaa29b65b6da0ec24db0a76569b6e8ad96996e8ac8a47b2a296aeb25626aa8aa086c666d98824d5d7b1925921ca,
+     0x6ab6caa6765a29465b557a2825568664d26c2cb65aa9ba596e9599a94a0aacb29ca0b76c12a61c29baaa21c3476a,
+     0xea69b75b96aa2b25a24a688247a8826b6d9aa964ca5a69c2996896c829968969ba8d1e9a1856a2ecb4c509a2a24c,
+     0x2aaaaa89ec2ebaeb2486d95166d964c26765b6092e7b0c6d774a696689a9b6d92d959b28222c68b7142ea32cb5b2,
+     0x26b2dca4b64462b748a6ba1aa686cc5da61a25b9da98a32630a2cb1cb1a82cbb5a1daaac6ea329708aea5c6b6934,
+     0xc9a993255a996b5dc2c86686ccac564c72aa2c32b69bb0ba9b2c92d9a5a3049c731cbad6972ca685ad921765b72c,
+     0x92dcad829ca5920a2d132aa4c6dab0c718a8a2ca5ab96b247299b28a88a9aa85a896da6492991daa9b92568864b6,
+     0x26926921a68768722870cae731baea2ab2c930aa5a6931cc6d9298a299cb5db7299ec3172dbaaa208a99698b29a8,
+     0x6924c6aab182ca1c7a8829562a65aa59709b1b31c198a88b086a9b4869522a2d9acab0c62a6e5aa9a8aa5cac9668,
+     0x76a61e76aa21ba5b15dac855bb1868ab08a996a898a2c9ae9b56ad9148b2aa4c9e969869bac91ab248a99a4c6cb6,
+     0xa0c75b21a6db622a9b51bad865d19b6e9a981cc32ab6aacd5c904a6ea30a989295b1aa8b699aac6ac2aaa8970765,
+     0x0aa276ec6e9ada548b1b6692582575d972a2599d8b2b2a7249a1a1d82e9656688a599ccaa92082d96ccb2d32c6a8,
+     0x76ca297a8925a6c79ec648728a8421bb6bb179c72d6acb20a2cb329a582d6acb2e9aaa6e81d7a0a2eaa4ca1caab2,
+     0x6496187296e52e864b20b6caacb2dbac82c930928aa1c699269aecac821864865b90b65ba5d5a96ca71a72ba2b72,
+     0x6829a28b5589d6b0a66960cacbad62596c8ad9a9c6db7162dba6c70c32b1e9aa79a72eaae8ac725b9d865a9aa658,
+     0x928c5d5b0a2d81972a9aa79a92c9aa911b31a6056cb71c32ca0b3156997185ea6e998aadc9aa69a6aa2e89ab2d76,
+     0x20b6e768829c644adca5b2eb2696ac258b0925aa572072492d946760c24b24aaab1e8a69688aeca5a4db5ab69b9d,
+     0x281667282eb6686dc6ac69a708b2b3172c7a6c19aa8aaadaea6d561876828b60726b22a768a669c928966a24951b,
+     0x9a4a69b64920b2dd2dd2196a7b1a8db6572eaaa971b25729b68ba0822a24c6c755b6e7248aa85cb6eaada9cb2483,
+     0x627188a6a32665b2a8a59a5ab5b5ea70a3492eb2c7a676eba1b5cba4961b2db50b6c8a4ba9ca8aaa554b1ac52b2a,
+     0x996da29bb175cb2ea64b2491a6a6a6cab1b2589d826a22931931a2dbb1a2062075eb2aba4c2075d968d31965badb,
+     0xa2db6da61ab493086dc2d96c929c66ca6a25854a98aad39cb30b20965b9d56eca46a2a718a29ad8ada6dc6e62671,
+     0x6d92485edb58a9c6962cb94b09a1da629ac8b296a972ba5a2aab0b2c826ba9769b70728a6251dca8ca9868626626,
+     0xec24ba9d31769b86b66b24658a7082db62a22928c24ab0865b92ab19724a2b20baea22968b5ebaaa647aca99b1e7,
+     0xc28b688a8b2a82aaa5765bb4966ba97b4c61c6a5a9a2a9b1860aa89a9974c329b1baeb6492c6a575a95c9aca21ba,
+     0x6a968a297adb6a86ab62a69ba4966b5c9a6a6565c92a86eaa16a47b29a8a31b6c664b6896cab5969badb699a57a4,
+     0xaba2a699727b0c62ba6a24a246aad2eb6e96cc609a98b185d9ad87576c82eaa8c22ba2d719b0aa2aa6a299aeb21a,
+     0xc2279ea09a2eaa9b6473292dc6d972a6aa288a996dab2a2eb28b2e9adb306aa82086dbb1b28965621968a98b2876,
+     0x20a66cacbadc6ebaaaaab2c7aac60952c70b59b26b29660974b6cb26c61760a10a66d60baa66a8315ac8adbacb29,
+     0x9c2a8598b0998aa6b7276e961a2aa24da8b25b24b6caad66a91e42cca986cb68a31b2d79cc59a76a66a7092586ca,
+     0x568a18798ca5b29baebb066ca28ba6b61a9962c9146a4aa6a6199a725926bb096ec5a86aa31ca583066a82da6086,
+     0xb1b6a62eb28c2da28ba2721bae92a960a2a962c72c25822aa5a6141c82c6a1b2a96dba6a2981ebae828ab2b2cc22,
+     0x6374c21b2dc24a1e9a69acc7683176daad9666a9c58aaa96d8aaa6d86d8707a8a99912ca4ca8871721aa5c29b65a,
+     0xbb281d898c25c1eb268a2b6abb1a9cc69baa92c728966b6cba2a29c22970a22965b90baab70b14b709a0b6572ec2,
+     0x8ca2a996ba59a8a25c6a7aa9a4ba0b60ba9ba9d64c21896b2e964a32b31975790c26c6c8a576cba699a721a20a30,
+     0x4ba66b2968b6947662a9297b1936ba8a70726ca9b9caa4cac9a89ad921b24a7572a8318a5b6a7908aebaa92a86ea,
+     0x7a1d24a3096db60a48b58b2dba252a92dca85309697b4cb0826aa88649a6c60871aa8ba8a21baacb28ac824970ba,
+     0x6d820ab5db2d2ca724ac9b1a25960a29a605a5daeba97a8b9db1e92aca99a5ca1a6ca1dc6dbb5921b21864a9c5ad,
+     0xdb99caebb0b36766a26b9da1db689aa9a44a8926b20ab29ae972ba8528b26a66ba9930b69caeb319607a6a6a8aca,
+     0xda4b26a2aa64264b2ed2dc68b0ea71b667ad86ea9ca666619a1a2cb62c988a6ca4b34b7497692dc25a6db5ac9479,
+     0x2992a830b26ab29aa731ab086c82e8aab9eba9d6e9b0825b2666caad9217b18b1aa9b69b706a1b2eba492689596c,
+     0x97268299a4a6a81caa5bb662a96eb6cd59866a22aa6ba9a98aa6a6a966b74a62b2d724a24a6c99da61c2692db22b,
+     0x5a1b69668a36a9caa4ba5a9ebadaa496cb9cab09a5aa2b653b27a99a99297228699a1965b6eba9a2a969a2ca65aa,
+     0xaa924858822baaa66aaa6656ac73163186aaaab65c26a29d20aa9731c68729bb286a9656542a486966eab592cc72,
+     0x8b25ca59a2a6675ccb26a98b1670b2db648a8ca9b22caaa2652cb64b28c649a48a0964a29a69b68a6eb2ec68b699,
+     0x86c968ab2a6da2c968964a9cbacb9dbadcaccae871c26d5a8adc2a8b6c69960a315a1466b9c76abac7ae965c62b2,
+     0x5d91dc19a2e928a6da32c29b65968b5cb6c925a2caa1a1d865ab0c6cb96aa9aaac2d826a72612b61a64c6d66e91d,
+     0x4625c2eaa88a9b30865a5576d826aa876485eaa8c14a9eaa995da69a72a62aae92d831aaea2aa6e96eab18b2a646,
+     0x62e99d96ac898aa86e96c768d5eb2aaa5ca5836ba8756a2621d99e561b10929a5c92aa29c9e960d288a699eab26a,
+     0x3096cc6cb32a249b6b58b247b0ba8858a60532a68aa8ba8569a20666d5982a468a24b2982db94a6e9a09aaa2ca32,
+     0x9c297269acab17a89a0baea28ca476671dc9d8a1a609a4c25b59aa8b71a2db6a8aad61b5cb6591886ab61b9c4696,
+     0xaa6b2cb1c96db51a369ad9b292e528a2a92ac61b24a2d69eb9ca2caa595e929d759b5caaaa6930521b3176da6a71,
+     0x2d80c925522a29a24c20aad569aa59a8b6aca6bb57aa72ca66725916c21b6a6aab69b20a5e566a2dca5a1d82a892,
+     0x64699245ac36c92ddaed72a20a9e431da9728b2cca69ae96aaa9b32c314a9bada65d1dc695ac624b6162aa2aa68c,
+     0x95e665db6b6691ebb4b66aa4ba9b3181d970b1aca0a4dc64920d5c9a986dc66930926a2a96a43096845ea2d92492,
+     0x2c566625968a6da64a20a32bb2b2ca2966a92cb2082493155ada88a4c1ca21b26a65ba2d71b6e87092ebada719a4,
+     0x2ba68aeb5e5259aa965b69aa1a70975ba8a205a681eaad76dbacb20aa6b26765a5caac62eb7156c9acc7131489ed,
+     0x825c6dc2e562aa4c65968966a9cbac9ad9a8b60e219b1c22976c22b2c7a489ea69c2ea30919c69ab0a60b9d954ca,
+     0x6cc28c1e81d51ecb192e831725a2da2dba4b9c96492ec69b89a32cb2b24a66a62b6e66ab2096cc64b5682186d51d,
+     0x5b21926c6dc71869aa1bb15a6a9cb5596d569874a21736a5ccaca9c9329a4821ba2b78a68866a659158148acb2ea,
+     0xb2a532a65d71d1e560b28b69ba5aaab22ab2c24a9892a7a996aaa49aaaaa86aca0a6666996d9aea2099ca7072d93,
+     0xaeab2472a21232caa91d9aac1acb4925a2ada09a683091da167729708b4a29a1cca492c6aec6eba99a5d6c825c72,
+     0x5b62a2682e8667aeca9aaaa7272a85aca1a24caeb9ec28820a229219a1c6ac28bb28aea0d86cb31b6192c770a60c,
+     0x8a5a52b76761baa7a9b1c8ac828822b6846ebaa86db222268688a2a6596ad328249ad6a9a1dbaa92d82aa659adba,
+     0x18d18824e6e62a82da328a9c64da8b6aa18918a28a20a91a1a8a87acc6ab2595c72a72e8aa934a6ac247b275ca1c,
+     0x0000000000000000000000000000000000000000000000000000000000aaec69b99769baa769a24cb0ba6ba9a30a]
 
 /-! ### The graph -/
 
-/-- The image of the point `k` under the product `a * b`. -/
-private noncomputable def cAt (k : ℕ) : ℕ :=
-  aImage (bImage k)
+/-- The depth of the orbit of the point `x` under `b` in the tree of `treeTable`. -/
+private noncomputable def depth (x : ℕ) : ℕ :=
+  Nat.force x fun x ↦ Nat.div (Nat.readField 6 treeTable x) 4
 
-/-- Field `x` of `treeTable`. -/
-private noncomputable def info (x : ℕ) : ℕ :=
-  Nat.force x (Nat.readField 7 treeTable)
+/-- The number `i < 3` for which the point `x` is the image under `b ^ i` of the first point of
+its orbit under `b`. -/
+private noncomputable def turn (x : ℕ) : ℕ :=
+  Nat.force x fun x ↦ Nat.mod (Nat.readField 6 treeTable x) 4
 
-/-- The row of `85` fields of width `13` whose entries are the images under `g` of the entries of
-the row `r`. -/
-private noncomputable def mapRow (g : ℕ → ℕ) (r : ℕ) : ℕ :=
-  Nat.packRow 13 (fun j ↦ g (Nat.readField 13 r j)) 85
+/-- The first point of the orbit of the point `x` under `b`. -/
+private noncomputable def first (x : ℕ) : ℕ :=
+  bImage^[3 - turn x] x
 
-/-- The rows of the points, by recursion on the number of steps from the point `0` in the tree of
-`treeTable`: with `n` steps left, the row of a point `y < 6156` is the image, under the generator
-on the edge of the tree that ends at `y`, of the row of the point where that edge begins. An
-argument `x + 6156` stands for the point `x` with one step fewer left. It is there so that the
-kernel meets the row of a point as the same term, whether the row is wanted for itself or for
-the rows of the points after it in the tree, and so computes it once. -/
-private noncomputable def rowRec : ℕ → ℕ → ℕ :=
-  Nat.rec (motive := fun _ ↦ ℕ → ℕ) (fun _ ↦ rowZero) fun _ ih y ↦
-    Nat.rec (motive := fun _ ↦ ℕ)
-      (Nat.rec (motive := fun _ ↦ ℕ)
-        (Nat.force (aImage y) fun p ↦ Nat.force (ih p) (mapRow aImage))
-        (fun _ _ ↦ Nat.force (bImage (bImage y)) fun p ↦ Nat.force (ih p) (mapRow bImage))
-        (Nat.mod (info y) 2))
-      (fun m _ ↦ Nat.force m fun x ↦ Nat.force (ih x) fun r ↦ r) (Nat.sub y 6155)
+/-- The neighbours of a first point `x` of an orbit under `b`, by recursion on the depth of the
+orbit: the point `p = a x` lies in the orbit before it in the tree, and the neighbours of `x` are
+the images under `a * b ^ turn p` of the neighbours of the first point of that orbit. -/
+private noncomputable def rowRec (n : ℕ) : ℕ → List ℕ :=
+  Nat.rec (fun _ ↦ cliques.flatten) (fun _ ih x ↦ Nat.force (aImage x) fun p ↦
+    Nat.force (turn p) fun i ↦ Nat.force (first p) fun r ↦
+      List.mapForce (fun y ↦ aImage (bImage^[i] y)) (ih r)) n
 
-/-- The row of the point `x`, as `85` fields of width `13`: the points adjacent to `x`. -/
-private noncomputable def row (x : ℕ) : ℕ :=
-  Nat.force (Nat.div (info x) 2) fun n ↦ rowRec n (Nat.add x 6156)
+/-- The neighbours of the first point of the orbit of the point `x` under `b`. -/
+private noncomputable def row (x : ℕ) : List ℕ :=
+  Nat.force (depth x) fun n ↦ Nat.force (first x) fun r ↦ rowRec n r
 
-/-- The points adjacent to the point `x`, as a bit mask. -/
-private noncomputable def mask (x : ℕ) : ℕ :=
-  Nat.force (row x) fun r ↦ Nat.rec (motive := fun _ ↦ ℕ) 0
-    (fun j acc ↦ Nat.lor acc (Nat.shiftLeft 1 (Nat.readField 13 r j))) 85
+/-- The bit mask of the images under `g` of the neighbours of the point `x`. -/
+private noncomputable def nbrMask (g : ℕ → ℕ) (x : ℕ) : ℕ :=
+  Nat.force (turn x) fun i ↦ List.bitMask (fun y ↦ g (bImage^[i] y)) (row x)
 
-/-- The check that the generators `a` and `b` map the points adjacent to the point `x` to points
-adjacent to the image of `x`: for every entry `e` of the row of `x`, the bit `aImage e` of the
-mask of `aImage x` and the bit `bImage e` of the mask of `bImage x` are set. Each bit is read as
-bit `0` of the shifted mask, and the conjunction of the shifted masks is accumulated. -/
-private noncomputable def rowCheck (x : ℕ) : Bool :=
-  Nat.force x fun x ↦ Nat.force (row x) fun r ↦ Nat.force (aImage x) fun ax ↦
-    Nat.force (bImage x) fun bx ↦ Nat.force (mask ax) fun ma ↦ Nat.force (mask bx) fun mb ↦
-      !Nat.beq (Nat.land 1 (Nat.shiftRight (Nat.rec (motive := fun _ ↦ ℕ) 1
-        (fun j acc ↦ Nat.land acc (Nat.land (Nat.shiftRight ma (aImage (Nat.readField 13 r j)))
-          (Nat.shiftRight mb (bImage (Nat.readField 13 r j))))) 85) 0)) 0
+/-- Whether the point `y = a x` is the first point of an orbit that follows the orbit of the point
+`x` in the tree. The neighbours of `y` are then the images under `a` of the neighbours of `x` by
+the definition of `rowRec`. -/
+private noncomputable def isStep (x y : ℕ) : Bool :=
+  Nat.beq (turn y) 0 && Nat.beq (depth y) (Nat.succ (depth x))
 
-/-! ### The invariant of the points and the chains -/
+/-- The check at the point `x` that `a` maps the neighbours of `x` to the neighbours of `a x`. It
+compares two masks, unless one of the two points comes from the other in the tree, or the check is
+done at the point `a x`. -/
+private noncomputable def aCheck (x : ℕ) : Bool :=
+  Nat.force x fun x ↦ Nat.force (aImage x) fun y ↦
+    isStep x y || isStep y x || Nat.blt y x || Nat.beq (nbrMask aImage x) (nbrMask (fun z ↦ z) y)
 
-/-- Whether one of the `6156` points is adjacent to both of the points `y` and `z`. -/
-private noncomputable def joined (y z : ℕ) : Bool :=
-  !Nat.beq (Nat.readField 6156 (Nat.land (mask y) (mask z)) 0) 0
+/-- The check at the point `x` that `b` maps the neighbours of `x` to the neighbours of `b x`. This
+holds by the definition of `nbrMask` if `b x` follows `x` in an orbit of three points, which shows
+in the values of `turn` and `depth`; for a fixed point of `b` two masks are compared. -/
+private noncomputable def bCheck (x : ℕ) : Bool :=
+  Nat.force x fun x ↦ Nat.force (bImage x) fun y ↦
+    Nat.beq (turn y) (Nat.mod (Nat.succ (turn x)) 3) && Nat.beq (depth y) (depth x) ||
+      Nat.beq (nbrMask bImage x) (nbrMask (fun z ↦ z) y)
 
-/-- The number below `64` whose binary digits are the six truth values of `l`. -/
-private def keyOf (l : List Bool) : ℕ :=
-  l.foldl (fun n t ↦ Nat.add (Nat.mul 2 n) t.toNat) 0
-
-/-- The invariant of the point `y`: whether `y` has a common neighbour with its image under the
-`i`-th power of `a * b`, for `i = 1, 2, 3, 4, 6, 7`, as a number below `64`. -/
-private noncomputable def key (y : ℕ) : ℕ :=
-  Nat.force y fun y ↦ Nat.force (cAt y) fun c₁ ↦ Nat.force (cAt c₁) fun c₂ ↦
-    Nat.force (cAt c₂) fun c₃ ↦ Nat.force (cAt c₃) fun c₄ ↦ Nat.force (cAt (cAt c₄)) fun c₆ ↦
-      Nat.force (cAt c₆) fun c₇ ↦
-        keyOf [joined y c₁, joined y c₂, joined y c₃, joined y c₄, joined y c₆, joined y c₇]
-
-/-- Whether the point `z` is in the set with bit mask `D`, or some point of that set is adjacent
-to `z` and not to the image of `z` under `a * b`. -/
-private noncomputable def linkTest (D z : ℕ) : Bool :=
-  Nat.force z fun z ↦ Nat.force (cAt z) fun cz ↦
-    !Nat.beq (Nat.land 1 (Nat.shiftRight D z)) 0 ||
-      !Nat.beq (Nat.land (mask z) (Nat.xor D (Nat.land D (mask cz)))) 0
-
-/-- The bit mask of the points that pass `linkTest` for the set with bit mask `D`. -/
-private noncomputable def next (D : ℕ) : ℕ :=
-  Nat.force D fun D ↦ Nat.packBitFields 1 (fun z ↦ (linkTest D z).toNat) 6156 0
-
-/-- The bit masks of the sets obtained from the point `0` by `k` applications of `next`. -/
-private noncomputable def stages : ℕ → ℕ :=
-  Nat.rec 1 fun _ D ↦ next D
-
-/-- The kernel-checked facts: the generators map adjacent points to adjacent points, the product
-`a * b` fixes no point, the invariant of a point is below `64` and fewer than `19 ^ 2` points
-have a given invariant, and three applications of `next` reach every point from the point `0`.
-They are one declaration because they read the same computed rows. -/
+/-- The kernel-checked facts: `a` and `b` map neighbours to neighbours, and for a point `y` of a
+clique `C` of `cliques`, the neighbours of the point `0` that are equal or adjacent to `y` are the
+points of `C`. They are one declaration because the kernel computes the rows again for each
+declaration that reads them. -/
 private theorem certificate :
-    ((List.range 6156).all fun x ↦
-        rowCheck x && !Nat.beq (cAt x) x && Nat.blt (key x) 64) = true ∧
-      ((List.range 64).all fun v ↦
-        Nat.blt ((List.range 6156).countP fun y ↦ Nat.beq (key y) v) 361) = true ∧
-      ((List.range 6156).all fun z ↦
-        !Nat.beq (Nat.land 1 (Nat.shiftRight (stages 3) z)) 0) = true := by
+    ((List.range 6156).all fun x ↦ aCheck x && bCheck x) = true ∧
+      (cliques.all fun C ↦ C.all fun y ↦ Nat.beq
+        (Nat.land (Nat.lor (Nat.shiftLeft 1 y) (nbrMask (fun z ↦ z) y)) (nbrMask (fun z ↦ z) 0))
+        (List.bitMask (fun z ↦ z) C)) = true := by
   decide +kernel
 
-/-- The kernel-checked facts about the point `x`: the generators map the points adjacent to `x`
-to points adjacent to its image, the product `a * b` moves `x`, and the invariant of `x` is below
-`64`. -/
-private theorem certificate_apply (x : Fin 6156) :
-    rowCheck x = true ∧ cAt x ≠ x ∧ key x < 64 := by
-  have h := List.all_eq_true.mp certificate.1 x (List.mem_range.mpr x.isLt)
-  rw [Bool.and_eq_true, Bool.and_eq_true, Bool.not_eq_true', ← Bool.not_eq_true, Nat.beq_eq,
-    Nat.blt_eq] at h
-  exact ⟨h.1.1, h.1.2, h.2⟩
+/-! ### The neighbours of a point -/
+
+/-- The numbers of the neighbours of the point `x`. -/
+private noncomputable def nbr (x : ℕ) : List ℕ :=
+  (row x).map bImage^[turn x]
+
+private theorem mem_nbr {x m : ℕ} : m ∈ nbr x ↔ ∃ y ∈ row x, bImage^[turn x] y = m := by
+  rw [nbr, List.mem_map]
+
+private theorem testBit_nbrMask (g : ℕ → ℕ) (x m : ℕ) :
+    (nbrMask g x).testBit m = true ↔ ∃ y ∈ nbr x, g y = m := by
+  simp only [nbrMask, Nat.force_eq, List.testBit_bitMask, nbr, List.mem_map,
+    exists_exists_and_eq_and]
+
+private theorem testBit_nbrMask_id (x m : ℕ) :
+    (nbrMask (fun z ↦ z) x).testBit m = true ↔ m ∈ nbr x := by
+  rw [testBit_nbrMask, exists_eq_right]
+
+private theorem row_eq (x : ℕ) : row x = rowRec (depth x) (first x) := by
+  rw [row, Nat.force_eq, Nat.force_eq]
+
+private theorem rowRec_zero (x : ℕ) : rowRec 0 x = cliques.flatten := by
+  rw [rowRec, Nat.rec_zero]
+
+private theorem rowRec_succ (n x : ℕ) : rowRec (n + 1) x =
+    (rowRec n (first (aImage x))).map fun y ↦ aImage (bImage^[turn (aImage x)] y) := by
+  rw [← List.mapForce_eq_map]
+  simp only [rowRec, Nat.force_eq]
+
+private theorem lt_of_mem_rowRec {n x y : ℕ} (h : y ∈ rowRec n x) : y < 6156 := by
+  cases n with
+  | zero =>
+    have hlt : ∀ y ∈ cliques.flatten, y < 6156 := by decide +kernel
+    exact hlt y (rowRec_zero x ▸ h)
+  | succ n =>
+    rw [rowRec_succ] at h
+    obtain ⟨z, -, rfl⟩ := List.mem_map.mp h
+    exact aImage_lt _
+
+private theorem lt_of_mem_nbr {x y : ℕ} (h : y ∈ nbr x) : y < 6156 := by
+  obtain ⟨z, hz, rfl⟩ := mem_nbr.mp h
+  rw [row_eq] at hz
+  generalize turn x = i
+  cases i with
+  | zero => rw [Function.iterate_zero_apply]; exact lt_of_mem_rowRec hz
+  | succ i => rw [Function.iterate_succ_apply']; exact bImage_lt _
 
 /-! ### The generators and the graph -/
 
-private theorem coe_a_mul_b_apply (x : Fin 6156) : ((a * b) x : ℕ) = cAt x := by
-  rw [cAt, ← b_apply_val, ← a_apply_val, Equiv.Perm.mul_apply]
+/-- If `a x` follows `x` in the tree, then `a` maps the neighbours of `x` to those of `a x`. -/
+private theorem nbr_aImage {x : Fin 6156} (h : isStep x (aImage x) = true) :
+    nbr (aImage x) = (nbr x).map aImage := by
+  rw [isStep, Bool.and_eq_true, Nat.beq_eq, Nat.beq_eq] at h
+  have hfirst : first (aImage x) = aImage x := by
+    rw [first, h.1, Nat.sub_zero, iterate_three_bImage (aImage_lt x)]
+  simp [nbr, row_eq, h.1, h.2, hfirst, rowRec_succ, aImage_aImage x.isLt, Function.comp_def]
 
-/-- The bits of the mask of a point are the entries of its row. -/
-private theorem testBit_mask (x m : ℕ) :
-    (mask x).testBit m = true ↔ ∃ j < 85, Nat.readField 13 (row x) j = m := by
-  rw [mask, Nat.force_eq, Nat.testBit_rec_lor]
-  simp only [Nat.zero_testBit, Bool.false_eq_true, false_or]
-  refine exists_congr fun j ↦ and_congr_right fun _ ↦ ?_
-  rw [Nat.shiftLeft_eq', Nat.one_shiftLeft, Nat.testBit_two_pow, decide_eq_true_eq]
+/-- Since `a` is an involution, it is enough to compare the neighbours of `x` and of `a x` at one of
+the two points. -/
+private theorem mem_nbr_iff_of_mem_nbr_aImage_iff {x : ℕ}
+    (h : ∀ m, m ∈ nbr (aImage x) ↔ ∃ y ∈ nbr x, aImage y = m) (m : ℕ) :
+    m ∈ nbr x ↔ ∃ y ∈ nbr (aImage x), aImage y = m := by
+  simp only [h]
+  constructor
+  · exact fun hm ↦ ⟨aImage m, ⟨m, hm, rfl⟩, aImage_aImage (lt_of_mem_nbr hm)⟩
+  · rintro ⟨_, ⟨z, hz, rfl⟩, rfl⟩
+    rwa [aImage_aImage (lt_of_mem_nbr hz)]
 
-/-- The graph on the `6156` points that the model preserves: the point `x` is adjacent to the
-points named by its row. -/
-private noncomputable def adj (x y : Fin 6156) : Bool :=
-  (mask x).testBit y
+/-- The neighbours of `a x` are the images under `a` of the neighbours of `x`. -/
+private theorem mem_nbr_aImage_iff {x : ℕ} (hx : x < 6156) (m : ℕ) :
+    m ∈ nbr (aImage x) ↔ ∃ y ∈ nbr x, aImage y = m := by
+  wlog hle : x ≤ aImage x generalizing x m
+  · have h := mem_nbr_iff_of_mem_nbr_aImage_iff
+      (this (aImage_lt x) · (by rw [aImage_aImage hx]; omega)) m
+    rwa [aImage_aImage hx] at h
+  have h := (Bool.and_eq_true _ _ ▸
+    List.all_eq_true.mp certificate.1 x (List.mem_range.mpr hx)).1
+  simp only [aCheck, Nat.force_eq, Bool.or_eq_true, Nat.blt_eq, hle.not_gt, or_false] at h
+  obtain (h | h) | h := h
+  · rw [nbr_aImage (x := ⟨x, hx⟩) h, List.mem_map]
+  · have h1 := nbr_aImage (x := ⟨aImage x, aImage_lt x⟩) (by rwa [aImage_aImage hx])
+    have h2 := mem_nbr_iff_of_mem_nbr_aImage_iff (x := aImage x)
+      (fun m ↦ by rw [h1, List.mem_map]) m
+    rwa [aImage_aImage hx] at h2
+  · rw [← testBit_nbrMask_id, ← Nat.eq_of_beq_eq_true h, testBit_nbrMask]
 
-private theorem adj_a_and_adj_b_of_adj {x y : Fin 6156} (h : adj x y = true) :
-    adj (a x) (a y) = true ∧ adj (b x) (b y) = true := by
-  obtain ⟨j, hj, hy⟩ := (testBit_mask x y).mp h
-  have hx := (certificate_apply x).1
-  rw [rowCheck] at hx
-  simp only [Nat.force_eq] at hx
-  rw [Nat.beq_land_one_shiftRight_zero, Bool.not_not, Nat.testBit_rec_land] at hx
-  have hbit := hx.2 j hj
-  simp only [Nat.land_eq, Nat.testBit_and, Nat.shiftRight_eq', Nat.testBit_shiftRight,
-    Nat.add_zero, Bool.and_eq_true, hy] at hbit
-  rw [adj, adj, a_apply_val, a_apply_val, b_apply_val, b_apply_val]
-  exact hbit
+/-- The generator `b` maps the neighbours of a point `x` to the neighbours of `b x`. -/
+private theorem bImage_mem_nbr {x y : ℕ} (hx : x < 6156) (hy : y ∈ nbr x) :
+    bImage y ∈ nbr (bImage x) := by
+  have h := (Bool.and_eq_true _ _ ▸
+    List.all_eq_true.mp certificate.1 x (List.mem_range.mpr hx)).2
+  simp only [bCheck, Nat.force_eq, Bool.or_eq_true, Bool.and_eq_true, Nat.beq_eq] at h
+  obtain ⟨hturn, hdepth⟩ | h := h
+  · obtain ⟨z, hz, rfl⟩ := mem_nbr.mp hy
+    have hlt : z < 6156 := lt_of_mem_rowRec (row_eq x ▸ hz)
+    -- `bCheck` and `turn` call `Nat.mod`, the function behind `%`
+    have hmod (m n : ℕ) : Nat.mod m n = m % n := rfl
+    rw [hmod, Nat.succ_eq_add_one] at hturn
+    have h4 : turn x < 4 := by
+      rw [turn, Nat.force_eq, hmod]
+      exact Nat.mod_lt _ (by norm_num)
+    -- both points lie in one orbit under `b`
+    have hfirst : first (bImage x) = first x := by
+      rw [first, first, hturn, ← Function.iterate_succ_apply, ← iterate_mod_three_bImage _ hx,
+        ← iterate_mod_three_bImage (3 - turn x) hx]
+      congr 1
+      omega
+    have hrow : row (bImage x) = row x := by rw [row_eq, hdepth, hfirst, ← row_eq]
+    rw [mem_nbr, hrow, hturn]
+    exact ⟨z, hz, by rw [iterate_mod_three_bImage _ hlt, Function.iterate_succ_apply']⟩
+  · rw [← testBit_nbrMask_id, ← h, testBit_nbrMask]
+    exact ⟨y, hy, rfl⟩
 
-/-- The generator `a` permutes finitely many points, so it preserves a graph that it maps into
-itself. -/
-private theorem adj_a (x y : Fin 6156) : adj (a x) (a y) = adj x y :=
-  Bool.eq_iff_iff.mpr (a.rel_apply_iff_of_imp (R := fun x y ↦ adj x y = true)
-    (fun _ _ h ↦ (adj_a_and_adj_b_of_adj h).1) x y)
-
-/-- The generator `b` permutes finitely many points, so it preserves a graph that it maps into
-itself. -/
-private theorem adj_b (x y : Fin 6156) : adj (b x) (b y) = adj x y :=
-  Bool.eq_iff_iff.mpr (b.rel_apply_iff_of_imp (R := fun x y ↦ adj x y = true)
-    (fun _ _ h ↦ (adj_a_and_adj_b_of_adj h).2) x y)
+/-- The graph on the `6156` points that the model preserves: `adj x y` says that `y` is a neighbour
+of `x`. -/
+private def adj (x y : Fin 6156) : Prop :=
+  (y : ℕ) ∈ nbr x
 
 /-- The model preserves the graph. -/
 private theorem adj_apply {g : Equiv.Perm (Fin 6156)} (hg : g ∈ J3) (x y : Fin 6156) :
-    adj (g x) (g y) = adj x y := by
+    adj (g x) (g y) ↔ adj x y := by
+  have ha : ∀ x y, adj (a x) (a y) ↔ adj x y := fun x y ↦
+    a.rel_apply_iff_of_imp (R := adj) (fun x y h ↦ by
+      rw [adj] at h
+      rw [adj, a_apply_val, a_apply_val]
+      exact (mem_nbr_aImage_iff x.isLt _).mpr ⟨y, h, rfl⟩) x y
+  have hb : ∀ x y, adj (b x) (b y) ↔ adj x y := fun x y ↦
+    b.rel_apply_iff_of_imp (R := adj) (fun x y h ↦ by
+      rw [adj] at h
+      rw [adj, b_apply_val, b_apply_val]
+      exact bImage_mem_nbr x.isLt h) x y
   rw [J3_def] at hg
-  simpa only [Prod.smul_mk, Equiv.Perm.smul_def] using
+  simpa only [Prod.smul_mk, Equiv.Perm.smul_def, eq_iff_iff] using
     TauCeti.apply_eq_of_mem_closure (f := fun p : Fin 6156 × Fin 6156 ↦ adj p.1 p.2)
       (by rintro _ (rfl | rfl) ⟨x, y⟩ <;>
-        simp only [Prod.smul_mk, Equiv.Perm.smul_def, adj_a, adj_b]) hg (x, y)
+        simp only [Prod.smul_mk, Equiv.Perm.smul_def, ha, hb]) hg (x, y)
 
-/-! ### The invariant of the points -/
+/-! ### Elements of `19`-power order that fix a point -/
 
-private theorem joined_iff (y z : Fin 6156) :
-    joined y z = true ↔ ∃ w : Fin 6156, adj y w = true ∧ adj z w = true := by
-  have hbit (w : ℕ) : (Nat.bitField 6156 (Nat.land (mask y) (mask z)) 0).testBit w = true ↔
-      w < 6156 ∧ (mask y).testBit w = true ∧ (mask z).testBit w = true := by
-    rw [Nat.testBit_bitField, Nat.mul_zero, Nat.zero_add, Nat.land_eq, Nat.testBit_and,
-      Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq]
-  rw [joined, Nat.not_beq_zero_eq_true_iff_exists_testBit, Nat.readField_eq_bitField]
-  exact ⟨fun ⟨w, hw⟩ ↦ ⟨⟨w, ((hbit w).mp hw).1⟩, ((hbit w).mp hw).2⟩,
-    fun ⟨w, hw⟩ ↦ ⟨w, (hbit w).mpr ⟨w.isLt, hw⟩⟩⟩
+/-- The neighbours of the point `0` that are equal or adjacent to a given one of them form one of
+the cliques of `cliques`. -/
+private theorem exists_clique {y : Fin 6156} (hy : adj 0 y) :
+    ∃ C ∈ cliques, ∀ z : Fin 6156, adj 0 z ∧ (z = y ∨ adj y z) ↔ (z : ℕ) ∈ C := by
+  have hrow : nbr 0 = cliques.flatten := by
+    have h : turn 0 = 0 ∧ depth 0 = 0 := by decide +kernel
+    rw [nbr, row_eq, h.1, h.2, Function.iterate_zero, List.map_id, rowRec_zero]
+  rw [adj, Fin.val_zero, hrow] at hy
+  obtain ⟨C, hC, hyC⟩ := List.mem_flatten.mp hy
+  refine ⟨C, hC, fun z ↦ ?_⟩
+  have h := Nat.eq_of_beq_eq_true
+    (List.all_eq_true.mp (List.all_eq_true.mp certificate.2 C hC) y hyC)
+  have hz : (z : ℕ) ∈ C ↔ (List.bitMask (fun z ↦ z) C).testBit z = true := by simp
+  rw [hz, ← h]
+  simp only [adj, Fin.val_zero, Fin.ext_iff, Nat.land_eq, Nat.lor_eq, Nat.shiftLeft_eq',
+    Nat.one_shiftLeft, Nat.testBit_and, Nat.testBit_or, Nat.testBit_two_pow, Bool.and_eq_true,
+    Bool.or_eq_true, decide_eq_true_eq, testBit_nbrMask_id, eq_comm (a := (z : ℕ))]
+  exact and_comm
 
-/-- An element of the model permutes the points adjacent to two given points. -/
-private theorem joined_apply {g : Equiv.Perm (Fin 6156)} (hg : g ∈ J3) (y z : Fin 6156) :
-    joined (g y) (g z) = joined y z := by
-  rw [Bool.eq_iff_iff, joined_iff, joined_iff]
-  refine ⟨fun ⟨w, h1, h2⟩ ↦ ⟨g.symm w, ?_, ?_⟩, fun ⟨w, h1, h2⟩ ↦ ⟨g w, ?_, ?_⟩⟩
-  · rw [← adj_apply hg, Equiv.apply_symm_apply]
-    exact h1
-  · rw [← adj_apply hg, Equiv.apply_symm_apply]
-    exact h2
-  · rw [adj_apply hg]
-    exact h1
-  · rw [adj_apply hg]
-    exact h2
+/-- The neighbours of the point `0` form fewer than `19` cliques, and each has fewer than `19`
+points. -/
+private theorem ncard_clique_lt :
+    ((fun y ↦ {z | adj 0 z ∧ (z = y ∨ adj y z)}) '' {y | adj 0 y}).ncard < 19 ∧
+      ∀ y, adj 0 y → {z | adj 0 z ∧ (z = y ∨ adj y z)}.ncard < 19 := by
+  constructor
+  · have hsub : (fun y ↦ {z | adj 0 z ∧ (z = y ∨ adj y z)}) '' {y | adj 0 y} ⊆
+        (fun C : List ℕ ↦ {z : Fin 6156 | (z : ℕ) ∈ C}) '' (cliques.toFinset : Set (List ℕ)) := by
+      rintro _ ⟨y, hy : adj 0 y, rfl⟩
+      obtain ⟨C, hC, hCy⟩ := exists_clique hy
+      exact ⟨C, Finset.mem_coe.mpr (List.mem_toFinset.mpr hC), Set.ext fun z ↦ (hCy z).symm⟩
+    calc _ ≤ _ := Set.ncard_le_ncard hsub (Set.toFinite _)
+      _ ≤ (cliques.toFinset : Set (List ℕ)).ncard := Set.ncard_image_le (Finset.finite_toSet _)
+      _ < 19 := by
+        rw [Set.ncard_coe_finset]
+        exact (List.toFinset_card_le _).trans_lt (by decide)
+  · intro y hy
+    obtain ⟨C, hC, hCy⟩ := exists_clique hy
+    have hlen : ∀ C ∈ cliques, C.length < 19 := by decide
+    calc _ ≤ (C.toFinset : Set ℕ).ncard :=
+          Set.ncard_le_ncard_of_injOn Fin.val (fun z hz ↦ by simpa using (hCy z).mp hz)
+            Fin.val_injective.injOn (Finset.finite_toSet _)
+      _ < 19 := by
+        rw [Set.ncard_coe_finset]
+        exact (List.toFinset_card_le _).trans_lt (hlen C hC)
 
-/-- An element of the model that commutes with `a * b` preserves the invariant of the points. -/
-private theorem key_apply {g : Equiv.Perm (Fin 6156)} (hg : g ∈ J3) (hc : Commute g (a * b))
-    (y : Fin 6156) : key (g y) = key y := by
-  have hgc (w : Fin 6156) : (a * b) (g w) = g ((a * b) w) := by
-    rw [← Equiv.Perm.mul_apply, ← hc.eq, Equiv.Perm.mul_apply]
-  simp only [key, Nat.force_eq, ← coe_a_mul_b_apply, hgc, joined_apply hg]
+/-- Two edges lead from the point `0` to its image under `a`, and two to its image under `b`. -/
+private theorem adj_zero_and_adj :
+    (adj 0 5122 ∧ adj 5122 (a 0)) ∧ adj 0 713 ∧ adj 713 (b 0) := by
+  simp only [adj]
+  decide +kernel
 
-/-- Fewer than `19 ^ 2` points have the same invariant as a given point. -/
-private theorem ncard_setOf_key_eq_lt (z : Fin 6156) :
-    {x : Fin 6156 | key x = key z}.ncard < 19 ^ 2 := by
-  have hc := List.all_eq_true.mp certificate.2.1 (key z)
-    (List.mem_range.mpr (certificate_apply z).2.2)
-  rw [Nat.blt_eq] at hc
-  -- `Nat.count` is by definition the count over `List.range` that the certificate bounds
-  rw [Fin.ncard_setOf_val 6156 fun n ↦ key n = key z, ← Nat.count_eq_card_filter_range,
-    Nat.count, List.countP_congr (q := fun y ↦ Nat.beq (key y) (key z)) fun y _ ↦ by
-      rw [decide_eq_true_eq, Nat.beq_eq]]
-  exact hc
+/-- The model is transitive: every point is the image of the point `0` under an element of it. -/
+private theorem exists_apply_zero_eq (x : Fin 6156) : ∃ g ∈ J3, g 0 = x := by
+  obtain ⟨⟨g, hg⟩, h⟩ := MulAction.exists_smul_eq J3 (0 : Fin 6156) x
+  exact ⟨g, hg, by rwa [Subgroup.mk_smul, Equiv.Perm.smul_def] at h⟩
 
-/-- The product `a * b` fixes no point. -/
-private theorem a_mul_b_apply_ne (x : Fin 6156) : (a * b) x ≠ x := by
-  have hx := (certificate_apply x).2.1
-  rw [← coe_a_mul_b_apply] at hx
-  exact fun h ↦ hx (congrArg Fin.val h)
+/-- The graph is connected: paths lead from the point `0` to its images under `a` and `b`, hence to
+all points of its orbit, and the model is transitive. -/
+private theorem reflTransGen_adj (x y : Fin 6156) : Relation.ReflTransGen adj x y := by
+  have hlift {g : Equiv.Perm (Fin 6156)} (hg : g ∈ J3) {x y : Fin 6156}
+      (h : Relation.ReflTransGen adj x y) : Relation.ReflTransGen adj (g x) (g y) :=
+    h.lift g fun x y ↦ (adj_apply hg x y).mpr
+  have h0 : MulAction.orbit J3 0 ⊆ {z | Relation.ReflTransGen adj 0 z} := by
+    rw [J3_def]
+    refine MulAction.orbit_closure_subset_of_finite (Set.toFinite _) .refl ?_
+    rintro _ (rfl | rfl) z hz
+    · exact .trans (.tail (.single adj_zero_and_adj.1.1) adj_zero_and_adj.1.2) (hlift a_mem hz)
+    · exact .trans (.tail (.single adj_zero_and_adj.2.1) adj_zero_and_adj.2.2) (hlift b_mem hz)
+  rw [MulAction.orbit_eq_univ] at h0
+  obtain ⟨g, hg, rfl⟩ := exists_apply_zero_eq x
+  have h := hlift hg (h0 (Set.mem_univ (g⁻¹ y)))
+  rwa [← Equiv.Perm.mul_apply, mul_inv_cancel, Equiv.Perm.one_apply] at h
 
-/-! ### The chains -/
-
-/-- The relation that joins two orbits of `a * b`: the orbit of `z` contains a point adjacent to
-`y` and a point not adjacent to `y`. -/
-private def Linked (y z : Fin 6156) : Prop :=
-  (∃ i : ℕ, adj ((a * b) ^ i • z) y = true) ∧ ∃ i : ℕ, ¬ adj ((a * b) ^ i • z) y = true
-
-private theorem linkTest_iff (D z : ℕ) :
-    linkTest D z = true ↔ D.testBit z = true ∨
-      ∃ w, D.testBit w = true ∧ (mask z).testBit w = true ∧ (mask (cAt z)).testBit w = false := by
-  have hbool : ∀ m d c : Bool, (m && (d ^^ (d && c))) = true ↔ d = true ∧ m = true ∧ c = false := by
-    decide
-  have hbit (w : ℕ) : (Nat.land (mask z) (Nat.xor D (Nat.land D (mask (cAt z))))).testBit w = true ↔
-      D.testBit w = true ∧ (mask z).testBit w = true ∧ (mask (cAt z)).testBit w = false := by
-    rw [Nat.land_eq, Nat.xor_eq, Nat.land_eq, Nat.testBit_and, Nat.testBit_xor, Nat.testBit_and]
-    exact hbool _ _ _
-  rw [linkTest, Nat.force_eq, Nat.force_eq, Bool.or_eq_true, Nat.beq_land_one_shiftRight_zero,
-    Bool.not_not, Nat.not_beq_zero_eq_true_iff_exists_testBit]
-  exact or_congr Iff.rfl (exists_congr hbit)
-
-/-- The bits of `next D` are the points that pass `linkTest`. -/
-private theorem testBit_next (D m : ℕ) :
-    (next D).testBit m = true ↔ m < 6156 ∧ linkTest D m = true := by
-  have h : (next D).testBit m = (Nat.bitField 1 (next D) m).testBit 0 := by
-    rw [Nat.testBit_bitField, Nat.one_mul, Nat.add_zero, decide_eq_true Nat.one_pos,
-      Bool.true_and]
-  rw [h, next, Nat.force_eq, Nat.bitField_packBitFields]
-  by_cases hm : m < 6156
-  · cases linkTest D m <;> simp [hm]
-  · simp [hm]
-
-/-- One application of `next` leads from a set of `stages` to the following one. -/
-private theorem stages_succ (k : ℕ) : stages (k + 1) = next (stages k) := by
-  simp only [stages]
-
-/-- Every point of a set of `stages` is joined to the point `0` by a chain of linked points. -/
-private theorem reflTransGen_of_testBit_stages (k : ℕ) {m : ℕ}
-    (h : (stages k).testBit m = true) :
-    ∃ hm : m < 6156, Relation.ReflTransGen Linked 0 ⟨m, hm⟩ := by
-  induction k generalizing m with
-  | zero =>
-    simp only [stages, Nat.rec_zero] at h
-    obtain rfl := Nat.testBit_one_eq_true_iff_self_eq_zero.mp h
-    exact ⟨by norm_num, Relation.ReflTransGen.refl⟩
-  | succ k ih =>
-    rw [stages_succ, testBit_next, linkTest_iff] at h
-    obtain ⟨hm, h | ⟨w, hw, h1, h2⟩⟩ := h
-    · exact ih h
-    · obtain ⟨hw', hchain⟩ := ih hw
-      refine ⟨hm, hchain.tail ⟨⟨0, ?_⟩, ⟨1, ?_⟩⟩⟩
-      · rw [pow_zero, one_smul]
-        exact h1
-      · rw [pow_one, Equiv.Perm.smul_def, adj, coe_a_mul_b_apply, h2]
-        exact Bool.false_ne_true
-
-/-- Every point is joined to the point `0` by a chain of linked points. -/
-private theorem reflTransGen_linked (z : Fin 6156) : Relation.ReflTransGen Linked 0 z := by
-  have h := List.all_eq_true.mp certificate.2.2 z (List.mem_range.mpr z.isLt)
-  rw [Nat.beq_land_one_shiftRight_zero, Bool.not_not] at h
-  exact (reflTransGen_of_testBit_stages 3 h).2
-
-/-! ### The subgroup of order nineteen -/
-
-/-- An element of the model of `J₃` whose order is a power of `19` and that commutes with
-`a * b`, an element of order `19`, is a power of `a * b`. -/
-theorem mem_zpowers_a_mul_b_of_commute {g : Equiv.Perm (Fin 6156)} (hg : g ∈ J3)
-    (hc : Commute g (a * b)) {n : ℕ} (hn : g ^ 19 ^ n = 1) : g ∈ Subgroup.zpowers (a * b) := by
-  have hp : Nat.Prime 19 := by decide
-  have hab : (a * b) ^ 19 = 1 := orderOf_a_mul_b ▸ pow_orderOf_eq_one (a * b)
-  have hmem : a * b ∈ J3 := mul_mem a_mem b_mem
-  refine hc.mem_zpowers_of_reflTransGen hp hab (R := fun x y ↦ adj x y = true)
-    (fun x y ↦ by rw [Equiv.Perm.smul_def, Equiv.Perm.smul_def, adj_apply hg])
-    (fun x y ↦ by rw [Equiv.Perm.smul_def, Equiv.Perm.smul_def, adj_apply hmem])
-    (fun z ↦ ?_) reflTransGen_linked
-  exact hc.exists_smul_eq_pow_smul_of_ncard_lt hp hn hab (T := {x : Fin 6156 | key x = key z})
-    (Set.toFinite _) (fun x hx ↦ (key_apply hg hc x).trans hx)
-    (fun x hx ↦ (key_apply hmem (Commute.refl _) x).trans hx)
-    (ncard_setOf_key_eq_lt z) rfl (a_mul_b_apply_ne z)
+/-- An element of the model of `19`-power order that fixes a point is trivial: it fixes the
+neighbours of every point that it fixes, and the graph is connected. -/
+private theorem eq_one_of_apply_eq {h : Equiv.Perm (Fin 6156)} (hh : h ∈ J3) {n : ℕ}
+    (hn : h ^ 19 ^ n = 1) {x : Fin 6156} (hx : h x = x) : h = 1 := by
+  refine Equiv.ext fun y ↦ ?_
+  rw [Equiv.Perm.one_apply]
+  induction reflTransGen_adj x y with
+  | refl => exact hx
+  | @tail y z _ hyz hy =>
+    obtain ⟨g, hg, rfl⟩ := exists_apply_zero_eq y
+    obtain ⟨z, rfl⟩ := g.surjective z
+    have h1 : (g⁻¹ * h * g⁻¹⁻¹) • z = z :=
+      Nat.Prime.smul_eq_of_rel_of_ncard_lt (n := n) (by decide : Nat.Prime 19)
+        (by rw [conj_pow, hn, mul_one, mul_inv_cancel])
+        (by simpa only [Equiv.Perm.smul_def] using
+          adj_apply (mul_mem (mul_mem (inv_mem hg) hh) (inv_mem (inv_mem hg))))
+        (by simpa only [Equiv.Perm.smul_def, inv_inv, Equiv.Perm.mul_apply,
+          Equiv.Perm.inv_eq_iff_eq] using hy)
+        (Set.toFinite _) ncard_clique_lt.1 ((adj_apply hg 0 z).mp hyz)
+        (ncard_clique_lt.2 z ((adj_apply hg 0 z).mp hyz))
+    simpa only [Equiv.Perm.smul_def, inv_inv, Equiv.Perm.mul_apply,
+      Equiv.Perm.inv_eq_iff_eq] using h1
 
 end J3
 
 /-- The square of `19` does not divide the order of the permutation model of the third Janko
-group. -/
+group: otherwise it would divide the number `6156 = 19 * 324` of points. -/
 theorem not_nineteen_sq_dvd_natCard_J3 : ¬ 19 ^ 2 ∣ Nat.card J3 := by
+  intro h
+  have h1 := dvd_natCard_of_forall_eq_one_of_smul_eq (X := Fin 6156)
+    (fun g x hg hgx ↦ Subtype.ext (J3.eq_one_of_apply_eq g.property (n := 2)
+      (by rw [← Subgroup.coe_pow, hg, Subgroup.coe_one])
+      (by rwa [Subgroup.smul_def, Equiv.Perm.smul_def] at hgx))) h
+  rw [Nat.card_fin] at h1
+  norm_num at h1
+
+/-- An element of the model of `J₃` whose order is a power of `19` and that commutes with
+`a * b`, an element of order `19`, is a power of `a * b`. -/
+theorem J3.mem_zpowers_a_mul_b_of_commute {g : Equiv.Perm (Fin 6156)} (hg : g ∈ J3)
+    (hc : Commute g (a * b)) {n : ℕ} (hn : g ^ 19 ^ n = 1) : g ∈ Subgroup.zpowers (a * b) := by
   have : Fact (Nat.Prime 19) := ⟨by decide⟩
-  have hc : orderOf (⟨J3.a * J3.b, mul_mem J3.a_mem J3.b_mem⟩ : J3) = 19 := by
-    rw [Subgroup.orderOf_mk, J3.orderOf_a_mul_b]
-  refine not_sq_dvd_natCard_of_forall_commute_mem_zpowers hc fun g hg hg2 ↦ ?_
-  have hg2' : (g : Equiv.Perm (Fin 6156)) ^ 19 ^ 2 = 1 := by
-    rw [← Subgroup.coe_pow, hg2, Subgroup.coe_one]
-  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp
-    (J3.mem_zpowers_a_mul_b_of_commute g.property (hg.map J3.subtype) hg2')
-  exact Subgroup.mem_zpowers_iff.mpr ⟨k, Subtype.ext (by rw [Subgroup.coe_zpow]; exact hk)⟩
+  -- Apply the lemma to `g` and `a * b` as elements of the group `J3`.
+  have h := Commute.mem_zpowers_of_not_sq_dvd_natCard (g := (⟨g, hg⟩ : J3))
+    (c := ⟨a * b, mul_mem a_mem b_mem⟩)
+    (Subtype.ext (by simpa only [Subgroup.coe_mul] using hc.eq))
+    (Subtype.ext (by rw [Subgroup.coe_pow, hn, Subgroup.coe_one]))
+    ((Subgroup.orderOf_mk _ _).trans orderOf_a_mul_b).symm.dvd
+    not_nineteen_sq_dvd_natCard_J3
+  simpa only [Subgroup.mem_zpowers_iff, Subtype.ext_iff, Subgroup.coe_zpow] using h
 
 /-- The Sylow `19`-subgroups of the permutation model of the third Janko group have order `19`. -/
 theorem natCard_eq_nineteen_of_sylow_J3 (P : Sylow 19 J3) : Nat.card P = 19 :=
