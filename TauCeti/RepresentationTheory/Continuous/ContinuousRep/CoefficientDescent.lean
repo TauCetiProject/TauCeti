@@ -220,19 +220,10 @@ theorem exists_finiteDimensional_descent {Γ : Type*} [Group Γ] [TopologicalSpa
           e (t k) (algebraMap E (PadicAlgCl ℓ) ∘ ψ k v) := by
   let n (i : ι) := Fin (finrank (PadicAlgCl ℓ) (V i))
   let b (i : ι) := finBasis (PadicAlgCl ℓ) (V i)
-  let m (i : ι) : Γ →* GL (n i) (PadicAlgCl ℓ) :=
-    (Units.map (LinearMap.toMatrixAlgEquiv (b i)).toMonoidHom).comp
-      (ρ i).toRepresentation.asGroupHom
-  have hm (i : ι) (g : Γ) :
-      (m i g : Matrix (n i) (n i) (PadicAlgCl ℓ)) = LinearMap.toMatrix (b i) (b i) (ρ i g) := by
-    ext j k
-    simp [m, Representation.asGroupHom_apply, LinearMap.toMatrixAlgEquiv_apply,
-      LinearMap.toMatrix_apply]
-  have hc (i : ι) : Continuous (m i) := by
-    apply IsOpenUnits.isOpenEmbedding_unitsVal.isInducing.continuous_iff.2
-    exact ((ρ i).continuous_toMatrix (b i)).congr fun g ↦ (hm i g).symm
-  let r (i : ι) : Γ →ₜ* GL (n i) (PadicAlgCl ℓ) := ⟨m i, hc i⟩
+  let r (i : ι) : Γ →ₜ* GL (n i) (PadicAlgCl ℓ) :=
+    ⟨(ρ i).toRepresentation.matrixHom (b i), (ρ i).continuous_matrixHom_of_isOpenUnits (b i)⟩
   have (i : ι) := finiteDimensional_entryField_padicAlgCl ℓ (map_continuous (r i))
-  exact exists_finiteDimensional_descent_of_matrix b ρ r hm φ K₀
+  exact exists_finiteDimensional_descent_of_matrix b ρ r
+    (fun i ↦ (ρ i).toRepresentation.coe_matrixHom (b i)) φ K₀
 
 end TauCeti.ContinuousRep

@@ -61,6 +61,8 @@ that Tate's local theory uses.
   exponent of `ω⁻¹` is minus that of `ω`.
 * `TauCeti.norm_coe_mul_normalizedAbsCpowCharacter_neg_characterExponent`: `ω ω_{-σ}` is
   unitary.
+* `TauCeti.norm_coe_normalizedAbsCpowCharacter_pow_mul_eq_one`: `x ↦ ω_{-σ/n}(x ^ n) ω(x)` is
+  unitary. So `ω_{-σ/n} ∘ det` makes `ω` unitary on the scalar matrices of size `n`.
 * `TauCeti.exists_isOfFinOrder_mul_normalizedAbsCpowCharacter`: some twist `ω ω_s` has finite
   order.
 
@@ -375,6 +377,18 @@ theorem norm_coe_mul_normalizedAbsCpowCharacter_neg_characterExponent (ω : Kˣ 
     ‖((ω * normalizedAbsCpowCharacter K (-(characterExponent K ω : ℂ))) x : ℂ)‖ = 1 :=
   (characterExponent_eq_zero_iff _).1
     (by rw [characterExponent_mul, characterExponent_normalizedAbsCpowCharacter]; simp) x
+
+/-- Let `σ` be the exponent of `ω` and `n ≠ 0`. Then `x ↦ ω_{-σ/n}(x ^ n) ω(x)` is unitary. As
+`x ^ n` is the determinant of the scalar matrix `x` of size `n`, the character `ω_{-σ/n} ∘ det` of
+`GLₙ(K)` twists a representation with central character `ω` into one with unitary central
+character. -/
+theorem norm_coe_normalizedAbsCpowCharacter_pow_mul_eq_one (ω : Kˣ →ₜ* ℂˣ) {n : ℕ} (hn : n ≠ 0)
+    (x : Kˣ) :
+    ‖(normalizedAbsCpowCharacter K (-(characterExponent K ω / n : ℂ)) (x ^ n) * ω x : ℂ)‖ = 1 := by
+  have h := norm_coe_mul_normalizedAbsCpowCharacter_neg_characterExponent ω x
+  rwa [← mul_div_cancel₀ (characterExponent K ω : ℂ) (Nat.cast_ne_zero.2 hn), ← mul_neg,
+    normalizedAbsCpowCharacter_natCast_mul, mul_apply, Units.val_mul, pow_apply, ← map_pow,
+    mul_comm] at h
 
 /-- **A quasi-character has finite order on the unit group**: some positive power of `ω` is trivial
 on `U(K,0) = 𝒪[K]ˣ`, since `ω` is trivial on a subgroup `U(K,n)`, of finite index in `U(K,0)`. -/

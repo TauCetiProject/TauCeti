@@ -181,10 +181,7 @@ theorem mem_range_realify_iff {M : GL (n ⊕ n) ℝ} :
 theorem star_mem_range_realify {M : GL (n ⊕ n) ℝ} (hM : M ∈ (realify n ℂ).range) :
     star M ∈ (realify n ℂ).range := by
   obtain ⟨A, rfl⟩ := hM
-  -- Realification turns the conjugate transpose into the transpose.
-  refine ⟨star A, Units.ext ?_⟩
-  simp [coe_realify, star_eq_conjTranspose, realify_conjTranspose,
-    conjTranspose_eq_transpose_of_trivial]
+  exact ⟨star A, GeneralLinearGroup.realify_star A⟩
 
 /-- An invertible real matrix is a realified unitary matrix exactly when it commutes with `J` and
 is orthogonal. -/

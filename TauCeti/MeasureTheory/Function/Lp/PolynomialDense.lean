@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.PolynomialMemLp
-import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.Topology.ContinuousMap.Weierstrass
+import TauCeti.MeasureTheory.Function.Lp.UniformApproximation
 
 /-!
 # Density of polynomials in `Lᵖ` of a measure on a compact interval
@@ -49,23 +49,17 @@ theorem MemLp.exists_polynomial_eLpNorm_sub_lt {μ : Measure ℝ} {a b : ℝ}
     [IsFiniteMeasure (μ.restrict (Icc a b))] {p : ℝ≥0∞} (hp : p ≠ ∞) {f : ℝ → ℝ}
     (hf : MemLp f p (μ.restrict (Icc a b))) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
     ∃ P : ℝ[X], eLpNorm (fun x ↦ f x - P.eval x) p (μ.restrict (Icc a b)) < ε := by
-  obtain ⟨η, hη, hadd⟩ := exists_Lp_half ℝ (μ.restrict (Icc a b)) p hε
-  obtain ⟨g, -, hfg, hg, -⟩ := hf.exists_hasCompactSupport_eLpNorm_sub_le hp hη.ne'
-  -- A uniform bound `δ` on `[a, b]` gives the `Lᵖ` bound `μ [a, b] ^ (1 / p) * δ ≤ η`.
-  have hC : (μ.restrict (Icc a b)) univ ^ p.toReal⁻¹ ≠ ∞ :=
-    ENNReal.rpow_ne_top_of_nonneg (by positivity) (measure_ne_top _ _)
-  obtain ⟨δ, hδ, hδη⟩ := ENNReal.exists_nnreal_pos_mul_lt hC hη.ne'
-  obtain ⟨P, hP⟩ := exists_polynomial_near_of_continuousOn a b g hg.continuousOn δ hδ
-  refine ⟨P, ?_⟩
-  have hgP : eLpNorm (fun x ↦ g x - P.eval x) p (μ.restrict (Icc a b)) ≤ η := by
-    refine (eLpNorm_le_of_ae_bound (C := δ) (by fun_prop) ?_).trans ?_
-    · filter_upwards [ae_restrict_mem measurableSet_Icc] with x hx
-      rw [Real.norm_eq_abs, abs_sub_comm]
-      exact (hP x hx).le
-    · rw [ENNReal.ofReal_coe_nnreal, mul_comm]
-      exact hδη.le
-  have h := hadd (f - g) (fun x ↦ g x - P.eval x) hfg hgP
-  simpa [Pi.add_def] using h
+  obtain ⟨-, ⟨P, rfl⟩, hP⟩ := hf.exists_mem_eLpNorm_sub_lt_of_forall_ae_dist_lt
+    (S := Set.range fun (P : ℝ[X]) x ↦ P.eval x)
+    (by
+      rintro - ⟨P, rfl⟩
+      exact P.continuous.aestronglyMeasurable)
+    (fun g δ hδ ↦ by
+      obtain ⟨P, hP⟩ := exists_polynomial_near_of_continuousOn a b g g.continuous.continuousOn δ hδ
+      refine ⟨_, ⟨P, rfl⟩, ae_restrict_of_forall_mem measurableSet_Icc fun x hx ↦ ?_⟩
+      rw [dist_comm, Real.dist_eq]
+      exact hP x hx) hp hε
+  exact ⟨P, hP⟩
 
 end MeasureTheory
 

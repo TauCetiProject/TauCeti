@@ -50,6 +50,8 @@ number of such tuples of matrices.
 * `TauCeti.TwoGridPath.edges_update`, `TauCeti.TwoGridPath.edges_of_half_eq_down_right_append`,
   `TauCeti.TwoGridPath.edges_update_right_down_append`, `TauCeti.TwoGridPath.edges_mk_down`,
   `TauCeti.TwoGridPath.edges_mk_right`: the edges before and after a turn.
+* `TauCeti.TwoGridPath.endpoints_ne_corner_of_mem_image_edges`: the edges that a turn keeps avoid
+  the node it removes and the node it adds.
 * `TauCeti.TwoGridPath.IsVerticalEdge`: verticality of an edge of the two grids.
 
 ## References
@@ -328,6 +330,25 @@ theorem edges_update_right_down_append (Γ : TwoGridPath m) (z : Bool) {a b : �
           (Γ.half !z).edges.image (Prod.map (Prod.mk !z) (Prod.mk !z)))) := by
   rw [edges_update, GridPath.edges_right_down_append]
   simp only [image_insert, insert_union, Prod.map_apply]
+
+/-- Let `q` be a path to `(a, b + 1)` and `r` a path from `(a + 1, b)` in the grid `z`, and `p` a
+path in the other grid `!z`. No edge of `q`, `r` or `p` has the node `(z, a, b)` or
+`(z, a + 1, b + 1)` as an end: these are the nodes that a turn at the square `(a, b)` of the grid
+`z` removes and adds. -/
+theorem endpoints_ne_corner_of_mem_image_edges {z : Bool} {a₁ b₁ a₂ b₂ a₃ b₃ : ℕ}
+    {q : GridPath a₀ b₀ a (b + 1)} {r : GridPath (a + 1) b a₁ b₁} {p : GridPath a₂ b₂ a₃ b₃}
+    {e : (Bool × ℕ × ℕ) × (Bool × ℕ × ℕ)}
+    (he : e ∈ (q.edges ∪ r.edges).image (Prod.map (Prod.mk z) (Prod.mk z)) ∪
+      p.edges.image (Prod.map (Prod.mk !z) (Prod.mk !z))) :
+    (e.1 ≠ (z, a, b) ∧ e.1 ≠ (z, a + 1, b + 1)) ∧
+      e.2 ≠ (z, a, b) ∧ e.2 ≠ (z, a + 1, b + 1) := by
+  simp only [mem_union, mem_image] at he
+  rcases he with ⟨⟨u, v⟩, h | h, rfl⟩ | ⟨⟨u, v⟩, -, rfl⟩
+  iterate 2
+    have hu := GridPath.bounds_of_mem_nodes (GridPath.mem_nodes_of_mem_edges h).1
+    have hv := GridPath.bounds_of_mem_nodes (GridPath.mem_nodes_of_mem_edges h).2
+    grind
+  simp
 
 /-- If both halves reach `(j, j + 1)` along `q z` and end with a step down to `(j, j)`, the edges
 are the two last edges `((z, j, j), (z, j, j + 1))` and the edges `pairNodeEdges q` of the

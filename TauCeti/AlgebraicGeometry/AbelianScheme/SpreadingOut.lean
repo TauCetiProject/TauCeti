@@ -14,10 +14,9 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.RingTheory.AlgebraicIndependent.Basic
 import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
-import TauCeti.AlgebraicGeometry.Cohomology.Proper.GeometricallyConnected
-import TauCeti.AlgebraicGeometry.Geometrically.Descent
 import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
 import TauCeti.AlgebraicGeometry.Limits.FieldExtension.DirectedUnion
+import TauCeti.AlgebraicGeometry.Limits.GeometricallyConnected
 import TauCeti.AlgebraicGeometry.Limits.GrpObj
 import TauCeti.AlgebraicGeometry.Limits.MorphismProperty
 import TauCeti.AlgebraicGeometry.Limits.Proper
@@ -142,22 +141,12 @@ theorem exists_baseChange_iso_of_isLimit [IsCofiltered I]
     (Over.mapGrpPullbackCompOfEq (c.π.app l) (c.w b)).app Y₁ ≪≫ e₁
   have : IsProper Y₂.X.hom := inferInstanceAs (IsProper (pullback.snd Y₁.X.hom (D.map b)))
   have : Smooth Y₂.X.hom := inferInstanceAs (Smooth (pullback.snd Y₁.X.hom (D.map b)))
-  -- The locus of geometrically connected fibres is open and contains the image of the limit.
+  -- The fibres are geometrically connected at a later member.
   have : GeometricallyConnected (pullback.snd Y₂.X.hom (c.π.app l)) :=
     have := MorphismProperty.IsStableUnderBaseChange.respectsIso (P := @GeometricallyConnected)
     transfer @GeometricallyConnected e₂ A.geometricallyConnected
-  let V : (D.obj l).Opens :=
-    ⟨_, Y₂.X.hom.isOpen_setOf_geometricallyConnected_fiberToSpecResidueField⟩
-  have hV : c.π.app l ⁻¹ᵁ V = ⊤ := top_le_iff.mp fun s _ ↦ (Scheme.Hom.mem_preimage _).mpr <|
-    (geometricallyConnected_iff_forall_fiberToSpecResidueField_of_isPullback
-      (IsPullback.of_hasPullback Y₂.X.hom (c.π.app l))).mp this s
-  -- A later member maps into this locus.
-  obtain ⟨m, d, hd⟩ := exists_map_eq_top D c hc V hV
+  obtain ⟨m, d, hY₃⟩ := hc.exists_geometricallyConnected_pullback_snd Y₂.X.hom
   let Y₃ : Grp (Over (D.obj m)) := (Over.pullback (D.map d)).mapGrp.obj Y₂
-  have hY₃ : GeometricallyConnected (pullback.snd Y₂.X.hom (D.map d)) :=
-    (geometricallyConnected_iff_forall_fiberToSpecResidueField_of_isPullback
-      (IsPullback.of_hasPullback Y₂.X.hom (D.map d))).mpr fun t ↦
-        (Scheme.Hom.mem_preimage _).mp (hd.ge (Set.mem_univ t))
   refine ⟨m, ⟨Y₃.X, Y₃.grp, inferInstanceAs (IsProper (pullback.snd Y₂.X.hom (D.map d))),
     inferInstanceAs (Smooth (pullback.snd Y₂.X.hom (D.map d))), hY₃⟩, ⟨InducedCategory.isoMk ?_⟩⟩
   exact (Over.mapGrpPullbackCompOfEq (c.π.app m) (c.w d)).app Y₂ ≪≫ e₂
