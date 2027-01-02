@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import TauCeti.LinearAlgebra.Matrix.Determinant.SingleRow
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.LinearAlgebra.Matrix.Congruence
@@ -230,9 +231,9 @@ variable [CommRing R]
 theorem det_eq_mul_det_submatrix_castSucc_of_row (A : Matrix (Fin (n + 1)) (Fin (n + 1)) R)
     (h : ∀ j, j ≠ Fin.last n → A (Fin.last n) j = 0) :
     A.det = A (Fin.last n) (Fin.last n) * (A.submatrix Fin.castSucc Fin.castSucc).det := by
-  rw [det_succ_row A (Fin.last n),
-    Finset.sum_eq_single (Fin.last n) (fun j _ hj => by rw [h j hj]; ring) (by simp)]
-  rw [Fin.succAbove_last, Fin.val_last, Even.neg_one_pow ⟨n, rfl⟩, one_mul]
+  rw [det_eq_neg_one_pow_mul_elem_mul_det_submatrix_succAbove_of_row
+    A (Fin.last n) (Fin.last n) h,
+    Fin.succAbove_last, Fin.val_last, Even.neg_one_pow ⟨n, rfl⟩, one_mul]
 
 /-- Laplace expansion along the last row of a matrix whose last row vanishes outside its last two
 entries. -/

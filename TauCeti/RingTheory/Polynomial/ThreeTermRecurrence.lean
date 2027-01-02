@@ -434,22 +434,21 @@ open Polynomial
 
 section Entries
 
-variable {R : Type*} [Zero R]
-
 /-- The truncated Jacobi (tridiagonal) matrix `J_n` with diagonal `b₀, …, b_{n-1}`, entries `a_i`
 at `(i, i + 1)` above the diagonal and `c_i` at `(i, i - 1)` below it (DLMF 18.2.18). -/
-noncomputable def jacobiMatrix (a b c : ℕ → R) (n : ℕ) : Matrix (Fin n) (Fin n) R :=
+def jacobiMatrix {T : Type*} [Zero T] (a b c : ℕ → T) (n : ℕ) :
+    Matrix (Fin n) (Fin n) T :=
   Matrix.of fun i j ↦
     if (j : ℕ) = i then b i else if (j : ℕ) = i + 1 then a i else if (i : ℕ) = j + 1 then c i
     else 0
 
-variable (a b c : ℕ → R)
-
-theorem jacobiMatrix_apply {n : ℕ} (i j : Fin n) :
+theorem jacobiMatrix_apply {T : Type*} [Zero T] {n : ℕ} (a b c : ℕ → T) (i j : Fin n) :
     jacobiMatrix a b c n i j =
       if (j : ℕ) = i then b i else if (j : ℕ) = i + 1 then a i else if (i : ℕ) = j + 1 then c i
       else 0 :=
   (rfl)
+
+variable {T : Type*} [Zero T] (a b c : ℕ → T)
 
 @[simp]
 theorem jacobiMatrix_apply_self {n : ℕ} (i : Fin n) : jacobiMatrix a b c n i i = b i := by
@@ -473,7 +472,7 @@ theorem jacobiMatrix_apply_eq_zero {n : ℕ} {i j : Fin n} (h : (i : ℕ) + 1 < 
 variable {a b c} in
 /-- The Jacobi matrix `J_n` depends only on `a_k` for `k + 1 < n`, on `b_k` for `k < n` and on
 `c_k` for `1 ≤ k < n`. -/
-theorem jacobiMatrix_congr {a' b' c' : ℕ → R} {n : ℕ} (ha : ∀ k, k + 1 < n → a k = a' k)
+theorem jacobiMatrix_congr {a' b' c' : ℕ → T} {n : ℕ} (ha : ∀ k, k + 1 < n → a k = a' k)
     (hb : ∀ k < n, b k = b' k) (hc : ∀ k, 1 ≤ k → k < n → c k = c' k) :
     jacobiMatrix a b c n = jacobiMatrix a' b' c' n := by
   ext i j
@@ -520,7 +519,7 @@ theorem isSymm_jacobiMatrix_iff {n : ℕ} :
 
 /-- The Jacobi matrix with `d_{k+1}` at both `(k, k + 1)` and `(k + 1, k)`, that is with the
 entries `k ↦ d_{k+1}` above the diagonal and `d` below it, is symmetric. -/
-theorem isSymm_jacobiMatrix_shift (d : ℕ → R) (n : ℕ) :
+theorem isSymm_jacobiMatrix_shift (b d : ℕ → T) (n : ℕ) :
     (jacobiMatrix (fun k ↦ d (k + 1)) b d n).IsSymm :=
   (isSymm_jacobiMatrix_iff _ _ _).2 fun k hk _ ↦ by rw [Nat.sub_add_cancel hk]
 
@@ -533,11 +532,11 @@ theorem submatrix_castSucc_jacobiMatrix (n : ℕ) :
 
 end Entries
 
-variable {R S : Type*} [CommRing R] [CommRing S] (a b c : ℕ → R)
+variable {T : Type*} (a b c : ℕ → T)
 
 /-- The sum of two Jacobi matrices is the Jacobi matrix of the sums of their entries. -/
 @[simp]
-theorem jacobiMatrix_add (a' b' c' : ℕ → R) (n : ℕ) :
+theorem jacobiMatrix_add [AddZeroClass T] (a' b' c' : ℕ → T) (n : ℕ) :
     jacobiMatrix a b c n + jacobiMatrix a' b' c' n = jacobiMatrix (a + a') (b + b') (c + c') n := by
   ext i j
   simp only [Matrix.add_apply, jacobiMatrix_apply]
@@ -546,7 +545,7 @@ theorem jacobiMatrix_add (a' b' c' : ℕ → R) (n : ℕ) :
 /-- The difference of two Jacobi matrices is the Jacobi matrix of the differences of their
 entries. -/
 @[simp]
-theorem jacobiMatrix_sub (a' b' c' : ℕ → R) (n : ℕ) :
+theorem jacobiMatrix_sub [SubNegZeroMonoid T] (a' b' c' : ℕ → T) (n : ℕ) :
     jacobiMatrix a b c n - jacobiMatrix a' b' c' n = jacobiMatrix (a - a') (b - b') (c - c') n := by
   ext i j
   simp only [Matrix.sub_apply, jacobiMatrix_apply]
@@ -554,11 +553,13 @@ theorem jacobiMatrix_sub (a' b' c' : ℕ → R) (n : ℕ) :
 
 /-- A scalar multiple of a Jacobi matrix is the Jacobi matrix of the scaled entries. -/
 @[simp]
-theorem smul_jacobiMatrix {M : Type*} [SMulZeroClass M R] (x : M) (n : ℕ) :
+theorem smul_jacobiMatrix [Zero T] {M : Type*} [SMulZeroClass M T] (x : M) (n : ℕ) :
     x • jacobiMatrix a b c n = jacobiMatrix (x • a) (x • b) (x • c) n := by
   ext i j
   simp only [Matrix.smul_apply, jacobiMatrix_apply]
   split_ifs <;> simp
+
+variable {R : Type*} [CommRing R] (a b c : ℕ → R)
 
 /-- The scalar matrix `μ • 1` is the Jacobi matrix with diagonal `μ` and zero off-diagonal
 entries. -/
@@ -572,9 +573,11 @@ theorem smul_one_eq_jacobiMatrix (n : ℕ) (μ : R) :
   · have h' : (j : ℕ) ≠ i := fun h'' ↦ h (Fin.ext h''.symm)
     simp [h, h']
 
-/-- Jacobi matrices commute with ring homomorphisms applied to their entries. -/
+/-- Applying a zero-preserving map to the entries of a Jacobi matrix gives the Jacobi matrix of
+the mapped coefficient sequences. -/
 @[simp]
-theorem jacobiMatrix_map (f : R →+* S) (n : ℕ) :
+theorem jacobiMatrix_map {R S F : Type*} [Zero R] [Zero S] [FunLike F R S]
+    [ZeroHomClass F R S] (a b c : ℕ → R) (f : F) (n : ℕ) :
     (jacobiMatrix a b c n).map f = jacobiMatrix (f ∘ a) (f ∘ b) (f ∘ c) n := by
   ext i j
   simp only [Matrix.map_apply, jacobiMatrix_apply]
@@ -677,6 +680,14 @@ theorem jacobiMatrix_sub_smul_one (n : ℕ) (μ : R) :
   rw [smul_one_eq_jacobiMatrix, jacobiMatrix_sub, sub_zero, sub_zero]
   rfl
 
+end Eigenvector
+
+section JacobiMulVec
+
+open scoped Matrix
+
+variable {R : Type*} [Semiring R] (a b c : ℕ → R)
+
 /-- **Row `0` of `J_n v`**, for `v` the restriction to `Fin n` of `w : ℕ → R` with `w n = 0`:
 `(J_n v)₀ = b₀ w₀ + a₀ w₁`. -/
 theorem jacobiMatrix_mulVec_apply_zero {n : ℕ} {w : ℕ → R} (hw : w n = 0) (h : 0 < n) :
@@ -734,6 +745,14 @@ theorem jacobiMatrix_mulVec_apply_succ {n i : ℕ} {w : ℕ → R} (hw : w n = 0
     rcases (show i + 2 < n ∨ n = i + 2 by omega) with h₁ | rfl
     · rw [ite_eq_left (mem_range.2 h₁)]
     · simp [hw]
+
+end JacobiMulVec
+
+section Eigenvector
+
+open scoped Matrix
+
+variable {R : Type*} [CommRing R] (a b c : ℕ → R)
 
 /-- **The truncated eigenvector relation of a three-term recurrence** (compare Gautschi,
 (1.3.18)). If `w : ℕ → R` satisfies the recurrence `x w₀ = a₀ w₁ + b₀ w₀` and
