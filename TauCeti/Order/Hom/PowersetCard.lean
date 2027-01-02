@@ -317,8 +317,8 @@ theorem conj_permOfDisjoint_singleton_erase (i : I) (s : Finset I) (hi : i ∈ s
   let k : Fin (n + 1) := (s.orderIsoOfFin hsCard).symm ⟨i, hi⟩
   have hek : e k = i :=
     congrArg Subtype.val ((s.orderIsoOfFin hsCard).apply_symm_apply ⟨i, hi⟩)
-  have hremove : k.removeNth (fun j ↦ e j) = (s.erase i).orderEmbOfFin hn :=
-    Finset.removeNth_orderEmbOfFin_symm_eq i s hi hsCard hn
+  have hremove : k.removeNth (fun j ↦ e j) = (s.erase i).orderEmbOfFin hn := by
+    simpa only [e, hek] using Finset.removeNth_orderEmbOfFin s hsCard k (hek.symm ▸ hn)
   have hdval : (Set.powersetCard.disjUnion hdisj).val = s := by
     simp [hi]
   let p : Equiv.Perm (Fin (1 + n)) := Set.powersetCard.permOfDisjoint hdisj

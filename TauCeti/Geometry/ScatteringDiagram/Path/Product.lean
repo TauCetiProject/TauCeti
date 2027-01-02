@@ -288,7 +288,7 @@ theorem segmentPathProduct_eq_prod_of_crossingTimes (e : x ⟶ y) (T : List ℝ)
   rw [segmentPathProduct_def]
   simp only [List.map_reverse, List.prod_reverse_noncomm, List.map_map, Function.comp_def]
   exact congrArg Inv.inv (by
-    simpa only [hS, hTsort] using Finset.prod_map_sort_subset hs (fun t => (f t)⁻¹)
+    simpa only [hS, hTsort] using Finset.prod_map_sort_subset (r := (· ≤ ·)) hs (fun t => (f t)⁻¹)
       (fun t _ ht => by rw [hone t (by simpa only [List.mem_toFinset] using ht), inv_one]))
 
 /-- A segment meeting no wall has identity transport. -/

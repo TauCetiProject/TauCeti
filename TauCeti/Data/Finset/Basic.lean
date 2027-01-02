@@ -79,7 +79,10 @@ import TauCeti.Data.Set.PowersetCard
   minimum. `Finset.filter_exists_lt_insert_of_forall_lt` recovers the finset above it, as the
   elements that exceed some element.
 * `Finset.filter_lt_eq_erase_of_forall_le` identifies the elements above a lower bound with the
-  erasure of the lower bound.
+  erasure of the lower bound, and `Finset.filter_lt_eq_filter_le` identifies the elements above `a`
+  with those at least its successor `b`.
+* `Finset.collapse_adjacent_spec` shows that collapsing `j` onto an adjacent smaller element `i` in
+  `s` is monotone on `s`, identifies only `i` and `j`, and strictly decreases the image size.
 * `Finset.exists_adjacent_eq_of_not_card_image_and_image_subset_Ioo` finds two consecutive points
   identified by a monotone map that is not injective on a finset `T` inside `Ioo a b`, or does not
   map it strictly between the images of `a` and `b`, and
@@ -900,6 +903,31 @@ theorem min'_insert_of_forall_le {α : Type*} [LinearOrder α] {a : α}
 theorem filter_lt_eq_erase_of_forall_le {α : Type*} [PartialOrder α] [DecidableEq α] {s : Finset α}
     {a : α} [DecidablePred (a < ·)] (h : ∀ x ∈ s, a ≤ x) : {x ∈ s | a < x} = s.erase a :=
   (filter_congr fun y hy ↦ ⟨LT.lt.ne', (h y hy).lt_of_ne'⟩).trans (filter_ne' s _)
+
+/-- The elements of `T` strictly larger than `a` are those at least its successor `b`. -/
+theorem filter_lt_eq_filter_le {α : Type*} [Preorder α] [DecidableLT α] [DecidableLE α]
+    (T : Finset α) {a b : α} (hab : a < b)
+    (hnext : ∀ c ∈ T, a < c → b ≤ c) : T.filter (a < ·) = T.filter (b ≤ ·) := by
+  ext c
+  simp only [mem_filter]
+  exact ⟨fun ⟨hc, h⟩ ↦ ⟨hc, hnext c hc h⟩, fun ⟨hc, h⟩ ↦ ⟨hc, hab.trans_le h⟩⟩
+
+/-- Collapsing `j` onto an adjacent smaller element `i` in `s` is monotone on `s`, identifies only
+`i` and `j`, and strictly decreases the cardinality of the image of `s`. -/
+theorem collapse_adjacent_spec {α : Type*} [PartialOrder α] [DecidableEq α] {s : Finset α}
+    {i j : α} (hi : i ∈ s) (hj : j ∈ s) (hij : i < j) (hadj : ∀ z ∈ s, z ≤ i ∨ j ≤ z) :
+    MonotoneOn (fun z => if z = j then i else z) s ∧
+      (∀ {u v}, (if u = j then i else u) = (if v = j then i else v) → u ≠ v →
+        (u = i ∨ u = j) ∧ (v = i ∨ v = j)) ∧
+      #(s.image fun z => if z = j then i else z) < #s := by
+  refine ⟨fun z hz w _ hzw => ?_, fun huv hne => by grind,
+    card_image_le.lt_of_ne fun h => hij.ne (card_image_iff.1 h hi hj (by simp))⟩
+  dsimp only
+  split_ifs with hzj hwj hwj
+  · exact le_rfl
+  · exact hij.le.trans (hzj ▸ hzw)
+  · exact (hadj z hz).resolve_right fun h => hzj (le_antisymm (hwj ▸ hzw) h)
+  · exact hzw
 
 /-- A nonempty finset of a linear order is an element `a` inserted into a finset of elements
 above `a`. -/

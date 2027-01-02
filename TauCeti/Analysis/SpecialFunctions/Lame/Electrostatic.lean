@@ -330,7 +330,7 @@ theorem lamePolynomial_zeros_maximize {k : ℝ} (hk : k ∈ Set.Ioo (0 : ℝ) 1)
   have hlt (j : Fin P.natDegree) : (j : ℕ) < (P.roots.filter (· < 1)).card ↔ e j < 1 := by
     rw [← Multiset.toFinset_card_of_nodup (hnd.filter _), Multiset.toFinset_filter]
     exact lt_card_filter_iff_apply_orderEmbOfFin_of_imp _ hcardF j (· < 1)
-      fun _ _ hle hlt ↦ hle.trans_lt hlt
+      fun _ _ _ _ hle hlt ↦ hle.trans_lt hlt
   have hint : IsLameStieltjesInterior k (P.roots.filter (· < 1)).card e := by
     refine ⟨e.strictMono, fun j ↦ ⟨fun hj ↦ ?_, fun hj ↦ ?_⟩⟩
     · rcases hloc _ (hmem j) with h | h

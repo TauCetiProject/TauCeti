@@ -98,7 +98,7 @@ abbrev deleteItems (S : Finset (Fin Ω.numItems)) (hS : ∀ μ, Disjoint (Ω.bas
       simp only [h, h', dite_false, Option.mem_def, Option.some.injEq] at hb hb'
       subst hb
       refine Prod.ext ?_ (Prod.ext_iff.1 hb').2.symm
-      rw [← orderEmbOfFin_collapse h, ← orderEmbOfFin_collapse h']
+      rw [← orderEmbOfFin_collapse (h := rfl) h, ← orderEmbOfFin_collapse (h := rfl) h']
       exact congrArg _ (Prod.ext_iff.1 hb').1.symm)
   connections := univ.filter fun d => ∃ c ∈ Ω.connections,
     c.2.1 = d.2.1 ∧ S.collapse c.1 = d.1 ∧ S.collapse c.2.2 = d.2.2
@@ -222,14 +222,14 @@ theorem mem_constBases_deleteItems {b : Fin Sᶜ.card × (A × Bool)} :
     have hb' : Sᶜ.orderEmbOfFin rfl b.1 ∉ S := mem_compl.1 (orderEmbOfFin_mem _ _ _)
     refine ⟨_, hb, ?_⟩
     simp only [hb', ↓reduceDIte]
-    exact congrArg some (Prod.ext (Fin.ext (S.collapse_orderEmbOfFin b.1)) rfl)
+    exact congrArg some (Prod.ext (Fin.ext (S.collapse_orderEmbOfFin rfl b.1)) rfl)
 
 /-- A variable base contains a remaining item exactly when it contains it in `Ω`. -/
 @[simp]
 theorem mem_baseItems_deleteItems {μ : Fin Ω.numBases} {k : Fin Sᶜ.card} :
     k ∈ (Ω.deleteItems S hS).baseItems μ ↔ Sᶜ.orderEmbOfFin rfl k ∈ Ω.baseItems μ := by
   have hk : Sᶜ.orderEmbOfFin rfl k ∉ S := mem_compl.1 (orderEmbOfFin_mem _ _ _)
-  rw [mem_baseItems, mem_baseItems, ← S.collapse_orderEmbOfFin k]
+  rw [mem_baseItems, mem_baseItems, ← S.collapse_orderEmbOfFin rfl k]
   constructor
   · rintro ⟨h₁, h₂⟩
     obtain ⟨l, -, hl₁, hl₂⟩ := collapse_lt_collapse_iff.1 h₂
@@ -421,7 +421,7 @@ private theorem IsFormallyConsistent.connections_adjacent_deleteItems
   -- The constant base `b` lies on the remaining item `k`, and `c`, `c'` sit at its ends.
   set k := Sᶜ.orderEmbOfFin rfl b.1
   have hk : k ∉ S := mem_compl.1 (orderEmbOfFin_mem _ _ _)
-  have hkb : S.collapse k = b.1 := S.collapse_orderEmbOfFin b.1
+  have hkb : S.collapse k = b.1 := S.collapse_orderEmbOfFin rfl b.1
   have e₁ : (c.1 : ℕ) = k := eq_of_collapse_eq hS hp₁.le hp₂ hk <| by
     rw [h₁, hp, hkb, Fin.val_castSucc]
   have e₂ : (c'.1 : ℕ) = k + 1 := by
