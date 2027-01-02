@@ -50,6 +50,8 @@ value at `w = 1`.
 * `Matrix.unitaryOrbitalIntegral_unitary_conj_left`,
   `Matrix.unitaryOrbitalIntegral_unitary_conj_right`: invariance under unitary conjugation of either
   matrix.
+* `Matrix.unitaryOrbitalIntegral_add_smul_one_left`: adding `c • 1` to `A` multiplies `I(A, B)` by
+  `exp (c tr B)`.
 * `Matrix.continuous_unitaryOrbitalIntegral`, `Matrix.differentiable_unitaryOrbitalIntegral`: joint
   continuity, and holomorphy in parameters of the second matrix.
 * `Matrix.unitaryOrbitalIntegral_eq_diagonal_right`: `B` may be replaced by the diagonal matrix of
@@ -122,6 +124,23 @@ theorem unitaryOrbitalIntegral_smul_left_eq_integral (t : ℂ) (A B : Matrix ι 
       ∫ U : unitaryGroup ι ℂ, exp (t * (A * U.val * B * star U.val).trace)
         ∂haarProb (unitaryGroup ι ℂ) := by
   simp only [unitaryOrbitalIntegral_def, Matrix.smul_mul, trace_smul, smul_eq_mul]
+
+/-- Adding a scalar matrix `c • 1` to the first matrix multiplies the unitary orbital integral by
+`exp (c tr B)`. -/
+theorem unitaryOrbitalIntegral_add_smul_one_left (c : ℂ) (A B : Matrix ι ι ℂ) :
+    unitaryOrbitalIntegral (A + c • 1) B = exp (c * B.trace) * unitaryOrbitalIntegral A B := by
+  have h (U : unitaryGroup ι ℂ) : (U.val * B * star U.val).trace = B.trace := by
+    rw [trace_mul_comm, ← Matrix.mul_assoc, mem_unitaryGroup_iff'.1 U.property, Matrix.one_mul]
+  simp only [unitaryOrbitalIntegral_def, ← integral_const_mul, ← exp_add]
+  refine integral_congr_ae (.of_forall fun U ↦ congrArg exp ?_)
+  simp only [Matrix.add_mul, trace_add, Matrix.smul_mul, Matrix.one_mul, trace_smul, smul_eq_mul, h,
+    add_comm]
+
+/-- The unitary orbital integral of a scalar matrix `c • 1` and `B` is `exp (c tr B)`. -/
+@[simp]
+theorem unitaryOrbitalIntegral_smul_one_left (c : ℂ) (B : Matrix ι ι ℂ) :
+    unitaryOrbitalIntegral (c • 1) B = exp (c * B.trace) := by
+  simpa using unitaryOrbitalIntegral_add_smul_one_left c 0 B
 
 /-- A scalar factor may be moved from one matrix to the other. -/
 theorem unitaryOrbitalIntegral_smul_left (c : ℂ) (A B : Matrix ι ι ℂ) :
