@@ -68,17 +68,37 @@ variable {E E' : SpectralSequence C c r₀} {A : TauCeti.BidegreeAssignment c r�
 
 namespace WeakConvergence
 
+/-- A property of objects that holds for zero objects holds for a graded piece of the abutment if it
+holds for the limit page at every position representing that piece. -/
+theorem prop_gr_of_prop_limitPage (V : E.WeakConvergence A I H) (P : ObjectProperty C)
+    [P.ContainsZero] [P.IsClosedUnderIsomorphisms] {n p : ℤ} (hn : n ∈ I)
+    (h : ∀ pq, A.fil pq = p → ∀ hdeg : A.deg pq = n,
+      letI := V.hasLimitPageAt pq (hdeg ▸ hn)
+      P (E.limitPage pq)) :
+    P ((FilteredObject.gr p).obj (H n)) := by
+  by_cases hp : ∃ pq, A.fil pq = p ∧ A.deg pq = n
+  · obtain ⟨pq, rfl, rfl⟩ := hp
+    exact P.prop_of_iso (V.comparison pq hn) (h pq rfl rfl)
+  · exact P.prop_of_isZero (V.isZero_gr n hn p hp)
+
+/-- A property of objects that holds for zero objects and passes to subobjects and quotients holds
+for a graded piece of the abutment if it holds on one page at every position representing that
+piece. -/
+theorem prop_gr_of_prop_page (V : E.WeakConvergence A I H) (P : ObjectProperty C)
+    [P.ContainsZero] [P.IsClosedUnderSubobjects] [P.IsClosedUnderQuotients] {n p r : ℤ}
+    (hn : n ∈ I) (hr : r₀ ≤ r)
+    (h : ∀ pq, A.fil pq = p → A.deg pq = n → P ((E.page r hr).X pq)) :
+    P ((FilteredObject.gr p).obj (H n)) :=
+  V.prop_gr_of_prop_limitPage P hn fun pq hfil hdeg ↦
+    have := V.hasLimitPageAt pq (hdeg ▸ hn)
+    E.prop_limitPage_of_prop_page_X pq P hr (h pq hfil hdeg)
+
 /-- A graded piece vanishes if every position representing it vanishes on one page.
 This also covers a bidegree with no representing position. -/
 theorem isZero_gr_of_isZero_page (V : E.WeakConvergence A I H) {n p r : ℤ} (hn : n ∈ I)
     (hr : r₀ ≤ r) (h : ∀ pq, A.fil pq = p → A.deg pq = n → IsZero ((E.page r hr).X pq)) :
-    IsZero ((FilteredObject.gr p).obj (H n)) := by
-  by_cases hp : ∃ pq, A.fil pq = p ∧ A.deg pq = n
-  · obtain ⟨pq, rfl, rfl⟩ := hp
-    let := V.hasLimitPageAt pq hn
-    exact (E.isZero_limitPage_of_isZero_page_X pq r hr (h pq rfl rfl)).of_iso
-      (V.comparison pq hn).symm
-  · exact V.isZero_gr n hn p hp
+    IsZero ((FilteredObject.gr p).obj (H n)) :=
+  V.prop_gr_of_prop_page (IsZero (C := C)) hn hr h
 
 /-- A weak convergence structure restricts to any subset of its total degrees. -/
 def restrict (V : E.WeakConvergence A I H) (h : J ⊆ I) : E.WeakConvergence A J H where

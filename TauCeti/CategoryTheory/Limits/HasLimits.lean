@@ -8,9 +8,10 @@ module
 public import Mathlib.CategoryTheory.Limits.HasLimits
 
 /-!
-# Colimit identities
+# Limit and colimit identities
 
-Computation identities for the adjunction between colimits and constant diagrams.
+Composition of the maps between chosen limits, and computation identities for the adjunction
+between colimits and constant diagrams.
 -/
 
 public section
@@ -22,7 +23,16 @@ open CategoryTheory Category
 universe vJ uJ vC uC
 
 variable {J : Type uJ} [Category.{vJ} J]
-variable {C : Type uC} [Category.{vC} C] [HasColimitsOfShape J C]
+variable {C : Type uC} [Category.{vC} C]
+
+/-- The map between limits induced by a composite is the composite of the induced maps. Only the
+limits of the three diagrams have to exist. -/
+@[reassoc (attr := simp)]
+lemma limMap_comp_limMap {F G H : J ⥤ C} [HasLimit F] [HasLimit G] [HasLimit H] (α : F ⟶ G)
+    (β : G ⟶ H) : limMap α ≫ limMap β = limMap (α ≫ β) :=
+  limit.hom_ext fun j ↦ by simp
+
+variable [HasColimitsOfShape J C]
 
 /-- The ordinary colimit unit composed with the constant image of a cocone's induced map is the
 cocone itself. -/

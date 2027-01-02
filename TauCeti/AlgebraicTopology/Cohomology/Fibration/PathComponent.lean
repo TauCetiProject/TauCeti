@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.SpectralSequence.Limit
+public import TauCeti.Algebra.Homology.SpectralSequence.Limit.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Fibration.Naturality
 public import TauCeti.AlgebraicTopology.Singular.Fibration.CellFiber
 public import TauCeti.CategoryTheory.Limits.Shapes.Products

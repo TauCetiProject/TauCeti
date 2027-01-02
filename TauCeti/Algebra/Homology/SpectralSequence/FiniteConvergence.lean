@@ -61,13 +61,8 @@ theorem prop_abutment_of_finite (V : E.WeakConvergence A I H) {n : ℤ} (hn : n 
     [P.ContainsZero] [P.IsClosedUnderIsomorphisms] [P.IsClosedUnderExtensions]
     (h : ∀ pq (hdeg : A.deg pq = n),
       letI := V.hasLimitPageAt pq (hdeg ▸ hn)
-      P (E.limitPage pq)) : P (H n).X := by
-  apply hF.prop_of_gr P
-  intro p
-  by_cases hp : ∃ pq, A.fil pq = p ∧ A.deg pq = n
-  · obtain ⟨pq, rfl, rfl⟩ := hp
-    exact P.prop_of_iso (V.comparison pq hn) (h pq rfl)
-  · exact P.prop_of_isZero (V.isZero_gr n hn p hp)
+      P (E.limitPage pq)) : P (H n).X :=
+  hF.prop_of_gr P fun _ ↦ V.prop_gr_of_prop_limitPage P hn fun pq _ ↦ h pq
 
 /-- If the limit page vanishes in a degree with finite abutment filtration, the abutment
 vanishes in that degree. -/

@@ -329,6 +329,21 @@ theorem towerLim_shortExact_of_isZero_towerLimOne (h : IsZero S.X₁.towerLimOne
   mono_f := hS.mono_towerLimMap
   epi_g := hS.epi_towerLimMap_of_isZero_towerLimOne h
 
+/-- If `lim¹ F₁ = 0`, the map from a limit of `F₂` to a limit of `F₃` is an epimorphism. This is
+`epi_towerLimMap_of_isZero_towerLimOne` for arbitrary limit cones. -/
+theorem epi_isLimitMap_of_isZero_towerLimOne (h : IsZero S.X₁.towerLimOne) {c₂ : Cone S.X₂}
+    {c₃ : Cone S.X₃} (hc₂ : IsLimit c₂) (hc₃ : IsLimit c₃) : Epi (hc₃.map c₂ S.g) := by
+  have := hS.epi_towerLimMap_of_isZero_towerLimOne h
+  have heq : hc₃.map c₂ S.g = (hc₂.conePointUniqueUpToIso S.X₂.isLimitTowerLimCone).hom ≫
+      towerLimMap S.g ≫ (S.X₃.isLimitTowerLimCone.conePointUniqueUpToIso hc₃).hom :=
+    hc₃.hom_ext fun ⟨n⟩ ↦ by
+      have h₂ := hc₂.conePointUniqueUpToIso_hom_comp S.X₂.isLimitTowerLimCone (Opposite.op n)
+      have h₃ := S.X₃.isLimitTowerLimCone.conePointUniqueUpToIso_hom_comp hc₃ (Opposite.op n)
+      rw [IsLimit.map_π, Category.assoc, Category.assoc, h₃, ← h₂, Category.assoc]
+      simp
+  rw [heq]
+  infer_instance
+
 /-- If `lim¹ F₁ = 0` and `lim¹ F₃ = 0`, then `lim¹ F₂ = 0`. -/
 theorem isZero_towerLimOne_of_isZero_towerLimOne_of_isZero_towerLimOne
     (h₁ : IsZero S.X₁.towerLimOne) (h₃ : IsZero S.X₃.towerLimOne) : IsZero S.X₂.towerLimOne :=

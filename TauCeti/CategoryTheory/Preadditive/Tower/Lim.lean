@@ -61,6 +61,8 @@ eventually isomorphisms. None of this uses exactness of products.
   and `lim¹` as functors `(ℕᵒᵖ ⥤ C) ⥤ C`; `CategoryTheory.Functor.constCompTowerLimFunctorIso`:
   `lim` of constant towers is the identity functor, and
   `CategoryTheory.Functor.compConstCompTowerLimFunctorIso` is its whiskering by a functor.
+* `CategoryTheory.Functor.hasLimitsOfShape_nat_op`: towers have limits, and
+  `CategoryTheory.Functor.towerLimFunctorIsoLim` identifies `towerLimFunctor` with `lim`.
 * `CategoryTheory.Functor.isIso_towerDifference_comp_towerLimFunctor`: for a tower of towers
   `𝒯 : ℕᵒᵖ ⥤ ℕᵒᵖ ⥤ C`, if every tower `s ↦ 𝒯ₛᵣ` has invertible product–difference map, so does
   `s ↦ lim_r 𝒯ₛᵣ`.
@@ -480,6 +482,28 @@ abbrev towerLimOneFunctor [HasCokernels C] : (ℕᵒᵖ ⥤ C) ⥤ C where
   map α := towerLimOneMap α
   map_id _ := towerLimOneMap_id
   map_comp := towerLimOneMap_comp
+
+/-- A preadditive category with countable products and kernels has limits of towers, namely the
+kernels of the product–difference maps. -/
+theorem hasLimitsOfShape_nat_op [HasKernels C] : HasLimitsOfShape ℕᵒᵖ C where
+  has_limit F := ⟨⟨⟨_, F.isLimitTowerLimCone⟩⟩⟩
+
+/-- The functor `towerLimFunctor` is the categorical limit functor of towers, through
+`towerLimIsoLimit`. -/
+def towerLimFunctorIsoLim [HasKernels C] [HasLimitsOfShape ℕᵒᵖ C] :
+    towerLimFunctor C ≅ (lim : (ℕᵒᵖ ⥤ C) ⥤ C) :=
+  NatIso.ofComponents (fun F ↦ F.towerLimIsoLimit) fun α ↦ limit.hom_ext fun ⟨n⟩ ↦ by
+    simp [towerLimIsoLimit_hom_π_assoc]
+
+@[simp]
+lemma towerLimFunctorIsoLim_hom_app [HasKernels C] [HasLimitsOfShape ℕᵒᵖ C] (F : ℕᵒᵖ ⥤ C) :
+    (towerLimFunctorIsoLim C).hom.app F = F.towerLimIsoLimit.hom :=
+  (rfl)
+
+@[simp]
+lemma towerLimFunctorIsoLim_inv_app [HasKernels C] [HasLimitsOfShape ℕᵒᵖ C] (F : ℕᵒᵖ ⥤ C) :
+    (towerLimFunctorIsoLim C).inv.app F = F.towerLimIsoLimit.inv :=
+  (rfl)
 
 variable {C} in
 /-- The isomorphisms `towerLimConstIso` are natural. -/

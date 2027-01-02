@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.Abelian
+public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 public import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
+import Mathlib.CategoryTheory.Abelian.Refinements
+import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 
 /-!
 # Homology and exact limits
@@ -24,12 +27,20 @@ quasi-isomorphisms is a quasi-isomorphism when limits of that shape are exact.
 
 * `TauCeti.shortComplexCyclesFunctor_preservesLimitsOfShape`: cycles of short complexes preserve
   all existing limits, exact or not.
+* `TauCeti.preservesLimit_shortComplexHomologyFunctor`: homology of short complexes preserves the
+  limit of a single diagram when `lim` preserves the homology of the associated short complex of
+  diagrams, even if limits of that shape are not exact.
 * `TauCeti.shortComplexHomologyFunctor_preservesLimitsOfShape`: homology of short complexes
   preserves limits of any exact shape.
 * `TauCeti.homologicalComplexShortComplexFunctor_preservesLimitsOfShape`: the short complex
   associated to a homological complex preserves all existing limits.
 * `TauCeti.homologicalComplexHomologyFunctor_preservesLimitsOfShape`: homology of homological
   complexes preserves limits of any exact shape.
+* `CategoryTheory.ShortComplex.Exact.isLimitMapCone` and
+  `CategoryTheory.ShortComplex.ShortExact.isLimitMapCone`: for an exact sequence of functors
+  `0 ⟶ S₁ ⟶ S₂ ⟶ S₃`, if `S₂` and `S₃` send a cone to limit cones, so does `S₁`;
+  if `S₂ ⟶ S₃` is an epimorphism, the same holds for `S₃`, given `S₁` and `S₂`, when the map from
+  `S₂` of the vertex to the limit of the values of `S₃` is an epimorphism.
 * `TauCeti.quasiIso_limMap`: a limit of quasi-isomorphisms of homological complexes is a
   quasi-isomorphism when limits of that shape are exact.
 * `TauCeti.quasiIso_pi_map`: a product of quasi-isomorphisms of homological complexes is a
@@ -45,8 +56,8 @@ keeps every intermediate statement well typed for `rw` and `simp`: in a general 
 a concrete one, neither the unit laws nor associativity hold definitionally, so the composites
 appearing here cannot be manipulated by `rfl` alone.
 
-Exactness of `J`-shaped limits makes `lim` preserve homology, identifying the homology of this cone
-with the chosen limit of the pointwise homology diagram.
+If `lim` preserves the homology of `S`, for instance because `J`-shaped limits are exact, this
+identifies the homology of this cone with the chosen limit of the pointwise homology diagram.
 
 ## Sources
 
@@ -161,9 +172,15 @@ private noncomputable def isLimitShortComplexLimCone (F : J ⥤ ShortComplex C) 
 
 end HasZeroMorphisms
 
-variable [Abelian C] [HasExactLimitsOfShape J C]
+section PreservesHomologyOf
 
-private theorem shortComplex_mapHomologyIso_limit (F : J ⥤ ShortComplex C) (j : J) :
+variable [Abelian C] (F : J ⥤ ShortComplex C)
+  [(lim : (J ⥤ C) ⥤ C).PreservesLeftHomologyOf
+    ((ShortComplex.functorEquivalence J C).inverse.obj F)]
+  [(lim : (J ⥤ C) ⥤ C).PreservesRightHomologyOf
+    ((ShortComplex.functorEquivalence J C).inverse.obj F)]
+
+private theorem shortComplex_mapHomologyIso_limit (j : J) :
     (((ShortComplex.functorEquivalence J C).inverse.obj F).mapHomologyIso lim).inv ≫
         ShortComplex.homologyMap
           (((ShortComplex.functorEquivalence J C).inverse.obj F).mapNatTrans (lim.π j)) =
@@ -176,8 +193,7 @@ private theorem shortComplex_mapHomologyIso_limit (F : J ⥤ ShortComplex C) (j 
   exact (NatTrans.app_homology (lim.π j)
     ((ShortComplex.functorEquivalence J C).inverse.obj F)).symm
 
-private theorem shortComplexHomologyLimit_compatibility
-    (F : J ⥤ ShortComplex C) (j : J) :
+private theorem shortComplexHomologyLimit_compatibility (j : J) :
     limit.π ((ShortComplex.functorEquivalence J C).inverse.obj F).homology j ≫
         ((((ShortComplex.functorEquivalence J C).inverse.obj F).mapHomologyIso
              ((evaluation J C).obj j)).inv ≫
@@ -191,7 +207,7 @@ private theorem shortComplexHomologyLimit_compatibility
 
 /-- Homology of the limit cone `shortComplexLimCone F` is the chosen limit of the pointwise
 homology diagram of `F`. -/
-private noncomputable def shortComplexHomologyLimitConeIso (F : J ⥤ ShortComplex C) :
+private noncomputable def shortComplexHomologyLimitConeIso :
     (Cone.postcompose (ShortComplex.homologyDiagramIso F).inv).obj
         (limit.cone ((ShortComplex.functorEquivalence J C).inverse.obj F).homology) ≅
       (ShortComplex.homologyFunctor C).mapCone (shortComplexLimCone F) :=
@@ -201,17 +217,27 @@ private noncomputable def shortComplexHomologyLimitConeIso (F : J ⥤ ShortCompl
       rw [ShortComplex.homologyDiagramIso_inv_app]
       exact shortComplexHomologyLimit_compatibility F j)
 
+/-- Homology of short complexes preserves the limit of a diagram `F` as soon as
+`lim : (J ⥤ C) ⥤ C` preserves the homology of the associated short complex of diagrams.
+Limits of shape `J` need not be exact. -/
+theorem preservesLimit_shortComplexHomologyFunctor :
+    PreservesLimit F (ShortComplex.homologyFunctor C) :=
+  preservesLimit_of_preserves_limit_cone
+    (isLimitShortComplexLimCone F)
+    ((IsLimit.equivOfNatIsoOfIso
+      (ShortComplex.homologyDiagramIso F).symm
+      (limit.cone ((ShortComplex.functorEquivalence J C).inverse.obj F).homology)
+      ((ShortComplex.homologyFunctor C).mapCone (shortComplexLimCone F))
+      (shortComplexHomologyLimitConeIso F)) (limit.isLimit _))
+
+end PreservesHomologyOf
+
+variable [Abelian C] [HasExactLimitsOfShape J C]
+
 /-- Homology of short complexes preserves limits of any exact shape. -/
 instance shortComplexHomologyFunctor_preservesLimitsOfShape :
     PreservesLimitsOfShape J (ShortComplex.homologyFunctor C) where
-  preservesLimit {F} :=
-    preservesLimit_of_preserves_limit_cone
-      (isLimitShortComplexLimCone F)
-      ((IsLimit.equivOfNatIsoOfIso
-        (ShortComplex.homologyDiagramIso F).symm
-        (limit.cone ((ShortComplex.functorEquivalence J C).inverse.obj F).homology)
-        ((ShortComplex.homologyFunctor C).mapCone (shortComplexLimCone F))
-        (shortComplexHomologyLimitConeIso F)) (limit.isLimit _))
+  preservesLimit {F} := preservesLimit_shortComplexHomologyFunctor F
 
 variable {I D : Type*} [Category D] [HasZeroMorphisms D] [HasLimitsOfShape J D]
   (c : ComplexShape I) (q : I)
@@ -269,3 +295,86 @@ theorem quasiIso_pi_map [Abelian C] {I : Type*} {c : ComplexShape I}
     (Discrete.natTrans fun b ↦ φ b.as) fun b ↦ hφ b.as
 
 end TauCeti
+
+namespace CategoryTheory.ShortComplex
+
+open Limits
+
+variable {C J K : Type*} [Category* C] [Abelian C] [Category* J] [Category* K]
+
+/-- **Kernels commute with limits.** Let `0 ⟶ S₁ ⟶ S₂ ⟶ S₃` be an exact sequence of
+functors `K ⥤ C`. If `S₂` and `S₃` send a cone to limit cones, so does `S₁`. -/
+noncomputable def Exact.isLimitMapCone {S : ShortComplex (K ⥤ C)}
+    (hS : S.Exact) [Mono S.f]
+    {H : J ⥤ K} {t : Cone H} (h₂ : IsLimit (S.X₂.mapCone t)) (h₃ : IsLimit (S.X₃.mapCone t)) :
+    IsLimit (S.X₁.mapCone t) :=
+  have hS' (k : K) : (S.map ((evaluation K C).obj k)).Exact := hS.map _
+  have hf (k : K) : Mono (S.map ((evaluation K C).obj k)).f := inferInstanceAs (Mono (S.f.app k))
+  let v (u : Cone (H ⋙ S.X₁)) : Cone (H ⋙ S.X₂) :=
+    (Cone.postcompose (Functor.whiskerLeft H S.f)).obj u
+  have hv (u) : h₂.lift (v u) ≫ S.g.app t.pt = 0 := h₃.hom_ext fun j ↦ by
+    have h := h₂.fac (v u) j
+    have hz := NatTrans.congr_app S.zero (H.obj j)
+    dsimp [v] at h hz ⊢
+    rw [Category.assoc, ← S.g.naturality, reassoc_of% h, hz, comp_zero, zero_comp]
+  let l (u : Cone (H ⋙ S.X₁)) : u.pt ⟶ S.X₁.obj t.pt := (hS' t.pt).lift _ (hv u)
+  have hl (u) : l u ≫ S.f.app t.pt = h₂.lift (v u) := (hS' t.pt).lift_f _ (hv u)
+  { lift := l
+    fac u j := (cancel_mono (S.f.app (H.obj j))).1 <| by
+      have h := h₂.fac (v u) j
+      dsimp [v] at h ⊢
+      rw [Category.assoc, S.f.naturality, reassoc_of% hl u, h]
+    uniq u m hm := (cancel_mono (S.f.app t.pt)).1 <| (h₂.uniq (v u) _ fun j ↦ by
+      have h := hm j
+      dsimp [v] at h ⊢
+      rw [Category.assoc, ← S.f.naturality, reassoc_of% h]).trans (hl u).symm }
+
+/-- **Cokernels that commute with limits.** Let `0 ⟶ S₁ ⟶ S₂ ⟶ S₃ ⟶ 0` be a short exact sequence of
+functors `K ⥤ C` such that `S₁` and `S₂` send a cone `t` to limit cones. Then so does `S₃` if the
+map from `S₂(t)` to a limit of the values of `S₃` is an epimorphism. -/
+noncomputable def ShortExact.isLimitMapCone {S : ShortComplex (K ⥤ C)}
+    (hS : S.ShortExact) {H : J ⥤ K} {t : Cone H} (h₁ : IsLimit (S.X₁.mapCone t))
+    (h₂ : IsLimit (S.X₂.mapCone t)) {c : Cone (H ⋙ S.X₃)} (hc : IsLimit c)
+    (hepi : Epi (S.g.app t.pt ≫ hc.lift (S.X₃.mapCone t))) : IsLimit (S.X₃.mapCone t) := by
+  have := hS.mono_f
+  have hSt (k : K) : (S.map ((evaluation K C).obj k)).ShortExact := hS.map_of_exact _
+  let a (j : J) : S.X₂.obj t.pt ⟶ S.X₂.obj (H.obj j) := S.X₂.map (t.π.app j)
+  let m : S.X₃.obj t.pt ⟶ c.pt := hc.lift (S.X₃.mapCone t)
+  have hm (j : J) : (S.g.app t.pt ≫ m) ≫ c.π.app j = a j ≫ S.g.app (H.obj j) := by
+    rw [Category.assoc, hc.fac]
+    exact (S.g.naturality (t.π.app j)).symm
+  -- a morphism to `S₂(t)` killed by the map to the limit lifts to `S₁(t)`
+  have hlift {W : C} (y : W ⟶ S.X₂.obj t.pt) (hy : y ≫ S.g.app t.pt ≫ m = 0) :
+      y ≫ S.g.app t.pt = 0 := by
+    have hy' (j : J) : (y ≫ a j) ≫ S.g.app (H.obj j) = 0 := by
+      rw [Category.assoc, ← hm, ← Category.assoc, hy, zero_comp]
+    let l (j : J) : W ⟶ S.X₁.obj (H.obj j) :=
+      have := (hSt (H.obj j)).mono_f
+      (hSt (H.obj j)).exact.lift _ (hy' j)
+    have hl (j : J) : l j ≫ S.f.app (H.obj j) = y ≫ a j :=
+      have := (hSt (H.obj j)).mono_f
+      (hSt (H.obj j)).exact.lift_f _ (hy' j)
+    let v : Cone (H ⋙ S.X₁) :=
+      { pt := W
+        π :=
+          { app := l
+            naturality i j f := (cancel_mono (S.f.app (H.obj j))).1 <| by
+              have hw : a i ≫ S.X₂.map (H.map f) = a j := by
+                rw [← Functor.map_comp, t.w]
+              dsimp
+              rw [Category.id_comp, hl, Category.assoc, S.f.naturality, reassoc_of% hl i, hw] } }
+    have hv : h₁.lift v ≫ S.f.app t.pt = y := h₂.hom_ext fun j ↦ by
+      have h := h₁.fac v j
+      dsimp [v] at h ⊢
+      rw [Category.assoc, ← S.f.naturality, reassoc_of% h, hl]
+    rw [← hv, Category.assoc, ← NatTrans.comp_app, S.zero, NatTrans.app_zero, comp_zero]
+  have : Epi (S.g.app t.pt) := (hSt t.pt).epi_g
+  have : Mono m := Preadditive.mono_of_cancel_zero _ fun {W} x hx ↦ by
+    obtain ⟨W', e, he, y, hy⟩ := surjective_up_to_refinements_of_epi (S.g.app t.pt) x
+    rw [← cancel_epi e, hy, comp_zero]
+    exact hlift y (by rw [← reassoc_of% hy, hx, comp_zero])
+  have : Epi m := epi_of_epi (S.g.app t.pt) m
+  have : IsIso m := isIso_of_mono_of_epi m
+  exact hc.ofIsoLimit (Cone.ext (asIso m) fun j ↦ (hc.fac _ j).symm).symm
+
+end CategoryTheory.ShortComplex

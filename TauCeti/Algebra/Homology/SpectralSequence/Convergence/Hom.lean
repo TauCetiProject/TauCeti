@@ -29,7 +29,8 @@ the set of degrees is a functor.
 * `TauCeti.WeaklyConvergingSpectralSequence.Hom`: a morphism of weakly converging spectral
   sequences.
 * `TauCeti.WeaklyConvergingSpectralSequence.forgetSpectralSequence`,
-  `TauCeti.WeaklyConvergingSpectralSequence.forgetAbutment`: the forgetful functors.
+  `TauCeti.WeaklyConvergingSpectralSequence.forgetAbutment`: the forgetful functors;
+  `TauCeti.WeaklyConvergingSpectralSequence.abutmentFunctor`: the abutment in one degree.
 * `TauCeti.WeaklyConvergingSpectralSequence.restrictFunctor`: restriction of the set of degrees.
 
 ## References
@@ -146,6 +147,12 @@ def forgetSpectralSequence : WeaklyConvergingSpectralSequence C A I ⥤ Spectral
 def forgetAbutment : WeaklyConvergingSpectralSequence C A I ⥤ (ℤ → FilteredObject C ℤᵒᵖ) where
   obj X := X.H
   map φ := φ.h
+
+/-- The functor sending a weakly converging spectral sequence to its filtered abutment in
+degree `n`. -/
+@[simps!]
+def abutmentFunctor (n : ℤ) : WeaklyConvergingSpectralSequence C A I ⥤ FilteredObject C ℤᵒᵖ :=
+  forgetAbutment C A I ⋙ Pi.eval _ n
 
 variable {C A I}
 

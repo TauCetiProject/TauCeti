@@ -108,6 +108,13 @@ theorem le_infiniteCycles_iff {S : Subobject ((E.page r₀).X pq)} :
   ⟨fun h r hr ↦ h.trans (E.infiniteCycles_le_cyclesSubobject pq r hr),
    fun h ↦ (E.isGLB_infiniteCycles pq).2 fun _ ⟨⟨r, hr⟩, hEq⟩ ↦ hEq ▸ h r hr⟩
 
+/-- A morphism into the first page lands in `Z_∞(pq)` exactly when it lands in every `Z_r(pq)`. -/
+theorem infiniteCycles_factors_iff {T : C}
+    (f : T ⟶ (E.page r₀).X pq) :
+    (E.infiniteCycles pq).Factors f ↔
+      ∀ (r : ℤ) (hr : r₀ ≤ r), (E.cyclesSubobject pq r hr).Factors f := by
+  simp only [← imageSubobject_le_iff_factors, le_infiniteCycles_iff]
+
 end Cycles
 
 section Boundaries
@@ -481,6 +488,14 @@ instance mono_limitPageToPageX (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r h
     simp
   rw [he]
   infer_instance
+
+/-- The edge map `E_∞(pq) ↪ E_{r₀}(pq)` is the inclusion of the infinite cycles. -/
+theorem mk_limitPageToPageX (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dTo pq = 0) :
+    Subobject.mk (E.limitPageToPageX pq h) = E.infiniteCycles pq := by
+  have := strongEpi_of_epi (E.limitPagePresentation pq).π
+  rw [← imageSubobject_mono,
+    ← imageSubobject_comp_of_strongEpi (E.limitPagePresentation pq).π, π_limitPageToPageX,
+    imageSubobject_mono, Subobject.mk_arrow, limitPagePresentation_Z]
 
 /-- `limitPageToPageX`, followed by a differential of the first page leaving `pq`, is zero. -/
 @[reassoc (attr := simp)]
