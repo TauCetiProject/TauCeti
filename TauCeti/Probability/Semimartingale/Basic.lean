@@ -11,6 +11,7 @@ public import Mathlib.Probability.Process.LocalProperty
 public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Martingale.Local.Basic
 public import TauCeti.Probability.Process.FiniteVariation
+public import TauCeti.Probability.Process.LeftLimProcess
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.Probability.Martingale.Local.Centering
 import TauCeti.Probability.Martingale.Local.Congruence
@@ -40,6 +41,8 @@ integrable, so this is the definition of He, Wang and Yan rather than the one of
 
 ## Main statements
 
+* `TauCeti.IsSemimartingaleDecomposition.jump_eq_add`: along a decomposition, `ΔX = ΔM + ΔA` at
+  every time at which `M` has a left limit.
 * `MeasureTheory.StronglyAdapted.isSemimartingale_of_ae_eq`: for a strongly adapted process with
   càdlàg paths in a Banach space and a second-countable time set, a decomposition which holds up to
   indistinguishability, with arbitrary values of `M` and `A` at the initial time, is enough. In
@@ -67,6 +70,10 @@ Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), c
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
 `BrownianMotion/Semimartingale/Basic.lean` by Rémy Degenne. The two definitions are those of that
 file.
+
+The additivity of jumps along a decomposition, `jump_eq_add`, is also formalized there, as
+`IsSemimartingaleDecomposition.jump_eq_add` in `BrownianMotion/Semimartingale/Special.lean`,
+Copyright (c) 2026 Rémy Degenne, by Rémy Degenne. No code was copied.
 -/
 
 public section
@@ -142,6 +149,26 @@ theorem isCadlag_localMartingale [CompleteSpace F] (h : IsSemimartingaleDecompos
     {ω : Ω} (hX : IsCadlag (X · ω)) : IsCadlag (M · ω) := by
   rw [h.localMartingale_eq]
   exact (hX.sub .const).sub (h.isCadlag_finiteVariation ω)
+
+/-- Along a semimartingale decomposition `X = X ⊥ + M + A`, with values in a Banach space, the jump
+of `X` at `t` is the sum of the jumps of `M` and of `A`, provided that the path of `M` has a left
+limit at `t`. -/
+theorem jump_eq_add [CompleteSpace F] (h : IsSemimartingaleDecomposition X M A 𝓕 P) {ω : Ω} {t : ι}
+    (hM : ∃ l, Filter.Tendsto (M · ω) (nhdsWithin t (Set.Iio t)) (nhds l)) :
+    X t ω - leftLimProcess X t ω =
+      (M t ω - leftLimProcess M t ω) + (A t ω - leftLimProcess A t ω) := by
+  have hX : X = (fun _ ↦ X ⊥) + M + A := funext₂ h.eq_add
+  have hA := (h.isCadlag_finiteVariation ω).tendsto_nhdsLT t
+  have h0 : ∃ l, Filter.Tendsto (fun _ : ι ↦ X ⊥ ω) (nhdsWithin t (Set.Iio t)) (nhds l) :=
+    ⟨_, tendsto_const_nhds⟩
+  have h0M : ∃ l, Filter.Tendsto (((fun _ ↦ X ⊥) + M : ι → Ω → F) · ω)
+      (nhdsWithin t (Set.Iio t)) (nhds l) :=
+    have ⟨_, hl⟩ := hM
+    ⟨_, tendsto_const_nhds.add hl⟩
+  -- The constant initial value does not jump.
+  have hsum := sub_leftLimProcess_add h0M hA
+  rwa [sub_leftLimProcess_add (X := fun _ ↦ X ⊥) h0 hM, leftLimProcess_const, sub_self, zero_add,
+    ← hX] at hsum
 
 end IsSemimartingaleDecomposition
 

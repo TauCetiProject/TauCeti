@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Process.Predictable.Announcing
 public import TauCeti.Topology.Order.Announces
 import Mathlib.Order.PartialSups
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Probability.Process.Stopping
 
 /-!
@@ -39,6 +40,9 @@ foretellable time `τ` is predictable: the stochastic interval `[[τ, ∞[[` is 
 
 ## Main statements
 
+* `MeasureTheory.IsStoppingTime.tendsto_measure_lt_and_lt_of_announces`: for a finite measure, the
+  measure of the event that the `n`-th announcing time is before a time `T` while the announced time
+  is after `T` tends to `0`.
 * `TauCeti.IsForetellable.congr_ae`: a stopping time almost surely equal to a foretellable time is
   foretellable.
 * `TauCeti.IsForetellable.exists_monotone`: the announcing sequence can be chosen nondecreasing and
@@ -198,6 +202,22 @@ section Deterministic
 
 variable [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
   {𝓕 : Filtration ι mΩ}
+
+/-- For a finite measure, if stopping times `σ k` almost surely announce a stopping time `τ`, then
+the measure of the event that `σ k` is before a time `T` while `τ` is after `T` tends to `0`. -/
+theorem _root_.MeasureTheory.IsStoppingTime.tendsto_measure_lt_and_lt_of_announces
+    [FirstCountableTopology ι] [IsFiniteMeasure P] {τ : Ω → WithTop ι}
+    {σ : ℕ → Ω → WithTop ι} (hτ : IsStoppingTime 𝓕 τ) (hσ : ∀ k, IsStoppingTime 𝓕 (σ k))
+    (h : ∀ᵐ ω ∂P, Announces (σ · ω) (τ ω)) (T : ι) :
+    Tendsto (fun k ↦ P {ω | σ k ω < T ∧ (T : WithTop ι) < τ ω}) atTop (𝓝 0) := by
+  simpa only [compl_compl] using tendsto_measure_compl_of_ae_eventually_mem
+    (G := fun k ↦ {ω | σ k ω < T ∧ (T : WithTop ι) < τ ω}ᶜ)
+    (.of_forall fun k ↦ ((𝓕.le _ _ ((hσ k).measurableSet_lt T)).inter
+      (𝓕.le _ _ (hτ.measurableSet_gt T))).compl.nullMeasurableSet)
+    (h.mono fun ω h ↦ by
+      by_cases hω : (T : WithTop ι) < τ ω
+      · filter_upwards [h.eventually_le hω] with k hk hmem using hmem.1.not_ge hk
+      · exact .of_forall fun _ hmem ↦ hω hmem.2)
 
 /-- A deterministic time with a countable neighborhood basis is foretellable. In particular, every
 deterministic time is foretellable on a second-countable index. -/

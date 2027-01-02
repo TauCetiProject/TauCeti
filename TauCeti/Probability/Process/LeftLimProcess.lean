@@ -61,6 +61,8 @@ finitely many jumps of norm larger than a given `c > 0`.
   a path converge to the value of `X₋` at `τ`.
 * `MeasureTheory.StronglyAdapted.isStronglyPredictable_leftLimProcess`: the left-limit process of a
   strongly adapted process whose paths have left limits is predictable.
+* `MeasureTheory.sub_leftLimProcess_add`: the jump of a sum of two paths with left limits at `t` is
+  the sum of their jumps.
 * `MeasureTheory.stopIndicator_sub_leftLimProcess`: the jumps of `1_{τ > ⊥} X^τ` are the jumps of
   `X` up to `τ`.
 * `MeasureTheory.StronglyAdapted.isStronglyProgressive_jump`: the jumps of a strongly adapted càdlàg
@@ -332,6 +334,13 @@ theorem leftLimProcess_sub [T2Space E] [Sub E] [ContinuousSub E] {Y : ι → Ω 
     (hX : ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) (hY : ∃ l, Tendsto (Y · ω) (𝓝[<] t) (𝓝 l)) :
     leftLimProcess (X - Y) t ω = leftLimProcess X t ω - leftLimProcess Y t ω :=
   leftLimProcess_comp₂ continuous_sub hX hY
+
+/-- The jump at `t` of a sum of two processes with left limits at `t` is the sum of their jumps. -/
+theorem sub_leftLimProcess_add [T2Space E] [AddCommGroup E] [ContinuousAdd E] {Y : ι → Ω → E}
+    (hX : ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) (hY : ∃ l, Tendsto (Y · ω) (𝓝[<] t) (𝓝 l)) :
+    (X + Y) t ω - leftLimProcess (X + Y) t ω =
+      (X t ω - leftLimProcess X t ω) + (Y t ω - leftLimProcess Y t ω) := by
+  rw [leftLimProcess_add hX hY, Pi.add_apply, Pi.add_apply, add_sub_add_comm]
 
 /-- The left-limit process of a scalar multiple. -/
 theorem leftLimProcess_const_smul [T2Space E] {R : Type*} [SMul R E] [ContinuousConstSMul R E]

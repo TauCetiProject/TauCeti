@@ -29,7 +29,11 @@ rounding up to the least point of a finite set of times
 (`MeasureTheory.IsStoppingTime.finset_min_filter_le`) and by gluing two stopping times along an
 event measurable in both stopping σ-algebras (`MeasureTheory.IsStoppingTime.piecewise`); in
 particular, restricting a stopping time to an event known at that time by setting it to `⊤` outside
-(`piecewise_top`) yields a stopping time. When the filtration is trivial at a time `i`, a stopping
+(`piecewise_top`) yields a stopping time. For each time `T`, every stopping time can be modified
+only where it is at least every time, that is, where it is `⊤` or the greatest time, so that it
+occurs by time `T` only where the original one is before a fixed time
+(`MeasureTheory.Filtration.exists_forall_exists_isStoppingTime_lt_of_le`), also when `T` is the
+greatest time. When the filtration is trivial at a time `i`, a stopping
 time is at most `i` either everywhere or nowhere
 (`MeasureTheory.IsStoppingTime.forall_le_or_forall_not_le_of_eq_bot`).
 When the time index has a countable cofinal family, the event that a stopping time is finite is
@@ -252,6 +256,32 @@ theorem piecewise_top {ι Ω : Type*} [Preorder ι] {mΩ : MeasurableSpace Ω}
     IsStoppingTime ℱ (s.piecewise τ (fun _ ↦ ⊤)) :=
   hτ.piecewise (isStoppingTime_top ℱ) hs
     (hτ.measurableSpace_mono (isStoppingTime_top ℱ) (fun _ ↦ le_top) s hs)
+
+/-- For every time `T` there is a time `T'` such that every stopping time `σ` can be modified into
+a stopping time `ρ` which is at most `T` only where `σ` is before `T'`, and which differs from `σ`
+only where `σ` is at least every time, that is, where `σ` is `⊤` or the greatest time. The result
+also covers a greatest `T`, where `σ = T` may have to be changed. -/
+theorem _root_.MeasureTheory.Filtration.exists_forall_exists_isStoppingTime_lt_of_le
+    {ι Ω : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [FirstCountableTopology ι]
+    {mΩ : MeasurableSpace Ω} (𝓕 : Filtration ι mΩ) (T : ι) :
+    ∃ T' : ι, ∀ σ : Ω → WithTop ι, IsStoppingTime 𝓕 σ → ∃ ρ : Ω → WithTop ι,
+      IsStoppingTime 𝓕 ρ ∧ (∀ ω, ρ ω ≤ T → σ ω < T') ∧
+        ∀ ω, ρ ω = σ ω ∨ ∀ t : ι, (t : WithTop ι) ≤ σ ω := by
+  classical
+  by_cases hmax : IsMax T
+  swap
+  -- If `T` is not the greatest time, take any later time `T'` and `ρ = σ`.
+  · obtain ⟨T', hlt⟩ := not_isMax_iff.1 hmax
+    exact ⟨T', fun σ hσ ↦
+      ⟨σ, hσ, fun ω h ↦ h.trans_lt (WithTop.coe_lt_coe.2 hlt), fun _ ↦ .inl rfl⟩⟩
+  -- If it is, take `T' = T`, and let `ρ` be `⊤` where `σ` has reached `T`.
+  refine ⟨T, fun σ hσ ↦ ⟨{ω | σ ω < T}.piecewise σ fun _ ↦ ⊤,
+    hσ.piecewise_top (hσ.measurableSet_lt' T), fun ω h ↦ ?_, fun ω ↦ ?_⟩⟩
+  · by_contra hc
+    simp [Set.piecewise, hc] at h
+  · by_cases h : σ ω < T
+    · exact .inl (Set.piecewise_eq_of_mem {ω | σ ω < T} _ _ h)
+    exact .inr fun t ↦ (WithTop.coe_le_coe.2 (le_of_not_gt hmax.not_lt)).trans (not_lt.1 h)
 
 /-- For a stopping time with values in `WithTop ℕ`, the event `{τ = t}` is known at time `t`,
 with `t` cast to `WithTop ℕ` as a natural number. -/
