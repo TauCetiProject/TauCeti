@@ -84,13 +84,10 @@ theorem twistedFourierCoeff_def (α : ℝ) (s : ℂ → ℂ) (m : ℤ) :
 /-- Explicit integral formula `∫ t in 0..1, exp (-2πi(m + α)t) * s t` for `twistedFourierCoeff`. -/
 theorem twistedFourierCoeff_eq_integral (α : ℝ) (s : ℂ → ℂ) (m : ℤ) :
     twistedFourierCoeff α s m = ∫ t in (0 : ℝ)..1, cexp (-2 * π * I * (m + α) * t) * s t := by
-  rw [twistedFourierCoeff_def, AddCircle.fourierCoeffOn_eq_integral]
-  simp only [sub_zero, div_one, one_smul]
-  refine intervalIntegral.integral_congr fun t _ => ?_
-  simp only [smul_eq_mul, AddCircle.fourier_coe_apply, ← mul_assoc, ← Complex.exp_add]
-  congr 2
-  push_cast
-  ring
+  have h := fourierCoeffOn_cexp_mul_eq_integral zero_lt_one (2 * π * I * α) (fun t ↦ s t) m
+  simp only [ofReal_one, inv_one, one_mul, div_one] at h
+  rw [twistedFourierCoeff_def]
+  convert h using 5 <;> ring
 
 /-- Shifting the twist parameter `α` by an integer `a` shifts the Fourier mode index by `a`. -/
 @[simp]

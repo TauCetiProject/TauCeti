@@ -669,13 +669,8 @@ theorem hasSum_integral_cexp_mul_mul_cexp_of_contDiff {φ : ℝ → ℂ} (hφ : 
   have h := hψper'.hasSum_fourier_smul_fourierCoeffOn hT0 hψc.continuous.continuousOn hsum x
   have hmode (n : ℤ) : AddCircle.fourierCoeffOn hT0 ψ n =
       (T : ℂ)⁻¹ * ∫ t in (0 : ℝ)..T, cexp (-(2 * π * I * (ν + n) * t / T)) * φ t := by
-    rw [fourierCoeffOn_eq_integral_exp, Complex.real_smul, sub_zero, ofReal_inv]
-    congr 1
-    refine intervalIntegral.integral_congr (μ := MeasureTheory.volume) fun t _ ↦ ?_
-    simp only [ψ, smul_eq_mul, ← mul_assoc, ← Complex.exp_add]
-    congr 2
-    push_cast
-    ring
+    convert fourierCoeffOn_cexp_mul_eq_integral hT0 (2 * π * I * ν / T) φ n using 6 <;>
+      ring_nf
   have hφx : φ x = cexp (2 * π * I * ν * x / T) * ψ x := by
     simp only [ψ, ← mul_assoc, ← Complex.exp_add]
     rw [show 2 * π * I * ν * x / T + -(2 * π * I * ν * x / T) = 0 by ring, Complex.exp_zero,

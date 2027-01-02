@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.Analysis.Complex.ExpSeries
 public import TauCeti.Analysis.SpecialFunctions.Mathieu.Basic
 import TauCeti.Analysis.Complex.QuasiPeriodic.Fourier
+import TauCeti.Analysis.Fourier.FourierCoeffOn
 
 /-!
 # Fourier series of Floquet solutions of Mathieu's equation
@@ -39,6 +40,8 @@ Fourier coefficients of the Mathieu functions rest.
 * `TauCeti.tsum_mul_cexp_I_mul_add_pi`, `TauCeti.fourierCoeffOn_tsum_mul_cexp_I_mul`: the series
   `∑ c_n e^{i(ν+2n)z}` picks up the factor `e^{iπν}` under `z ↦ z + π`, and for `∑ ‖c_n‖ < ∞`
   its `c_n` are the Fourier coefficients on `[0, π]` of `e^{-iνx} ∑ c_n e^{i(ν+2n)x}`.
+* `TauCeti.fourierCoeffOn_cexp_I_mul_mul_eq_integral`: the Fourier coefficients on `[0, π]` of
+  `e^{-iνx} f(x)` are `π⁻¹ ∫₀^π e^{-i(ν+2n)x} f(x) dx`.
 * `TauCeti.superGeometricDecay_of_forall_ofReal_eq_tsum_I_mul`: if `∑ ‖c_n‖ < ∞` and the sum of the
   series on the real line extends to an entire function, then `c` decays faster than every
   geometric sequence.
@@ -223,20 +226,11 @@ section Coefficients
 
 /-- The Fourier coefficients on `[0, π]` of `x ↦ e^{-iνx} f(x)` as integrals:
 the `n`-th one is `π⁻¹ ∫₀^π e^{-i(ν+2n)x} f(x) dx`. -/
-private lemma fourierCoeffOn_eq (f : ℝ → ℂ) (ν : ℂ) (n : ℤ) :
+theorem fourierCoeffOn_cexp_I_mul_mul_eq_integral (f : ℝ → ℂ) (ν : ℂ) (n : ℤ) :
     AddCircle.fourierCoeffOn Real.pi_pos (fun x : ℝ ↦ cexp (-(I * ν * x)) * f x) n =
       (π : ℂ)⁻¹ * ∫ x in (0 : ℝ)..π, cexp (-(I * (ν + 2 * n) * x)) * f x := by
-  rw [AddCircle.fourierCoeffOn_eq_integral, Complex.real_smul, sub_zero]
-  congr 1
-  · push_cast
-    ring
-  refine intervalIntegral.integral_congr fun x _ ↦ ?_
-  simp only [AddCircle.fourier_coe_apply, smul_eq_mul]
-  rw [← mul_assoc, ← exp_add]
-  congr 2
-  field_simp
-  push_cast
-  ring
+  simpa only [I_mul_add_intCast_mul_div_pi] using
+    fourierCoeffOn_cexp_mul_eq_integral Real.pi_pos (I * ν) f n
 
 /-- **The coefficients of the series.** If `∑ ‖c_n‖ < ∞`, the `c_n` are the Fourier coefficients
 on `[0, π]` of `x ↦ e^{-iνx} ∑ c_n e^{i(ν+2n)x}`. -/
@@ -319,7 +313,7 @@ theorem IsMathieuSolution.isMathieuRecurrence_fourierCoeffOn (hw : IsMathieuSolu
       (Continuous.intervalIntegrable (by fun_prop) _ _),
     intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
     intervalIntegral.integral_const_mul] at hG
-  simp only [fourierCoeffOn_eq]
+  simp only [fourierCoeffOn_cexp_I_mul_mul_eq_integral]
   push_cast
   linear_combination (-(π : ℂ)⁻¹) * hG
 
@@ -389,7 +383,8 @@ theorem exists_mathieuFloquet_iff_exists_isMathieuRecurrence (a q ν : ℂ) :
     refine ⟨_, hS, fun h0 ↦ hc0 ?_, fun z ↦ ?_⟩
     · have h0' (z : ℂ) : ∑' n, c n * cexp (I * (ν + 2 * n) * z) = 0 := congrFun h0 z
       funext m
-      rw [← fourierCoeffOn_tsum_mul_cexp_I_mul hsum ν m, fourierCoeffOn_eq]
+      rw [← fourierCoeffOn_tsum_mul_cexp_I_mul hsum ν m,
+        fourierCoeffOn_cexp_I_mul_mul_eq_integral]
       simp [h0']
     · exact tsum_mul_cexp_I_mul_add_pi c ν z
 

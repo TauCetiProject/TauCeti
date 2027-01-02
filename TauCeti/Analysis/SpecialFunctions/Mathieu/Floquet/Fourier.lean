@@ -10,8 +10,6 @@ public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
 public import TauCeti.Analysis.Complex.QuasiPeriodic.Fourier
 public import TauCeti.Analysis.SpecialFunctions.Mathieu.Floquet.Basic
 import TauCeti.Analysis.SpecialFunctions.Mathieu.FourierSeries
-import Mathlib.Analysis.Complex.LocallyUniformLimit
-import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
 
 /-!
 # Fourier series of Floquet solutions of Mathieu's equation
@@ -41,6 +39,8 @@ We index the coefficient `c_{2n}` by `n : ℤ`.
 
 ## Main results
 
+* `TauCeti.fourierCoeffOn_cexp_mul_eq_mathieuFloquetCoeff`: `mathieuFloquetCoeff ν w` is the
+  sequence of Fourier coefficients on `[0, π]` of `x ↦ e^{-iνx} w(x)`.
 * `TauCeti.hasSum_mathieuFloquetCoeff`: the Fourier expansion of an entire function with
   `w (z + π) = e^{iπν} w z`.
 * `TauCeti.summable_norm_mathieuFloquetCoeff_mul_exp`: the coefficients decay faster than every
@@ -59,9 +59,14 @@ We index the coefficient `c_{2n}` by `n : ℤ`.
   <https://dlmf.nist.gov/28.2.iv>, equations 28.2.14–28.2.20.
 * E. T. Whittaker and G. N. Watson, *A Course of Modern Analysis*, 4th ed., Cambridge University
   Press, 1927, §§19.4, 19.41, pp. 412–414.
-* The proofs follow B. Braams, `lean-DLMF`, <https://github.com/bjbraams/lean-DLMF>, file
-  `DLMF/Mathieu/Properties/Floquet.lean`, with the Fourier expansion taken from the twisted
-  Fourier series of quasi-periodic entire functions.
+* The file follows B. Braams, `lean-DLMF`, <https://github.com/bjbraams/lean-DLMF>, file
+  `DLMF/Mathieu/Properties/Floquet.lean`, with two differences. The Fourier expansion is taken from
+  the twisted Fourier series of quasi-periodic entire functions. The recurrence, its converse and
+  the recovery of the coefficients are deduced from
+  `TauCeti.IsMathieuSolution.isMathieuRecurrence_fourierCoeffOn`,
+  `TauCeti.IsMathieuRecurrence.isMathieuSolution_tsum` and
+  `TauCeti.fourierCoeffOn_tsum_mul_cexp_I_mul`, through
+  `TauCeti.fourierCoeffOn_cexp_mul_eq_mathieuFloquetCoeff`.
 -/
 
 public section
@@ -82,6 +87,14 @@ noncomputable def mathieuFloquetCoeff (ν : ℂ) (w : ℂ → ℂ) (n : ℤ) : �
 theorem mathieuFloquetCoeff_eq_integral (ν : ℂ) (w : ℂ → ℂ) (n : ℤ) :
     mathieuFloquetCoeff ν w n =
       (π : ℂ)⁻¹ * ∫ x in (0 : ℝ)..π, cexp (-(I * (ν + 2 * n) * x)) * w x := (rfl)
+
+/-- The Floquet coefficients of `w` are the Fourier coefficients on `[0, π]` of
+`x ↦ e^{-iνx} w(x)`. -/
+theorem fourierCoeffOn_cexp_mul_eq_mathieuFloquetCoeff (ν : ℂ) (w : ℂ → ℂ) :
+    (AddCircle.fourierCoeffOn Real.pi_pos fun x : ℝ ↦ cexp (-(I * ν * x)) * w x) =
+      mathieuFloquetCoeff ν w := by
+  funext n
+  rw [fourierCoeffOn_cexp_I_mul_mul_eq_integral (fun x ↦ w x), mathieuFloquetCoeff_eq_integral]
 
 /-- The Fourier coefficients of the zero function vanish. -/
 @[simp]
@@ -222,110 +235,14 @@ private theorem hasSumLocallyUniformlyOn_mul_cexp
   refine (tendstoUniformlyOn_tsum ((hc R).mul_left (Real.exp (‖ν‖ * R))) fun n z hz => ?_).mono hR
   exact norm_mul_cexp_le n (mem_closedBall_zero_iff.mp hz)
 
-private theorem hasDerivAt_mul_cexp (n : ℤ) (z : ℂ) :
-    HasDerivAt (fun z => c n * cexp (I * (ν + 2 * n) * z))
-      (c n * (I * (ν + 2 * n)) * cexp (I * (ν + 2 * n) * z)) z := by
-  have h := (((hasDerivAt_id z).const_mul (I * (ν + 2 * n))).cexp).const_mul (c n)
-  simp only [id, mul_one] at h
-  convert h using 1
-  ring
-
-private theorem hasSum_deriv_mul_cexp
-    (hc : ∀ R : ℝ, Summable fun n : ℤ => ‖c n‖ * Real.exp (2 * |(n : ℝ)| * R)) (z : ℂ) :
-    HasSum (fun n : ℤ => c n * (I * (ν + 2 * n)) * cexp (I * (ν + 2 * n) * z))
-      (deriv (fun z => ∑' n : ℤ, c n * cexp (I * (ν + 2 * n) * z)) z) := by
-  have h := hasSum_deriv_of_summable_norm ((hc (‖z‖ + 1)).mul_left (Real.exp (‖ν‖ * (‖z‖ + 1))))
-    (fun n => fun x _ => (hasDerivAt_mul_cexp (c := c) (ν := ν) n x).differentiableAt
-      |>.differentiableWithinAt) isOpen_ball
-    (fun n x hx => norm_mul_cexp_le n (mem_ball_zero_iff.mp hx).le)
-    (mem_ball_zero_iff.mpr (lt_add_one _))
-  exact h.congr_fun fun n => ((hasDerivAt_mul_cexp n z).deriv).symm
-
-private theorem differentiable_tsum_mul_cexp
-    (hc : ∀ R : ℝ, Summable fun n : ℤ => ‖c n‖ * Real.exp (2 * |(n : ℝ)| * R)) :
-    Differentiable ℂ fun z => ∑' n : ℤ, c n * cexp (I * (ν + 2 * n) * z) := by
-  have h := hasSumLocallyUniformlyOn_mul_cexp (ν := ν) hc
-  rw [hasSumLocallyUniformlyOn_iff_tendstoLocallyUniformlyOn] at h
-  refine differentiableOn_univ.mp
-    (h.differentiableOn (Eventually.of_forall fun s => ?_) isOpen_univ)
-  exact DifferentiableOn.fun_sum fun n _ x _ =>
-    (hasDerivAt_mul_cexp n x).differentiableAt.differentiableWithinAt
-
-private theorem summable_mul_factor
-    (hc : ∀ R : ℝ, Summable fun n : ℤ => ‖c n‖ * Real.exp (2 * |(n : ℝ)| * R)) (R : ℝ) :
-    Summable fun n : ℤ => ‖c n * (I * (ν + 2 * n))‖ * Real.exp (2 * |(n : ℝ)| * R) := by
-  refine ((hc (R + 1)).mul_left (‖ν‖ + 1)).of_nonneg_of_le (fun _ => by positivity) fun n => ?_
-  have hn : ‖ν + 2 * n‖ ≤ (‖ν‖ + 1) * Real.exp (2 * |(n : ℝ)|) := by
-    have h1 := norm_floquetFrequency_le ν n
-    have h2 := Real.add_one_le_exp (2 * |(n : ℝ)|)
-    have h3 : 1 ≤ Real.exp (2 * |(n : ℝ)|) := Real.one_le_exp (by positivity)
-    nlinarith [norm_nonneg ν]
-  have he : Real.exp (2 * |(n : ℝ)| * (R + 1)) =
-      Real.exp (2 * |(n : ℝ)|) * Real.exp (2 * |(n : ℝ)| * R) := by
-    rw [← Real.exp_add]
-    ring_nf
-  rw [norm_mul, norm_mul, norm_I, one_mul, he]
-  calc ‖c n‖ * ‖ν + 2 * n‖ * Real.exp (2 * |(n : ℝ)| * R) ≤
-        ‖c n‖ * ((‖ν‖ + 1) * Real.exp (2 * |(n : ℝ)|)) * Real.exp (2 * |(n : ℝ)| * R) := by
-        gcongr
-    _ = _ := by ring
-
-/-- Termwise evaluation of Mathieu's operator on the series `∑ c n e^{i(ν+2n)z}`. -/
-private theorem hasSum_mathieu_tsum_mul_cexp
-    (hc : ∀ R : ℝ, Summable fun n : ℤ => ‖c n‖ * Real.exp (2 * |(n : ℝ)| * R)) (z : ℂ) :
-    HasSum (fun n : ℤ => ((a - (ν + 2 * n) ^ 2) * c n - q * (c (n - 1) + c (n + 1))) *
-        cexp (I * (ν + 2 * n) * z))
-      (deriv (deriv fun z => ∑' n : ℤ, c n * cexp (I * (ν + 2 * n) * z)) z +
-        (a - 2 * q * Complex.cos (2 * z)) * ∑' n : ℤ, c n * cexp (I * (ν + 2 * n) * z)) := by
-  set e : ℤ → ℂ := fun n => cexp (I * (ν + 2 * n) * z) with he
-  have hd : deriv (fun z => ∑' n : ℤ, c n * cexp (I * (ν + 2 * n) * z)) =
-      fun z => ∑' n : ℤ, c n * (I * (ν + 2 * n)) * cexp (I * (ν + 2 * n) * z) :=
-    funext fun z => (hasSum_deriv_mul_cexp hc z).tsum_eq.symm
-  have hdd := hasSum_deriv_mul_cexp (c := fun n => c n * (I * (ν + 2 * n))) (ν := ν)
-    (summable_mul_factor hc) z
-  rw [← hd] at hdd
-  have hS := (summable_mul_cexp (ν := ν) hc z).of_norm.hasSum
-  have freq (n : ℤ) : I * (ν + 2 * n) = I * ν + n * (2 * I) := by ring
-  have hS' : HasSum (fun n : ℤ => c n * cexp ((I * ν + n * (2 * I)) * z))
-      (∑' n : ℤ, c n * e n) := by simpa only [he, ← freq] using hS
-  have hP := hasSum_sub_one_mul_cexp hS'
-  have hM := hasSum_add_one_mul_cexp hS'
-  simp only [← freq] at hP hM
-  convert hdd.add ((hS.mul_left a).sub ((hP.add hM).mul_left q)) using 1
-  · funext n
-    linear_combination (-(c n * (ν + 2 * n) ^ 2 * e n)) * I_mul_I
-  · have h2 : 2 * Complex.cos (2 * z) = cexp (2 * I * z) + cexp (-(2 * I * z)) := by
-      rw [two_cos]
-      ring_nf
-    rw [show (a - 2 * q * Complex.cos (2 * z)) = a - q * (2 * Complex.cos (2 * z)) by ring, h2]
-    simp only [he]
-    ring
-
 /-- A Floquet expansion on the real line determines the coefficients of `w`. -/
 theorem mathieuFloquetCoeff_eq_of_hasSum
     (h : ∀ x : ℝ, HasSum (fun n : ℤ => c n * cexp (I * (ν + 2 * n) * x)) (w x)) :
     mathieuFloquetCoeff ν w = c := by
-  have : Fact (0 < π) := ⟨Real.pi_pos⟩
-  let f : AddCircle π → ℂ := fun x => ∑' n, AddCircle.fourier n x • c n
-  have hf (x : ℝ) : f x = cexp (-(I * ν * x)) * w x := by
-    refine HasSum.tsum_eq (((h x).mul_left (cexp (-(I * ν * x)))).congr_fun fun n => ?_)
-    rw [AddCircle.fourier_coe_apply, smul_eq_mul, mul_left_comm, ← Complex.exp_add, mul_comm]
-    congr 2
-    field_simp
-    ring
   have hc : Summable (‖c ·‖) := by simpa using (h 0).summable.norm
-  have key : AddCircle.fourierCoeff f = c := AddCircle.fourierCoeff_tsum_fourier_smul hc
-  refine Eq.trans ?_ key
-  funext n
-  rw [mathieuFloquetCoeff, AddCircle.fourierCoeff_eq_intervalIntegral _ _ 0, zero_add,
-    Complex.real_smul, one_div, ofReal_inv]
-  congr 1
-  refine intervalIntegral.integral_congr fun x _ => ?_
-  rw [hf, AddCircle.fourier_coe_apply, smul_eq_mul, ← mul_assoc, ← Complex.exp_add]
-  congr 2
-  push_cast
-  field_simp
-  ring
+  rw [← fourierCoeffOn_cexp_mul_eq_mathieuFloquetCoeff]
+  funext m
+  simpa only [fun x : ℝ ↦ (h x).tsum_eq] using fourierCoeffOn_tsum_mul_cexp_I_mul hc ν m
 
 end Series
 
@@ -354,16 +271,8 @@ theorem mathieuFloquetCoeff_recurrence (hw : IsMathieuSolution a q w)
     (hper : ∀ z, w (z + π) = cexp (π * I * ν) * w z) (n : ℤ) :
     (a - (ν + 2 * n) ^ 2) * mathieuFloquetCoeff ν w n -
       q * (mathieuFloquetCoeff ν w (n - 1) + mathieuFloquetCoeff ν w (n + 1)) = 0 := by
-  have hc := summable_norm_mathieuFloquetCoeff_mul_exp hw.differentiable hper
-  have hS := tsum_mathieuFloquetCoeff hw.differentiable hper
-  refine Eq.trans (congrFun (mathieuFloquetCoeff_eq_of_hasSum (ν := ν) (w := 0) (c := fun n =>
-    (a - (ν + 2 * n) ^ 2) * mathieuFloquetCoeff ν w n -
-      q * (mathieuFloquetCoeff ν w (n - 1) + mathieuFloquetCoeff ν w (n + 1))) fun x => ?_) n).symm
-    (mathieuFloquetCoeff_zero ν n)
-  have h := hasSum_mathieu_tsum_mul_cexp (a := a) (q := q) (ν := ν) hc x
-  rw [hS, (hasSum_mathieuFloquetCoeff hw.differentiable hper x).tsum_eq,
-    hw.deriv_deriv_add] at h
-  exact h
+  rw [← fourierCoeffOn_cexp_mul_eq_mathieuFloquetCoeff]
+  exact isMathieuRecurrence_def.mp (hw.isMathieuRecurrence_fourierCoeffOn hper) n
 
 /-- A bounded solution of the recurrence DLMF 28.2.19 decays faster than every
 exponential. -/
@@ -395,25 +304,15 @@ theorem exists_mathieuFloquet_of_recurrence {c : ℤ → ℂ} (hc : ∃ B, ∀ n
       mathieuFloquetCoeff ν w = c ∧
       ∀ z, HasSum (fun n : ℤ => c n * cexp (I * (ν + 2 * n) * z)) (w z) := by
   have hc' := summable_norm_mul_exp_of_mathieu_recurrence hc hrec
-  set S : ℂ → ℂ := fun z => ∑' n : ℤ, c n * cexp (I * (ν + 2 * n) * z) with hS_def
-  have hS : ∀ z, HasSum (fun n : ℤ => c n * cexp (I * (ν + 2 * n) * z)) (S z) :=
-    fun z => (summable_mul_cexp hc' z).of_norm.hasSum
-  have hSd : Differentiable ℂ S := differentiable_tsum_mul_cexp hc'
-  have hper : ∀ z, S (z + π) = cexp (π * I * ν) * S z := by
-    intro z
-    rw [hS_def, ← tsum_mul_left]
-    refine tsum_congr fun n => ?_
-    rw [mul_left_comm, ← Complex.exp_add,
-      show I * (ν + 2 * n) * (z + π) = π * I * ν + I * (ν + 2 * n) * z + n * (2 * π * I) by
-        ring, Complex.exp_add _ (n * (2 * π * I)), Complex.exp_int_mul_two_pi_mul_I, mul_one]
-  have hcoeff : mathieuFloquetCoeff ν S = c :=
-    mathieuFloquetCoeff_eq_of_hasSum fun x => hS x
-  refine ⟨S, IsMathieuSolution.mk hSd fun z => ?_, fun h0 => hc0 ?_, hper, hcoeff, hS⟩
-  · have h := hasSum_mathieu_tsum_mul_cexp (a := a) (q := q) (ν := ν) hc' z
-    simp only [hrec, zero_mul] at h
-    exact h.unique hasSum_zero
-  · rw [← hcoeff, h0]
-    funext n
-    simp
+  obtain ⟨B, hB⟩ := hc
+  have hS (z : ℂ) : HasSum (fun n : ℤ => c n * cexp (I * (ν + 2 * n) * z))
+      (∑' n : ℤ, c n * cexp (I * (ν + 2 * n) * z)) := (summable_mul_cexp hc' z).of_norm.hasSum
+  have hcoeff := mathieuFloquetCoeff_eq_of_hasSum (w := fun z => ∑' n : ℤ, c n *
+    cexp (I * (ν + 2 * n) * z)) fun x : ℝ => hS x
+  refine ⟨_, (isMathieuRecurrence_def.mpr hrec).isMathieuSolution_tsum hB, fun h0 => hc0 ?_,
+    tsum_mul_cexp_I_mul_add_pi c ν, hcoeff, hS⟩
+  rw [← hcoeff, h0]
+  funext n
+  simp
 
 end TauCeti
