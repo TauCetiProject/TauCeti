@@ -9,29 +9,32 @@ public import TauCeti.SecondOrderArithmetic.OmegaModels.Axioms
 public import TauCeti.SecondOrderArithmetic.OmegaModels.Definability
 public import TauCeti.SecondOrderArithmetic.OmegaModels.JumpIdeal
 public import TauCeti.SecondOrderArithmetic.Subsystems.Separation
+public import TauCeti.SecondOrderArithmetic.Subsystems.WKL
 import TauCeti.Computability.Primrec.List
+import TauCeti.SecondOrderArithmetic.OmegaModels.CodedTree
 import TauCeti.SecondOrderArithmetic.OmegaModels.PA
 
 /-!
-# `ω`-models of `RCA₀`, `Σ⁰₁` separation, and `ACA₀`
+# `ω`-models of `RCA₀`, `Σ⁰₁` separation, `WKL₀`, and `ACA₀`
 
 An `ω`-model `M : SecondOrder.Model ℕ` (with the standard arithmetic
 `L2.instCompatibleArithNat`) is determined by its collection `M.sets` of subsets of `ℕ`. This
-file characterizes the `ω`-models of `RCA₀`, `Π⁰₁` separation, `Σ⁰₁` separation, and `ACA₀` by
-closure properties of that collection:
+file characterizes the `ω`-models of `RCA₀`, `Π⁰₁` separation, `Σ⁰₁` separation, `WKL₀`, and
+`ACA₀` by closure properties of that collection:
 
 * `M ⊨ RCA₀` (equivalently `M ⊨ pi01Sep`) if and only if `M.sets` is a Turing ideal
   [S, Remark I.7.5; DM, 5.5.3];
-* `M ⊨ sigma01Sep` (equivalently `M ⊨ RCA₀ ∪ sigma01Sep`) if and only if `M.sets` is a Scott set
-  [DM, §§4.6.3, 5.6.2];
+* `M ⊨ sigma01Sep` (equivalently `M ⊨ RCA₀ ∪ sigma01Sep`) and `M ⊨ WKL₀` if and only if
+  `M.sets` is a Scott set [DM, §§4.6.3, 5.6.2];
 * `M ⊨ ACA₀` if and only if `M.sets` is a jump ideal [S, Remark I.3.4; DM, 5.6.3].
 
 Since the computable sets `REC` form the least Turing ideal and the arithmetical sets `ARITH`
 form the least jump ideal, `(ℕ, REC)` is the least `ω`-model of `RCA₀` and `(ℕ, ARITH)` is the
 least `ω`-model of `ACA₀`. As `REC` is not a Scott set (and not a jump ideal), `(ℕ, REC)` fails
-both `sigma01Sep` and `ACA₀`. Moreover, a Scott set consisting entirely of low sets satisfies
-`RCA₀ ∪ sigma01Sep` while failing `ACA₀`, establishing the strict semantic separations
-`RCA₀ < RCA₀ ∪ sigma01Sep < ACA₀`.
+`sigma01Sep`, `WKL`, `WKL₀`, and `ACA₀`. Moreover, a Scott set consisting entirely of low sets
+satisfies both `RCA₀ ∪ sigma01Sep` and `WKL₀` while failing `ACA₀`; together with
+`WKL0_entailsTheory_RCA0` and `ACA0_entailsTheory_WKL0`, this establishes the strict semantic
+separations `RCA₀ < WKL₀ < ACA₀` and `RCA₀ < RCA₀ ∪ sigma01Sep < ACA₀`.
 
 The proofs combine the semantic characterizations of the comprehension and separation schemes with
 the definability bridge between `L₂`-formulas and the relativized arithmetical hierarchy: a
@@ -39,8 +42,9 @@ the definability bridge between `L₂`-formulas and the relativized arithmetical
 that is `Δ⁰₁` (respectively `Σ⁰₁` or `Σ⁰ₖ` for some `k`) relative to a common Turing upper bound
 of the parameters, and conversely `Δ⁰₁` comprehension yields downward closure under Turing
 reducibility, `Σ⁰₁` separation yields separating sets for disjoint `Σ⁰₁` pairs (characterizing
-Scott sets via `isScottSet_iff_forall_exists_separating`), and `Σ⁰₁` comprehension yields closure
-under the jump.
+Scott sets via `isScottSet_iff_forall_exists_separating`), `WKL₀` reduces to coded binary paths
+(characterizing Scott sets via `isScottSet_iff_forall_exists_codedPath`), and `Σ⁰₁` comprehension
+yields closure under the jump.
 
 ## Main results
 
@@ -60,6 +64,9 @@ under the jump.
   `TauCeti.SecondOrderArithmetic.models_RCA0_union_sigma01Sep_iff_isScottSet`, and
   `TauCeti.SecondOrderArithmetic.omegaModel_models_RCA0_union_sigma01Sep_iff`: the `ω`-models of
   `Σ⁰₁` separation (and of `RCA₀ ∪ sigma01Sep`) are exactly the Scott sets.
+* `TauCeti.SecondOrderArithmetic.models_WKL0_iff_isScottSet` and
+  `TauCeti.SecondOrderArithmetic.omegaModel_models_WKL0_iff`: the `ω`-models of `WKL₀` are
+  exactly the Scott sets.
 * `TauCeti.SecondOrderArithmetic.isJumpIdeal_sets_of_models_sigma0kCA_one`,
   `TauCeti.SecondOrderArithmetic.models_arithCA_of_isJumpIdeal`, and
   `TauCeti.SecondOrderArithmetic.models_arithCA_iff_isJumpIdeal`: every `ω`-model of `Σ⁰₁`
@@ -85,11 +92,17 @@ under the jump.
   `ω`-model of `ACA₀`.
 * `TauCeti.SecondOrderArithmetic.not_recModel_models_sigma01Sep`,
   `TauCeti.SecondOrderArithmetic.not_RCA0_entailsTheory_sigma01Sep`,
+  `TauCeti.SecondOrderArithmetic.not_recModel_models_WKL0`,
+  `TauCeti.SecondOrderArithmetic.not_recModel_models_WKL`,
+  `TauCeti.SecondOrderArithmetic.not_RCA0_entails_WKL`,
+  `TauCeti.SecondOrderArithmetic.not_RCA0_entailsTheory_WKL0`,
   `TauCeti.SecondOrderArithmetic.exists_low_omegaModel_models_RCA0_union_sigma01Sep_not_ACA0`,
   `TauCeti.SecondOrderArithmetic.not_RCA0_union_sigma01Sep_entailsTheory_ACA0`,
+  `TauCeti.SecondOrderArithmetic.exists_low_omegaModel_models_WKL0_not_ACA0`,
+  `TauCeti.SecondOrderArithmetic.not_WKL0_entailsTheory_ACA0`,
   `TauCeti.SecondOrderArithmetic.not_recModel_models_ACA0`, and
   `TauCeti.SecondOrderArithmetic.not_RCA0_entailsTheory_ACA0`: strict semantic separations
-  between `RCA₀`, `RCA₀ ∪ sigma01Sep`, and `ACA₀`.
+  between `RCA₀`, `RCA₀ ∪ sigma01Sep`, `WKL₀`, and `ACA₀`.
 
 ## References
 
@@ -277,6 +290,41 @@ theorem not_RCA0_entailsTheory_sigma01Sep : ¬ RCA0.EntailsTheory sigma01Sep :=
   fun h => not_recModel_models_sigma01Sep
     (Theory.entailsTheory_def.mp h ℕ recModel recModel_models_RCA0)
 
+variable (M) in
+/-- An `ω`-model satisfies `WKL₀` if and only if its sets form a Scott set
+[DM, §§4.6.3, 5.6.2]. -/
+theorem models_WKL0_iff_isScottSet : M ⊨ WKL0 ↔ IsScottSet M.sets := by
+  rw [models_WKL0_iff, models_RCA0_iff_isTuringIdeal, Model.modelsWKL_def,
+    isScottSet_iff_forall_exists_codedPath]
+
+/-- The `ω`-model `(ℕ, S)` satisfies `WKL₀` if and only if `S` is a Scott set
+[DM, §§4.6.3, 5.6.2]. -/
+theorem omegaModel_models_WKL0_iff (S : Set (Set ℕ)) (hS : S.Nonempty) :
+    omegaModel S hS ⊨ WKL0 ↔ IsScottSet S := by
+  rw [models_WKL0_iff_isScottSet, sets_omegaModel]
+
+/-- The `ω`-model `(ℕ, REC)` does not satisfy `WKL₀`, since `REC` is not a Scott set
+[S, I.10.2; DM, 5.6.14(2)]. -/
+theorem not_recModel_models_WKL0 : ¬ recModel ⊨ WKL0 := fun h =>
+  not_isScottSet_REC (sets_recModel ▸ (models_WKL0_iff_isScottSet _).mp h)
+
+/-- The `ω`-model `(ℕ, REC)` does not satisfy weak König's lemma `WKL`
+[S, I.10.2; DM, 5.6.14(2)]. -/
+theorem not_recModel_models_WKL : ¬ recModel ⊨ WKL := fun h =>
+  not_recModel_models_WKL0 <|
+    models_WKL0_iff.mpr ⟨recModel_models_RCA0,
+      (Model.satisfies_WKL (models_basicAxioms_nat _) (models_sigma0kInd_nat _ 0)).mp h⟩
+
+/-- `RCA₀` does not semantically entail `WKL`, witnessed by `recModel`
+[S, I.10.2; DM, 5.6.14(2)]. -/
+theorem not_RCA0_entails_WKL : ¬ RCA0.Entails WKL := fun h =>
+  not_recModel_models_WKL (Theory.entails_def.mp h ℕ recModel recModel_models_RCA0)
+
+/-- `RCA₀` does not semantically entail `WKL₀`, witnessed by `recModel`
+[S, I.10.2; DM, 5.6.14(2)]. -/
+theorem not_RCA0_entailsTheory_WKL0 : ¬ RCA0.EntailsTheory WKL0 := fun h =>
+  not_recModel_models_WKL0 (Theory.entailsTheory_def.mp h ℕ recModel recModel_models_RCA0)
+
 /-- Every `ω`-model of `Σ⁰₁` comprehension, in particular every `ω`-model of `ACA₀`, is a jump
 ideal. -/
 theorem isJumpIdeal_sets_of_models_sigma0kCA_one (hM : M ⊨ sigma0kCA 1) : IsJumpIdeal M.sets where
@@ -348,6 +396,21 @@ theorem not_RCA0_union_sigma01Sep_entailsTheory_ACA0 :
     ¬ (RCA0 ∪ sigma01Sep).EntailsTheory ACA0 := by
   intro h
   obtain ⟨M, hM, hnot, _⟩ := exists_low_omegaModel_models_RCA0_union_sigma01Sep_not_ACA0
+  exact hnot (Theory.entailsTheory_def.mp h ℕ M hM)
+
+/-- There exists an `ω`-model consisting entirely of low sets that satisfies `WKL₀` and fails
+`ACA₀` [S, I.10.2, VIII.2.18; DM, 5.6.14(3)]. -/
+theorem exists_low_omegaModel_models_WKL0_not_ACA0 :
+    ∃ M : SecondOrder.Model ℕ, M ⊨ WKL0 ∧ ¬ M ⊨ ACA0 ∧ ∀ X ∈ M.sets, X.Low :=
+  let ⟨M, hM, hnot, hlow⟩ := exists_low_omegaModel_models_RCA0_union_sigma01Sep_not_ACA0
+  ⟨M, (models_WKL0_iff_isScottSet M).mpr ((models_RCA0_union_sigma01Sep_iff_isScottSet M).mp hM),
+    hnot, hlow⟩
+
+/-- `WKL₀` does not semantically entail `ACA₀`, witnessed by a low Scott set
+[S, I.10.2, VIII.2.18; DM, 5.6.14(3)]. -/
+theorem not_WKL0_entailsTheory_ACA0 : ¬ WKL0.EntailsTheory ACA0 := by
+  intro h
+  obtain ⟨M, hM, hnot, -⟩ := exists_low_omegaModel_models_WKL0_not_ACA0
   exact hnot (Theory.entailsTheory_def.mp h ℕ M hM)
 
 /-- The `ω`-model `(ℕ, REC)` does not satisfy `ACA₀`. Together with `recModel_models_RCA0`,
