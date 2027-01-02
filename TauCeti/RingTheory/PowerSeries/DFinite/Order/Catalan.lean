@@ -25,6 +25,7 @@ Its algebraic degree is also `2`
 
 ## Main results
 
+* `PowerSeries.sum_smul_iterate_derivative_map_catalanSeries`: the homogeneous equation above.
 * `PowerSeries.dfiniteOrder_map_catalanSeries`: the D-finite order of the Catalan series is `2`.
 
 ## Proof
@@ -46,6 +47,23 @@ open Polynomial
 
 namespace PowerSeries
 
+/-- The homogeneous second-order equation for the Catalan series over a commutative
+`k`-algebra, with coefficients in `k[X]`. -/
+theorem sum_smul_iterate_derivative_map_catalanSeries (k K : Type*) [CommRing k] [CommRing K]
+    [Algebra k K] :
+    ∑ i, (![-2, 2 - 10 * Polynomial.X, Polynomial.X * (1 - 4 * Polynomial.X)] :
+      Fin 3 → k[X]) i • (d⁄dX)^[i] (map (Nat.castRingHom K) catalanSeries) = 0 := by
+  have hd := congrArg (derivative (R := K))
+    (X_mul_one_sub_four_mul_X_mul_derivative_map_catalanSeries_add K)
+  have hsmul (p : k[X]) (f : K⟦X⟧) :
+      p • f = (p.map (algebraMap k K) : K⟦X⟧) * f := by
+    rw [← polynomial_map_algebraMap_smul (S := K), Polynomial.smul_eq_coe_mul]
+  have hcoe (n : ℕ) [n.AtLeastTwo] : ((ofNat(n) : K[X]) : K⟦X⟧) = ofNat(n) :=
+    map_ofNat Polynomial.coeToPowerSeries.ringHom n
+  rw [Fin.sum_univ_three]
+  simp [Derivation.leibniz, hsmul, hcoe] at hd ⊢
+  linear_combination hd
+
 /-- The Catalan series over a nontrivial `k`-algebra has minimal differential order `2`
 over `k[X]`. -/
 @[simp]
@@ -53,20 +71,16 @@ theorem dfiniteOrder_map_catalanSeries (k K : Type*) [Field k] [CommRing K] [Non
     [Algebra k K] : dfiniteOrder k (map (Nat.castRingHom K) catalanSeries) = 2 := by
   rw [show Nat.castRingHom K = (algebraMap k K).comp (Nat.castRingHom k) from Subsingleton.elim _ _,
     PowerSeries.map_comp, RingHom.comp_apply, dfiniteOrder_map_algebraMap]
+  have heq := sum_smul_iterate_derivative_map_catalanSeries k k
   have h := X_mul_one_sub_four_mul_X_mul_derivative_map_catalanSeries_add k
   have hrat := not_isRational_map_catalanSeries k
-  generalize map (Nat.castRingHom k) catalanSeries = f at h hrat ⊢
+  generalize map (Nat.castRingHom k) catalanSeries = f at h hrat heq ⊢
   have hcoe (n : ℕ) [n.AtLeastTwo] : ((ofNat(n) : k[X]) : k⟦X⟧) = ofNat(n) :=
     map_ofNat Polynomial.coeToPowerSeries.ringHom n
-  refine dfiniteOrder_eq (p := ![-2, 2 - 10 * Polynomial.X,
-    Polynomial.X * (1 - 4 * Polynomial.X)]) ?_ ?_ (Fintype.linearIndependent_iff.mpr fun p hp ↦ ?_)
+  refine dfiniteOrder_eq ?_ heq (Fintype.linearIndependent_iff.mpr fun p hp ↦ ?_)
   · intro h0
     simpa [mul_sub, Polynomial.coeff_X, Polynomial.coeff_one] using
       congrArg (fun q : k[X] ↦ q.coeff 1) h0
-  · have hd := congrArg (derivative (R := k)) h
-    refine (Fin.sum_univ_three _).trans ?_
-    simp [Derivation.leibniz, Polynomial.smul_eq_coe_mul, hcoe] at hd ⊢
-    linear_combination hd
   rw [Fin.sum_univ_two, Polynomial.smul_eq_coe_mul, Polynomial.smul_eq_coe_mul] at hp
   simp only [Fin.val_zero, Fin.val_one, Function.iterate_zero, id_eq, Function.iterate_one] at hp
   have hp₁ : p 1 = 0 := by

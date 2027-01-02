@@ -45,19 +45,26 @@ The value on a series that is not D-finite is zero. -/
 def dfiniteOrder (f : K⟦X⟧) : ℕ :=
   if hf : IsDFinite k f then Nat.find (isDFinite_def.mp hf) else 0
 
-/-- Extending the coefficients to a nontrivial algebra preserves the minimal order over
-the base field, including the junk value for non-D-finite series. -/
-@[simp]
-theorem dfiniteOrder_map_algebraMap [Nontrivial K] (f : k⟦X⟧) :
-    dfiniteOrder k (map (algebraMap k K) f) = dfiniteOrder k f := by
-  have hdf := isDFinite_map_algebraMap (K := K) (f := f)
+/-- An injective change of coefficients preserves the minimal order over `k`, including
+the junk value for non-D-finite series. -/
+theorem dfiniteOrder_map_eq {L : Type*} [CommRing L] [Algebra k L] {σ : K →ₐ[k] L}
+    (hσ : Function.Injective σ) (f : K⟦X⟧) :
+    dfiniteOrder k (map (σ : K →+* L) f) = dfiniteOrder k f := by
+  have hdf := isDFinite_map_iff hσ (f := f)
   classical
   by_cases hf : IsDFinite k f
   · rw [dfiniteOrder, dite_eq_left (hdf.mpr hf), dfiniteOrder, dite_eq_left hf]
     exact Nat.find_congr' (by
       intro n
-      simp only [sum_smul_iterate_derivative_map_algebraMap_eq_zero_iff])
+      simp only [sum_smul_iterate_derivative_map_eq_zero_iff hσ])
   · rw [dfiniteOrder, dite_eq_right (mt hdf.mp hf), dfiniteOrder, dite_eq_right hf]
+
+/-- Extending the coefficients to a nontrivial algebra preserves the minimal order over
+the base field, including the junk value for non-D-finite series. -/
+@[simp]
+theorem dfiniteOrder_map_algebraMap [Nontrivial K] (f : k⟦X⟧) :
+    dfiniteOrder k (map (algebraMap k K) f) = dfiniteOrder k f :=
+  dfiniteOrder_map_eq (σ := Algebra.ofId k K) (algebraMap k K).injective f
 
 /-- A non-D-finite series has the junk order zero. -/
 theorem dfiniteOrder_of_not_isDFinite {f : K⟦X⟧} (hf : ¬IsDFinite k f) :

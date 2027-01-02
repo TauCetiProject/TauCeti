@@ -310,22 +310,30 @@ theorem tower_top {k' : Type*} [Field k'] [Algebra k k'] [Algebra k' K]
 
 end IsDFinite
 
-/-- Extending coefficients to a nontrivial algebra preserves and reflects each homogeneous
-differential equation over the base field. -/
-theorem sum_smul_iterate_derivative_map_algebraMap_eq_zero_iff [Nontrivial K] {f : k⟦X⟧}
+/-- An injective change of coefficients preserves and reflects each homogeneous differential
+equation over the base field. -/
+theorem sum_smul_iterate_derivative_map_eq_zero_iff {k K L : Type*}
+    [CommSemiring k] [CommSemiring K] [CommSemiring L]
+    [Algebra k K] [Algebra k L] {σ : K →ₐ[k] L} (hσ : Function.Injective σ) {f : K⟦X⟧}
     {n : ℕ} {p : Fin (n + 1) → k[X]} :
-    ∑ i, p i • (d⁄dX)^[i] (map (algebraMap k K) f) = 0 ↔
+    ∑ i, p i • (d⁄dX)^[i] (map (σ : K →+* L) f) = 0 ↔
       ∑ i, p i • (d⁄dX)^[i] f = 0 := by
-  rw [← PowerSeries.map_eq_zero _ (algebraMap k K)]
-  simp only [map_sum, map_polynomial_smul (algebraMap k K) (R := k) (fun _ ↦ rfl),
+  conv_rhs => rw [← (PowerSeries.map_injective (σ : K →+* L) hσ).eq_iff]
+  simp only [map_zero, map_sum, map_polynomial_smul (σ : K →+* L) σ.commutes,
     iterate_derivative_map]
+
+/-- An injective change of coefficients preserves and reflects D-finiteness over `k`. -/
+theorem isDFinite_map_iff {L : Type*} [CommRing L] [Algebra k L] {σ : K →ₐ[k] L}
+    (hσ : Function.Injective σ) {f : K⟦X⟧} :
+    IsDFinite k (map (σ : K →+* L) f) ↔ IsDFinite k f := by
+  simp only [isDFinite_def, sum_smul_iterate_derivative_map_eq_zero_iff hσ]
 
 /-- Extending coefficients to a nontrivial algebra preserves and reflects D-finiteness
 over the original field. -/
 @[simp]
 theorem isDFinite_map_algebraMap [Nontrivial K] {f : k⟦X⟧} :
-    IsDFinite k (map (algebraMap k K) f) ↔ IsDFinite k f := by
-  simp only [isDFinite_def, sum_smul_iterate_derivative_map_algebraMap_eq_zero_iff]
+    IsDFinite k (map (algebraMap k K) f) ↔ IsDFinite k f :=
+  isDFinite_map_iff (σ := Algebra.ofId k K) (algebraMap k K).injective
 
 /-- Formal differentiation preserves and reflects D-finiteness over `k`. -/
 @[simp]

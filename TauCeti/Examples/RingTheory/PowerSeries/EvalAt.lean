@@ -72,7 +72,7 @@ example [CharP R 2] : (derivative (R := R))^[2] (X ^ 2 : R⟦X⟧) = 0 := by
   rw [← factorial_smul_hasseDeriv]
   ext n
   rcases n with _ | n
-  · simp [Nat.factorial, CharTwo.two_eq_zero]
+  · simp [coeff_hasseDeriv, coeff_X_pow, Nat.factorial, CharTwo.two_eq_zero]
   · simp [coeff_hasseDeriv, coeff_X_pow]
 
 end HasseDeriv

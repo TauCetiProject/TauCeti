@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.LaurentSeries
 import Mathlib.RingTheory.Localization.Integral
 import TauCeti.RingTheory.HahnSeries.PowerSeries
 import Mathlib.Algebra.Polynomial.Basis
-import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Exp.Derivative
 
 /-!
