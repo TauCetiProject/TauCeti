@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Algebra
+public import TauCeti.Algebra.DirectSum.Ring
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex.TopCoinvariants.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.BlockSum
 import TauCeti.Algebra.MonoidAlgebra.Basis
@@ -53,9 +54,11 @@ if `k` is nontrivial (`TauCeti.topFrameClass_ne_zero`).
 ## Main results
 
 * `TauCeti.topFrameHomologyι_topFrameHomologyMul`: the cycle of a product.
+* `TauCeti.topFrameCoinvariantsMul_one_left`, `TauCeti.topFrameCoinvariantsMul_one_right`,
+  `TauCeti.topFrameCoinvariantsMul_assoc`: the unit laws and associativity.
 * `TauCeti.topFrameCoinvariantsMul_mk_mk_eq_sum`: the product of the classes of two cycles in terms
   of the classes `⟨a₁, …, aₙ₊ₘ⟩`.
-* `TauCeti.topFrameCoinvariantsMul_topFrameClass_one_one`: the formula for `⟨a⟩ ⟨b⟩`.
+* `TauCeti.topFrameCoinvariantsMul_topFrameClass_singleton_singleton`: the formula for `⟨a⟩ ⟨b⟩`.
 
 ## References
 
@@ -333,8 +336,7 @@ private theorem topFrameHomologyι_topFrameHomologyOne :
     (topFrameHomologyι k R 0).hom (topFrameHomologyOne k R) =
       MonoidAlgebra.single (emptyFrame R) 1 := by
   rw [topFrameHomologyOne, ← Representation.IntertwiningMap.comp_apply, ← Rep.hom_comp,
-    CategoryTheory.IsIso.inv_hom_id]
-  rfl
+    CategoryTheory.IsIso.inv_hom_id, Rep.hom_id, Representation.IntertwiningMap.id_apply]
 
 private theorem topWord_topFrameHomologyOne :
     topWord k R 0 (topFrameHomologyOne k R) = Finsupp.single [] 1 := by
@@ -346,26 +348,7 @@ it is the class `⟨⟩` (`TauCeti.topFrameCoinvariantsOne_eq_topFrameClass`). -
 def topFrameCoinvariantsOne : topFrameCoinvariants k R 0 :=
   Representation.Coinvariants.mk _ (topFrameHomologyOne k R)
 
-/-- The unit of the graded ring `⨁ₙ Sₙ(R)`: the class of the empty frame. -/
-instance : GradedMonoid.GOne (topFrameCoinvariants k R) where
-  one := topFrameCoinvariantsOne k R
-
-/-- The multiplication of the graded ring `⨁ₙ Sₙ(R)`. -/
-instance : GradedMonoid.GMul (topFrameCoinvariants k R) where
-  mul x y := topFrameCoinvariantsMul k R _ _ x y
-
 variable {k R}
-
-/-- The graded unit is `TauCeti.topFrameCoinvariantsOne`. -/
-theorem topFrameCoinvariants_gOne_def :
-    (GradedMonoid.GOne.one : topFrameCoinvariants k R 0) = topFrameCoinvariantsOne k R :=
-  (rfl)
-
-/-- The graded multiplication is `TauCeti.topFrameCoinvariantsMul`. -/
-theorem topFrameCoinvariants_gMul_def {n m : ℕ} (x : topFrameCoinvariants k R n)
-    (y : topFrameCoinvariants k R m) :
-    GradedMonoid.GMul.mul x y = topFrameCoinvariantsMul k R n m x y :=
-  (rfl)
 
 /-- Classes in the coinvariants for `a = b` agree when their chains on words do, up to the
 identification of `Fin a` and `Fin b`. -/
@@ -380,7 +363,9 @@ private theorem gradedMonoid_mk_eq_mk {a b : ℕ} (h : a = b) {x : topFrameHomol
   rw [hid, Finsupp.mapDomain_id] at hxy
   rw [topWord_injective k R a hxy]
 
-private theorem gradedMonoid_one_mul {n : ℕ} (x : topFrameCoinvariants k R n) :
+/-- **Left unit law** for Suslin's product: `1 x = x`. The degrees `0 + n` and `n` are not
+definitionally equal, so this is an equality in the graded monoid of the groups `Sₙ(R)`. -/
+theorem topFrameCoinvariantsMul_one_left {n : ℕ} (x : topFrameCoinvariants k R n) :
     GradedMonoid.mk (A := topFrameCoinvariants k R) (0 + n)
         (topFrameCoinvariantsMul k R 0 n (topFrameCoinvariantsOne k R) x) =
       GradedMonoid.mk n x := by
@@ -394,7 +379,9 @@ private theorem gradedMonoid_one_mul {n : ℕ} (x : topFrameCoinvariants k R n) 
   ext i
   simp only [Function.comp_apply, Fin.append_left_nil _ _ rfl, Fin.cast_cast, Fin.cast_eq_self, id]
 
-private theorem gradedMonoid_mul_one {n : ℕ} (x : topFrameCoinvariants k R n) :
+/-- **Right unit law** for Suslin's product: `x 1 = x`, as an equality in the graded monoid of the
+groups `Sₙ(R)`. -/
+theorem topFrameCoinvariantsMul_one_right {n : ℕ} (x : topFrameCoinvariants k R n) :
     GradedMonoid.mk (A := topFrameCoinvariants k R) (n + 0)
         (topFrameCoinvariantsMul k R n 0 x (topFrameCoinvariantsOne k R)) =
       GradedMonoid.mk n x := by
@@ -408,7 +395,10 @@ private theorem gradedMonoid_mul_one {n : ℕ} (x : topFrameCoinvariants k R n) 
   ext i
   simp only [Function.comp_apply, Fin.append_right_nil _ _ rfl, Fin.cast_eq_self, id]
 
-private theorem gradedMonoid_mul_assoc {a b c : ℕ} (x : topFrameCoinvariants k R a)
+/-- **Associativity** of Suslin's product: `(x y) z = x (y z)`, as an equality in the graded monoid
+of the groups `Sₙ(R)`, since the degrees `a + b + c` and `a + (b + c)` are not definitionally
+equal. -/
+theorem topFrameCoinvariantsMul_assoc {a b c : ℕ} (x : topFrameCoinvariants k R a)
     (y : topFrameCoinvariants k R b) (z : topFrameCoinvariants k R c) :
     GradedMonoid.mk (A := topFrameCoinvariants k R) (a + b + c)
         (topFrameCoinvariantsMul k R _ _ (topFrameCoinvariantsMul k R _ _ x y) z) =
@@ -441,52 +431,57 @@ private theorem gradedMonoid_mul_assoc {a b c : ℕ} (x : topFrameCoinvariants k
   simp only [topWord_topFrameHomologyMul, mapDomain_map_wordConcat, ← Finsupp.mapDomain_comp,
     List.map_comp_map, wordConcat_assoc, hx, hy, hz]
 
-/-- Suslin's product makes the groups `Sₙ(R)` a graded monoid. -/
-instance : GradedMonoid.GMonoid (topFrameCoinvariants k R) where
-  one_mul x := by exact gradedMonoid_one_mul x.snd
-  mul_one x := by exact gradedMonoid_mul_one x.snd
-  mul_assoc x y z := by exact gradedMonoid_mul_assoc x.snd y.snd z.snd
-
 /-- **Suslin's graded ring** `S(R) = ⨁ₙ Sₙ(R)`, with the product induced by direct sums of
 frames. -/
-instance : DirectSum.GRing (topFrameCoinvariants k R) where
-  mul_zero _ := map_zero _
-  zero_mul _ := LinearMap.map_zero₂ _ _
-  mul_add _ _ _ := map_add _ _ _
-  add_mul _ _ _ := LinearMap.map_add₂ _ _ _ _
-  natCast n := n • topFrameCoinvariantsOne k R
-  natCast_zero := zero_nsmul _
-  natCast_succ n := succ_nsmul _ n
-  intCast n := n • topFrameCoinvariantsOne k R
-  intCast_ofNat n := natCast_zsmul _ n
-  intCast_negSucc_ofNat n := negSucc_zsmul _ n
+instance : DirectSum.GRing (topFrameCoinvariants k R) :=
+  TauCeti.DirectSum.gRingOfMul
+    (fun n m ↦ LinearMap.toAddMonoidHom'.comp (topFrameCoinvariantsMul k R n m).toAddMonoidHom)
+    (topFrameCoinvariantsOne k R) topFrameCoinvariantsMul_one_left topFrameCoinvariantsMul_one_right
+    topFrameCoinvariantsMul_assoc
 
-private theorem gradedMonoid_smul_one_mul (r : k) {n : ℕ} (x : topFrameCoinvariants k R n) :
-    GradedMonoid.mk (A := topFrameCoinvariants k R) (0 + n)
-      (topFrameCoinvariantsMul k R 0 n (r • topFrameCoinvariantsOne k R) x) =
-        GradedMonoid.mk n (r • x) := by
-  rw [map_smul, LinearMap.smul_apply, ← map_smul]
-  exact gradedMonoid_one_mul (r • x)
+-- As for the other graded rings built by `TauCeti.DirectSum.gRingOfMul`, the simp lemmas are stated
+-- for the bilinear product rather than for the composite passed to that construction.
+/-- The graded unit is `TauCeti.topFrameCoinvariantsOne`. -/
+@[simp]
+theorem topFrameCoinvariants_gOne_def :
+    (GradedMonoid.GOne.one : topFrameCoinvariants k R 0) = topFrameCoinvariantsOne k R :=
+  TauCeti.DirectSum.gRingOfMul_gOne
 
-private theorem gradedMonoid_mul_smul_one (r : k) {n : ℕ} (x : topFrameCoinvariants k R n) :
-    GradedMonoid.mk (A := topFrameCoinvariants k R) (n + 0)
-      (topFrameCoinvariantsMul k R n 0 x (r • topFrameCoinvariantsOne k R)) =
-        GradedMonoid.mk n (r • x) := by
-  rw [map_smul, ← LinearMap.smul_apply, ← map_smul]
-  exact gradedMonoid_mul_one (r • x)
+/-- The graded multiplication is `TauCeti.topFrameCoinvariantsMul`. -/
+@[simp]
+theorem topFrameCoinvariants_gMul_def {n m : ℕ} (x : topFrameCoinvariants k R n)
+    (y : topFrameCoinvariants k R m) :
+    GradedMonoid.GMul.mul x y = topFrameCoinvariantsMul k R n m x y :=
+  TauCeti.DirectSum.gRingOfMul_gMul x y
+
+private theorem gradedMonoid_smul_one_mul (r : k) :
+    ∀ x : GradedMonoid (topFrameCoinvariants k R),
+      GradedMonoid.mk 0 (r • topFrameCoinvariantsOne k R) * x = r • x
+  | .mk n x => by
+    rw [GradedMonoid.mk_mul_mk, topFrameCoinvariants_gMul_def, map_smul, LinearMap.smul_apply,
+      ← map_smul, topFrameCoinvariantsMul_one_left, GradedMonoid.smul_mk]
+
+private theorem gradedMonoid_mul_smul_one (r : k) :
+    ∀ x : GradedMonoid (topFrameCoinvariants k R),
+      x * GradedMonoid.mk 0 (r • topFrameCoinvariantsOne k R) = r • x
+  | .mk n x => by
+    rw [GradedMonoid.mk_mul_mk, topFrameCoinvariants_gMul_def, map_smul, ← LinearMap.smul_apply,
+      ← map_smul, topFrameCoinvariantsMul_one_right, GradedMonoid.smul_mk]
 
 /-- The graded ring `⨁ₙ Sₙ(R)` is an algebra over the coefficients. -/
 instance : DirectSum.GAlgebra k (topFrameCoinvariants k R) where
   toFun := (LinearMap.toSpanSingleton k _ (topFrameCoinvariantsOne k R)).toAddMonoidHom
-  map_one := one_smul k _
+  map_one := by
+    rw [LinearMap.toAddMonoidHom_coe, LinearMap.toSpanSingleton_apply_one,
+      topFrameCoinvariants_gOne_def]
   map_mul r s := by
-    refine Eq.trans ?_ (gradedMonoid_smul_one_mul r (s • topFrameCoinvariantsOne k R)).symm
-    -- both sides are the element `(r * s) • 1` of the component of degree `0`
-    rw [smul_smul]
-    rfl
+    simp only [LinearMap.toAddMonoidHom_coe, LinearMap.toSpanSingleton_apply]
+    rw [← GradedMonoid.mk_mul_mk, gradedMonoid_smul_one_mul, GradedMonoid.smul_mk, mul_smul]
   commutes r x := by
-    exact (gradedMonoid_smul_one_mul r x.snd).trans (gradedMonoid_mul_smul_one r x.snd).symm
-  smul_def r x := by exact (gradedMonoid_smul_one_mul r x.snd).symm
+    rw [LinearMap.toAddMonoidHom_coe, LinearMap.toSpanSingleton_apply, gradedMonoid_smul_one_mul,
+      gradedMonoid_mul_smul_one]
+  smul_def r x := by
+    rw [LinearMap.toAddMonoidHom_coe, LinearMap.toSpanSingleton_apply, gradedMonoid_smul_one_mul]
 
 /-- The product in `⨁ₙ Sₙ(R)` of two homogeneous elements. -/
 @[simp]
@@ -547,7 +542,7 @@ theorem topFrameCoinvariantsMul_mk_mk_eq_sum {κ μ : Type*} {s : Finset κ} {t 
       hb _ hj]
 
 /-- The class `⟨a⟩`, for `n = 1`, is that of the cycle `(a) - (1)`. -/
-private theorem topFrameHomologyι_topFrameBoundary_standardGeneralPosition_one (a : Rˣ) :
+private theorem topFrameHomologyι_topFrameBoundary_standardGeneralPosition_singleton (a : Rˣ) :
     (topFrameHomologyι k R 1).hom ((topFrameBoundary k R 1).hom
       (MonoidAlgebra.single (standardGeneralPosition ![a]) 1)) = ∑ i : Fin 2,
         MonoidAlgebra.single (ColumnSystem.face _ i (standardGeneralPosition ![a]))
@@ -556,7 +551,7 @@ private theorem topFrameHomologyι_topFrameBoundary_standardGeneralPosition_one 
   simp [Fin.sum_univ_two]
 
 omit [Nontrivial R] in
-private theorem face_standardGeneralPosition_one_mulVec (a : Rˣ) (i : Fin 2) :
+private theorem face_standardGeneralPosition_singleton_mulVec (a : Rˣ) (i : Fin 2) :
     (ColumnSystem.face _ i (standardGeneralPosition ![a]) : Matrix (Fin 1) (Fin 1) R) *ᵥ
       (fun r ↦ ((![![1], ![a]] : Fin 2 → Fin 1 → Rˣ) i r : R)) = ![(a : R)] := by
   have h0 : snocCol (1 : Matrix (Fin 1) (Fin 1) R) (fun _ ↦ (a : R)) 0 0 = 1 :=
@@ -567,17 +562,17 @@ private theorem face_standardGeneralPosition_one_mulVec (a : Rˣ) (i : Fin 2) :
   fin_cases i <;> fin_cases r <;> simp [mulVec, dotProduct, h0, h1]
 
 /-- For `n = m = 1`, `⟨a⟩ ⟨b⟩ = ⟨a, b⟩ - ⟨1, b⟩ - ⟨a, 1⟩ + ⟨1, 1⟩`. -/
-theorem topFrameCoinvariantsMul_topFrameClass_one_one (a b : Rˣ) :
+theorem topFrameCoinvariantsMul_topFrameClass_singleton_singleton (a b : Rˣ) :
     topFrameCoinvariantsMul k R 1 1 (topFrameClass k ![a]) (topFrameClass k ![b]) =
       topFrameClass k ![a, b] - topFrameClass k ![1, b] - topFrameClass k ![a, 1] +
         topFrameClass k ![1, 1] := by
   have happ (x y : Rˣ) : Fin.append ![x] ![y] = ![x, y] := by
     simp [Fin.append_right_eq_snoc]
   rw [topFrameClass_def k ![a], topFrameClass_def k ![b], topFrameCoinvariantsMul_mk_mk_eq_sum
-    (topFrameHomologyι_topFrameBoundary_standardGeneralPosition_one a)
-    (topFrameHomologyι_topFrameBoundary_standardGeneralPosition_one b)
-    (fun i _ ↦ face_standardGeneralPosition_one_mulVec a i)
-    fun i _ ↦ face_standardGeneralPosition_one_mulVec b i]
+    (topFrameHomologyι_topFrameBoundary_standardGeneralPosition_singleton a)
+    (topFrameHomologyι_topFrameBoundary_standardGeneralPosition_singleton b)
+    (fun i _ ↦ face_standardGeneralPosition_singleton_mulVec a i)
+    fun i _ ↦ face_standardGeneralPosition_singleton_mulVec b i]
   simp only [Fin.sum_univ_two, cons_val_zero, cons_val_one, happ]
   simp
   abel
@@ -588,20 +583,22 @@ def topFrameCoinvariantsEMul : topFrameCoinvariants k R n →ₗ[k] topFrameCoin
   (LinearEquiv.cast (M := topFrameCoinvariants k R) (Nat.add_comm 2 n)).toLinearMap ∘ₗ
     topFrameCoinvariantsMul k R 2 n (topFrameClass k ![1, 1])
 
+/-- The value of `TauCeti.topFrameCoinvariantsEMul` is the product with `⟨1, 1⟩`, transported from
+degree `2 + n` to degree `n + 2`. -/
+theorem topFrameCoinvariantsEMul_apply (x : topFrameCoinvariants k R n) :
+    topFrameCoinvariantsEMul k R n x =
+      LinearEquiv.cast (R := k) (M := topFrameCoinvariants k R) (Nat.add_comm 2 n)
+        (topFrameCoinvariantsMul k R 2 n (topFrameClass k ![1, 1]) x) :=
+  (rfl)
+
 /-- In the graded ring `⨁ₙ Sₙ(R)`, the map `TauCeti.topFrameCoinvariantsEMul` is left multiplication
 by `⟨1, 1⟩`. -/
 theorem directSum_of_topFrameCoinvariantsEMul (x : topFrameCoinvariants k R n) :
     DirectSum.of (topFrameCoinvariants k R) (n + 2) (topFrameCoinvariantsEMul k R n x) =
       DirectSum.of (topFrameCoinvariants k R) 2 (topFrameClass k ![1, 1]) *
         DirectSum.of (topFrameCoinvariants k R) n x := by
-  have hcast {i j : ℕ} (h : i = j) (z : topFrameCoinvariants k R i) :
-      DirectSum.of (topFrameCoinvariants k R) j
-        (LinearEquiv.cast (M := topFrameCoinvariants k R) (R := k) h z) =
-          DirectSum.of (topFrameCoinvariants k R) i z := by
-    subst h
-    rfl
-  rw [directSum_of_mul_of_topFrameCoinvariants, topFrameCoinvariantsEMul, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, hcast]
+  rw [directSum_of_mul_of_topFrameCoinvariants, topFrameCoinvariantsEMul_apply,
+    TauCeti.DirectSum.of_cast]
 
 end Class
 

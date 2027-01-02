@@ -144,6 +144,7 @@ theorem coe_topFrameCoinvariantsToMilnorK_mk {x : topFrameHomology ℤ F n} {ι 
 
 /-- **The homomorphisms `Sₙ(F) → K_nᴹ(F)` are multiplicative**: they send Suslin's product, induced
 by the direct sum of frames, to the product of Milnor K-theory. -/
+@[simp]
 theorem coe_topFrameCoinvariantsToMilnorK_mul {m : ℕ} [HasGeneralPositionVector F (Fin m)]
     [HasGeneralPositionVector F (Fin (n + m))] (x : topFrameCoinvariants ℤ F n)
     (y : topFrameCoinvariants ℤ F m) :
@@ -165,8 +166,8 @@ def topFrameCoinvariantsToMilnorKRingHom (F : Type*) [Field F]
     (⨁ n, topFrameCoinvariants ℤ F n) →+* MilnorK F :=
   DirectSum.toSemiring
     (fun n ↦ (MilnorK.degree F n).subtype.toAddMonoidHom.comp (topFrameCoinvariantsToMilnorK F n))
-    (by simp [topFrameCoinvariants_gOne_def, topFrameCoinvariantsOne_eq_topFrameClass ℤ ![]])
-    fun x y ↦ by simp [topFrameCoinvariants_gMul_def, coe_topFrameCoinvariantsToMilnorK_mul]
+    (by simp [topFrameCoinvariantsOne_eq_topFrameClass ℤ ![]])
+    fun x y ↦ by simp
 
 omit [HasGeneralPositionVector F (Fin n)] in
 @[simp]
