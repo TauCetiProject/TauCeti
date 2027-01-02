@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.Basic
 public import TauCeti.RingTheory.Henselian.Integral
 public import TauCeti.RingTheory.LocalRing.PrincipalCharacters
+import TauCeti.RingTheory.Ideal.GoingUp
 
 /-!
 # A common coefficient extension for Iwahori characters
@@ -20,9 +21,10 @@ just the `p`-th roots of unity to the coefficient field suffices simultaneously 
 such places. This is a finite extension by `IsCyclotomicExtension.finite_of_singleton`.
 
 If the coefficient ring already contains a primitive `p`-th root, we can work in it
-directly. Otherwise we use the integral closure of the henselian coefficient ring in
-a cyclotomic extension of its fraction field.
-For a complete discrete valuation ring this is again a complete discrete valuation ring.
+directly. Otherwise we can take a cyclotomic extension of any field containing the
+henselian coefficient ring and work in the integral closure. In the main case of a
+complete discrete valuation ring and its fraction field, the integral closure is again
+a complete discrete valuation ring.
 The resulting tuples can be used directly with
 `TauCeti.ProjUpperTriangularCongruenceSubgroup.diagChar` for the residue fields of the
 local levels. At the remaining places we take the trivial tuple, with no restriction
@@ -62,13 +64,14 @@ theorem IsPrimitiveRoot.exists_iwahori_characters
 
 namespace TauCeti
 
-/-- Choose the Iwahori character tuples over the integral closure of `O` in any `p`-th
-cyclotomic extension of its fraction field. The characters are distinct on `S` and trivial
-elsewhere. Every tuple has trivial product and takes values in the principal units. -/
+/-- Choose Iwahori character tuples over the integral closure of `O` in a domain `L` that
+is a `p`-th cyclotomic extension of `K`. Typically `K` is the fraction field of `O` or a
+larger field containing `O`. The characters are distinct on `S` and trivial elsewhere.
+Every tuple has trivial product and takes values in the principal units. -/
 theorem exists_iwahori_characters_of_isCyclotomicExtension
     (O K L : Type*) [CommRing O] [IsLocalRing O] [HenselianRing O (maximalIdeal O)]
-    [Field K] [Algebra O K] [IsFractionRing O K] [Field L] [Algebra K L] [Algebra O L]
-    [IsScalarTower O K L] {p n : ℕ} [CharP (ResidueField O) p] [IsCyclotomicExtension {p} K L]
+    [CommRing K] [CommRing L] [IsDomain L] [Algebra K L] [Algebra O L]
+    {p n : ℕ} [CharP (ResidueField O) p] [IsCyclotomicExtension {p} K L]
     (hn : n < p) {ι : Type*} (k : ι → Type*) [∀ v, Field (k v)]
     (S : Set ι) (hS : ∀ v ∈ S, Nat.card (k v) ≡ 1 [MOD p]) :
     let B := integralClosure O L
@@ -76,8 +79,9 @@ theorem exists_iwahori_characters_of_isCyclotomicExtension
       (∀ v, ∏ i, χ v i = 1) ∧ (∀ v ∈ S, Function.Injective (χ v)) ∧
         ∀ v ∉ S, χ v = 1 := by
   let B := integralClosure O L
-  have : FaithfulSMul O L := .trans O K L
-  have : FaithfulSMul O B := .tower_bot O B L
+  have : IsLocalHom (algebraMap O B) :=
+    ((local_hom_tfae (algebraMap O B)).out 1 5).mpr
+      (Ideal.comap_eq_maximalIdeal_of_isIntegral (R := O) (maximalIdeal B))
   have : CharP (ResidueField B) p :=
     charP_of_injective_algebraMap (algebraMap (ResidueField O) _).injective p
   have hp := Nat.zero_lt_of_lt hn
