@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.Quaternion.Order.ReducedDiscriminant
 public import TauCeti.NumberTheory.Quaternion.Ramification.Discriminant
+import TauCeti.Algebra.CentralSimple.Wedderburn
+import TauCeti.Algebra.Quaternion.CentralSimple
 import TauCeti.NumberTheory.Quaternion.Order.Completion
 import TauCeti.NumberTheory.Quaternion.Order.LocalDiscriminant
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Multiplicity
@@ -36,17 +38,17 @@ the first case
 (`TauCeti.QuaternionAlgebra.isMaximalOrder_iff_latticeCubic_eq_maximalIdeal`) and the unit ideal in
 the second (`TauCeti.QuaternionAlgebra.isMaximalOrder_iff_latticeCubic_eq_one`).
 
-The local form of the criterion holds over every Dedekind domain with finite residue fields and
-fraction field of characteristic other than two, for instance over localizations of `𝓞 F`, again for
-nonzero `a` and `b`.
+The local form of the criterion holds for the algebras `ℍ[F,c₁,c₂,c₃]`, with `c₃` and
+`c₂ ^ 2 + 4 * c₁` nonzero, over the fraction field `F` of every Dedekind domain with finite residue
+fields. The characteristic may be `2`, so global function fields are included.
 
 ## Main results
 
 * `TauCeti.QuaternionAlgebra.isMaximalOrder_iff_forall_span_latticeCubic_eq`: over a Dedekind domain
-  `A` with finite residue fields and fraction field of characteristic other than two, an order of
-  `ℍ[F,a,b]`, with `a` and `b` nonzero, is maximal exactly when its reduced discriminant generates
-  in each completion the maximal ideal of `𝒪_v` if `B_v` is a division algebra, and `𝒪_v`
-  otherwise.
+  `A` with finite residue fields and fraction field `F` of any characteristic, an order of
+  `B = ℍ[F,c₁,c₂,c₃]`, with `c₃` and `c₂ ^ 2 + 4 * c₁` nonzero, is maximal exactly when its reduced
+  discriminant generates in each completion the maximal ideal of `𝒪_v` if `B_v` is a division
+  algebra, and `𝒪_v` otherwise.
 * `TauCeti.QuaternionAlgebra.isMaximalOrder_iff_latticeCubic_eq_discIdeal`: over a number field, `O`
   is maximal exactly when `discrd O = disc B`.
 * `TauCeti.QuaternionAlgebra.isMaximalOrder_iff_latticeCubic_eq_span_discNat`: over `ℚ`, a `ℤ`-order
@@ -70,56 +72,67 @@ namespace TauCeti.QuaternionAlgebra
 section Dedekind
 
 variable {A F : Type*} [CommRing A] [IsDedekindDomain A] [Field F] [Algebra A F]
-  [IsFractionRing A F] {a b : F}
+  [IsFractionRing A F] {c₁ c₂ c₃ : F}
 
 open Classical in
 /-- **Maximal orders in terms of local reduced discriminants.** Let `A` be a Dedekind domain with
-finite residue fields whose fraction field `F` has characteristic other than two, and let `a` and
-`b` be nonzero elements of `F`. An `A`-order of `ℍ[F,a,b]` is maximal exactly when, for every prime
-`v`, its reduced discriminant generates in `F_v` the maximal ideal of `𝒪_v` if `ℍ[F_v,a,b]` is a
-division algebra, and the unit ideal otherwise. -/
-theorem isMaximalOrder_iff_forall_span_latticeCubic_eq [NeZero (2 : F)]
-    [∀ v : HeightOneSpectrum A, Finite (A ⧸ v.asIdeal)] (ha : a ≠ 0) (hb : b ≠ 0)
-    {Λ : Subalgebra A ℍ[F,a,b]} (hΛ : IsOrder F Λ) :
+finite residue fields and fraction field `F` of any characteristic, and let `c₃` and the
+discriminant `c₂ ^ 2 + 4 * c₁` be nonzero, so that `ℍ[F,c₁,c₂,c₃]` is a simple algebra. An `A`-order
+of `ℍ[F,c₁,c₂,c₃]` is maximal exactly when, for every prime `v`, its reduced discriminant generates
+in `F_v` the maximal ideal of `𝒪_v` if `ℍ[F_v,c₁,c₂,c₃]` is a division algebra, and the unit ideal
+otherwise. The parameters over `F_v` are any elements equal to the images of `c₁, c₂, c₃`. -/
+theorem isMaximalOrder_iff_forall_span_latticeCubic_eq
+    [∀ v : HeightOneSpectrum A, Finite (A ⧸ v.asIdeal)]
+    (h : c₃ * QuadraticAlgebra.discr c₁ c₂ ≠ 0)
+    {Λ : Subalgebra A ℍ[F,c₁,c₂,c₃]} (hΛ : IsOrder F Λ)
+    {d₁ d₂ d₃ : ∀ v : HeightOneSpectrum A, v.adicCompletion F}
+    (h₁ : ∀ v : HeightOneSpectrum A, algebraMap F (v.adicCompletion F) c₁ = d₁ v)
+    (h₂ : ∀ v : HeightOneSpectrum A, algebraMap F (v.adicCompletion F) c₂ = d₂ v)
+    (h₃ : ∀ v : HeightOneSpectrum A, algebraMap F (v.adicCompletion F) c₃ = d₃ v) :
     IsMaximalOrder F Λ ↔ ∀ v : HeightOneSpectrum A,
       span (v.adicCompletionIntegers F)
           (algebraMap F (v.adicCompletion F) '' latticeCubic (Subalgebra.toSubmodule Λ)) =
         Submodule.map (Algebra.linearMap (v.adicCompletionIntegers F) (v.adicCompletion F))
-          (if IsDomain ℍ[v.adicCompletion F,algebraMap F _ a,algebraMap F _ b] then
+          (if IsDomain ℍ[v.adicCompletion F,d₁ v,d₂ v,d₃ v] then
             IsLocalRing.maximalIdeal (v.adicCompletionIntegers F) else ⊤) := by
-  rw [isMaximalOrder_iff_forall_isMaximalOrder_quaternionCompletion hΛ (fun _ ↦ rfl)
-    (fun _ ↦ map_zero _) fun _ ↦ rfl]
+  rw [isMaximalOrder_iff_forall_isMaximalOrder_quaternionCompletion hΛ h₁ h₂ h₃]
   refine forall_congr' fun v ↦ ?_
-  rw [← v.latticeCubic_quaternionCompletion rfl (map_zero _) rfl]
-  have hv := v.isOrder_quaternionCompletion rfl (map_zero _) rfl hΛ
-  split_ifs with h
+  rw [← v.latticeCubic_quaternionCompletion (h₁ v) (h₂ v) (h₃ v)]
+  have hv := v.isOrder_quaternionCompletion (h₁ v) (h₂ v) (h₃ v) hΛ
+  split_ifs with hdom
   · exact isMaximalOrder_iff_latticeCubic_eq_maximalIdeal hv
-  · have h2 : Invertible (2 : v.adicCompletion F) := invertibleOfNonzero <|
-      map_ofNat (algebraMap F (v.adicCompletion F)) 2 ▸ (map_ne_zero _).2 (two_ne_zero' F)
-    obtain ⟨e⟩ := (nonempty_algEquiv_matrix_iff_not_anisotropic_normForm
-      (Units.mk0 _ ((map_ne_zero (algebraMap F (v.adicCompletion F))).2 ha))
-      (Units.mk0 _ ((map_ne_zero (algebraMap F (v.adicCompletion F))).2 hb))).2
-      fun h' ↦ h ((isDomain_iff_anisotropic_normForm _ _ _).2 h')
+  · -- the completion is a simple algebra of dimension four, so it is split
+    have : IsSimpleRing ℍ[v.adicCompletion F,d₁ v,d₂ v,d₃ v] :=
+      isSimpleRing_of_j_sq_mul_discr_ne_zero <| by
+        rw [← h₁ v, ← h₂ v, ← h₃ v, QuadraticAlgebra.discr_algebraMap, ← map_mul]
+        exact (map_ne_zero _).2 h
+    obtain ⟨e⟩ := (IsSimpleRing.isDomain_or_nonempty_algEquiv_matrix (K := v.adicCompletion F)
+      Nat.prime_two (finrank_eq_four _ _ _)).resolve_left hdom
     rw [Submodule.map_top, ← Submodule.one_eq_range]
     exact isMaximalOrder_iff_latticeCubic_eq_one e hv
 
-/-- The maximality criterion, for nonzero `a` and `b`, against a squarefree ideal whose prime
-divisors are the primes at which the algebra does not split. -/
-private theorem isMaximalOrder_iff_latticeCubic_eq_map [NeZero (2 : F)]
-    [∀ v : HeightOneSpectrum A, Finite (A ⧸ v.asIdeal)] (hA : ¬IsField A) (ha : a ≠ 0) (hb : b ≠ 0)
+/-- The maximality criterion, for nonzero `c₃` and `c₂ ^ 2 + 4 * c₁`, against a squarefree ideal
+whose prime divisors are the primes at which the algebra does not split. -/
+private theorem isMaximalOrder_iff_latticeCubic_eq_map
+    [∀ v : HeightOneSpectrum A, Finite (A ⧸ v.asIdeal)] (hA : ¬IsField A)
+    (h : c₃ * QuadraticAlgebra.discr c₁ c₂ ≠ 0)
+    {d₁ d₂ d₃ : ∀ v : HeightOneSpectrum A, v.adicCompletion F}
+    (h₁ : ∀ v : HeightOneSpectrum A, algebraMap F (v.adicCompletion F) c₁ = d₁ v)
+    (h₂ : ∀ v : HeightOneSpectrum A, algebraMap F (v.adicCompletion F) c₂ = d₂ v)
+    (h₃ : ∀ v : HeightOneSpectrum A, algebraMap F (v.adicCompletion F) c₃ = d₃ v)
     {I : Ideal A} (hI : Squarefree I) (hIv : ∀ v : HeightOneSpectrum A, I ≤ v.asIdeal ↔
-      IsDomain ℍ[v.adicCompletion F,algebraMap F _ a,algebraMap F _ b])
-    {Λ : Subalgebra A ℍ[F,a,b]} (hΛ : IsOrder F Λ) :
+      IsDomain ℍ[v.adicCompletion F,d₁ v,d₂ v,d₃ v])
+    {Λ : Subalgebra A ℍ[F,c₁,c₂,c₃]} (hΛ : IsOrder F Λ) :
     IsMaximalOrder F Λ ↔ latticeCubic (Subalgebra.toSubmodule Λ) =
       Submodule.map (Algebra.linearMap A F) I := by
   classical
-  rw [isMaximalOrder_iff_forall_span_latticeCubic_eq ha hb hΛ,
+  rw [isMaximalOrder_iff_forall_span_latticeCubic_eq h hΛ h₁ h₂ h₃,
     eq_iff_forall_span_adicCompletionIntegers_eq hA]
   refine forall_congr' fun v ↦ ?_
   rw [Ideal.span_image_map_linearMap]
-  split_ifs with h
-  · rw [v.map_adicCompletionIntegers_eq_maximalIdeal_of_squarefree F hI ((hIv v).2 h)]
-  · rw [(v.map_adicCompletionIntegers_eq_top_iff F).2 (mt (hIv v).1 h)]
+  split_ifs with hdom
+  · rw [v.map_adicCompletionIntegers_eq_maximalIdeal_of_squarefree F hI ((hIv v).2 hdom)]
+  · rw [(v.map_adicCompletionIntegers_eq_top_iff F).2 (mt (hIv v).1 hdom)]
 
 end Dedekind
 
@@ -136,7 +149,8 @@ theorem isMaximalOrder_iff_latticeCubic_eq_discIdeal {Λ : Subalgebra (𝓞 F) �
       Submodule.map (Algebra.linearMap (𝓞 F) F) (discIdeal a b) := by
   have (v : HeightOneSpectrum (𝓞 F)) : Finite (𝓞 F ⧸ v.asIdeal) :=
     Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
-  exact isMaximalOrder_iff_latticeCubic_eq_map (RingOfIntegers.not_isField F) a.ne_zero b.ne_zero
+  exact isMaximalOrder_iff_latticeCubic_eq_map (RingOfIntegers.not_isField F)
+    (by simp [QuadraticAlgebra.discr_def]) (fun _ ↦ rfl) (fun _ ↦ map_zero _) (fun _ ↦ rfl)
     (squarefree_discIdeal a b) (fun v ↦ by
       rw [discIdeal_le_asIdeal_iff, isDomain_iff_anisotropic_normForm,
         isRamifiedAt_iff_anisotropic_normForm]) hΛ
@@ -160,7 +174,8 @@ theorem isMaximalOrder_iff_latticeCubic_eq_span_discNat {Λ : Subalgebra ℤ ℍ
     Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
   have hsq : Squarefree (Ideal.span {(discNat a b : ℤ)}) :=
     Ideal.squarefree_span_singleton.2 (Int.squarefree_natCast.2 (squarefree_discNat a b))
-  rw [isMaximalOrder_iff_latticeCubic_eq_map Int.not_isField a.ne_zero b.ne_zero hsq
+  rw [isMaximalOrder_iff_latticeCubic_eq_map Int.not_isField
+    (by simp [QuadraticAlgebra.discr_def]) (fun _ ↦ rfl) (fun _ ↦ map_zero _) (fun _ ↦ rfl) hsq
     (fun v ↦ ?_) hΛ, Ideal.span, Submodule.map_span, Set.image_singleton]
   · simp
   · rw [v.isDomain_quaternionAlgebra_iff_isRamifiedAtPrime (eq_ratCast _ _) (eq_ratCast _ _),
