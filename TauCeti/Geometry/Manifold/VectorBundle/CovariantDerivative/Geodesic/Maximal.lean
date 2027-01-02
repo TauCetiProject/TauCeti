@@ -22,9 +22,12 @@ definition is the maximal interval of that integral curve. Both definitions make
 connection. For a connection with a locally Lipschitz spray on a Hausdorff manifold of class `C²`,
 possibly with boundary, the curve is a geodesic on its interval, and every geodesic with the same
 initial data on an open interval around `0` is a restriction of it. This covers `C¹` connections on
-smooth manifolds, and connections whose Christoffel maps are only locally Lipschitz
-(`CovariantDerivative.contMDiffHolder_geodesicSpray`), such as the Levi-Civita connection of a
-metric of class `C^{1,1}`, for which the spray is not `C¹`.
+smooth manifolds
+(`CovariantDerivative.contMDiffHolder_zero_one_geodesicSpray_of_contMDiffCovariantDerivative`), and
+connections whose Christoffel maps are only locally Lipschitz
+(`CovariantDerivative.contMDiffHolder_zero_one_geodesicSpray`), for which the spray need not be
+`C¹`. The intended example is the Levi-Civita connection of a metric of class `C^{1,1}`; that its
+Christoffel maps are locally Lipschitz is not proved here.
 Local existence of geodesics needs only a continuous spray on a manifold of class `C²` without
 boundary, by Peano's theorem, and uniqueness only a locally Lipschitz spray on a Hausdorff manifold
 of class `C²`.
@@ -225,6 +228,17 @@ theorem exists_isGeodesicOn_Ioo_of_continuous_geodesicSpray
   rw [← curveVelocityLiftWithin_of_mem_nhds (isOpen_Ioo.mem_nhds h0),
     ← cov.eq_curveVelocityLiftWithin_of_isMIntegralCurveOn (uniqueDiffOn_Ioo _ _ 0 h0) hzε h0, hz0]
 
+/-- The initial time belongs to the maximal interval of a geodesic of a connection with a
+continuous spray on a manifold without boundary, for instance a connection with a locally Lipschitz
+spray. -/
+theorem zero_mem_geodesicInterval_of_continuous_geodesicSpray
+    (hcov : Continuous (fun z : TangentBundle I M ↦
+      (⟨z, cov.geodesicSpray z⟩ : TangentBundle I.tangent (TangentBundle I M))))
+    (p : M) (v : TangentSpace I p) : (0 : ℝ) ∈ cov.geodesicInterval p v := by
+  obtain ⟨ε, hε, γ, hγ, hv⟩ := cov.exists_isGeodesicOn_Ioo_of_continuous_geodesicSpray hcov p v
+  have h0 : (0 : ℝ) ∈ Ioo (-ε) ε := ⟨neg_lt_zero.2 hε, hε⟩
+  exact hγ.subset_geodesicInterval h0 hv h0
+
 end Existence
 
 section Uniqueness
@@ -292,18 +306,6 @@ section Lipschitz
 variable [IsManifold I 2 M] {cov : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
   {γ : ℝ → M} {a b t : ℝ} {p : M} {v : TangentSpace I p}
 
-variable (cov) in
-/-- The initial time belongs to the maximal interval of a geodesic of a connection with a
-continuous spray on a manifold without boundary, for instance a connection with a locally Lipschitz
-spray. -/
-theorem zero_mem_geodesicInterval_of_continuous_geodesicSpray [I.Boundaryless]
-    (hcov : Continuous (fun z : TangentBundle I M ↦
-      (⟨z, cov.geodesicSpray z⟩ : TangentBundle I.tangent (TangentBundle I M))))
-    (p : M) (v : TangentSpace I p) : (0 : ℝ) ∈ cov.geodesicInterval p v := by
-  obtain ⟨ε, hε, γ, hγ, hv⟩ := cov.exists_isGeodesicOn_Ioo_of_continuous_geodesicSpray hcov p v
-  have h0 : (0 : ℝ) ∈ Ioo (-ε) ε := ⟨neg_lt_zero.2 hε, hε⟩
-  exact hγ.subset_geodesicInterval h0 hv h0
-
 variable [T2Space M]
   (hcov : ContMDiffHolder I.tangent I.tangent.tangent 0 1 (fun z : TangentBundle I M ↦
     (⟨z, cov.geodesicSpray z⟩ : TangentBundle I.tangent (TangentBundle I M))))
@@ -366,13 +368,6 @@ variable {cov : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
   [ContMDiffCovariantDerivative cov 1] {γ δ : ℝ → M} {s : Set ℝ} {a b : ℝ}
   {p : M} {v : TangentSpace I p}
 
-variable (cov) in
-/-- The spray of a `C¹` connection on a smooth manifold is locally Lipschitz. -/
-private theorem contMDiffHolder_geodesicSpray_of_one :
-    ContMDiffHolder I.tangent I.tangent.tangent 0 1 (fun z : TangentBundle I M ↦
-      (⟨z, cov.geodesicSpray z⟩ : TangentBundle I.tangent (TangentBundle I M))) :=
-  ContMDiff.contMDiffHolder_one (k := 0) (by simpa using cov.contMDiff_geodesicSpray (n := 1))
-
 /-- Two geodesics of a `C¹` connection on a smooth Hausdorff manifold, on a preconnected parameter
 set, with the same position and velocity at one parameter, have the same position and velocity at
 every parameter. -/
@@ -397,7 +392,7 @@ theorem IsGeodesicOn.eqOn_maximalGeodesic (hγ : cov.IsGeodesicOn γ (Ioo a b))
     (h0 : (0 : ℝ) ∈ Ioo a b) (hv : curveVelocityLift I γ 0 = TotalSpace.mk' E p v) :
     EqOn (cov.maximalGeodesic p v) γ (Ioo a b) :=
   hγ.eqOn_maximalGeodesic_of_contMDiffHolder_geodesicSpray
-    (contMDiffHolder_geodesicSpray_of_one cov) h0 hv
+    cov.contMDiffHolder_zero_one_geodesicSpray_of_contMDiffCovariantDerivative h0 hv
 
 /-- A geodesic defined for all time is the maximal geodesic with its initial data. -/
 theorem IsGeodesicOn.maximalGeodesic_eq (hγ : cov.IsGeodesicOn γ univ)
@@ -433,7 +428,7 @@ omit [I.Boundaryless]
 theorem isGeodesicOn_maximalGeodesic (p : M) (v : TangentSpace I p) :
     cov.IsGeodesicOn (cov.maximalGeodesic p v) (cov.geodesicInterval p v) :=
   isGeodesicOn_maximalGeodesic_of_contMDiffHolder_geodesicSpray
-    (contMDiffHolder_geodesicSpray_of_one cov) p v
+    cov.contMDiffHolder_zero_one_geodesicSpray_of_contMDiffCovariantDerivative p v
 
 /-- **The geodesic flow is the velocity of the maximal geodesics**: on the interval of definition,
 the maximal integral curve of the spray through `(p, v)` is the velocity lift of the maximal
@@ -442,7 +437,7 @@ protected theorem maximalIntegralCurve_geodesicSpray (ht : t ∈ cov.geodesicInt
     maximalIntegralCurve cov.geodesicSpray (TotalSpace.mk' E p v) t =
       curveVelocityLift I (cov.maximalGeodesic p v) t :=
   maximalIntegralCurve_geodesicSpray_of_contMDiffHolder_geodesicSpray
-    (contMDiffHolder_geodesicSpray_of_one cov) ht
+    cov.contMDiffHolder_zero_one_geodesicSpray_of_contMDiffCovariantDerivative ht
 
 end OnInterval
 
@@ -452,7 +447,7 @@ tangent bundle. -/
 theorem curveVelocityLift_maximalGeodesic_zero (p : M) (v : TangentSpace I p) :
     curveVelocityLift I (cov.maximalGeodesic p v) 0 = TotalSpace.mk' E p v :=
   curveVelocityLift_maximalGeodesic_zero_of_contMDiffHolder_geodesicSpray
-    (contMDiffHolder_geodesicSpray_of_one cov) p v
+    cov.contMDiffHolder_zero_one_geodesicSpray_of_contMDiffCovariantDerivative p v
 
 /-- The maximal geodesic has the prescribed initial velocity. -/
 @[simp]

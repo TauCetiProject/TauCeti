@@ -9,7 +9,9 @@ public import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import TauCeti.Geometry.Manifold.ContMDiff.Holder
 import TauCeti.Geometry.Manifold.Lipschitz.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Topology.Connected.Basic
+import TauCeti.Topology.EMetricSpace.Lipschitz
 import TauCeti.Topology.OpenPartialHomeomorph.Basic
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.ODE.ExistUnique
@@ -70,8 +72,8 @@ in a chart when the curve has no early return. The field need only be C¹ along 
 * J. M. Lee, *Introduction to Smooth Manifolds*, second edition, Chapter 9.
 * Mathlib's `isMIntegralCurveOn_Ioo_eqOn_of_contMDiff` supplies the local-coordinate and
   connectedness proof architecture. Mathlib's closed-interval comparisons supply the fixed-chart
-  result, and `ContDiffWithinAt.exists_lipschitzOnWith` the Lipschitz bound within the range of
-  the model.
+  result, and `TauCeti.contMDiffHolderAt_zero_one_iff` the Lipschitz bound within the range of
+  the model, which for a C¹ field comes from `ContMDiffAt.contMDiffHolderAt_one`.
 -/
 
 public noncomputable section
@@ -145,9 +147,12 @@ theorem eventuallyEq_of_isPreconnected_of_contMDiffHolderAt
   -- The coordinate field is the fibre component of the chart representative of the section, so it
   -- is Lipschitz on a neighbourhood of the common value relative to the range of the model.
   obtain ⟨-, K, z, hz, hK⟩ := TauCeti.contMDiffHolderAt_zero_one_iff.mp hv
-  have hlip : LipschitzOnWith (1 * K) (fun y ↦ (writtenInExtChartAt I I.tangent (γ t₀)
-      (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) y).2) z :=
-    LipschitzWith.prod_snd.comp_lipschitzOnWith hK
+  have hlip : LipschitzOnWith (1 * K) (fun y ↦ tangentCoordChange I (φ.symm y) (γ t₀) (φ.symm y)
+      (v (φ.symm y))) z :=
+    LipschitzOnWith.congr (LipschitzWith.prod_snd.comp_lipschitzOnWith hK) fun y _ ↦ by
+      rw [Function.comp_apply, writtenInExtChartAt, Function.comp_apply, Function.comp_apply,
+        extChartAt_coe, Function.comp_apply, TangentBundle.chartAt]
+      exact (TangentBundle.trivializationAt_snd_eq_tangentCoordChange _).symm
   -- Chart coordinates of a curve through the common value stay in the range of the model, so
   -- they eventually lie in `z`.
   have hnear {c : ℝ → M} (hc : IsMIntegralCurveOn c v s) (hc₀ : c t₀ = γ t₀) :

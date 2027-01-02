@@ -36,10 +36,12 @@ curves of the spray with the velocity lifts of geodesics.
   of class `C^(n + 2)`.
 * `CovariantDerivative.contMDiff_geodesicSpray`: **the spray of a `C^n` connection on a smooth
   manifold is `C^n`.**
-* `CovariantDerivative.contMDiffHolderAt_geodesicSpray` and
-  `CovariantDerivative.contMDiffHolder_geodesicSpray`: **the spray of a connection with locally
-  Lipschitz Christoffel maps is locally Lipschitz**, on a manifold of class `C²`. The Christoffel
-  map at each point is read in the preferred trivialization at that point.
+* `CovariantDerivative.contMDiffHolderAt_zero_one_geodesicSpray` and
+  `CovariantDerivative.contMDiffHolder_zero_one_geodesicSpray`: **the spray of a connection with
+  locally Lipschitz Christoffel maps is locally Lipschitz**, on a manifold of class `C²`. The
+  Christoffel map at each point is read in the preferred trivialization at that point.
+* `CovariantDerivative.contMDiffHolder_zero_one_geodesicSpray_of_contMDiffCovariantDerivative`: the
+  spray of a `C¹` connection on a smooth manifold is locally Lipschitz.
 * `CovariantDerivative.isGeodesicOn_proj_of_continuousAt_geodesicSpray`: **every integral curve of
   a continuous spray projects to a geodesic**, on a manifold of class `C²`, with
   `CovariantDerivative.isGeodesicOn_proj_of_isMIntegralCurveOn` the case of a `C⁰` connection on a
@@ -174,7 +176,7 @@ theorem contMDiff_geodesicSpray_of_forall_baseSet [IsManifold I m M] (hm : n + 2
 Lipschitz.** If the Christoffel map of `cov` in the preferred trivialization at `z₀.proj` is locally
 Lipschitz at `z₀.proj`, then the geodesic spray, as a section of the tangent bundle of `TM`, is
 locally Lipschitz at `z₀`. This is the hypothesis under which geodesics are unique. -/
-theorem contMDiffHolderAt_geodesicSpray (z₀ : TangentBundle I M)
+theorem contMDiffHolderAt_zero_one_geodesicSpray (z₀ : TangentBundle I M)
     (hΓ : ContMDiffHolderAt I 𝓘(ℝ, E →L[ℝ] E →L[ℝ] E) 0 1
       (christoffelMap (finBasis ℝ E) (cov.isCovariantDerivativeOn
         (s := (trivializationAt E (TangentSpace I) z₀.proj).baseSet))) z₀.proj) :
@@ -213,14 +215,14 @@ theorem contMDiffHolderAt_geodesicSpray (z₀ : TangentBundle I M)
 /-- **The geodesic spray of a connection with locally Lipschitz Christoffel maps is a locally
 Lipschitz vector field** on the tangent bundle: at each point `x`, the Christoffel map of the
 connection in the preferred trivialization at `x` is assumed locally Lipschitz at `x`. -/
-theorem contMDiffHolder_geodesicSpray
+theorem contMDiffHolder_zero_one_geodesicSpray
     (hΓ : ∀ x : M, ContMDiffHolderAt I 𝓘(ℝ, E →L[ℝ] E →L[ℝ] E) 0 1
       (christoffelMap (finBasis ℝ E) (cov.isCovariantDerivativeOn
         (s := (trivializationAt E (TangentSpace I) x).baseSet))) x) :
     ContMDiffHolder I.tangent I.tangent.tangent 0 1
       (fun z : TangentBundle I M ↦
         (⟨z, cov.geodesicSpray z⟩ : TangentBundle I.tangent (TangentBundle I M))) :=
-  contMDiffHolder_iff.mpr fun z₀ ↦ contMDiffHolderAt_geodesicSpray cov z₀ (hΓ z₀.proj)
+  contMDiffHolder_iff.mpr fun z₀ ↦ contMDiffHolderAt_zero_one_geodesicSpray cov z₀ (hΓ z₀.proj)
 
 /-- **The base curve of an integral curve of a continuous geodesic spray is a geodesic.** If the
 spray is continuous at the points of an integral curve `z`, then the integral curve equation
@@ -256,6 +258,15 @@ protected theorem contMDiff_geodesicSpray [ENat.LEInfty n] [ContMDiffCovariantDe
     (by simpa using (ENat.LEInfty.out : n ≤ ∞))
     fun x ↦ cov.contMDiffCovariantDerivativeOn_of_isOpen
       (trivializationAt E (TangentSpace I) x).open_baseSet
+
+/-- **The geodesic spray of a `C¹` connection on a smooth manifold is locally Lipschitz.** This is
+the form in which the uniqueness results for a connection with a locally Lipschitz spray apply to
+`C¹` connections. -/
+protected theorem contMDiffHolder_zero_one_geodesicSpray_of_contMDiffCovariantDerivative
+    [ContMDiffCovariantDerivative cov 1] :
+    ContMDiffHolder I.tangent I.tangent.tangent 0 1 (fun z : TangentBundle I M ↦
+      (⟨z, cov.geodesicSpray z⟩ : TangentBundle I.tangent (TangentBundle I M))) :=
+  ContMDiff.contMDiffHolder_one (k := 0) (by simpa using cov.contMDiff_geodesicSpray (n := 1))
 
 /-- **The base curve of an integral curve of the spray of a `C⁰` connection is a geodesic**, on a
 smooth Hausdorff manifold. For a continuous spray on a manifold of finite regularity see
