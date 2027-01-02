@@ -297,19 +297,15 @@ theorem exists_forall_universalEnvelopingAut_ι_ofProd_mem (g : Γ) (N : ℤ) :
 
 /-- **The induced action on the enveloping algebra at a fixed central value** `U(ĝ) / (ι K - a)`,
 by the algebra automorphisms induced by the action on `ĝ`, which fixes `K`. -/
-def envelopingAut : Γ →* (UK ≃ₐ[R] UK) where
-  toFun g := CentralQuotient.mapEquiv (ρ.lift hΦ hΦs g) (ρ.lift_centralElement hΦ hΦs g)
-  map_one' := AlgEquiv.coe_toAlgHom_injective <| CentralQuotient.algHom_ext fun x ↦ by
-    simp [LieEquiv.one_eq_refl]
-  map_mul' g h := AlgEquiv.coe_toAlgHom_injective <| CentralQuotient.algHom_ext fun x ↦ by
-    simp [mul_apply_eq_comp]
+def envelopingAut : Γ →* (UK ≃ₐ[R] UK) :=
+  CentralQuotient.autHom (ρ.lift hΦ hΦs) (ρ.lift_centralElement hΦ hΦs)
 
 /-- The action on the canonical image of the extension is the action on the extension. -/
 @[simp]
 theorem envelopingAut_ι (g : Γ) (x : EΦ) :
     ρ.envelopingAut hΦ hΦs a g (CentralQuotient.ι (centralElement c) a x) =
       CentralQuotient.ι (centralElement c) a (ρ.lift hΦ hΦs g x) :=
-  CentralQuotient.mapEquiv_ι _ _ x
+  CentralQuotient.autHom_ι _ _ g x
 
 /-- **The action on the current generators**: `g · ι(u) = ι(φ g u) - a B(θ g, φ g u)`. -/
 @[simp]
@@ -450,7 +446,7 @@ section Comp
 
 variable {Γ' : Type*} [Group Γ'] (f : Γ' →* Γ)
 
--- Each of the first three actions is built from the values `φ g` and `θ g`, which for `ρ.comp f`
+-- The first two actions are built from the values `φ g` and `θ g`, which for `ρ.comp f`
 -- are by definition the values of `ρ` at `f g`. So these equalities hold by unfolding.
 /-- The action on the residue central extension restricts along a homomorphism of groups. -/
 @[simp]
@@ -467,7 +463,8 @@ theorem universalEnvelopingAut_comp :
 @[simp]
 theorem envelopingAut_comp :
     (ρ.comp f).envelopingAut hΦ hΦs a = (ρ.envelopingAut hΦ hΦs a).comp f :=
-  MonoidHom.ext fun _ ↦ rfl
+  MonoidHom.ext fun _ ↦ AlgEquiv.coe_toAlgHom_injective <|
+    CentralQuotient.algHom_ext fun _ ↦ by simp
 
 /-- The action on the completed enveloping algebra restricts along a homomorphism of groups. -/
 @[simp]

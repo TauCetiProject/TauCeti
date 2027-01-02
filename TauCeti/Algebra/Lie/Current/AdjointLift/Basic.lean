@@ -318,6 +318,14 @@ theorem loopMaurerCartanAction_toMonoidHom_apply (g : Derivation.adjointFormStab
     (loopMaurerCartanAction R H Φ).toMonoidHom g = loopAdjoint R H g :=
   (rfl)
 
+variable (Φ) in
+/-- The Maurer–Cartan action of loops on currents commutes with multiplication by Laurent series. -/
+theorem loopMaurerCartanAction_toMonoidHom_smul (f : R⸨X⸩)
+    (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ) (u : C) :
+    (loopMaurerCartanAction R H Φ).toMonoidHom g (f • u) =
+      f • (loopMaurerCartanAction R H Φ).toMonoidHom g u := by
+  rw [loopMaurerCartanAction_toMonoidHom_apply, loopAdjoint_smul]
+
 /-- The crossed homomorphism of the Maurer–Cartan action of loops is the logarithmic derivative. -/
 @[simp]
 theorem loopMaurerCartanAction_logDeriv (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ) :

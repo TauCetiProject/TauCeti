@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.RingTheory.Congruence.Hom
+public import TauCeti.Algebra.Lie.Hom
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Character
 
@@ -42,6 +43,8 @@ scalars embed, so the quotient is nonzero, including when `c = 0`.
 * `TauCeti.UniversalEnvelopingAlgebra.CentralQuotient.map`,
   `TauCeti.UniversalEnvelopingAlgebra.CentralQuotient.mapEquiv`: the algebra morphisms and
   equivalences induced by Lie algebra morphisms and equivalences carrying `z` to `z'`.
+* `TauCeti.UniversalEnvelopingAlgebra.CentralQuotient.autHom`: the action by algebra automorphisms
+  induced by an action on `L` by Lie automorphisms which fix `z`.
 
 ## Main results
 
@@ -224,6 +227,26 @@ theorem mapEquiv_trans (e : L ≃ₗ⁅R⁆ L') (d : L' ≃ₗ⁅R⁆ L'') (he :
     (mapEquiv e he (c := c)).trans (mapEquiv d hd) =
       mapEquiv (e.trans d) (by rw [LieEquiv.trans_apply, he, hd]) :=
   AlgEquiv.coe_toAlgHom_injective <| algHom_ext fun _ ↦ by simp
+
+/-- **The action induced by an action on `L`.** An action of `Γ` on `L` by Lie automorphisms which
+fix `z`, for instance of a group or a monoid, induces an action on `U(L) / (ι z - c)` by algebra
+automorphisms. -/
+def autHom {Γ : Type*} [MulOne Γ] (ρ : Γ →* (L ≃ₗ⁅R⁆ L)) (hρ : ∀ g, ρ g z = z) :
+    Γ →* (CentralQuotient R z c ≃ₐ[R] CentralQuotient R z c) where
+  toFun g := mapEquiv (ρ g) (hρ g)
+  map_one' := AlgEquiv.coe_toAlgHom_injective <| algHom_ext fun x ↦ by simp [LieEquiv.one_eq_refl]
+  map_mul' g h := AlgEquiv.coe_toAlgHom_injective <| algHom_ext fun x ↦ by simp [mul_apply_eq_comp]
+
+/-- An element acts on the quotient by the equivalence induced by its action on `L`. -/
+theorem autHom_apply {Γ : Type*} [MulOne Γ] (ρ : Γ →* (L ≃ₗ⁅R⁆ L)) (hρ : ∀ g, ρ g z = z) (g : Γ) :
+    autHom (c := c) ρ hρ g = mapEquiv (ρ g) (hρ g) :=
+  (rfl)
+
+/-- The induced action on the canonical generators is the action on `L`. -/
+@[simp]
+theorem autHom_ι {Γ : Type*} [MulOne Γ] (ρ : Γ →* (L ≃ₗ⁅R⁆ L)) (hρ : ∀ g, ρ g z = z) (g : Γ)
+    (x : L) : autHom ρ hρ g (ι z c x) = ι z c (ρ g x) := by
+  rw [autHom_apply, mapEquiv_ι]
 
 end Map
 

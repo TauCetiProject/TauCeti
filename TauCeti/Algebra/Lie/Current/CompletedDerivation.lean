@@ -124,13 +124,22 @@ theorem eq_vectorFieldCompletedEnvelopingDerivation (h : R⸨X⸩) {f : Û → �
   apply derivationLieAlgebra.eq_extend _ _ _ _ _ hf
   simpa only [coe_toCompletedEnveloping_toNonUnitalAlgHom] using he
 
+/-- The completed vector field `h d/dt` acts on the image of an element of the residue central
+extension by the derivation of the extension defined by `h d/dt`. -/
+theorem vectorFieldCompletedEnvelopingDerivation_ι (h : R⸨X⸩) (x : LieAlgebra.ofTwoCocycle c) :
+    (vectorFieldCompletedEnvelopingDerivation Φ hΦ hΦs a h : Module.End R Û)
+        (i (CentralQuotient.ι _ a x)) =
+      i (CentralQuotient.ι _ a (vectorFieldExtensionDerivation Φ hΦ hΦs h x)) := by
+  rw [coe_toCompletedEnveloping, vectorFieldCompletedEnvelopingDerivation_toLimQuotients,
+    vectorFieldEnvelopingDerivation_ι, coe_toCompletedEnveloping]
+
 /-- The completed vector field `h d/dt` acts on the image of a current by `h d/dt` on the
 current. -/
 theorem vectorFieldCompletedEnvelopingDerivation_envelopingι (h : R⸨X⸩) (u : currentAlgebra R L) :
     (vectorFieldCompletedEnvelopingDerivation Φ hΦ hΦs a h : Module.End R Û)
         (i (envelopingι c a u)) = i (envelopingι c a (vectorFieldDerivation R L h u)) := by
-  rw [coe_toCompletedEnveloping, vectorFieldCompletedEnvelopingDerivation_toLimQuotients,
-    vectorFieldEnvelopingDerivation_envelopingι, coe_toCompletedEnveloping]
+  rw [LieAlgebra.ofTwoCocycle.envelopingι_apply, vectorFieldCompletedEnvelopingDerivation_ι,
+    vectorFieldExtensionDerivation_ofProd, LieAlgebra.ofTwoCocycle.envelopingι_apply]
 
 /-- Monomial vector fields `tᵐ d/dt` on completed current generators send `x_k` to
 `k x_{m + k - 1}`. -/

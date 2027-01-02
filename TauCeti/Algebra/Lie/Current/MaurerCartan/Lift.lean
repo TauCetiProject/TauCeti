@@ -16,7 +16,7 @@ Let `Φ` be an invariant symmetric bilinear form on a Lie algebra `L` over a com
 and let `ĝ = L((t)) ⊕ R K` be the residue central extension of the formal currents
 `L((t)) = R⸨X⸩ ⊗[R] L`, sheared by the cocycle `c(u, v) = Res(f dg) Φ(x, y)` on
 `u = f ⊗ x`, `v = g ⊗ y`. A loop `g ∈ G(R((t)))` acts on currents by the adjoint action `Ad g`,
-which does not preserve `c`, because it does not commute with `d/dt`:
+which need not preserve `c`, even if it preserves `Φ`, because it need not commute with `d/dt`:
 
 `d/dt (Ad g u) = Ad g (d/dt u) + ⁅dlog g, Ad g u⁆`, where `dlog g = (dg) g⁻¹`.
 
@@ -36,7 +36,7 @@ automorphism `φ` of the currents and a current `θ` form a **Maurer–Cartan pa
 `u + a K ↦ φ u + (a - B(θ, φ u)) K`
 
 of `ĝ` (`TauCeti.CurrentAlgebra.maurerCartanLiftEquiv`). For the level `κ = -Φ` this is the affine
-lift `g · (u + a K) = Ad g u + (a + Res κ(dlog g, Ad g u)) K` of a loop, with
+lift `g · (u + a K) = Ad g u + (a + Res κ(dlog g, Ad g u)) K` of a loop which preserves `B`, with
 `Res κ(dlog g, Ad g u) = Res κ(g⁻¹ dg, u)`. It fixes `K` and lies over `φ`.
 
 Maurer–Cartan pairs form a group under `(φ₁, θ₁) (φ₂, θ₂) = (φ₁ φ₂, θ₁ + φ₁ θ₂)`, which is the
@@ -47,10 +47,9 @@ crossed-homomorphism law `dlog (g h) = dlog g + Ad g (dlog h)`, with unit `(1, 0
 `TauCeti.CurrentAlgebra.maurerCartanLiftEquiv_inv`). With `θ = 0`, for automorphisms commuting
 with `d/dt`, such as constant loops, the lift has no central correction. At the other extreme, the
 identity and `θ` form a Maurer–Cartan pair exactly when `θ` is central
-(`TauCeti.CurrentAlgebra.isMaurerCartanPair_one_iff`). This is the case of the loop `t^z` of a
-central element `z`, for instance a cocharacter of a torus acting on its Cartan subalgebra, with
-`dlog t^z = z t⁻¹`: its lift fixes the currents up to the central shift
-`1 ⊗ y ↦ 1 ⊗ y - Φ(z, y) K`
+(`TauCeti.CurrentAlgebra.isMaurerCartanPair_one_iff`). For `θ = t⁻¹ ⊗ z` with `z ∈ L` central, the
+lift acts on the constant currents by `1 ⊗ y ↦ 1 ⊗ y - Φ(z, y) K`. An example is the loop `t^λ` of a
+cocharacter `λ` of a torus, acting on the currents in the Lie algebra of the torus, with `z = dλ(1)`
 (`TauCeti.CurrentAlgebra.maurerCartanLiftEquiv_ofProd_one_tmul_of_mem_center`).
 
 The actions of a group given by Maurer–Cartan pairs are treated in
@@ -73,8 +72,14 @@ Nothing here needs `R` to be a field, `L` to be finite-dimensional or `Φ` to be
   Maurer–Cartan pairs are closed under the crossed-homomorphism product and inverse.
 * `TauCeti.CurrentAlgebra.IsMaurerCartanPair.conj_baseChange`: transport of Maurer–Cartan pairs
   along an isomorphism of Lie algebras.
+* `TauCeti.CurrentAlgebra.IsMaurerCartanPair.map_vectorFieldDerivation`: the conjugate of a vector
+  field on currents by the automorphism of a Maurer–Cartan pair.
 * `TauCeti.CurrentAlgebra.maurerCartanLiftEquiv_mul`: the lift of a product is the product of the
   lifts.
+* `TauCeti.CurrentAlgebra.maurerCartanLiftEquiv_vectorFieldExtensionDerivation`: the conjugate of a
+  vector field on the residue central extension by the lift.
+* `TauCeti.CurrentAlgebra.maurerCartanLiftEquiv_ofProd_of_eq_single_tmul`: the lift on modes, for
+  `θ = t⁻¹ ⊗ z`.
 * `TauCeti.CurrentAlgebra.isMaurerCartanPair_one_iff`: `(1, θ)` is a Maurer–Cartan pair exactly
   when `θ` is central.
 
@@ -184,6 +189,45 @@ theorem conj_baseChange {L' : Type*} [LieRing L'] [LieAlgebra R L'] {Ψ : Linear
       vectorFieldDerivation_linearMap_baseChange, LieEquiv.baseChange_apply,
       LieEquiv.baseChange_apply]
 
+section VectorField
+
+variable {φ : currentAlgebra R L ≃ₗ⁅R⁆ currentAlgebra R L} {θ : currentAlgebra R L} {f : R⸨X⸩}
+
+/-- **Conjugating a vector field on currents.** Let `(φ, θ)` be a Maurer–Cartan pair. If `φ`
+commutes with multiplication by the Laurent series `f`, then `φ (f u') = f (φ u)' - ⁅f θ, φ u⁆`. -/
+theorem map_vectorFieldDerivation (h : IsMaurerCartanPair Φ φ θ) (hf : ∀ u, φ (f • u) = f • φ u)
+    (u : C) :
+    φ (vectorFieldDerivation R L f u) = vectorFieldDerivation R L f (φ u) - ⁅f • θ, φ u⁆ := by
+  have hv (v : C) : vectorFieldDerivation R L f v = f • vectorFieldDerivation R L 1 v := by
+    rw [← vectorFieldDerivation_mul, mul_one]
+  rw [hv, hf, hv, h.vectorFieldDerivation_one_apply, smul_add, smul_lie, add_sub_cancel_right]
+
+/-- Let `(φ, θ)` be a Maurer–Cartan pair, and let `φ` commute with multiplication by `f`. Then
+`B(θ, φ (f u')) = c(f θ, φ u)`, where `B` is the residue product pairing and `c(u, v) = B(u, v')` is
+the residue pairing. The form `Φ` need not be invariant. -/
+theorem residueProductPairing_map_vectorFieldDerivation (h : IsMaurerCartanPair Φ φ θ)
+    (hf : ∀ u, φ (f • u) = f • φ u) (u : C) :
+    residueProductPairing R L Φ θ (φ (vectorFieldDerivation R L f u)) =
+      residuePairing R L Φ (f • θ) (φ u) := by
+  obtain ⟨x, hx⟩ : ∃ x, φ x = f • θ := ⟨φ.symm (f • θ), φ.apply_symm_apply _⟩
+  -- `φ` commutes with the derivative on `x`, because `⁅θ, f θ⁆ = 0`.
+  have hx' : vectorFieldDerivation R L 1 (φ x) = φ (vectorFieldDerivation R L 1 x) := by
+    rw [h.vectorFieldDerivation_one_apply, hx, lie_smul, lie_self, smul_zero, add_zero]
+  have hv : vectorFieldDerivation R L f u = f • vectorFieldDerivation R L 1 u := by
+    rw [← vectorFieldDerivation_mul, mul_one]
+  -- So `φ` preserves `c(x, u)`, by integration by parts.
+  have hc : residuePairing R L Φ (φ x) (φ u) = residuePairing R L Φ x u := by
+    rw [← neg_inj, ← residueProductPairing_vectorFieldDerivation_one_left, hx',
+      h.residueProductPairing_map_map, residueProductPairing_vectorFieldDerivation_one_left]
+  calc residueProductPairing R L Φ θ (φ (vectorFieldDerivation R L f u))
+      = residueProductPairing R L Φ (φ x) (φ (vectorFieldDerivation R L 1 u)) := by
+        rw [hv, hf, ← residueProductPairing_smul_left_eq_smul_right, hx]
+    _ = residuePairing R L Φ x u := by
+        rw [h.residueProductPairing_map_map, residuePairing_eq_residueProductPairing]
+    _ = residuePairing R L Φ (f • θ) (φ u) := by rw [← hc, hx]
+
+end VectorField
+
 end IsMaurerCartanPair
 
 /-- The identity and a current `θ` form a Maurer–Cartan pair exactly when `θ` is central. For an
@@ -267,6 +311,22 @@ theorem ofProd_symm_maurerCartanLiftEquiv (v : EΦ) :
         (-residueProductPairing R L Φ θ (φ ((ofProd cΦ).symm v).1))) := by
   simp [maurerCartanLiftEquiv]
 
+/-- **Conjugating a vector field on the residue central extension.** Let `(φ, θ)` be a Maurer–Cartan
+pair, and let `φ` commute with multiplication by `f`. Then the lift `φ'` of the pair satisfies
+`φ' ∘ δ_f ∘ φ'⁻¹ = δ_f + ad (-f θ + b K)`, for the derivation `δ_f` of `ĝ` defined by `f d/dt` and
+every scalar `b`. -/
+theorem maurerCartanLiftEquiv_vectorFieldExtensionDerivation {f : R⸨X⸩}
+    (hf : ∀ u, φ (f • u) = f • φ u) (b : Z) (x : EΦ) :
+    maurerCartanLiftEquiv hΦ hΦs h (vectorFieldExtensionDerivation Φ hΦ hΦs f x) =
+      vectorFieldExtensionDerivation Φ hΦ hΦs f (maurerCartanLiftEquiv hΦ hΦs h x) +
+        ⁅ofProd cΦ (-(f • θ), b), maurerCartanLiftEquiv hΦ hΦs h x⁆ := by
+  obtain ⟨⟨u, z⟩, rfl⟩ := (ofProd cΦ).surjective x
+  have hB := h.residueProductPairing_map_vectorFieldDerivation hf u
+  have hd := h.map_vectorFieldDerivation hf u
+  simp only [vectorFieldExtensionDerivation_ofProd, maurerCartanLiftEquiv_ofProd, hB]
+  rw [bracket_ofTwoCocycle, hd, ← of_add]
+  simp [sub_eq_add_neg, trivial_lie_zero]
+
 /-- The lift lies over `φ`. -/
 theorem proj_maurerCartanLiftEquiv (v : EΦ) :
     ofTwoCocycle.proj cΦ (maurerCartanLiftEquiv hΦ hΦs h v) = φ (ofTwoCocycle.proj cΦ v) :=
@@ -318,18 +378,32 @@ theorem maurerCartanLiftEquiv_congr {φ' : C ≃ₗ⁅R⁆ C} {θ' : C} (h' : Is
   subst hφ hθ
   rfl
 
-/-- **Spectral flow.** For a central element `z` of `L`, such as a cocharacter of a torus acting on
-its Cartan subalgebra, the current `z t⁻¹` is central, and the lift of the pair `(1, z t⁻¹)` shifts
-the constant current `1 ⊗ y` by `-Φ(z, y) K`. For the level `κ = -Φ` this is the action
-`y ↦ y + κ(z, y) K` of the loop `t^z`, whose logarithmic derivative is `z t⁻¹`. -/
+/-- **The lift on modes.** Let `θ = t⁻¹ ⊗ z`, and suppose that `φ` sends the current `u` to the mode
+`s tᵐ ⊗ y`. Then the lift sends `u` to `s tᵐ ⊗ y`, minus `s Φ(z, y) K` if `m = 0`. -/
+theorem maurerCartanLiftEquiv_ofProd_of_eq_single_tmul {z y : L} {u : C} {m : ℤ} {s : R}
+    (hθ : θ = HahnSeries.single (-1) 1 ⊗ₜ z) (hu : φ u = HahnSeries.single m s ⊗ₜ y) :
+    maurerCartanLiftEquiv hΦ hΦs h (ofProd cΦ (u, 0)) =
+      ofProd cΦ (HahnSeries.single m s ⊗ₜ y, 0) -
+        (if m = 0 then s * Φ z y else 0) • centralElement cΦ := by
+  rw [maurerCartanLiftEquiv_ofProd_zero, hu, hθ, residueProductPairing_single_tmul_right,
+    coeff_tmul]
+  obtain rfl | hm := eq_or_ne m 0
+  · simp
+  · rw [HahnSeries.coeff_single_of_ne (by omega), ite_eq_right hm, zero_smul, map_zero,
+      LinearMap.zero_apply, mul_zero]
+
+/-- **Spectral flow.** For a central element `z` of `L` the current `t⁻¹ ⊗ z` is central, and the
+lift of the pair `(1, t⁻¹ ⊗ z)` shifts the constant current `1 ⊗ y` by `-Φ(z, y) K`. If `L` is the
+Lie algebra of a torus and `z = dλ(1)` for a cocharacter `λ` of the torus, then this is the pair of
+the loop `t^λ`, which acts by `y ↦ y + κ(z, y) K` for the level `κ = -Φ`. -/
 theorem maurerCartanLiftEquiv_ofProd_one_tmul_of_mem_center {z : L}
     (hz : z ∈ LieAlgebra.center R L) (y : L) :
     maurerCartanLiftEquiv hΦ hΦs
         ((isMaurerCartanPair_one_iff Φ).2 (tmul_mem_center (HahnSeries.single (-1) 1) hz))
         (ofProd cΦ (1 ⊗ₜ y, 0)) =
       ofProd cΦ (1 ⊗ₜ y, 0) - Φ z y • centralElement cΦ := by
-  rw [maurerCartanLiftEquiv_ofProd_zero]
-  simp [LaurentSeries.residueProductPairing_apply]
+  simpa using maurerCartanLiftEquiv_ofProd_of_eq_single_tmul hΦ hΦs (u := 1 ⊗ₜ y) (m := 0) (s := 1)
+    ((isMaurerCartanPair_one_iff Φ).2 (tmul_mem_center (HahnSeries.single (-1) 1) hz)) rfl (by simp)
 
 end MaurerCartan
 

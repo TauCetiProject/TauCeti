@@ -1007,6 +1007,17 @@ theorem limQuotientsAutHom_toLimQuotients (g : G) (a : A) :
   rw [coe_limQuotientsAutHom]
   exact limQuotientsMap_toLimQuotients _ _ _ _ a
 
+/-- The coordinates of the action of `g` on the completion: if `g` carries `Jₘ` into `Jₙ`, the
+`n`-th coordinate of `g · x` is the class of `g · b` for any representative `b` of the `m`-th
+coordinate of `x`. -/
+theorem limπ_limQuotientsAutHom (g : G) {n m : ℕ}
+    (hm : J m ≤ (J n).comap ((ρ g : A →ₐ[R] A) : A →+* A).toSemilinearMap)
+    {x : (quotients J hJ).lim} {b : A} (hb : quotientsπ J hJ m b = (quotients J hJ).limπ m x) :
+    letI := limRing (hJ := hJ) hJr
+    (quotients J hJ).limπ n (limQuotientsAutHom hJr ρ hρ g x) = quotientsπ J hJ n (ρ g b) := by
+  rw [coe_limQuotientsAutHom]
+  exact limπ_limQuotientsMap _ _ _ _ hm hb
+
 /-- Each group element acts continuously on the completion. -/
 theorem continuous_limQuotientsAutHom (g : G) :
     letI := limRing (hJ := hJ) hJr
