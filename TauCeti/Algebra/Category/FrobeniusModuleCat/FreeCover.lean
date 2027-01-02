@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
+public import Mathlib.CategoryTheory.Retract
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Basic
 import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.RingTheory.Finiteness.Cardinality
 import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.CategoryTheory.Retract.Biproduct
 
 /-!
 # Finite free covers of linearized Frobenius modules
@@ -24,9 +26,15 @@ the linearization and its inverse to maps `b` and `a` on the free module. On two
 module, use the isomorphism `(x,y) ↦ (b (x − a y) + y, x − a y)`. The correction `1 − b a` on the
 second summand of the first component is killed by the projection to the original module.
 
-If the target is projective, the underlying surjection splits. Extension of scalars preserves
-this split kernel sequence, so the kernel inherits an invertible linearization. The splitting
-is only a splitting of the underlying modules.
+If the module `M` is projective, it is an equivariant *retract* of one whose underlying module is
+finite free (`TauCeti.FrobeniusModuleCat.exists_finite_free_retract`). For a retract `M` of a free
+module `P`, both `P` and its scalar extension contain a copy of the scalar extension of `M`.
+Exchanging these copies gives an isomorphism of `P ⊕ P` with its scalar extension that extends the
+linearization of `M`.
+
+If the target of a cover is projective, the underlying surjection splits. Extension of scalars
+preserves this split kernel sequence, so the kernel inherits an invertible linearization. The
+splitting is only a splitting of the underlying modules.
 
 ## References
 
@@ -83,11 +91,8 @@ theorem exists_finite_free_cover (M : FrobeniusModuleCat σ) [Module.Finite S M.
   let f : P ⟶ M.carrier := ModuleCat.ofHom q
   have : Epi f := (ModuleCat.epi_iff_surjective f).2 hq
   have : Projective P := ModuleCat.projective_of_free (Pi.basisFun S (Fin n))
-  let F := ModuleCat.extendScalars σ
-  let U : ModuleCat.{u} S := ModuleCat.of S S
-  let i : (⨁ fun _ : Fin n ↦ U) ≅ P := ModuleCat.biproductIsoPi _
-  let eP : F.obj P ≅ P := F.mapIso i.symm ≪≫ F.mapBiproduct _ ≪≫
-    biproduct.mapIso (fun _ ↦ (tensorUnit σ).linearization) ≪≫ i
+  let eP : (ModuleCat.extendScalars σ).obj P ≅ P :=
+    (ModuleCat.ExtendScalars.basis σ (Pi.basisFun S (Fin n))).equivFun.toModuleIso
   obtain ⟨L, hL⟩ := exists_biprod_linearization M f eP
   let e := (ModuleCat.biprodIsoProd P P).toLinearEquiv
   let Q : FrobeniusModuleCat σ := ⟨P ⊞ P, L⟩
@@ -96,6 +101,28 @@ theorem exists_finite_free_cover (M : FrobeniusModuleCat σ) [Module.Finite S M.
     exact epi_of_epi_fac (biprod.inl_desc f 0)
   exact ⟨Q, homMk (biprod.desc f 0) hL, Module.Free.of_equiv e.symm,
     Module.Finite.equiv e.symm, by simpa only [homMk_hom_f] using hsurj⟩
+
+/-- **Every finite projective linearized Frobenius module is a retract of a finite free one**, by
+equivariant maps and for every scalar endomorphism. -/
+theorem exists_finite_free_retract (M : FrobeniusModuleCat σ) [Module.Finite S M.carrier]
+    [Module.Projective S M.carrier] :
+    ∃ P : FrobeniusModuleCat σ,
+      Module.Free S P.carrier ∧ Module.Finite S P.carrier ∧ Nonempty (Retract M P) := by
+  obtain ⟨n, q, s, -, -, hqs⟩ := Module.Finite.exists_comp_eq_id_of_projective S M.carrier
+  let P := ModuleCat.of S (Fin n → S)
+  let r : Retract M.carrier P := ⟨ModuleCat.ofHom s, ModuleCat.ofHom q, ModuleCat.hom_ext hqs⟩
+  have : PreservesBinaryBiproducts (ModuleCat.extendScalars σ) :=
+    preservesBinaryBiproducts_of_preservesBinaryCoproducts _
+  let eP : (ModuleCat.extendScalars σ).obj P ≅ P :=
+    (ModuleCat.ExtendScalars.basis σ (Pi.basisFun S (Fin n))).equivFun.toModuleIso
+  obtain ⟨L, hi, hr⟩ := r.exists_map_biprod_iso r M.linearization eP
+  let e := (ModuleCat.biprodIsoProd P P).toLinearEquiv
+  let Q : FrobeniusModuleCat σ := ⟨P ⊞ P, L⟩
+  let R : Retract M Q :=
+    { i := homMk (r.i ≫ biprod.inl) hi
+      r := homMk (biprod.fst ≫ r.r) hr
+      retract := hom_ext (by simp) }
+  exact ⟨Q, Module.Free.of_equiv e.symm, Module.Finite.equiv e.symm, ⟨R⟩⟩
 
 /-- The kernel of an equivariant surjection of finite projective linearized Frobenius modules
 inherits an invertible linearization and is finite projective. The resulting sequence splits
