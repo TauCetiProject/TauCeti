@@ -97,24 +97,15 @@ private lemma map_extend (hx : IsIntegral k x) (φ : R →ₐ[k] S) (G : R[X]) :
   rw [← AlgHom.comp_algebraMap φ, ← Polynomial.map_map,
     ← map_modByMonic _ ((minpoly.monic hx).map _), coeff_map, RingHom.coe_coe]
 
-/-- Reducing modulo the minimal polynomial does not change the extended function. -/
-private lemma extend_modByMonic [Nontrivial R] (hx : IsIntegral k x) (G : R[X]) :
-    extend x P R (G %ₘ (minpoly k x).map (algebraMap k R)) = extend x P R G := by
-  have hq := (minpoly.monic hx).map (algebraMap k R)
-  rw [extend, extend, (modByMonic_eq_self_iff hq).2 (degree_modByMonic_lt _ hq)]
-
 /-- **Multiplicativity after scalar extension.** If `δ` is multiplicative and `P` computes it on
 the power basis of `k[x]`, then the extended function is multiplicative on `R[X]` for every
 commutative `k`-algebra `R`: multiplicativity is a polynomial identity over the infinite field
 `k`. -/
-private lemma extend_mul [Infinite k] [Nontrivial D] (δ : D →* k) (hx : IsIntegral k x)
+private lemma extend_mul [Infinite k] (δ : D →* k) (hx : IsIntegral k x)
     (hP : ∀ c, P.eval c = δ (∑ i, c i • x ^ (i : ℕ))) (G H : R[X]) :
     extend x P R (G * H) = extend x P R G * extend x P R H := by
-  nontriviality R
-  set q := (minpoly k x).map (algebraMap k R)
-  have hq : q.Monic := (minpoly.monic hx).map _
   -- The identity for two universal polynomials of degree `f`, in separate variables.
-  let f := (minpoly k x).natDegree
+  let f := max G.natDegree H.natDegree
   let ι := Fin (f + 1) ⊕ Fin (f + 1)
   let G₀ : (MvPolynomial ι k)[X] := (TauCeti.universalPoly f).map
     (MvPolynomial.aeval fun i ↦ MvPolynomial.X (Sum.inl i)).toRingHom
@@ -122,33 +113,20 @@ private lemma extend_mul [Infinite k] [Nontrivial D] (δ : D →* k) (hx : IsInt
     (MvPolynomial.aeval fun i ↦ MvPolynomial.X (Sum.inr i)).toRingHom
   have hgen : extend x P _ (G₀ * H₀) = extend x P _ G₀ * extend x P _ H₀ :=
     MvPolynomial.funext fun z ↦ by
-      rw [← MvPolynomial.aeval_eq_eval, map_mul, map_extend hx, map_extend hx, map_extend hx,
-        Polynomial.map_mul, extend_self δ hx hP, extend_self δ hx hP, extend_self δ hx hP,
-        map_mul, map_mul]
-  -- Specialize to the reductions of `G` and `H` modulo `q`.
-  have hlt (F : R[X]) : (F %ₘ q).natDegree < f := by
-    refine (natDegree_modByMonic_lt F hq fun h ↦ ?_).trans_eq
-      ((minpoly.monic hx).natDegree_map _)
-    have := congrArg natDegree h
-    rw [(minpoly.monic hx).natDegree_map, natDegree_one] at this
-    exact (minpoly.natDegree_pos hx).ne' this
+      rw [← MvPolynomial.aeval_eq_eval]
+      simp only [map_mul, map_extend hx, Polynomial.map_mul, extend_self δ hx hP]
+  -- Specialize the universal polynomials to `G` and `H`.
   let ψ : MvPolynomial ι k →ₐ[k] R :=
-    MvPolynomial.aeval (Sum.elim (fun i ↦ (G %ₘ q).coeff i) fun i ↦ (H %ₘ q).coeff i)
-  have hG : G₀.map (ψ : _ →+* R) = G %ₘ q := by
+    MvPolynomial.aeval (Sum.elim (fun i ↦ G.coeff i) fun i ↦ H.coeff i)
+  have hG : G₀.map (ψ : _ →+* R) = G := by
     rw [Polynomial.map_map]
-    convert TauCeti.map_universalPoly_of_natDegree_le (hlt G).le using 2
+    convert TauCeti.map_universalPoly_of_natDegree_le (le_max_left _ _ : G.natDegree ≤ f) using 2
     exact MvPolynomial.ringHom_ext (by simp) (by simp [ψ])
-  have hH : H₀.map (ψ : _ →+* R) = H %ₘ q := by
+  have hH : H₀.map (ψ : _ →+* R) = H := by
     rw [Polynomial.map_map]
-    convert TauCeti.map_universalPoly_of_natDegree_le (hlt H).le using 2
+    convert TauCeti.map_universalPoly_of_natDegree_le (le_max_right _ _ : H.natDegree ≤ f) using 2
     exact MvPolynomial.ringHom_ext (by simp) (by simp [ψ])
-  -- Reduce modulo `q`, apply the generic identity, and reduce back.
-  calc extend x P R (G * H) = extend x P R ((G %ₘ q) * (H %ₘ q)) := by
-        rw [← extend_modByMonic hx (G * H), mul_modByMonic, extend_modByMonic hx]
-    _ = ψ (extend x P _ (G₀ * H₀)) := by rw [map_extend hx, Polynomial.map_mul, hG, hH]
-    _ = ψ (extend x P _ G₀) * ψ (extend x P _ H₀) := by rw [hgen, map_mul]
-    _ = extend x P R G * extend x P R H := by
-        rw [map_extend hx, map_extend hx, hG, hH, extend_modByMonic hx, extend_modByMonic hx]
+  simpa only [map_mul, map_extend hx, Polynomial.map_mul, hG, hH] using congrArg ψ hgen
 
 end Extension
 
