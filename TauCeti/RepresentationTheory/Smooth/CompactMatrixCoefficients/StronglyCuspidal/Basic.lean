@@ -231,8 +231,7 @@ theorem isStronglyCuspidal_extend_matrixCoefficient_of_forall_exists_mul (hH : I
     rw [map_mul, mul_smul, hpN]
     ext k
     simp [Subgroup.mem_subgroupOf, Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv]
-  rw [this, ← map_coinvariantsKer_comp_subtype, hN, Submodule.map_top, LinearMap.range_eq_top]
-  exact (σ.apply_bijective _).surjective
+  rwa [this, coinvariantsKer_comp_conj_smul_eq_top_iff]
 
 end Extend
 

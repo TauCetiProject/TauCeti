@@ -50,6 +50,8 @@ proper, and `J ≤ I` says that the subgroup of `I` is contained in the subgroup
   characters that are trivial on the unipotent radicals of the proper parabolic subgroups. Over a
   nonarchimedean local field, this covers the characters that are trivial on every compact subgroup,
   by `TauCeti.HopfIdeal.unipotentRadicalPoints_le_generatedByCompactSubgroups`.
+* `Representation.subsingleton_coinvariants_unipotentRadicalPoints_conjugate_iff`: whether a Jacquet
+  module is zero depends only on the conjugacy class of the closed subgroup.
 * `Representation.isQuasiCuspidal_iff_forall_mem_of_forall_exists_conjugate_le`: it suffices to test
   a set of proper parabolic subgroups such that every proper parabolic subgroup is contained in a
   conjugate of a member.
@@ -233,6 +235,16 @@ variable {F : Type u} [Field F] [TopologicalSpace F] {G : FiniteTypeCommHopfAlgC
   {A V : Type*} [CommRing A] [AddCommGroup V] [Module A V]
   {ρ : Representation A (WithConv (G →ₐ[F] F)) V}
 
+omit [TopologicalSpace F] in
+/-- The Jacquet module of a representation of `G(F)` for a closed subgroup `P` of `G` is zero
+exactly when the one for a `G(F)`-conjugate of `P` is. -/
+theorem subsingleton_coinvariants_unipotentRadicalPoints_conjugate_iff (I : HopfIdeal F G)
+    (g : WithConv (G →ₐ[F] F)) :
+    Subsingleton (Coinvariants (ρ.comp (I.conjugate g).unipotentRadicalPoints.subtype)) ↔
+      Subsingleton (Coinvariants (ρ.comp I.unipotentRadicalPoints.subtype)) := by
+  rw [Coinvariants.subsingleton_iff, Coinvariants.subsingleton_iff,
+    HopfIdeal.unipotentRadicalPoints_conjugate, coinvariantsKer_comp_conj_smul_eq_top_iff]
+
 /-- **It suffices to test large parabolic subgroups, up to conjugation.** Let `S` be a set of proper
 parabolic `F`-subgroups such that every proper parabolic `F`-subgroup is contained in a
 `G(F)`-conjugate of a member of `S`. Then a smooth representation is quasi-cuspidal as soon as `V_N`
@@ -248,12 +260,8 @@ theorem isQuasiCuspidal_iff_forall_mem_of_forall_exists_conjugate_le {S : Set (H
     IsQuasiCuspidal.subsingleton_coinvariants (hS J hJ).1 (hS J hJ).2⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
   refine isQuasiCuspidal_iff_coinvariantsKer_eq_top.mpr ⟨h₁, fun I hI hI' ↦ top_le_iff.mp ?_⟩
   obtain ⟨J, hJ, g, hg⟩ := h I hI hI'
-  have hJtop : Coinvariants.ker (ρ.comp J.unipotentRadicalPoints.subtype) = ⊤ :=
-    (Coinvariants.subsingleton_iff _).mp (h₂ J hJ)
-  have hgtop := ρ.map_coinvariantsKer_comp_subtype g J.unipotentRadicalPoints
-  rw [hJtop, Submodule.map_top, LinearMap.range_eq_top.mpr (ρ.apply_bijective g).2,
-    ← HopfIdeal.unipotentRadicalPoints_conjugate] at hgtop
-  rw [hgtop]
+  rw [← (Coinvariants.subsingleton_iff _).mp
+    ((subsingleton_coinvariants_unipotentRadicalPoints_conjugate_iff J g).mpr (h₂ J hJ))]
   exact coinvariantsKer_comp_le (ρ.comp I.unipotentRadicalPoints.subtype)
     (Subgroup.inclusion (hI.unipotentRadicalPoints_le_unipotentRadicalPoints hg))
 
