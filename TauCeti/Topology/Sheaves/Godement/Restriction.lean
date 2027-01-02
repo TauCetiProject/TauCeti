@@ -94,7 +94,7 @@ theorem godementFactorIso_naturality {F G : X.Sheaf C} (α : F ⟶ G) (y : Y) :
 
 open scoped Classical in
 /-- The factor comparison intertwines the units of the stalk–skyscraper adjunctions. -/
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 theorem map_unit_comp_godementFactorIso_hom (F : X.Sheaf C) (y : Y) :
     (hf.sheafPullback C).map ((stalkSkyscraperSheafAdjunction (f y)).unit.app F) ≫
         (hf.godementFactorIso C F y).hom =

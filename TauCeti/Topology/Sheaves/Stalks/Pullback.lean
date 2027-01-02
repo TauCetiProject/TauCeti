@@ -264,7 +264,7 @@ noncomputable def sheafPullbackCompStalkFunctorIso (y : Y) :
 
 /-- `sheafPullbackCompStalkFunctorIso` sends the germ at `y` of a section over `V` to its germ at
 `f y` as a section over `f '' V`. -/
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 theorem germ_comp_sheafPullbackCompStalkFunctorIso_hom_app (y : Y) (F : X.Sheaf C) (V : Opens Y)
     (hy : y ∈ V) :
     ((hf.sheafPullback C).obj F).presheaf.germ V y hy ≫
@@ -274,7 +274,7 @@ theorem germ_comp_sheafPullbackCompStalkFunctorIso_hom_app (y : Y) (F : X.Sheaf 
 
 /-- The inverse of `sheafPullbackCompStalkFunctorIso` sends the germ at `f y` of a section over
 `f '' V` to its germ at `y` as a section of the restriction over `V`. -/
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 theorem germ_comp_sheafPullbackCompStalkFunctorIso_inv_app (y : Y) (F : X.Sheaf C) (V : Opens Y)
     (hy : y ∈ V) :
     F.presheaf.germ (hf.functor.obj V) (f y) ⟨y, hy, rfl⟩ ≫
