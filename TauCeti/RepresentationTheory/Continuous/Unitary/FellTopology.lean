@@ -123,26 +123,12 @@ theorem fellNhd_subset_fellNhd {s' : Finset V} {Q' : Set G} {ε' : ℝ} (hs : s 
   let ⟨n, w, hw⟩ := hy v (hs hv)
   ⟨n, w, fun g hg ↦ (hw g (hQ hg)).trans_le hε⟩
 
-omit [TopologicalSpace G] in
-/-- Finite sums of diagonal coefficients transfer along a unitary equivalence: a property of
-functions on `G` holding for such a sum of the first representation holds for such a sum of the
-second. -/
-private theorem exists_sum_inner_apply_of_unitarilyEquivalent {X X' : Type*}
-    [NormedAddCommGroup X] [InnerProductSpace ℂ X] [NormedAddCommGroup X']
-    [InnerProductSpace ℂ X'] {ρ : ContRepresentation ℂ G X} {ρ' : ContRepresentation ℂ G X'}
-    (h : ρ.UnitarilyEquivalent ρ') {P : (G → ℂ) → Prop}
-    (hP : ∃ (n : ℕ) (w : Fin n → X), P fun g ↦ ∑ j, ⟪w j, ρ g (w j)⟫_ℂ) :
-    ∃ (n : ℕ) (w : Fin n → X'), P fun g ↦ ∑ j, ⟪w j, ρ' g (w j)⟫_ℂ := by
-  obtain ⟨n, w, hw⟩ := hP
-  choose f _ hf using h.exists_norm_eq_and_inner_eq
-  exact ⟨n, f ∘ w, by simpa only [Function.comp_apply, hf] using hw⟩
-
 /-- A class whose representative is unitarily equivalent to `σ` lies in every basic neighbourhood
 of `σ` with positive error. -/
 theorem mem_fellNhd_of_unitarilyEquivalent (h : (rep x).UnitarilyEquivalent σ) (s : Finset V)
     (Q : Set G) (hε : 0 < ε) : x ∈ fellNhd σ s Q ε := fun v _ ↦
-  exists_sum_inner_apply_of_unitarilyEquivalent h.symm
-    (P := fun ψ ↦ ∀ g ∈ Q, ‖⟪v, σ g v⟫_ℂ - ψ g‖ < ε) ⟨1, fun _ ↦ v, fun g _ ↦ by simpa using hε⟩
+  let ⟨w, hw⟩ := h.symm.exists_sum_inner_apply_eq fun _ : Fin 1 ↦ v
+  ⟨1, w, fun g _ ↦ by rw [hw g]; simpa using hε⟩
 
 /-- A class lies in every basic neighbourhood of its representative with positive error. -/
 theorem mem_fellNhd_rep_self (s : Finset (RepSpace G x)) (Q : Set G) (hε : 0 < ε) :
@@ -166,11 +152,14 @@ theorem mem_fellNhd_ofRep_iff [SeparatelyContinuousMul G] {H : Type*} [NormedAdd
     (hc : ∀ v, Continuous fun g ↦ π g v) (hirr : π.IsTopologicallyIrreducible) :
     ofRep π hπ hc hirr ∈ fellNhd σ s Q ε ↔ ∀ v ∈ s, ∃ (n : ℕ) (w : Fin n → H),
       ∀ g ∈ Q, ‖⟪v, σ g v⟫_ℂ - ∑ j, ⟪w j, π g (w j)⟫_ℂ‖ < ε :=
-  forall₂_congr fun v _ ↦
-    ⟨exists_sum_inner_apply_of_unitarilyEquivalent (unitarilyEquivalent_rep_ofRep hπ hc hirr)
-      (P := fun ψ ↦ ∀ g ∈ Q, ‖⟪v, σ g v⟫_ℂ - ψ g‖ < ε),
-      exists_sum_inner_apply_of_unitarilyEquivalent (unitarilyEquivalent_rep_ofRep hπ hc hirr).symm
-        (P := fun ψ ↦ ∀ g ∈ Q, ‖⟪v, σ g v⟫_ℂ - ψ g‖ < ε)⟩
+  have h := unitarilyEquivalent_rep_ofRep hπ hc hirr
+  forall₂_congr fun _ _ ↦
+    ⟨fun ⟨n, w, hw⟩ ↦
+      let ⟨w', hw'⟩ := h.exists_sum_inner_apply_eq w
+      ⟨n, w', by simpa only [hw'] using hw⟩,
+    fun ⟨n, w, hw⟩ ↦
+      let ⟨w', hw'⟩ := h.symm.exists_sum_inner_apply_eq w
+      ⟨n, w', by simpa only [hw'] using hw⟩⟩
 
 /-! ### Transferring approximations -/
 
