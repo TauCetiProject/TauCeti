@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PowerSeries.DFinite.Basic
+import TauCeti.LinearAlgebra.LinearIndependent.FiniteSpan
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
@@ -43,6 +44,27 @@ variable (k) in
 The value on a series that is not D-finite is zero. -/
 def dfiniteOrder (f : K⟦X⟧) : ℕ :=
   if hf : IsDFinite k f then Nat.find (isDFinite_def.mp hf) else 0
+
+/-- An injective change of coefficients preserves the minimal order over `k`, including
+the junk value for non-D-finite series. -/
+theorem dfiniteOrder_map_eq {L : Type*} [CommRing L] [Algebra k L] {σ : K →ₐ[k] L}
+    (hσ : Function.Injective σ) (f : K⟦X⟧) :
+    dfiniteOrder k (map (σ : K →+* L) f) = dfiniteOrder k f := by
+  have hdf := isDFinite_map_iff hσ (f := f)
+  classical
+  by_cases hf : IsDFinite k f
+  · rw [dfiniteOrder, dite_eq_left (hdf.mpr hf), dfiniteOrder, dite_eq_left hf]
+    exact Nat.find_congr' (by
+      intro n
+      simp only [sum_smul_iterate_derivative_map_eq_zero_iff hσ])
+  · rw [dfiniteOrder, dite_eq_right (mt hdf.mp hf), dfiniteOrder, dite_eq_right hf]
+
+/-- Extending the coefficients to a nontrivial algebra preserves the minimal order over
+the base field, including the junk value for non-D-finite series. -/
+@[simp]
+theorem dfiniteOrder_map_algebraMap [Nontrivial K] (f : k⟦X⟧) :
+    dfiniteOrder k (map (algebraMap k K) f) = dfiniteOrder k f :=
+  dfiniteOrder_map_eq (σ := Algebra.ofId k K) (algebraMap k K).injective f
 
 /-- A non-D-finite series has the junk order zero. -/
 theorem dfiniteOrder_of_not_isDFinite {f : K⟦X⟧} (hf : ¬IsDFinite k f) :
@@ -121,6 +143,16 @@ theorem linearIndependent_iterate_derivative_of_le_dfiniteOrder {f : K⟦X⟧}
     induction i using Fin.lastCases with
     | last => exact hlast
     | cast i => exact hcoeff i
+
+/-- If a common nonzero polynomial multiple of the first `n + 1` derivatives of `f` lies in
+the span of at most `n` series, then the minimal order of `f` is at most `n`. -/
+theorem dfiniteOrder_le_of_forall_smul_mem_span {f : K⟦X⟧} {n : ℕ} {s : Finset K⟦X⟧}
+    (hs : s.card ≤ n) {c : k[X]} (hc : c ≠ 0)
+    (h : ∀ i ≤ n, c • (d⁄dX)^[i] f ∈ Submodule.span k[X] (s : Set K⟦X⟧)) :
+    dfiniteOrder k f ≤ n := by
+  obtain ⟨m, hm, p, hp, hsum⟩ := TauCeti.exists_sum_smul_eq_zero_of_smul_mem_span s
+    (v := fun i ↦ (d⁄dX)^[i] f) hc fun i hi ↦ h i (hi.trans hs)
+  exact (dfiniteOrder_le hp hsum).trans (hm.trans hs)
 
 /-- The first `n` derivatives are independent exactly up to the minimal differential order. -/
 theorem IsDFinite.linearIndependent_iterate_derivative_iff {f : K⟦X⟧}
@@ -204,32 +236,5 @@ theorem dfiniteOrder_C {a : K} (ha : a ≠ 0) : dfiniteOrder k (C a) = 1 := by
 @[simp]
 theorem dfiniteOrder_one [Nontrivial K] : dfiniteOrder k (1 : K⟦X⟧) = 1 := by
   simpa only [map_one] using dfiniteOrder_C (k := k) (K := K) one_ne_zero
-
-/-- For `q ∈ k[X]`, the series `q exp` satisfies the first-order equation
-`q f' - (q' + q) f = 0`. -/
-theorem sum_smul_iterate_derivative_polynomial_smul_exp [Algebra ℚ K] (q : k[X]) :
-    ∑ i, ![-(Polynomial.derivative q + q), q] i • (d⁄dX)^[i] (q • exp K) = 0 := by
-  rw [Fin.sum_univ_two]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Fin.val_zero, Fin.val_one,
-    Function.iterate_zero, id_eq, Function.iterate_one, derivative_polynomial_smul,
-    derivative_exp, ← add_smul, smul_smul]
-  convert zero_smul k[X] (exp K) using 2
-  ring
-
-/-- In characteristic zero, the product of a nonzero polynomial `q ∈ k[X]` and the formal
-exponential has differential order one. -/
-@[simp]
-theorem dfiniteOrder_polynomial_smul_exp [Nontrivial K] [Algebra ℚ K] {q : k[X]} (hq : q ≠ 0) :
-    dfiniteOrder k (q • exp K) = 1 := by
-  have hf : IsDFinite k (q • exp K) := (isDFinite_polynomial_smul_iff hq).mpr isDFinite_exp
-  refine Nat.le_antisymm ?_ (hf.dfiniteOrder_pos ?_)
-  · exact dfiniteOrder_le (by simpa using hq) (sum_smul_iterate_derivative_polynomial_smul_exp q)
-  · rw [Ne, smul_eq_zero_iff_right hq]
-    exact (isUnit_exp K).ne_zero
-
-/-- In characteristic zero the formal exponential has differential order one. -/
-@[simp]
-theorem dfiniteOrder_exp [Nontrivial K] [Algebra ℚ K] : dfiniteOrder k (exp K) = 1 := by
-  simpa using dfiniteOrder_polynomial_smul_exp (k := k) (K := K) one_ne_zero
 
 end PowerSeries

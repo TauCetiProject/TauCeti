@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Ring.Basic
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
+import Mathlib.Algebra.Polynomial.OfFn
+import Mathlib.LinearAlgebra.Lagrange
 import TauCeti.Algebra.Polynomial.Derivative
 
 /-!
@@ -48,6 +50,8 @@ properties directly for the canonical operator; over a ring it is injective for 
   `∑_{j ≤ m} (m choose j) c ^ (m - j) P⁽ʲ⁾`.
 * `Polynomial.eval_expDerivFactor_X_pow`: closed form for `(expDerivFactor c m (X ^ d)).eval x`.
 * `Polynomial.natDegree_expDerivFactor_le`: the degree does not grow.
+* `Polynomial.coeff_expDerivFactor_natDegree`: the coefficient of `(D + c) ^ m P` at the degree of
+  `P` is `c ^ m` times the leading coefficient of `P`.
 * `Polynomial.natDegree_expDerivFactor`, `Polynomial.expDerivFactor_eq_zero_iff`: over a
   commutative semiring without zero divisors, the degree is preserved and the kernel is trivial
   for `c ≠ 0`.
@@ -185,6 +189,18 @@ theorem natDegree_expDerivFactor_le (c : R) (m : ℕ) (P : R[X]) :
     exact natDegree_add_le_of_degree_le ((natDegree_derivative_le _).trans (by omega))
       ((natDegree_C_mul_le _ _).trans ih)
 
+/-- The coefficient of `(D + c) ^ m P` at the degree of `P` is `c ^ m` times the leading
+coefficient of `P`. -/
+@[simp]
+theorem coeff_expDerivFactor_natDegree (c : R) (m : ℕ) (P : R[X]) :
+    (expDerivFactor c m P).coeff P.natDegree = c ^ m * P.leadingCoeff := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    have hzero := coeff_eq_zero_of_natDegree_lt
+      (Nat.lt_succ_of_le (natDegree_expDerivFactor_le c m P))
+    simp [expDerivFactor_succ, coeff_derivative, ih, hzero, pow_succ', mul_assoc]
+
 /-- For `c ≠ 0`, `(D + c) ^ m` preserves the degree over a semiring without zero divisors. -/
 @[simp]
 theorem natDegree_expDerivFactor [NoZeroDivisors R] {c : R} (hc : c ≠ 0) (m : ℕ)
@@ -223,6 +239,35 @@ theorem expDerivFactor_injective {c : R} (hc : c ≠ 0) (m : ℕ) :
   (injective_iff_map_eq_zero _).2 fun _ ↦ (expDerivFactor_eq_zero_iff hc m).1
 
 end CommRing
+
+/-- If `∑ⱼ pⱼ (D + aᵢ)ʲ qᵢ = 0` for the `i ∈ s`, where the `aᵢ` are pairwise distinct, the `qᵢ` are
+nonzero and `j` runs over `0, …, r`, with `p_r ≠ 0`, then `s` has at most `r` elements. -/
+theorem card_le_of_sum_mul_expDerivFactor_eq_zero {k ι : Type*} [CommRing k] [IsDomain k]
+    {s : Finset ι} {a : ι → k}
+    (ha : Set.InjOn a s) {q : ι → k[X]} (hq : ∀ i ∈ s, q i ≠ 0) {r : ℕ} {p : Fin (r + 1) → k[X]}
+    (hp : p (Fin.last r) ≠ 0)
+    (h : ∀ i ∈ s, ∑ j, p j * expDerivFactor (a i) j (q i) = 0) : s.card ≤ r := by
+  classical
+  obtain ⟨j₀, -, hj₀⟩ := Finset.exists_max_image Finset.univ (fun j ↦ (p j).degree)
+    ⟨Fin.last r, Finset.mem_univ _⟩
+  have hpj₀ : p j₀ ≠ 0 := fun h0 ↦ hp <| degree_eq_bot.mp <| le_bot_iff.mp <| by
+    simpa [h0] using hj₀ (Fin.last r) (Finset.mem_univ _)
+  let T := Polynomial.ofFn (r + 1) fun j ↦ (p j).coeff (p j₀).natDegree
+  have hT : T ≠ 0 := fun h0 ↦ leadingCoeff_ne_zero.mpr hpj₀ <| by
+    simpa only [T, ofFn_coeff_eq_val_of_lt _ j₀.isLt, coeff_zero, coeff_natDegree] using
+      congrArg (fun P : k[X] ↦ P.coeff j₀) h0
+  have hroot (i : ι) (hi : i ∈ s) : T.eval (a i) = 0 := by
+    have hc := congrArg (fun P : k[X] ↦ P.coeff ((p j₀).natDegree + (q i).natDegree)) (h i hi)
+    simp only [finsetSum_coeff, coeff_zero] at hc
+    rw [Finset.sum_congr rfl fun j _ ↦ coeff_mul_add_eq_of_natDegree_le
+      (natDegree_le_natDegree (hj₀ j (Finset.mem_univ _)))
+        (natDegree_expDerivFactor_le _ _ _)] at hc
+    simp only [coeff_expDerivFactor_natDegree, ← mul_assoc, ← Finset.sum_mul] at hc
+    simpa [T, ofFn_eq_sum_monomial, eval_finsetSum, eval_monomial] using
+      (mul_eq_zero.mp hc).resolve_right (leadingCoeff_ne_zero.mpr (hq i hi))
+  by_contra! hcard
+  have hdeg : T.degree < s.card := (ofFn_degree_lt _).trans_le (by exact_mod_cast hcard)
+  exact hT (eq_zero_of_degree_lt_of_eval_index_eq_zero s ha hdeg hroot)
 
 section Ultrametric
 

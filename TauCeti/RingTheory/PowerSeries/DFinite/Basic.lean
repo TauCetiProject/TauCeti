@@ -310,6 +310,31 @@ theorem tower_top {k' : Type*} [Field k'] [Algebra k k'] [Algebra k' K]
 
 end IsDFinite
 
+/-- An injective change of coefficients preserves and reflects each homogeneous differential
+equation over the base field. -/
+theorem sum_smul_iterate_derivative_map_eq_zero_iff {k K L : Type*}
+    [CommSemiring k] [CommSemiring K] [CommSemiring L]
+    [Algebra k K] [Algebra k L] {σ : K →ₐ[k] L} (hσ : Function.Injective σ) {f : K⟦X⟧}
+    {n : ℕ} {p : Fin (n + 1) → k[X]} :
+    ∑ i, p i • (d⁄dX)^[i] (map (σ : K →+* L) f) = 0 ↔
+      ∑ i, p i • (d⁄dX)^[i] f = 0 := by
+  conv_rhs => rw [← (PowerSeries.map_injective (σ : K →+* L) hσ).eq_iff]
+  simp only [map_zero, map_sum, map_polynomial_smul (σ : K →+* L) σ.commutes,
+    iterate_derivative_map]
+
+/-- An injective change of coefficients preserves and reflects D-finiteness over `k`. -/
+theorem isDFinite_map_iff {L : Type*} [CommRing L] [Algebra k L] {σ : K →ₐ[k] L}
+    (hσ : Function.Injective σ) {f : K⟦X⟧} :
+    IsDFinite k (map (σ : K →+* L) f) ↔ IsDFinite k f := by
+  simp only [isDFinite_def, sum_smul_iterate_derivative_map_eq_zero_iff hσ]
+
+/-- Extending coefficients to a nontrivial algebra preserves and reflects D-finiteness
+over the original field. -/
+@[simp]
+theorem isDFinite_map_algebraMap [Nontrivial K] {f : k⟦X⟧} :
+    IsDFinite k (map (algebraMap k K) f) ↔ IsDFinite k f :=
+  isDFinite_map_iff (σ := Algebra.ofId k K) (algebraMap k K).injective
+
 /-- Formal differentiation preserves and reflects D-finiteness over `k`. -/
 @[simp]
 theorem isDFinite_derivative_iff {f : K⟦X⟧} :
@@ -355,6 +380,17 @@ theorem isDFinite_one : IsDFinite k (1 : K⟦X⟧) := by
 theorem sum_smul_iterate_derivative_exp [Algebra ℚ K] :
     ∑ i, (![-1, 1] : Fin 2 → k[X]) i • (d⁄dX)^[i] (exp K) = 0 := by
   simp [Fin.sum_univ_two, derivative_exp]
+
+/-- For `q ∈ k[X]`, the series `q exp` satisfies the first-order equation
+`q f' - (q' + q) f = 0`. -/
+theorem sum_smul_iterate_derivative_polynomial_smul_exp [Algebra ℚ K] (q : k[X]) :
+    ∑ i, ![-(Polynomial.derivative q + q), q] i • (d⁄dX)^[i] (q • exp K) = 0 := by
+  rw [Fin.sum_univ_two]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Fin.val_zero, Fin.val_one,
+    Function.iterate_zero, id_eq, Function.iterate_one, derivative_polynomial_smul,
+    derivative_exp, ← add_smul, smul_smul]
+  convert zero_smul k[X] (exp K) using 2
+  ring
 
 /-- The exponential series is D-finite over every field `k`: it satisfies `f' - f = 0`. -/
 @[simp]
