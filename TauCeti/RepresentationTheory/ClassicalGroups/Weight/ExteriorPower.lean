@@ -13,20 +13,20 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basis
 /-!
 # The weights of an exterior power of the standard representation
 
-The standard representation of `GL n k` is the internal direct sum of its weight spaces, the
-coordinate lines, with the `i`-th line carrying the weight `Pi.single i 1`
+Over an infinite field `k`, the standard representation of `GL n k` is the internal direct sum of
+its weight spaces, the coordinate lines, with the `i`-th line carrying the weight `Pi.single i 1`
 (`TauCeti.isInternal_weightSpace_stdRep`). This file computes the weight spaces of its exterior
-powers, the representations `⋀ᵈ(kⁿ)`.
+powers `⋀ᵈ(kⁿ)` over more general rings.
 
 A wedge `e_{i₁} ∧ ⋯ ∧ e_{i_d}` of standard basis vectors is again a weight vector: a diagonal
 matrix scales it by the product `t_{i₁} ⋯ t_{i_d}` of the corresponding entries. Its weight is
 therefore the `0`/`1` indicator of the `d`-element subset `{i₁, …, i_d}`, which is
 `TauCeti.weightOfSubset` below. Those wedges are Mathlib's basis
 `Module.Basis.exteriorPower` of `⋀ᵈ(kⁿ)`, indexed by `Set.powersetCard (Fin n) d`, and distinct
-subsets carry distinct weights, so — once distinct weights give distinct characters of the torus —
-the weight spaces are the coordinate lines of that basis: the weight-`l` space is the line spanned
-by the wedge of `s` if `l` is the indicator of `s`, and is zero otherwise. In particular every
-weight of `⋀ᵈ(kⁿ)` has multiplicity one, and there are `n.choose d` of them.
+subsets carry distinct weights. Under the cancellation and separation hypotheses below, the
+weight spaces are the coordinate lines of that basis: the weight-`l` space is the line spanned by
+the wedge of `s` if `l` is the indicator of `s`, and is zero otherwise. If `k` is also nontrivial,
+there are `n.choose d` weights, each of multiplicity one.
 
 So the weights of `⋀ᵈ(kⁿ)` are exactly the sums `Pi.single i₁ 1 + ⋯ + Pi.single i_d 1` of `d`
 distinct weights of the standard representation, each occurring once. For `d = 0` the only weight
@@ -45,14 +45,15 @@ highest-weight classification and is not done here.
   of every diagonal matrix**, with eigenvalue the product of the entries it selects.
 * `TauCeti.basis_mem_weightSpace_extPowerRep`: that wedge lies in the weight space of the
   indicator weight of its index set.
-* `TauCeti.iSup_weightSpace_extPowerRep_eq_top` and
-  `TauCeti.isInternal_weightSpace_extPowerRep`: **the exterior power is the internal direct sum of
-  its weight spaces.**
+* `TauCeti.iSup_weightSpace_extPowerRep_eq_top`: the weight spaces span over any commutative ring.
+  `TauCeti.isInternal_weightSpace_extPowerRep`: **the exterior power is their internal direct
+  sum** under cancellation of nonzero factors and separation of weights.
 * `TauCeti.weightSpace_extPowerRep_eq_span`: **the weight spaces are the coordinate lines of the
   wedge basis**, with `TauCeti.weightSpace_extPowerRep_eq_bot` for the weights that are not
   indicators.
-* `TauCeti.finrank_weightSpace_extPowerRep`: every weight of `⋀ᵈ(kⁿ)` has multiplicity one, and
-  `TauCeti.weightSpace_extPowerRep_ne_bot_iff` says the weights are exactly the indicators.
+* `TauCeti.finrank_weightSpace_extPowerRep`: each indicator weight space has `finrank` one.
+  For nontrivial `k`, `TauCeti.weightSpace_extPowerRep_ne_bot_iff` says the weights are exactly
+  the indicators.
 
 ## Implementation notes
 
@@ -67,9 +68,8 @@ uses the cardinality, and the consumers below apply it to the underlying finset 
 The cardinality reappears only in `TauCeti.sum_weightOfSubset`, which records that a weight of
 `⋀ᵈ(kⁿ)` has total degree `d`.
 
-As in `TauCeti/RepresentationTheory/ClassicalGroups/Weight/Basic.lean`, the statements that pin a
-weight space down, rather than merely exhibiting vectors in it, assume that the coefficients
-separate weights, in the sense that `l ↦ weightChar k l` is injective;
+To identify the weight spaces with coordinate lines we assume that nonzero factors cancel and
+that the coefficients separate weights, in the sense that `l ↦ weightChar k l` is injective;
 `TauCeti.weightChar_injective` supplies that over an infinite field. Without it the statements are
 false: over `𝔽₂` the diagonal torus of `GL n 𝔽₂` is trivial, so every weight space of every
 representation is everything.
@@ -203,12 +203,6 @@ theorem weightSpace_extPowerRep_ne_bot_iff [Nontrivial k]
   ((Pi.basisFun k (Fin n)).exteriorPower d).weightSpace_ne_bot_iff
     basis_mem_weightSpace_extPowerRep hchar l
 
-end IsCancelMulZero
-
-section Field
-
-variable {k : Type u} [Field k] {n d : ℕ}
-
 /-- **An exterior power of the standard representation is the internal direct sum of its weight
 spaces.** -/
 theorem isInternal_weightSpace_extPowerRep
@@ -217,7 +211,8 @@ theorem isInternal_weightSpace_extPowerRep
   ((Pi.basisFun k (Fin n)).exteriorPower d).isInternal_weightSpace
     basis_mem_weightSpace_extPowerRep hchar
 
-/-- **Every weight of `⋀ᵈ(kⁿ)` has multiplicity one.** -/
+/-- **The weight space for the indicator of a `d`-element subset has `finrank` one.**
+This includes the zero ring, where every module has `finrank` one. -/
 theorem finrank_weightSpace_extPowerRep
     (hchar : Function.Injective (weightChar k (κ := Fin n)))
     (s : Set.powersetCard (Fin n) d) :
@@ -227,6 +222,6 @@ theorem finrank_weightSpace_extPowerRep
     basis_mem_weightSpace_extPowerRep hchar
     (fun _ _ h => Subtype.val_injective (weightOfSubset_injective h)) s
 
-end Field
+end IsCancelMulZero
 
 end TauCeti
