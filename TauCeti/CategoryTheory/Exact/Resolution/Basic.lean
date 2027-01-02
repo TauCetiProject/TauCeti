@@ -69,13 +69,13 @@ property, before any projectivity hypothesis is available.
   every index beyond the length.
 * `TauCeti.ExactStructure.FiniteResolution.length_biprod`: a direct sum of resolutions has the
   larger of the two lengths, the shorter chain being padded against the longer one.
-* `TauCeti.ExactStructure.exists_conflation_of_exists_finiteResolution_length_le_succ`: a
-  resolution of length at most `n + 1` yields a first conflation `K ↪ Q ↠ X` together with a
-  resolution of `K` of length at most `n`; this is how an induction on the length peels off one
-  step.
-* `TauCeti.ExactStructure.exists_conflation_prop_X₂_admitsFiniteResolution_X₁`: an object admitting
-  a finite resolution has a conflation whose middle term satisfies `P` and whose kernel still
-  admits a finite resolution.
+* `TauCeti.ExactStructure.exists_conflation_of_exists_finiteResolution_length_le_succ`: if `P`
+  contains a zero object, a resolution of length at most `n + 1` yields a first conflation
+  `K ↪ Q ↠ X` together with a resolution of `K` of length at most `n`; this is how an induction on
+  the length peels off one step.
+* `TauCeti.ExactStructure.exists_conflation_prop_X₂_admitsFiniteResolution_X₁`: if `P` contains a
+  zero object, an object admitting a finite resolution has a conflation whose middle term satisfies
+  `P` and whose kernel still admits a finite resolution.
 * `TauCeti.ExactStructure.exists_finiteResolution_X₁_length_le_of_prop_X₃`: kernel closure for `P`
   preserves the resolution-length bound along a deflation onto an object satisfying `P`.
 * `TauCeti.ExactStructure.admitsFiniteResolution_induction`: the object property of admitting a
@@ -86,7 +86,7 @@ property, before any projectivity hypothesis is available.
   `P'`-dimension; `TauCeti.ExactStructure.admitsFiniteResolutionOfLengthLE_le_inverseImage` is the
   version for dimension at most `n`.
 * `TauCeti.ExactStructure.admitsFiniteResolutionOfLengthLE_succ_iff`: the recursive description of
-  the objects of `P`-dimension at most `n + 1`.
+  the objects of `P`-dimension at most `n + 1`, if `P` contains a zero object.
 * `TauCeti.ExactStructure.iSup_admitsFiniteResolutionOfLengthLE`: the objects admitting a finite
   `P`-resolution are the union of the increasing sequence of those admitting one of length at most
   `n`.
@@ -173,8 +173,10 @@ def length : ∀ {X : C}, FiniteResolution E P X → ℕ
     (hp : E.Conflation (ShortComplex.mk i p zero)) (r : FiniteResolution E P K) :
     (step hQ i p zero hp r).length = r.length + 1 := (rfl)
 
-/-- The alternating fold of `f` along a resolution: `f Q₀ - f Q₁ + ⋯ + (-1)ⁿ f Kₙ`, where `f`
-assigns an element of an additive group to every object satisfying `P`.
+/-- The alternating fold of `f` along a resolution: `f Q₀ - (f Q₁ - (⋯ - (f Qₙ₋₁ - f Kₙ)))`, where
+`f` assigns an element of an additive group to every object satisfying `P`. When the values of `f`
+commute, for instance when the group is commutative, this is the alternating sum
+`f Q₀ - f Q₁ + ⋯ + (-1)ⁿ f Kₙ`.
 
 This is the common shape of the Euler-type invariants of a finite resolution;
 `TauCeti.ExactStructure.FiniteResolution.homEuler` is the alternating Hom dimension obtained
@@ -306,7 +308,8 @@ section Iso
 
 variable [P.IsClosedUnderIsomorphisms]
 
-/-- Transport a resolution along an isomorphism of the resolved object. -/
+/-- Transport a resolution along an isomorphism of the resolved object, for `P` closed under
+isomorphisms. -/
 def ofIso : ∀ {X Y : C}, (X ≅ Y) → FiniteResolution E P X → FiniteResolution E P Y
   | _, _, e, .base hX => .base (P.prop_of_iso e hX)
   | _, _, e, .step hQ i p zero hp r =>
@@ -338,7 +341,7 @@ section Pad
 variable [P.IsClosedUnderIsomorphisms] [P.ContainsZero]
 
 /-- Lengthen a resolution by one, adjoining the trivial conflation `0 ↪ Kₙ ↠ Kₙ` at its last
-syzygy. -/
+syzygy, for `P` closed under isomorphisms and containing a zero object. -/
 noncomputable def zeroPad :
     ∀ {X : C}, FiniteResolution E P X → FiniteResolution E P X
   | X, .base hX =>
@@ -432,8 +435,9 @@ section Biprod
 
 variable [P.IsClosedUnderIsomorphisms] [P.IsClosedUnderBinaryProducts]
 
-/-- The componentwise direct sum of two finite `P`-resolutions. Where one chain has run out, it
-is padded against the other by the trivial conflation on its last syzygy. -/
+/-- The componentwise direct sum of two finite `P`-resolutions, for `P` closed under isomorphisms
+and binary products. Where one chain has run out, it is padded against the other by the trivial
+conflation on its last syzygy. -/
 noncomputable def biprod :
     ∀ {X Y : C}, FiniteResolution E P X → FiniteResolution E P Y →
       FiniteResolution E P (X ⊞ Y)
@@ -541,10 +545,10 @@ end Map
 
 end FiniteResolution
 
-/-- The first step of a finite `P`-resolution of length at most `n + 1`: a conflation
-`K ↪ Q ↠ X` with `P Q`, whose subobject `K` still admits a finite `P`-resolution of length at
-most `n`. A resolution of length zero contributes the trivial conflation `Z ↪ X ↠ X`, where `Z` is a
-zero object satisfying `P`. -/
+/-- The first step of a finite `P`-resolution of length at most `n + 1`, for `P` containing a zero
+object: a conflation `K ↪ Q ↠ X` with `P Q`, whose subobject `K` still admits a finite
+`P`-resolution of length at most `n`. A resolution of length zero contributes the trivial conflation
+`Z ↪ X ↠ X`, where `Z` is a zero object satisfying `P`. -/
 theorem exists_conflation_of_exists_finiteResolution_length_le_succ {P : ObjectProperty C}
     [P.ContainsZero] {X : C} {n : ℕ}
     (h : ∃ r : E.FiniteResolution P X, r.length ≤ n + 1) :
@@ -572,8 +576,9 @@ section ResolutionCover
 
 variable {E P} [P.ContainsZero]
 
-/-- An object admitting a finite `P`-resolution is the quotient of a conflation `K ↪ Q ↠ X`
-whose middle term satisfies `P` and whose kernel again admits a finite `P`-resolution. -/
+/-- If `P` contains a zero object, an object admitting a finite `P`-resolution is the quotient of a
+conflation `K ↪ Q ↠ X` whose middle term satisfies `P` and whose kernel again admits a finite
+`P`-resolution. -/
 theorem exists_conflation_prop_X₂_admitsFiniteResolution_X₁ (X : C)
     (hX : E.admitsFiniteResolution P X) :
     ∃ (K Q : C) (i : K ⟶ Q) (p : Q ⟶ X) (hip : i ≫ p = 0), P Q ∧
@@ -645,7 +650,8 @@ instance [P.ContainsZero] : (E.admitsFiniteResolution P).ContainsZero :=
   have ⟨X, hX, h⟩ := P.exists_prop_of_containsZero
   ⟨X, hX, E.le_admitsFiniteResolution P X h⟩
 
-/-- Admitting a finite `P`-resolution is closed under binary direct sums. -/
+/-- Admitting a finite `P`-resolution is closed under binary direct sums, if `P` is closed under
+isomorphisms and binary products. -/
 theorem admitsFiniteResolution_biprod [P.IsClosedUnderIsomorphisms]
     [P.IsClosedUnderBinaryProducts] {X Y : C} (hX : E.admitsFiniteResolution P X)
     (hY : E.admitsFiniteResolution P Y) : E.admitsFiniteResolution P (X ⊞ Y) :=
@@ -707,8 +713,8 @@ theorem admitsFiniteResolutionOfLengthLE_zero : E.admitsFiniteResolutionOfLength
   ext X
   exact ⟨fun ⟨r, hr⟩ ↦ by simpa using r.prop_syzygy hr, fun h ↦ ⟨.base h, by simp⟩⟩
 
-/-- An object has `P`-dimension at most `n + 1` if and only if it is the quotient of an object
-satisfying `P` by a subobject of `P`-dimension at most `n`. -/
+/-- If `P` contains a zero object, an object `X` has `P`-dimension at most `n + 1` if and only if
+there is a conflation `K ↪ Q ↠ X` where `Q` satisfies `P` and `K` has `P`-dimension at most `n`. -/
 theorem admitsFiniteResolutionOfLengthLE_succ_iff [P.ContainsZero] {n : ℕ} {X : C} :
     E.admitsFiniteResolutionOfLengthLE P (n + 1) X ↔
       ∃ (K Q : C) (i : K ⟶ Q) (p : Q ⟶ X) (w : i ≫ p = 0), P Q ∧

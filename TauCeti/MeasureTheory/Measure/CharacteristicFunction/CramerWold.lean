@@ -9,9 +9,9 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import Mathlib.MeasureTheory.Constructions.Projective
 
 import Mathlib.Analysis.InnerProductSpace.Completion
-import Mathlib.Analysis.RCLike.Extend
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Map
+import TauCeti.Analysis.RCLike.Extend
 import TauCeti.MeasureTheory.Measure.Comap
 
 /-!
@@ -113,12 +113,8 @@ theorem ext_of_map_re_mul {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [B
     (h : ∀ w : 𝕜, μ.map (fun z ↦ RCLike.re (w * z)) = ν.map (fun z ↦ RCLike.re (w * z))) :
     μ = ν := by
   refine ext_of_map_dual fun L ↦ ?_
-  -- `L` is the real part of its `𝕜`-linear extension `z ↦ z * a`, a real projection.
-  have hL : ⇑L = fun z ↦ RCLike.re (StrongDual.extendRCLike L 1 * z) := by
-    funext z
-    rw [mul_comm, ← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one,
-      StrongDual.re_extendRCLike_apply]
-  rw [hL, h]
+  -- `L` is a real projection.
+  rw [← funext L.re_extendRCLike_one_mul, h]
 
 /-- **Cramér–Wold device on path space.** Two finite measures on `D → ℝ`, for an arbitrary index
 set `D`, are equal if their images under every finite linear combination `x ↦ ∑ t, a t * x t` of

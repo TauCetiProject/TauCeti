@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.OrthogonalPolynomials.UnitCircle.Recursion
+import Mathlib.LinearAlgebra.Lagrange
+import Mathlib.Topology.Algebra.Group.SubmonoidClosure
 import TauCeti.Algebra.Polynomial.OfFn
+import TauCeti.MeasureTheory.OuterMeasure.AE
+import TauCeti.MeasureTheory.OuterMeasure.Basic
 
 /-!
 # Verblunsky coefficients and the number of points carrying a measure
@@ -176,5 +180,120 @@ theorem norm_verblunsky_of_card [IsFiniteMeasure μ] [NeZero μ] {s : Finset Cir
     (hs : μ (↑s)ᶜ = 0) (hmin : ∀ t : Finset Circle, μ (↑t)ᶜ = 0 → s.card ≤ t.card) {N : ℕ}
     (hN : s.card = N + 1) : (∀ n < N, ‖verblunsky μ n‖ < 1) ∧ ‖verblunsky μ N‖ = 1 :=
   forall_norm_verblunsky_lt_one_and_norm_eq_one_iff.2 ⟨⟨s, hN, hs⟩, fun t ht ↦ hN ▸ hmin t ht⟩
+
+/-- The Verblunsky products decrease even for finite support. Once a coefficient has modulus
+one, all subsequent products vanish. -/
+theorem _root_.MeasureTheory.Measure.antitone_verblunskyProd (μ : Measure Circle) :
+    Antitone (verblunskyProd μ) := by
+  have aux (n : ℕ) : verblunskyProd μ n = 0 ∨ ∀ j < n, ‖verblunsky μ j‖ < 1 := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [verblunskyProd_succ]
+      rcases ih with h | h
+      · simp [h]
+      rcases (norm_verblunsky_le_one_of_forall_norm_lt_one h).eq_or_lt with he | hl
+      · simp [he]
+      exact Or.inr (Nat.forall_lt_succ_right.2 ⟨h, hl⟩)
+  refine antitone_nat_of_succ_le fun n ↦ ?_
+  rw [verblunskyProd_succ]
+  refine mul_le_of_le_one_right ?_ (sub_le_self _ (sq_nonneg _))
+  rcases aux n with h | h
+  · exact h.ge
+  rw [verblunskyProd_def]
+  exact Finset.prod_nonneg fun j hj ↦ sub_nonneg.2
+    (pow_le_one₀ (norm_nonneg _) (h j (Finset.mem_range.1 hj)).le)
+
+/-! ## Measures carried by a finite set -/
+
+open Filter Topology
+
+/-- If the finite set `s` carries `μ`, then `polyInner μ Φₙ Φₙ` vanishes for `n ≥ s.card`
+by comparison with a multiple of `∏ (X - ζ)`. For finite `μ` this gives zero `L²(μ)` norm. -/
+theorem polyInner_monicOP_self_eq_zero {s : Finset Circle} (hs : μ (↑s)ᶜ = 0) {n : ℕ}
+    (hn : s.card ≤ n) : polyInner μ (monicOP μ n) (monicOP μ n) = 0 := by
+  let p : ℂ[X] := X ^ (n - s.card) * Lagrange.nodal s (fun ζ : Circle ↦ (ζ : ℂ))
+  have hp : p.Monic := (monic_X_pow _).mul Lagrange.nodal_monic
+  have hdeg : p.natDegree = n := by
+    rw [(monic_X_pow _).natDegree_mul Lagrange.nodal_monic, natDegree_X_pow,
+      Lagrange.natDegree_nodal, Nat.sub_add_cancel hn]
+  have hp0 : polyInner μ p p = 0 := by
+    rw [polyInner_def]
+    refine integral_eq_zero_of_ae ?_
+    filter_upwards [compl_mem_ae_iff.2 hs] with z hz
+    have hz : p.eval (z : ℂ) = 0 := by
+      unfold p
+      rw [eval_mul, Lagrange.eval_nodal_at_node (v := fun ζ : Circle ↦ (ζ : ℂ))
+        (show z ∈ s by simpa using hz),
+        mul_zero]
+    simp [hz]
+  have h := polyInner_monicOP_le μ hp hdeg
+  rw [hp0, Complex.zero_re] at h
+  rw [polyInner_self_eq_integral_norm_sq] at h ⊢
+  rw [Complex.ofReal_re] at h
+  rw [h.antisymm (integral_nonneg fun _ ↦ by positivity), Complex.ofReal_zero]
+
+/-- A nonzero finite measure carried by a finite set is carried by the set `s` of its atoms, and
+`Xⁿ - Φₙ` with `n ≥ card s` interpolates `zⁿ` at the points of `s`. So the constant coefficient of
+`Φₙ` is the negative of a combination of the numbers `ζⁿ` with `ζ ∈ s`, with weights
+given by the Lagrange basis polynomials at `0`. These weights sum to `1`. -/
+private theorem exists_coeff_zero_monicOP_eq_neg_sum [IsFiniteMeasure μ] [NeZero μ]
+    (h : ¬IsNontrivial μ) :
+    ∃ (s : Finset Circle) (b : Circle → ℂ), ∑ ζ ∈ s, b ζ = 1 ∧
+      ∀ n, s.card ≤ n → (monicOP μ n).coeff 0 = -∑ ζ ∈ s, (ζ : ℂ) ^ n * b ζ := by
+  classical
+  obtain ⟨t, ht⟩ : ∃ t : Finset Circle, μ (↑t)ᶜ = 0 := by
+    simpa only [isNontrivial_iff, not_forall, not_not] using h
+  obtain ⟨s, -, hs, hatom⟩ := exists_finset_subset_measure_compl_eq_zero ht
+  have hne : s.Nonempty := by
+    rw [← Finset.ne_empty_iff_nonempty]
+    rintro rfl
+    exact NeZero.ne μ (Measure.measure_univ_eq_zero.1 (by simpa using hs))
+  have hinj : Set.InjOn (fun z : Circle ↦ (z : ℂ)) s := fun _ _ _ _ h ↦ Circle.ext h
+  refine ⟨s, fun ζ ↦ (Lagrange.basis s (fun z : Circle ↦ (z : ℂ)) ζ).eval 0, ?_, fun n hn ↦ ?_⟩
+  · simpa [eval_finsetSum] using congrArg (eval 0) (Lagrange.sum_basis hinj hne)
+  have hdeg : (X ^ n - monicOP μ n).degree < (s.card : WithBot ℕ) := by
+    have h : X ^ n - monicOP μ n = ∑ k : Fin n,
+        C (polyInner μ (monicOP μ k) (X ^ n) / polyInner μ (monicOP μ k) (monicOP μ k)) *
+          monicOP μ k := by rw [monicOP_def, sub_sub_cancel]
+    rw [h]
+    refine (degree_sum_le _ _).trans_lt ((Finset.sup_lt_iff (WithBot.bot_lt_coe _)).2 fun k _ ↦ ?_)
+    rcases lt_or_ge (k : ℕ) s.card with hk | hk
+    · rw [← smul_eq_C_mul]
+      refine (degree_smul_le _ _).trans_lt ?_
+      rw [degree_monicOP]
+      exact_mod_cast hk
+    · rw [polyInner_monicOP_self_eq_zero hs hk, div_zero, C_0, zero_mul, degree_zero]
+      exact WithBot.bot_lt_coe _
+  have heval : ∀ ζ ∈ s, (X ^ n - monicOP μ n).eval (ζ : ℂ) = (ζ : ℂ) ^ n := fun ζ hζ ↦ by
+    have h := ae_eval_eq_zero_of_polyInner_self_eq_zero (polyInner_monicOP_self_eq_zero hs hn)
+    have h0 := h.self_of_ae_of_measure_singleton_ne_zero (hatom ζ hζ)
+    simp [h0]
+  have h := congrArg (eval 0) (Lagrange.eq_interpolate_of_eval_eq _ hinj hdeg heval)
+  rw [Lagrange.interpolate_apply, eval_finsetSum] at h
+  simp only [eval_sub, eval_pow, eval_X, zero_pow (hne.card_pos.trans_le hn).ne', zero_sub,
+    eval_mul, eval_C] at h
+  rw [coeff_zero_eq_eval_zero, ← h, neg_neg]
+
+/-- The Verblunsky coefficients of a nonzero finite measure carried by a finite set do not tend to
+`0`: eventually `αₙ = conj(F(gⁿ⁺¹))` for a continuous function on a compact group with
+`F(1) = 1`, and `1` is a cluster point of the powers of `g`. -/
+theorem not_tendsto_norm_verblunsky [IsFiniteMeasure μ] [NeZero μ] (h : ¬IsNontrivial μ) :
+    ¬Tendsto (fun n ↦ ‖verblunsky μ n‖) atTop (𝓝 0) := by
+  intro hlim
+  obtain ⟨s, b, hb, hcoeff⟩ := exists_coeff_zero_monicOP_eq_neg_sum h
+  let F : (Circle → Circle) → ℂ := fun x ↦ ∑ ζ ∈ s, (x ζ : ℂ) * b ζ
+  have hF : Continuous F := by fun_prop
+  have hF1 : F 1 = 1 := by simpa [F] using hb
+  have hF0 : Tendsto (fun n ↦ F (id ^ n)) atTop (𝓝 0) := by
+    refine (tendsto_add_atTop_iff_nat 1).1 (tendsto_zero_iff_norm_tendsto_zero.2
+      (hlim.congr' ?_))
+    filter_upwards [eventually_ge_atTop s.card] with n hn
+    rw [verblunsky_def, norm_neg, RCLike.norm_conj, hcoeff _ (hn.trans n.le_succ),
+      norm_neg]
+    simp [F]
+  have hcl := (mapClusterPt_one_atTop_pow (id : Circle → Circle)).continuousAt_comp hF.continuousAt
+  have := ClusterPt.mono hcl hF0
+  exact one_ne_zero (hF1.symm.trans (eq_of_nhds_neBot this))
 
 end TauCeti

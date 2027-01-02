@@ -29,6 +29,11 @@ is a bialgebra, the functor is monoidal: the comparisons are the canonical equiv
 * `TauCeti.FGComoduleCat.baseChangeCompForget₂Iso`: scalar extension followed by the functor that
   forgets the coaction is `TauCeti.FGComoduleCat.scalarExtensionFunctor`.
 * `TauCeti.FGComoduleCat.corestrictCompBaseChangeIso`: scalar extension commutes with corestriction.
+* `TauCeti.FGComoduleCat.baseChangeCompCorestrictIso`: scalar extension commutes with corestriction,
+  also after identifying the scalar extensions of the coalgebras with given coalgebras over `A`.
+* `TauCeti.FGComoduleCat.baseChangeSelfIso`: scalar extension from `R` to `R` is corestriction along
+  `C ≃ R ⊗[R] C`.
+* `TauCeti.FGComoduleCat.baseChangeTowerIso`: scalar extension composes in stages.
 * `TauCeti.FGComoduleCat.instMonoidalBaseChange`: its monoidal structure for a bialgebra.
 
 ## Main results
@@ -54,7 +59,7 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-universe u v w x y
+universe u v w x y v' y'
 
 namespace FGComoduleCat
 
@@ -171,7 +176,122 @@ theorem corestrictCompBaseChangeIso_inv_app_toLinearMap (f : C →ₗc[R] D)
     ((corestrictCompBaseChangeIso A f).inv.app M).hom.toLinearMap = LinearMap.id :=
   isoOfLinearEquiv_inv_toLinearMap _ _
 
+variable {C' : Type v'} [AddCommMonoid C'] [Module A C'] [Coalgebra A C']
+  {D' : Type y'} [AddCommMonoid D'] [Module A D'] [Coalgebra A D']
+
+/-- Let `eC : A ⊗ C → C'` and `eD : A ⊗ D → D'` be coalgebra maps, for example identifications of
+the scalar extensions of `C` and `D`, and let `g : C' → D'` be compatible with the scalar extension
+of `f : C → D`. Then scalar extension, as a functor to comodules over `C'` and `D'`, carries
+corestriction along `f` to corestriction along `g`. The components are identity maps. This is the
+restriction of `TauCeti.ComoduleCat.baseChangeCompCorestrictIso` to finite comodules. -/
+noncomputable def baseChangeCompCorestrictIso (f : C →ₗc[R] D) (eC : A ⊗[R] C →ₗc[A] C')
+    (eD : A ⊗[R] D →ₗc[A] D') (g : C' →ₗc[A] D')
+    (h : g.comp eC = eD.comp (Coalgebra.TensorProduct.map (.id A A) f)) :
+    (baseChange.{u, v, w, x} R C A ⋙ corestrict eC) ⋙ corestrict g ≅
+      corestrict f ⋙ baseChange R D A ⋙ corestrict eD :=
+  -- Both functors are the restrictions of the functors on all comodules, by `baseChange_obj_obj`,
+  -- `baseChange_map_hom`, `corestrict_obj_obj` and `corestrict_map_hom`, which hold by definition.
+  NatIso.ofComponents
+    (fun M ↦ ObjectProperty.isoMk _
+      ((ComoduleCat.baseChangeCompCorestrictIso A f eC eD g h).app M.obj))
+    fun i ↦ ObjectProperty.hom_ext _
+      ((ComoduleCat.baseChangeCompCorestrictIso A f eC eD g h).hom.naturality i.hom)
+
+/-- The components of `baseChangeCompCorestrictIso` are the identity on the underlying modules. -/
+@[simp]
+theorem baseChangeCompCorestrictIso_hom_app_toLinearMap (f : C →ₗc[R] D)
+    (eC : A ⊗[R] C →ₗc[A] C') (eD : A ⊗[R] D →ₗc[A] D') (g : C' →ₗc[A] D')
+    (h : g.comp eC = eD.comp (Coalgebra.TensorProduct.map (.id A A) f))
+    (M : FGComoduleCat.{u, v, w} R C) :
+    ((baseChangeCompCorestrictIso A f eC eD g h).hom.app M).hom.toLinearMap = LinearMap.id :=
+  ComoduleCat.baseChangeCompCorestrictIso_hom_app_toLinearMap A f eC eD g h M.obj
+
+/-- The components of the inverse of `baseChangeCompCorestrictIso` are the identity on the
+underlying modules. -/
+@[simp]
+theorem baseChangeCompCorestrictIso_inv_app_toLinearMap (f : C →ₗc[R] D)
+    (eC : A ⊗[R] C →ₗc[A] C') (eD : A ⊗[R] D →ₗc[A] D') (g : C' →ₗc[A] D')
+    (h : g.comp eC = eD.comp (Coalgebra.TensorProduct.map (.id A A) f))
+    (M : FGComoduleCat.{u, v, w} R C) :
+    ((baseChangeCompCorestrictIso A f eC eD g h).inv.app M).hom.toLinearMap = LinearMap.id :=
+  ComoduleCat.baseChangeCompCorestrictIso_inv_app_toLinearMap A f eC eD g h M.obj
+
 end Corestrict
+
+section Tower
+
+variable (R : Type u) [CommSemiring R]
+variable (C : Type v) [AddCommMonoid C] [Module R C] [Coalgebra R C]
+
+/-- Scalar extension from `R` to `R` is corestriction along the isomorphism `C ≃ R ⊗[R] C`. The
+components are the identifications `R ⊗[R] M ≃ M`. This is the restriction of
+`TauCeti.ComoduleCat.baseChangeSelfIso` to finite comodules. -/
+noncomputable def baseChangeSelfIso : baseChange.{u, v, max u w, u} R C R ≅
+    corestrict (Coalgebra.TensorProduct.lid R C).symm.toCoalgHom :=
+  -- As in `baseChangeCompCorestrictIso`, both functors are the restrictions of the functors on all
+  -- comodules by definition.
+  NatIso.ofComponents
+    (fun M ↦ ObjectProperty.isoMk _ ((ComoduleCat.baseChangeSelfIso.{u, v, w} R C).app M.obj))
+    fun i ↦ ObjectProperty.hom_ext _
+      ((ComoduleCat.baseChangeSelfIso.{u, v, w} R C).hom.naturality i.hom)
+
+variable {R C} in
+/-- The components of `baseChangeSelfIso` are the identifications `R ⊗[R] M ≃ M`. -/
+@[simp]
+theorem baseChangeSelfIso_hom_app_toLinearMap (M : FGComoduleCat.{u, v, max u w} R C) :
+    ((baseChangeSelfIso.{u, v, w} R C).hom.app M).hom.toLinearMap =
+      (TensorProduct.lid R M).toLinearMap :=
+  ComoduleCat.baseChangeSelfIso_hom_app_toLinearMap M.obj
+
+variable {R C} in
+/-- The components of the inverse of `baseChangeSelfIso` are the identifications
+`M ≃ R ⊗[R] M`. -/
+@[simp]
+theorem baseChangeSelfIso_inv_app_toLinearMap (M : FGComoduleCat.{u, v, max u w} R C) :
+    ((baseChangeSelfIso.{u, v, w} R C).inv.app M).hom.toLinearMap =
+      (TensorProduct.lid R M).symm.toLinearMap :=
+  ComoduleCat.baseChangeSelfIso_inv_app_toLinearMap M.obj
+
+variable (A : Type x) [CommSemiring A] [Algebra R A] (B : Type y) [CommSemiring B] [Algebra R B]
+  [Algebra A B] [IsScalarTower R A B]
+
+open TensorProduct.AlgebraTensorModule (cancelBaseChange)
+
+/-- **Scalar extension composes in stages.** For a tower `R → A → B`, scalar extension of finite
+comodules from `R` to `B` is scalar extension from `R` to `A` and then to `B`, after the
+identification of `B ⊗[A] (A ⊗[R] C)` with `B ⊗[R] C`. The components are the identifications
+`B ⊗[R] M ≃ B ⊗[A] (A ⊗[R] M)`. This is the restriction of `TauCeti.ComoduleCat.baseChangeTowerIso`
+to finite comodules. -/
+noncomputable def baseChangeTowerIso : baseChange.{u, v, max x w, y} R C B ≅
+    (baseChange.{u, v, max x w, x} R C A ⋙ baseChange A (A ⊗[R] C) B) ⋙ corestrict
+      (Coalgebra.TensorProduct.cancelBaseChange R A B B C).toCoalgHom :=
+  -- As in `baseChangeCompCorestrictIso`, both functors are the restrictions of the functors on all
+  -- comodules by definition.
+  NatIso.ofComponents
+    (fun M ↦ ObjectProperty.isoMk _
+      ((ComoduleCat.baseChangeTowerIso.{u, v, w} R C A B).app M.obj))
+    fun i ↦ ObjectProperty.hom_ext _
+      ((ComoduleCat.baseChangeTowerIso.{u, v, w} R C A B).hom.naturality i.hom)
+
+variable {R C}
+
+/-- The components of `baseChangeTowerIso` are the identifications
+`B ⊗[R] M ≃ B ⊗[A] (A ⊗[R] M)`. -/
+@[simp]
+theorem baseChangeTowerIso_hom_app_toLinearMap (M : FGComoduleCat.{u, v, max x w} R C) :
+    ((baseChangeTowerIso.{u, v, w} R C A B).hom.app M).hom.toLinearMap =
+      (cancelBaseChange R A B B M).symm.toLinearMap :=
+  ComoduleCat.baseChangeTowerIso_hom_app_toLinearMap A B M.obj
+
+/-- The components of the inverse of `baseChangeTowerIso` are the identifications
+`B ⊗[A] (A ⊗[R] M) ≃ B ⊗[R] M`. -/
+@[simp]
+theorem baseChangeTowerIso_inv_app_toLinearMap (M : FGComoduleCat.{u, v, max x w} R C) :
+    ((baseChangeTowerIso.{u, v, w} R C A B).inv.app M).hom.toLinearMap =
+      (cancelBaseChange R A B B M).toLinearMap :=
+  ComoduleCat.baseChangeTowerIso_inv_app_toLinearMap A B M.obj
+
+end Tower
 
 /-- Scalar extension of finite comodules is an additive functor. -/
 instance additive_baseChange (R : Type u) [CommRing R] (C : Type v) [AddCommMonoid C] [Module R C]

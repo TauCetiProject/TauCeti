@@ -48,12 +48,7 @@ variable (R : Type u) [CommRing R] (n N : ℕ)
 /-- The fixed rank-`n` quotient imposing containment in the middle plus top degrees. -/
 noncomputable def windowTransitionUpperPoint :
     G(n, latticeQuotient R (Fin n → R) (-((N : ℤ) + 1)) ((N : ℤ) + 1); R) :=
-  ofSurjective ((latticeQuotientInclusionCokerSingleEquiv R (Fin n → R)
-      (by omega : -((N : ℤ) + 1) + 1 = -N) (by omega : -(N : ℤ) ≤ N + 1)).toLinearMap ∘ₗ
-    (LinearMap.range (windowTransitionInclusion R n N)).mkQ)
-    ((latticeQuotientInclusionCokerSingleEquiv R (Fin n → R)
-      (by omega : -((N : ℤ) + 1) + 1 = -N) (by omega : -(N : ℤ) ≤ N + 1)).surjective.comp
-        (Submodule.mkQ_surjective _))
+  ofSurjective (windowTransitionLowestCoeff R n N) (windowTransitionLowestCoeff_surjective R n N)
     (Module.rankAtStalk_fin_fun n)
 
 /-- The fixed quotient kernel is precisely the middle plus top degrees. -/
@@ -61,7 +56,7 @@ noncomputable def windowTransitionUpperPoint :
 theorem windowTransitionUpperPoint_toSubmodule :
     (windowTransitionUpperPoint R n N).toSubmodule =
       LinearMap.range (windowTransitionInclusion R n N) := by
-  simp [windowTransitionUpperPoint, LinearEquiv.ker_comp]
+  simp [windowTransitionUpperPoint]
 
 end TauCeti.AffineGrassmannian
 
@@ -309,13 +304,9 @@ theorem toSubmodule_windowTransition_eq_sup
           ((windowTransitionInclusion R n N).baseChange A) ⊔
         ((LinearMap.ker (windowTransitionProjection R n N)).baseChange A).map
           ((windowTransitionInclusion R n N).baseChange A) := by
-  have hfsA : (windowTransitionProjection R n N).baseChange A ∘ₗ
-      (windowTransitionSection R n N).baseChange A = LinearMap.id := by
-    rw [← LinearMap.baseChange_comp, windowTransitionProjection_comp_section,
-      LinearMap.baseChange_id]
   have hs : (S.toSubmodule.map ((windowTransitionSection R n N).baseChange A)).map
       ((windowTransitionProjection R n N).baseChange A) = S.toSubmodule := by
-    rw [← Submodule.map_comp, hfsA, Submodule.map_id]
+    rw [← Submodule.map_comp, baseChange_windowTransitionProjection_comp_section, Submodule.map_id]
   have h := Submodule.comap_map_eq ((windowTransitionProjection R n N).baseChange A)
     (S.toSubmodule.map ((windowTransitionSection R n N).baseChange A))
   rw [hs, LinearMap.ker_baseChange_of_surjective A _

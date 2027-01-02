@@ -13,13 +13,14 @@ public import TauCeti.CategoryTheory.Semisimple.CatCenter
 /-!
 # Monoidal automorphisms of the identity from characters of the universal grading group
 
-Let `C` be a finite semisimple `R`-linear monoidal category with simple tensor unit. A character
+Let `C` be a finite semisimple `R`-linear monoidal category with `R`-bilinear tensor product. The
+tensor unit need not be simple. A character
 `χ : universalGradingGroup C →* Rˣ` of its universal grading group determines a monoidal natural
 automorphism of the identity functor of `C`: it acts on each simple object `X` as multiplication
 by `χ (degree [X])`, and on an arbitrary object through a decomposition into simple objects
 (`TauCeti.simpleScalarsToCatCenter`). It is monoidal because every simple constituent of `X ⊗ Y`,
-for simple `X` and `Y`, has degree `degree [X] * degree [Y]`, and because the tensor unit has
-trivial degree.
+for simple `X` and `Y`, has degree `degree [X] * degree [Y]`. Compatibility with the tensor unit
+follows from compatibility with tensor products (`CategoryTheory.NatTrans.IsMonoidal.of_tensor`).
 
 This gives a group homomorphism from the characters of the universal grading group to the group
 `Aut_⊗(𝟭_C)` of monoidal natural automorphisms of the identity, which acts on the pivotal
@@ -132,14 +133,9 @@ private theorem app_tensorObj (χ : universalGradingGroup C →* Rˣ) (X Y : C) 
     comp_simpleScalarsToCatCenter_app]
   simp [smul_smul, mul_comm]
 
-variable [Simple (𝟙_ C)]
-
 variable {R} in
-private instance (χ : universalGradingGroup C →* Rˣ) : NatTrans.IsMonoidal (natIso χ).hom where
-  unit := by
-    simp [natIso_hom_app, degreeScalars]
-  tensor X Y := by
-    simp [natIso_hom_app, app_tensorObj]
+private instance (χ : universalGradingGroup C →* Rˣ) : NatTrans.IsMonoidal (natIso χ).hom :=
+  NatTrans.IsMonoidal.of_tensor _ fun X Y ↦ by simp [natIso_hom_app, app_tensorObj]
 
 variable {R} in
 /-- The monoidal natural automorphism of the identity functor given by a character. -/
@@ -155,8 +151,9 @@ private theorem forgetAut_monoidalAut_app (χ : universalGradingGroup C →* Rˣ
   exact natIso_hom_app χ X
 
 /-- A character of the universal grading group of a finite semisimple `R`-linear monoidal category
-with simple unit gives the monoidal natural automorphism of the identity functor acting on each
-simple object `X` as multiplication by the value of the character on the degree of `X`. -/
+with `R`-bilinear tensor product gives the monoidal natural automorphism of the identity functor
+acting on each simple object `X` as multiplication by the value of the character on the degree of
+`X`. -/
 def characterMonoidalAut :
     (universalGradingGroup C →* Rˣ) →* Aut (LaxMonoidalFunctor.of (𝟭 C)) where
   toFun := monoidalAut
@@ -203,7 +200,6 @@ section Injective
 
 variable (k : Type w) [Field k] {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C]
   [MonoidalPreadditive C] [Linear k C] [MonoidalLinear k C] [IsFiniteSemisimpleCategory C]
-  [Simple (𝟙_ C)]
 
 /-- Over a field, distinct characters of the universal grading group give distinct monoidal
 automorphisms of the identity functor, since a character is determined by its values on the

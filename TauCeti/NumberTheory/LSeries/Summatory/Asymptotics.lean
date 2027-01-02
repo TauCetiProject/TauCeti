@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Order.Northcott.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Order.Northcott.Perturbation
 
 /-!
 # Finite changes of Dirichlet coefficients
@@ -55,7 +56,7 @@ theorem tendsto_summatory_div_rpow_mul_log_pow_of_eventuallyEq {c d : ℕ → �
     · have hlogPow : Tendsto (fun X : ℝ ↦ Real.log X ^ k) atTop atTop :=
         (tendsto_pow_atTop (α := ℝ) hk.ne').comp Real.tendsto_log_atTop
       simpa only [Real.rpow_zero, one_mul] using hlogPow
-  exact tendsto_summatory_div_of_eventuallyEq (fun n : ℕ ↦ n) hD
+  exact tendsto_summatory_div_of_eventuallyEq (fun n : ℕ ↦ n) (tendsto_inv_atTop_zero.comp hD)
     (hcd.mono fun n h ↦ by rw [h]) hc
 
 /-- For any cutoff `N : ℕ`, replacing the coefficients `g n` with `n < N` by arbitrary values

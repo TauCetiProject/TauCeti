@@ -16,7 +16,8 @@ an isomorphism `e : K ⊗[k] A ≃ₐ[K] K ⊗[k] B`, the conjugate `x ↦ σ �
 isomorphism of `K`-algebras. In particular the automorphisms of `K` act on the group
 `K ⊗[k] A ≃ₐ[K] K ⊗[k] A` by group automorphisms.
 
-The underlying morphism is `AlgHom.scalarConj`.
+The underlying morphism is `AlgHom.scalarConj`. Conjugation preserves and reflects surjectivity of
+morphisms (`AlgHom.scalarConj_surjective_iff`).
 
 ## Main definitions
 
@@ -28,6 +29,17 @@ The underlying morphism is `AlgHom.scalarConj`.
 public section
 
 open scoped TensorProduct
+
+/-- A morphism of scalar extensions is surjective exactly when its conjugate by a scalar
+automorphism is. -/
+@[simp]
+theorem AlgHom.scalarConj_surjective_iff {k K A B : Type*} [CommSemiring k] [CommSemiring K]
+    [Algebra k K] [Semiring A] [Semiring B] [Algebra k A] [Algebra k B]
+    (f : K ⊗[k] A →ₐ[K] K ⊗[k] B) (σ : K ≃ₐ[k] K) :
+    Function.Surjective (f.scalarConj σ) ↔ Function.Surjective f := by
+  have h : ⇑(f.scalarConj σ) = MulAction.toPerm σ ∘ f ∘ MulAction.toPerm σ⁻¹ :=
+    funext (f.scalarConj_apply σ)
+  rw [h, Equiv.comp_surjective, Equiv.surjective_comp]
 
 namespace AlgEquiv
 

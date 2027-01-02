@@ -21,7 +21,7 @@ The equivalence sends a homomorphism `χ` to its values `i ↦ χ (ofAdd (single
 standard generators, and a family `c : σ → M` to the unique homomorphism extending it. This is
 the many-generator version of Mathlib's `powersHom : M ≃ (Multiplicative ℕ →* M)` (the case of
 one generator), and the monoid counterpart of `TauCeti.freeAbelianCharEquiv` in
-`TauCeti.Algebra.Group.FreeAbelianCharacter`: no invertibility is imposed on the values. The two
+`TauCeti.Algebra.Group.FreeAbelianCharacter.Basic`: the values need not be invertible. The two
 appear together whenever a semigroup splits as a product of a free commutative monoid and a free
 abelian group, as the dual semigroup of a smooth cone does; the values of a character on the free
 monoid factor may vanish, while those on the free abelian factor are units.

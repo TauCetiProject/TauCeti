@@ -90,22 +90,16 @@ theorem character_resFDRep_indFDRep_sign_stabilizer_perm_fin_three (x : H) :
     revert a
     decide
   have hne : D₀ ≠ D₁ := fun h => hswap
-    ((doubleCosetMk_stabilizer_eq_one_iff a).mp h.symm)
+    (MulAction.mem_stabilizer_iff.mp ((doubleCosetMk_eq_mk_one_iff_mem H _).mp h.symm))
   let := Fintype.ofFinite
     (DoubleCoset.Quotient (H : Set (Equiv.Perm (Fin 3))) (H : Set (Equiv.Perm (Fin 3))))
   have huniv : (Finset.univ : Finset
       (DoubleCoset.Quotient (H : Set (Equiv.Perm (Fin 3)))
         (H : Set (Equiv.Perm (Fin 3))))) = {D₀, D₁} := by
-    ext D
-    simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, true_iff]
-    by_cases hD : D = D₀
-    · exact Or.inl hD
-    · refine Or.inr ?_
-      have hmem : D.out a ≠ a := fun h => hD
-        ((DoubleCoset.out_eq' D).symm.trans
-          ((doubleCosetMk_stabilizer_eq_one_iff a).mpr h))
-      exact (DoubleCoset.out_eq' D).symm.trans
-        (Quotient.sound' (doubleCoset_rel_stabilizer_of_ne_of_ne a hmem hswap))
+    have := Equiv.Perm.isMultiplyPretransitive (Fin 3) 2
+    refine (Finset.eq_univ_of_card _ ?_).symm
+    rw [Finset.card_pair hne, ← Nat.card_eq_fintype_card,
+      card_doubleCosetQuotient_stabilizer (Equiv.Perm (Fin 3)) a]
   have h₀ : D₀.out ∈ H := (H).doubleCoset_out_mk_one_mem
   have h₁ : D₁.out ∉ H := fun h => hne
     ((DoubleCoset.out_eq' D₁).symm.trans

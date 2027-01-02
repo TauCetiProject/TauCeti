@@ -140,22 +140,13 @@ theorem coe_componentFlowAction_smul (v : ι → ℝ) (t : ℝ)
   let H : M → ℝ := fun z ↦ v ⬝ᵥ F z
   have hv := hσ.isNondegenerate.contMDiff_hamiltonianVectorField (f := H) (n := 1)
     (by simp) (contMDiff_const.dotProduct (hF.of_le (by simp)))
-  -- Compactness gives a global trajectory from `y`, even if the field is incomplete elsewhere.
-  have hγ : IsMIntegralCurve (fun s ↦ flowOf (σ.hamiltonianVectorField H) s y)
-      (σ.hamiltonianVectorField H) :=
-    isMIntegralCurve_iff_isMIntegralCurveOn.2 ((isMIntegralCurveOn_flowOf hv y).mono fun s _ ↦
-      (hσ.isNondegenerate
-        |>.mem_flowDomain_and_flowOf_hamiltonianVectorField_dotProduct_mem_connectedComponentIn
-          (hF.of_le (by simp)) hcomm hK v s y.property).1)
   have hscale : (fun z ↦ (t • v) ⬝ᵥ F z) = t • H := by
     funext z
     rw [smul_dotProduct, Pi.smul_apply]
   have hX : σ.hamiltonianVectorField (t • H) = t • σ.hamiltonianVectorField H := by
     funext z
     rw [hamiltonianVectorField_const_smul, Pi.smul_apply]
-  rw [coe_componentFlowAction, hscale, hX]
-  simpa only [comp_apply, zero_mul, one_mul, flowOf_zero] using
-    (hγ.comp_mul t).flowOf_eq (fun _ ↦ hv.const_smul_section _) 1
+  rw [coe_componentFlowAction, hscale, hX, hv.flowOf_smul, one_mul]
 
 /-- **The action on a compact component restricts to the flows on the coordinate axes.** The
 vector `t eᵢ` moves a point of the component along the maximal flow of `Fᵢ` for time `t`. -/

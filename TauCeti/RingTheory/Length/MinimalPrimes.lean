@@ -73,11 +73,12 @@ rational function `r` on `W`, the identity says that the coefficient at `x` of t
 * `Ideal.finsum_minimalPrimes_quotient_length_mul_ord`: the sum for the ring `R ⧸ J`, written
   over the minimal primes of the ideal `J` of `R`.
 * `Ideal.length_quotient_sup_span_singleton_eq_finsum`: the length of `R ⧸ (J, a)` for an ideal
-  `J` of a Noetherian local ring and a non-zero-divisor `a` modulo `J`.
-* `Ideal.length_localization_quotient_map_sup_span_singleton_eq_finsum`: the same at a prime `p`
-  of a Noetherian ring `R`, in terms of the primes of `R`.
+  `J` of a local ring `R` and a non-zero-divisor `a` modulo `J`. Only `R ⧸ J` has to be Noetherian.
+* `Ideal.length_localization_quotient_map_sup_span_singleton_eq_finsum`: the length of
+  `R_p ⧸ (I, a) R_p` at a prime `p` of any ring `R`, in terms of the primes of `R`. Only `R ⧸ I` has
+  to be Noetherian.
 * `TauCeti.length_localization_quotient_map_sup_span_singleton_ne_top`: that length is finite when
-  the components of `R ⧸ I` through `p` have dimension at most one.
+  the components of `R ⧸ I` through `p` have dimension at most one, again for `R ⧸ I` Noetherian.
 * `TauCeti.ord_mul_length_quotient_map_maximalIdeal_eq_finsum`: the formula along a flat local
   homomorphism.
 
@@ -356,14 +357,14 @@ theorem _root_.Ideal.finsum_minimalPrimes_quotient_length_mul_ord (J : Ideal R) 
       rw [← hσ]
       exact TauCeti.Ring.ord_ringEquiv σ _
 
-/-- **The length of `R ⧸ (J, a)` as a sum over the minimal primes of `J`**, over a Noetherian local
-ring: if `a` is a non-zero-divisor modulo `J`, then
+/-- **The length of `R ⧸ (J, a)` as a sum over the minimal primes of `J`**, for an ideal `J` of a
+local ring `R` such that `R ⧸ J` is Noetherian: if `a` is a non-zero-divisor modulo `J`, then
 `ℓ_R(R ⧸ (J, a)) = Σ_q ℓ_{R_q}(R_q ⧸ J R_q) · ord_{R/q}(a)`, the sum running over the minimal
 primes `q` of `J`. Both sides may be infinite. When `R ⧸ J` has dimension at most one they are
 finite, and for the ideal `J` of a closed subscheme `Z` of dimension one they are the degree at the
 closed point of the divisor of `a` on the cycle of `Z`. -/
-theorem _root_.Ideal.length_quotient_sup_span_singleton_eq_finsum [IsNoetherianRing R]
-    [IsLocalRing R] (J : Ideal R) {a : R} (ha : Ideal.Quotient.mk J a ∈ (R ⧸ J)⁰) :
+theorem _root_.Ideal.length_quotient_sup_span_singleton_eq_finsum [IsLocalRing R]
+    (J : Ideal R) [IsNoetherianRing (R ⧸ J)] {a : R} (ha : Ideal.Quotient.mk J a ∈ (R ⧸ J)⁰) :
     Module.length R (R ⧸ J ⊔ Ideal.span {a}) =
       ∑ᶠ (q : PrimeSpectrum R) (_ : q.asIdeal ∈ J.minimalPrimes),
         Module.length (Localization.AtPrime q.asIdeal) (Localization.AtPrime q.asIdeal ⧸
@@ -380,11 +381,12 @@ theorem _root_.Ideal.length_quotient_sup_span_singleton_eq_finsum [IsNoetherianR
     exact ord_eq_finsum_length_mul_ord ha
 
 /-- **The length of `R_p ⧸ (I, a) R_p` as a sum over the minimal primes of `I` below `p`**, for a
-prime `p` of a Noetherian ring `R` and an element `a` whose image is a non-zero-divisor in
-`R_p ⧸ I R_p`: `ℓ(R_p ⧸ (I, a) R_p) = Σ_q ℓ_{R_q}(R_q ⧸ I R_q) · ord_{R_p ⧸ q R_p}(a)`, the sum
-running over the minimal primes `q ⊆ p` of `I`. -/
+prime `p` of `R`, an ideal `I` such that `R ⧸ I` is Noetherian, and an element `a` whose image is a
+non-zero-divisor in `R_p ⧸ I R_p`:
+`ℓ(R_p ⧸ (I, a) R_p) = Σ_q ℓ_{R_q}(R_q ⧸ I R_q) · ord_{R_p ⧸ q R_p}(a)`, the sum running over the
+minimal primes `q ⊆ p` of `I`. -/
 theorem _root_.Ideal.length_localization_quotient_map_sup_span_singleton_eq_finsum
-    [IsNoetherianRing R] (I p : Ideal R) [p.IsPrime] {a : R}
+    (I p : Ideal R) [IsNoetherianRing (R ⧸ I)] [p.IsPrime] {a : R}
     (ha : Ideal.Quotient.mk (I.map (algebraMap R (Localization.AtPrime p)))
       (algebraMap R (Localization.AtPrime p) a) ∈
         (Localization.AtPrime p ⧸ I.map (algebraMap R (Localization.AtPrime p)))⁰) :
@@ -395,8 +397,10 @@ theorem _root_.Ideal.length_localization_quotient_map_sup_span_singleton_eq_fins
             I.map (algebraMap R (Localization.AtPrime q.asIdeal))) *
           Ring.ord (Localization.AtPrime p ⧸ q.asIdeal.map (algebraMap R (Localization.AtPrime p)))
             (Ideal.Quotient.mk _ (algebraMap R (Localization.AtPrime p) a)) := by
-  have : IsNoetherianRing (Localization.AtPrime p) :=
-    IsLocalization.isNoetherianRing p.primeCompl _ inferInstance
+  have : IsNoetherianRing (Localization.AtPrime p ⧸
+      I.map (algebraMap R (Localization.AtPrime p))) :=
+    IsLocalization.isNoetherianRing (Algebra.algebraMapSubmonoid (R ⧸ I) p.primeCompl) _
+      inferInstance
   rw [Ideal.map_sup, Ideal.map_span, Set.image_singleton,
     Ideal.length_quotient_sup_span_singleton_eq_finsum _ ha]
   set S := Localization.AtPrime p
@@ -425,21 +429,23 @@ theorem _root_.Ideal.length_localization_quotient_map_sup_span_singleton_eq_fins
         IsLocalization.map_under p.primeCompl S q.asIdeal
       rw [← Ideal.quotEquivOfEq_mk h, Ring.ord_ringEquiv]
 
-/-- **Finiteness of the length of `R_p ⧸ (I, a) R_p`.** Let `p` be a prime of a Noetherian ring `R`
-and `I` an ideal such that `R_p ⧸ q R_p` has dimension at most one for every minimal prime `q ⊆ p`
-of `I`; by `TauCeti.ringKrullDim_quotient_map_algebraMap_le`, this holds when `R ⧸ q` has dimension
-at most one. If the image of `a` is a non-zero-divisor in `R_p ⧸ I R_p`, then `R_p ⧸ (I, a) R_p`
-has finite length. -/
-theorem length_localization_quotient_map_sup_span_singleton_ne_top [IsNoetherianRing R]
-    {I p : Ideal R} [p.IsPrime] (hI : ∀ q ∈ I.minimalPrimes, q ≤ p →
+/-- **Finiteness of the length of `R_p ⧸ (I, a) R_p`.** Let `p` be a prime of `R` and `I` an ideal
+such that `R ⧸ I` is Noetherian and `R_p ⧸ q R_p` has dimension at most one for every minimal prime
+`q ⊆ p` of `I`; by `TauCeti.ringKrullDim_quotient_map_algebraMap_le`, this holds when `R ⧸ q` has
+dimension at most one. If the image of `a` is a non-zero-divisor in `R_p ⧸ I R_p`, then
+`R_p ⧸ (I, a) R_p` has finite length. -/
+theorem length_localization_quotient_map_sup_span_singleton_ne_top {I p : Ideal R}
+    [IsNoetherianRing (R ⧸ I)] [p.IsPrime] (hI : ∀ q ∈ I.minimalPrimes, q ≤ p →
       ringKrullDim (Localization.AtPrime p ⧸ q.map (algebraMap R (Localization.AtPrime p))) ≤ 1)
     {a : R} (ha : Ideal.Quotient.mk (I.map (algebraMap R (Localization.AtPrime p)))
       (algebraMap R (Localization.AtPrime p) a) ∈
         (Localization.AtPrime p ⧸ I.map (algebraMap R (Localization.AtPrime p)))⁰) :
     Module.length (Localization.AtPrime p) (Localization.AtPrime p ⧸
       (I ⊔ Ideal.span {a}).map (algebraMap R (Localization.AtPrime p))) ≠ ⊤ := by
-  have : IsNoetherianRing (Localization.AtPrime p) :=
-    IsLocalization.isNoetherianRing p.primeCompl _ inferInstance
+  have : IsNoetherianRing (Localization.AtPrime p ⧸
+      I.map (algebraMap R (Localization.AtPrime p))) :=
+    IsLocalization.isNoetherianRing (Algebra.algebraMapSubmonoid (R ⧸ I) p.primeCompl) _
+      inferInstance
   have : Ring.KrullDimLE 1
       (Localization.AtPrime p ⧸ I.map (algebraMap R (Localization.AtPrime p))) :=
     Ring.krullDimLE_iff.mpr <|

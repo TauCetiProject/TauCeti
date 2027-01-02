@@ -75,27 +75,16 @@ theorem isLatticeRational_iff_of_comp (hi : IsIntegralLattice i) (hi' : IsIntegr
   classical
   refine ⟨fun h ↦ by simpa using h.map (g := LinearMap.id) hf, fun h ↦ ?_⟩
   obtain ⟨s, rfl⟩ := isLatticeRational_iff.1 h
-  refine isLatticeRational_iff.2 ?_
-  have := hi.finiteIndex_range hi' hf
-  -- Scale each generator by the index, which moves it into the image of `f`.
-  have he : (0 : ℝ) < f.range.index := by exact_mod_cast f.range.index_pos
-  choose g hg using fun n : N ↦ AddSubgroup.nsmul_index_mem f.range n
-  have hig (n : N) : i' (g n) = (f.range.index : ℝ) • i n := by
-    rw [hf, hg, map_nsmul, Nat.cast_smul_eq_nsmul]
-  refine ⟨s.image g, le_antisymm ?_ ?_⟩
-  · refine Submodule.span_le.2 ?_
-    rintro _ ⟨n, hn, rfl⟩
-    have : i n = (f.range.index : ℝ)⁻¹ • i' (g n) := by
-      rw [hig, inv_smul_smul₀ he.ne']
-    rw [this]
-    exact Submodule.smul_mem _ ⟨_, (inv_pos.2 he).le⟩ (PointedCone.subset_hull
-      (Set.mem_image_of_mem i' (Finset.mem_coe.2 (Finset.mem_image_of_mem g hn))))
-  · refine Submodule.span_le.2 ?_
-    rintro _ ⟨n', hn', rfl⟩
-    obtain ⟨n, hn, rfl⟩ := Finset.mem_image.1 hn'
-    rw [hig]
-    exact Submodule.smul_mem _ ⟨_, he.le⟩
-      (PointedCone.subset_hull (Set.mem_image_of_mem i (Finset.mem_coe.2 hn)))
+  have hle : i'.range ≤ i.range := by
+    rintro _ ⟨n, rfl⟩
+    exact ⟨f n, (hf n).symm⟩
+  -- Every generator has a positive multiple in the smaller lattice.
+  rw [← Finset.coe_image]
+  refine isLatticeRational_hull_of_subset_nsmulSaturation (s.image i) ?_
+  rw [Finset.coe_image, Set.image_subset_iff]
+  intro n _
+  obtain ⟨m, hm, hmem⟩ := hi'.exists_nsmul_mem_range hi hle n
+  exact AddSubmonoid.mem_nsmulSaturation.2 ⟨m, Nat.pos_of_ne_zero hm, hmem⟩
 
 /-- Restricting characters along a compatible map `f : N' →+ N` sends the dual semigroup of a
 cone for `N` to its dual semigroup for `N'`. Every character of `N'` nonnegative on the cone has
