@@ -95,9 +95,9 @@ theorem exists_monotone_isOpen_compactSpace_hasUnitProOrder_iSup_eq_top_of_upper
   exact ⟨fun i ↦ K (i + i₀), fun i j hij ↦ hK (by omega), (hK.iSup_nat_add i₀).trans htop,
     fun i ↦ ⟨Subgroup.isOpen_mono (hK (Nat.le_add_left _ _)) hi₀, hKc _⟩⟩
 
-/-- Let `Γ` be a topological group with a closed embedding in the upper unitriangular matrices over a
-nonarchimedean local field whose residue characteristic is a unit in `A`. Then every compact subset
-of `Γ` is contained in a compact open subgroup of pro-order invertible in `A`. -/
+/-- Let `Γ` be a topological group with a closed embedding in the upper unitriangular matrices over
+a nonarchimedean local field whose residue characteristic is a unit in `A`. Then every compact
+subset of `Γ` is contained in a compact open subgroup of pro-order invertible in `A`. -/
 theorem exists_compactOpenSubgroup_hasUnitProOrder_subset_of_upperUnitriangular
     {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {ι : Type*} [Fintype ι] [LinearOrder ι]
     {f : Γ →* GL ι F} (hf : IsClosedEmbedding f) (hfu : ∀ x, f x ∈ upperUnitriangularGroup ι F)

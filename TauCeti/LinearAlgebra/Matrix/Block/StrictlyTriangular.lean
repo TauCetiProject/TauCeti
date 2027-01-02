@@ -41,8 +41,9 @@ coordinates the entries at the pairs `(i, j)` with `b i < b j` and `c i < c j`.
 * `Matrix.BlockTriangular.det_strictMulLeftRight`: the determinant of `X ↦ g X h`.
 * `Matrix.BlockUnitriangular.det_strictMulLeftRight_eq_one`: it is `1` for block upper
   unitriangular `g` and `h`.
-* `TauCeti.det_strictBlockTriangularInf_eq_prod_of_forall_apply_eq_mul`: the determinant of an endomorphism that
-  scales each entry, on the matrices that are strictly block upper triangular for both `b` and `c`.
+* `TauCeti.det_strictBlockTriangularInf_eq_prod_of_forall_apply_eq_mul`: the determinant of an
+  endomorphism that scales each entry, on the matrices that are strictly block upper triangular for
+  both `b` and `c`.
 -/
 
 public section
@@ -177,8 +178,8 @@ end Submodule
 strictly block upper triangular for two rankings `b` and `c`: if the entry at `(i, j)` is multiplied
 by `a i j`, then the determinant is the product of the `a i j` over the pairs with `b i < b j` and
 `c i < c j`. -/
-theorem det_strictBlockTriangularInf_eq_prod_of_forall_apply_eq_mul {β : Type*} [Fintype m] [LinearOrder α]
-    [LinearOrder β] [CommRing R] {b : m → α} {c : m → β} (a : m → m → R)
+theorem det_strictBlockTriangularInf_eq_prod_of_forall_apply_eq_mul {β : Type*} [Fintype m]
+    [LinearOrder α] [LinearOrder β] [CommRing R] {b : m → α} {c : m → β} (a : m → m → R)
     {f : Module.End R ↥(strictBlockTriangularSubmodule R b ⊓ strictBlockTriangularSubmodule R c)}
     (hf : ∀ X i j, (f X : Matrix m m R) i j = a i j * (X : Matrix m m R) i j) :
     LinearMap.det f = ∏ p : m × m with b p.1 < b p.2 ∧ c p.1 < c p.2, a p.1 p.2 := by

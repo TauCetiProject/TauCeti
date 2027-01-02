@@ -29,7 +29,7 @@ Let `F` be a nonarchimedean local field with residue field of order `q`, and let
 commutative ring with a chosen unit `r` such that `r² = q`. Let `B = T N` be the group of upper
 triangular matrices in `GLₙ(F)`, with `T` the diagonal matrices. For a smooth representation `W` of
 `T` and a permutation `w`, let `W^w` be the representation `t ↦ W(w⁻¹ t w)`, the restriction of `W`
-along `TauCeti.weylConj F w`. This file shows that `r_B(i_B W)` is built from the `n!`
+along `TauCeti.weylInvConj F w`. This file shows that `r_B(i_B W)` is built from the `n!`
 representations `W^w` by successive extensions, for the normalized induction functor `i_B` and the
 normalized Jacquet functor `r_B`.
 
@@ -126,11 +126,11 @@ private theorem cellSubgroup_le_normalizer (w : Equiv.Perm (Fin n)) :
   (le_inf Subgroup.le_normalizer Subgroup.le_normalizer_of_normal).trans
     Subgroup.inf_normalizer_le_normalizer_inf
 
-/-- On the diagonal matrices, `x ↦ w⁻¹ x w` is `TauCeti.weylConj F w`. -/
+/-- On the diagonal matrices, `x ↦ w⁻¹ x w` is `TauCeti.weylInvConj F w`. -/
 private theorem mackeyToH_incl (w : Equiv.Perm (Fin n)) (t : 𝓣) :
-    mackeyToH (permutationGL w) 𝓑 𝓑 ⟨incl t, incl_mem w t⟩ = incl (weylConj F w t) := by
+    mackeyToH (permutationGL w) 𝓑 𝓑 ⟨incl t, incl_mem w t⟩ = incl (weylInvConj F w t) := by
   refine Subtype.ext ?_
-  rw [coe_mackeyToH_apply, coe_incl, coe_incl, coe_weylConj_apply]
+  rw [coe_mackeyToH_apply, coe_incl, coe_incl, coe_weylInvConj_apply]
 
 /-! ### The modulus characters -/
 
@@ -147,7 +147,7 @@ private theorem quotientConjModulus_mul (w : Equiv.Perm (Fin n))
     {U₀ : CompactOpenSubgroup ((𝓤).subgroupOf 𝓑)} (h₀ : HasUnitProOrder A U₀.toSubgroup)
     (hPN hPM) (t : 𝓣) :
     quotientConjModulus (P := cellSubgroup w) hPN hPM hH h₀ ⟨incl t, incl_mem w t⟩ *
-      blockModulusChar F (id : Fin n → Fin n) r (incl (weylConj F w t)) =
+      blockModulusChar F (id : Fin n → Fin n) r (incl (weylInvConj F w t)) =
     blockModulusChar F (id : Fin n → Fin n) r (incl t) := by
   obtain ⟨d, hd⟩ := mem_range_diagGL_iff.2 fun i j ↦ (mem_leviSubgroup _).1 t.property i j
   have hdt : (incl t : GL (Fin n) F) = GeneralLinearGroup.diagonal d := (coe_incl t).trans hd.symm
@@ -182,8 +182,8 @@ private theorem quotientConjModulus_mul (w : Equiv.Perm (Fin n))
   rw [quotientConjModulus_apply, conjModulus_apply, conjModulus_apply,
     autModulus_apply_eq_zpow _ _ hu h₁, autModulus_apply_eq_zpow _ _ hu h₂,
     Units.blockModulusChar_id_of_eq_diagonal r (p := incl t) hdt,
-    Units.blockModulusChar_id_of_eq_diagonal r (p := incl (weylConj F w t))
-      ((coe_incl _).trans (coe_weylConj_of_eq_diagonal w hd.symm))]
+    Units.blockModulusChar_id_of_eq_diagonal r (p := incl (weylInvConj F w t))
+      ((coe_incl _).trans (coe_weylInvConj_of_eq_diagonal w hd.symm))]
   simp only [← zpow_natCast, ← _root_.zpow_mul, ← _root_.zpow_neg, ← _root_.zpow_add]
   congr 1
   simp only [nsmul_eq_mul, Nat.cast_ofNat] at hS ⊢
@@ -248,8 +248,8 @@ private theorem cellRep_ρ_apply_of_mem (w : Equiv.Perm (Fin n)) (r : Aˣ)
 private theorem cellRep_ρ_apply_incl (w : Equiv.Perm (Fin n)) (r : Aˣ)
     (W : SmoothRep.{max v w} A 𝓣) (t : 𝓣) (v : W.obj) :
     (cellRep.{u, v, w} w r W).obj.ρ ⟨incl t, incl_mem w t⟩ v =
-      blockModulusChar F (id : Fin n → Fin n) r (incl (weylConj F w t)) •
-        W.obj.ρ (weylConj F w t) v := by
+      blockModulusChar F (id : Fin n → Fin n) r (incl (weylInvConj F w t)) •
+        W.obj.ρ (weylInvConj F w t) v := by
   rw [cellRep_ρ_apply, mackeyToH_incl, ContinuousMonoidHom.subgroupInclusion_apply,
     leviProjection_inclusion]
 
@@ -262,7 +262,7 @@ private theorem exists_nonempty_jacquetB_cInd_cellRep_iso (hq : IsUnit (Nat.card
       ∀ W : SmoothRep.{max v w} A 𝓣,
         Nonempty ((jacquetB.{u, v, w} r).obj ((cIndFunctor.{u, v, w} A (cellSubgroup w)).obj
           (cellRep.{u, v, w} w r W)) ≅
-            (twist ψ hψ).obj ((resFunctor A (weylConj F w)).obj W)) := by
+            (twist ψ hψ).obj ((resFunctor A (weylInvConj F w)).obj W)) := by
   obtain ⟨U₀, h₀, -⟩ := exists_compactOpenSubgroup (F := F) (n := n) hq ∅ isCompact_empty
   have hH : IsClosed ((cellSubgroup (F := F) w).subgroupOf ((𝓤).subgroupOf 𝓑) :
     Set ((𝓤).subgroupOf 𝓑)) :=
@@ -273,14 +273,14 @@ private theorem exists_nonempty_jacquetB_cInd_cellRep_iso (hq : IsUnit (Nat.card
       Subgroup.le_normalizer_of_normal (cellSubgroup_le_normalizer w) hH h₀).comp
         ((incl (F := F) (n := n) : 𝓣 →* 𝓑).codRestrict _ (incl_mem w)) *
     ((blockModulusChar F (id : Fin n → Fin n) r).comp (incl (F := F) (n := n) : 𝓣 →* 𝓑)).comp
-      (weylConj F w : 𝓣 →* 𝓣)
+      (weylInvConj F w : 𝓣 →* 𝓣)
   have hψ : IsSmoothCharacter ψ := ((isSmoothCharacter_quotientConjModulus _ _ hH h₀).comp
     (f := (incl (F := F) (n := n) : 𝓣 →* 𝓑).codRestrict _ (incl_mem w))
-      (continuous_induced_rng.2 incl.continuous)).mul (hδ.comp (weylConj F w).continuous)
+      (continuous_induced_rng.2 incl.continuous)).mul (hδ.comp (weylInvConj F w).continuous)
   have hψ_apply (t : 𝓣) : ψ t = quotientConjModulus (P := cellSubgroup (F := F) w)
       Subgroup.le_normalizer_of_normal (cellSubgroup_le_normalizer w) hH h₀
           ⟨incl t, incl_mem w t⟩ *
-        blockModulusChar F (id : Fin n → Fin n) r (incl (weylConj F w t)) := by
+        blockModulusChar F (id : Fin n → Fin n) r (incl (weylInvConj F w t)) := by
     simp only [ψ, mul_apply, MonoidHom.comp_apply, MonoidHom.codRestrict_apply,
       MonoidHom.coe_ofClass]
   refine ⟨_, hδ.inv.mul hψ, fun hr ↦ MonoidHom.ext fun t ↦ ?_, fun W ↦ ?_⟩
@@ -292,21 +292,21 @@ private theorem exists_nonempty_jacquetB_cInd_cellRep_iso (hq : IsUnit (Nat.card
       (fun g ↦ (continuousLeviProjection_apply _).trans (leviProjection_inclusion g))
       (by rw [toMonoidHom_continuousLeviProjection, ker_leviProjection])
       (exists_compactOpenSubgroup hq) hH h₀ (incl_mem w) (cellRep.{u, v, w} w r W)
-      ((twist _ hψ).obj ((resFunctor A (weylConj F w)).obj W))
+      ((twist _ hψ).obj ((resFunctor A (weylInvConj F w)).obj W))
       -- By definition, `mackeyRep`, `twist` and `resFunctor` do not change the underlying module.
       -- So both representations are on the module of `W`.
       (LinearEquiv.refl A W.obj)
       (fun x hx ↦ LinearMap.ext (cellRep_ρ_apply_of_mem w r W
         (Subgroup.mem_subgroupOf.1 (Subgroup.mem_subgroupOf.1 hx))))
       (fun t v ↦ by
-        refine (twist_obj_resFunctor_obj_ρ_apply hψ (weylConj F w) W t v).trans ?_
-        refine (congrArg (· • W.obj.ρ (weylConj F w t) v) (hψ_apply t)).trans ?_
+        refine (twist_obj_resFunctor_obj_ρ_apply hψ (weylInvConj F w) W t v).trans ?_
+        refine (congrArg (· • W.obj.ρ (weylInvConj F w t) v) (hψ_apply t)).trans ?_
         exact (mul_smul _ _ _).trans (congrArg (_ • ·) (cellRep_ρ_apply_incl w r W t v).symm))
     -- The functor `jacquetB` is defined with `Subgroup.modulusChar`.
     exact ⟨(twistCongr (hχ := by rw [← Units.blockModulusChar_def]; exact hδ.inv) (hψ := hδ.inv)
         (congrArg (fun χ ↦ (χ.comp (incl (F := F) (n := n) : 𝓣 →* 𝓑))⁻¹)
           (Units.blockModulusChar_def r).symm)).app _ ≪≫ (twist _ hδ.inv).mapIso e ≪≫
-      (twistCompTwistIso hδ.inv hψ).app ((resFunctor A (weylConj F w)).obj W)⟩
+      (twistCompTwistIso hδ.inv hψ).app ((resFunctor A (weylInvConj F w)).obj W)⟩
 
 /-! ### The filtration of the Jacquet module -/
 
@@ -320,7 +320,7 @@ private theorem exists_shortExact_twist (hq : IsUnit (Nat.card 𝓀[F] : A)) (r 
       ∃ (Y : Fin (Nat.card (Equiv.Perm (Fin n)) + 1) → SmoothRep.{max v w} A 𝓣)
         (f : ∀ i : Fin (Nat.card (Equiv.Perm (Fin n))), Y i.castSucc ⟶ Y i.succ)
         (g : ∀ i : Fin (Nat.card (Equiv.Perm (Fin n))),
-          Y i.succ ⟶ (twist _ (hψ (e i))).obj ((resFunctor A (weylConj F (e i))).obj W))
+          Y i.succ ⟶ (twist _ (hψ (e i))).obj ((resFunctor A (weylInvConj F (e i))).obj W))
         (h : ∀ i, f i ≫ g i = 0),
         IsZero (Y 0) ∧
           Nonempty (Y (Fin.last _) ≅ (normalizedJacquetFunctorGL.{u, v, 0, max v w} A id r).obj
@@ -366,7 +366,7 @@ theorem exists_shortExact_normalizedJacquetFunctorGL_normalizedParabolicIndGL
       ∃ (Y : Fin (Nat.card (Equiv.Perm (Fin n)) + 1) → SmoothRep.{max v w} A 𝓣)
         (f : ∀ i : Fin (Nat.card (Equiv.Perm (Fin n))), Y i.castSucc ⟶ Y i.succ)
         (g : ∀ i : Fin (Nat.card (Equiv.Perm (Fin n))),
-          Y i.succ ⟶ (resFunctor A (weylConj F (e i))).obj W) (h : ∀ i, f i ≫ g i = 0),
+          Y i.succ ⟶ (resFunctor A (weylInvConj F (e i))).obj W) (h : ∀ i, f i ≫ g i = 0),
         IsZero (Y 0) ∧
           Nonempty (Y (Fin.last _) ≅ (normalizedJacquetFunctorGL.{u, v, 0, max v w} A id r).obj
             ((normalizedParabolicIndGL.{u, v, 0, w} A (id : Fin n → Fin n) r).obj W)) ∧
@@ -375,7 +375,7 @@ theorem exists_shortExact_normalizedJacquetFunctorGL_normalizedParabolicIndGL
   refine ⟨e, fun W ↦ ?_⟩
   obtain ⟨Y, f, g, h, h₀, hI, hS⟩ := H W
   let I i := (twistCongr (hχ := hψ (e i)) (hψ := isSmoothCharacter_one) (h1 hr (e i)) ≪≫
-    twistOneIso).app ((resFunctor A (weylConj F (e i))).obj W)
+    twistOneIso).app ((resFunctor A (weylInvConj F (e i))).obj W)
   exact ⟨Y, f, fun i ↦ g i ≫ (I i).hom, fun i ↦ by rw [← Category.assoc, h, zero_comp], h₀, hI,
     fun i ↦ (hS i).comp_iso_hom (I i)⟩
 
@@ -393,7 +393,7 @@ theorem nonempty_normalizedJacquetFunctorGL_normalizedParabolicIndGL_linearEquiv
   let Φ := ι.{max v w} A 𝓣 ⋙ forget₂ (Rep.{max v w} A 𝓣) (ModuleCat.{max v w} A)
   let _ := HasExt.standard (ModuleCat.{max v w} A)
   have (i : Fin (Nat.card (Equiv.Perm (Fin n)))) : Module.Projective A
-      (Φ.obj ((twist _ (hψ (e i))).obj ((resFunctor A (weylConj F (e i))).obj W))) :=
+      (Φ.obj ((twist _ (hψ (e i))).obj ((resFunctor A (weylInvConj F (e i))).obj W))) :=
     -- By definition, `twist` and `resFunctor` do not change the underlying module.
     inferInstanceAs (Module.Projective A W.obj)
   obtain ⟨E⟩ := nonempty_iso_biproduct_of_shortExact_of_subsingleton_ext
@@ -446,10 +446,10 @@ diagonal matrices with values in a commutative ring, and regular means that for 
 is a `t` such that `χ^w(t) - χ(t)` is a unit. -/
 theorem nonempty_normalizedJacquetFunctorGL_normalizedParabolicIndGL_iso_biproduct_of_isUnit_sub
     (hr : (r : A) ^ 2 = Nat.card 𝓀[F]) (hχ : IsSmoothCharacter χ)
-    (h : ∀ w : Equiv.Perm (Fin n), w ≠ 1 → ∃ t, IsUnit ((χ (weylConj F w t) : A) - χ t)) :
+    (h : ∀ w : Equiv.Perm (Fin n), w ≠ 1 → ∃ t, IsUnit ((χ (weylInvConj F w t) : A) - χ t)) :
     Nonempty ((normalizedJacquetFunctorGL.{max v w, v, 0, max v w} A id r).obj
         ((normalizedParabolicIndGL.{max v w, v, 0, w} A (id : Fin n → Fin n) r).obj hχ.smoothRep) ≅
-      ⨁ fun w : Equiv.Perm (Fin n) ↦ (hχ.comp (weylConj F w).continuous).smoothRep) := by
+      ⨁ fun w : Equiv.Perm (Fin n) ↦ (hχ.comp (weylInvConj F w).continuous).smoothRep) := by
   let _ := HasExt.standard (SmoothRep.{max v w} A 𝓣)
   have := isMulCommutative_leviSubgroup_of_injective (Function.injective_id (α := Fin n)) F
   obtain ⟨e, he⟩ :=
@@ -457,31 +457,31 @@ theorem nonempty_normalizedJacquetFunctorGL_normalizedParabolicIndGL_iso_biprodu
       (n := n) hr
   obtain ⟨Y, f, g, hfg, h₀, ⟨I⟩, hS⟩ := he hχ.smoothRep
   have hext (w w' : Equiv.Perm (Fin n)) (hw : w ≠ w') :
-      Subsingleton (Ext (hχ.comp (weylConj F w).continuous).smoothRep
-        (hχ.comp (weylConj F w').continuous).smoothRep 1) := by
+      Subsingleton (Ext (hχ.comp (weylInvConj F w).continuous).smoothRep
+        (hχ.comp (weylInvConj F w').continuous).smoothRep 1) := by
     obtain ⟨t, ht⟩ := h (w'⁻¹ * w) fun h ↦ hw (inv_mul_eq_one.1 h).symm
-    refine IsSmoothCharacter.subsingleton_ext_of_isUnit_sub _ _ (t := weylConj F w'⁻¹ t)
+    refine IsSmoothCharacter.subsingleton_ext_of_isUnit_sub _ _ (t := weylInvConj F w'⁻¹ t)
       (Subgroup.mem_center_iff.2 fun s ↦ mul_comm' s _) ?_ 1
-    have h₁ : weylConj F w (weylConj F w'⁻¹ t) = weylConj F (w'⁻¹ * w) t :=
-      (weylConj_mul_apply _ _ t).symm
-    have h₂ : weylConj F w' (weylConj F w'⁻¹ t) = t := by
-      rw [← weylConj_mul_apply, inv_mul_cancel, weylConj_one_apply]
+    have h₁ : weylInvConj F w (weylInvConj F w'⁻¹ t) = weylInvConj F (w'⁻¹ * w) t :=
+      (weylInvConj_mul_apply _ _ t).symm
+    have h₂ : weylInvConj F w' (weylInvConj F w'⁻¹ t) = t := by
+      rw [← weylInvConj_mul_apply, inv_mul_cancel, weylInvConj_one_apply]
     rwa [← h₁, ← congrArg χ h₂] at ht
   obtain ⟨E⟩ := nonempty_iso_biproduct_of_shortExact_of_subsingleton_ext
-    (fun i ↦ (hS i).comp_iso_hom (hχ.resSmoothRepIso (weylConj F (e i)))) h₀
+    (fun i ↦ (hS i).comp_iso_hom (hχ.resSmoothRepIso (weylInvConj F (e i)))) h₀
     fun i j hij ↦ hext _ _ (e.injective.ne hij.ne')
   exact ⟨I.symm ≪≫ E ≪≫ biproduct.whiskerEquiv
-    (g := fun w ↦ (hχ.comp (weylConj F w).continuous).smoothRep) e fun _ ↦ Iso.refl _⟩
+    (g := fun w ↦ (hχ.comp (weylInvConj F w).continuous).smoothRep) e fun _ ↦ Iso.refl _⟩
 
 /-- **The Jacquet module of a regular principal series of `GLₙ` over a field** is the direct sum of
 the characters `χ^w : t ↦ χ(w⁻¹ t w)`, for the permutations `w`, if `χ^w ≠ χ` for all `w ≠ 1`. -/
 theorem nonempty_normalizedJacquetFunctorGL_normalizedParabolicIndGL_iso_biproduct_of_ne
     {k : Type max v w} [Field k] {r : kˣ} {χ : 𝓣 →* kˣ} (hr : (r : k) ^ 2 = Nat.card 𝓀[F])
     (hχ : IsSmoothCharacter χ)
-    (h : ∀ w : Equiv.Perm (Fin n), w ≠ 1 → χ.comp (weylConj F w : 𝓣 →* 𝓣) ≠ χ) :
+    (h : ∀ w : Equiv.Perm (Fin n), w ≠ 1 → χ.comp (weylInvConj F w : 𝓣 →* 𝓣) ≠ χ) :
     Nonempty ((normalizedJacquetFunctorGL.{max v w, v, 0, max v w} k id r).obj
         ((normalizedParabolicIndGL.{max v w, v, 0, w} k (id : Fin n → Fin n) r).obj hχ.smoothRep) ≅
-      ⨁ fun w : Equiv.Perm (Fin n) ↦ (hχ.comp (weylConj F w).continuous).smoothRep) :=
+      ⨁ fun w : Equiv.Perm (Fin n) ↦ (hχ.comp (weylInvConj F w).continuous).smoothRep) :=
   nonempty_normalizedJacquetFunctorGL_normalizedParabolicIndGL_iso_biproduct_of_isUnit_sub.{v, w}
     hr hχ fun w hw ↦ (DFunLike.ne_iff.1 (h w hw)).imp fun _ ht ↦
       (sub_ne_zero.2 (Units.val_injective.ne ht)).isUnit

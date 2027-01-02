@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Mackey.Filtration
-public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Mackey.Basic
 public import TauCeti.RepresentationTheory.Smooth.Exact
 

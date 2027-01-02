@@ -486,7 +486,6 @@ noncomputable def cIndResIsoOfEqTop :
       (LinearMap.congr_fun (resFunctor_obj_obj_ρ_apply _ W (⟨g, hH ▸ Subgroup.mem_top g⟩ : H)) _)
 
 /-- The isomorphism from compact induction from the whole group is evaluation at `1`. -/
-@[simp]
 theorem cIndResIsoOfEqTop_hom_hom_hom_apply
     (f : ((cIndFunctor.{u, v, w} A H).obj
       ((resFunctor A (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G)).obj W)).obj) :
@@ -495,7 +494,6 @@ theorem cIndResIsoOfEqTop_hom_hom_hom_apply
 
 /-- The inverse of the isomorphism from compact induction from the whole group sends `v` to the
 function `g ↦ W(g) v`. -/
-@[simp]
 theorem cIndResIsoOfEqTop_inv_hom_hom_apply_val_val (v : W.obj) (g : G) :
     ((cIndResIsoOfEqTop.{u, v, w} hH W).inv.hom.hom v).val.val g = W.obj.ρ g v := by
   have h (x) : (cIndResIsoOfEqTop.{u, v, w} hH W).hom.hom.hom

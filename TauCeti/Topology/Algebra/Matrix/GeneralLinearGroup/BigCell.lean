@@ -25,7 +25,7 @@ which its conjugation exchanges the two entries.
 ## Main definitions
 
 * `TauCeti.gl2WeylConj R`: conjugation by the Weyl element on the diagonal matrices, the case of
-  the transposition in `TauCeti.weylConj`.
+  the transposition in `TauCeti.weylInvConj`.
 
 ## Main results
 
@@ -88,13 +88,13 @@ section WeylConj
 variable (R : Type*) [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
 
 /-- **Conjugation by the Weyl element** on the diagonal matrices of `GL₂`, `t ↦ w t w⁻¹`. It
-exchanges the two diagonal entries. This is `TauCeti.weylConj` for the transposition. -/
+exchanges the two diagonal entries. This is `TauCeti.weylInvConj` for the transposition. -/
 noncomputable def gl2WeylConj :
     leviSubgroup (id : Fin 2 → Fin 2) R →ₜ* leviSubgroup (id : Fin 2 → Fin 2) R :=
-  weylConj R (Equiv.swap 0 1)
+  weylInvConj R (Equiv.swap 0 1)
 
 /-- Conjugation by the Weyl element of `GL₂` is the action of the transposition. -/
-theorem weylConj_swap_eq_gl2WeylConj : weylConj R (Equiv.swap 0 1) = gl2WeylConj R :=
+theorem weylInvConj_swap_eq_gl2WeylConj : weylInvConj R (Equiv.swap 0 1) = gl2WeylConj R :=
   (rfl)
 
 variable {R}
@@ -102,8 +102,8 @@ variable {R}
 /-- The matrix of `gl2WeylConj R t` is `w * t * w⁻¹`. -/
 theorem coe_gl2WeylConj_apply (t : leviSubgroup (id : Fin 2 → Fin 2) R) :
     (gl2WeylConj R t : GL (Fin 2) R) = GL2WeylElement R * t * (GL2WeylElement R)⁻¹ := by
-  rw [← weylConj_swap_eq_gl2WeylConj, coe_weylConj_apply, ← gl2WeylElement_eq_permutationGL_swap,
-    gl2WeylElement_inv]
+  rw [← weylInvConj_swap_eq_gl2WeylConj, coe_weylInvConj_apply,
+    ← gl2WeylElement_eq_permutationGL_swap, gl2WeylElement_inv]
 
 /-- Moving a diagonal matrix past the Weyl element replaces it by its conjugate. -/
 theorem gl2WeylElement_mul_eq_gl2WeylConj_mul (t : leviSubgroup (id : Fin 2 → Fin 2) R) :
@@ -114,19 +114,20 @@ theorem gl2WeylElement_mul_eq_gl2WeylConj_mul (t : leviSubgroup (id : Fin 2 → 
 @[simp]
 theorem gl2WeylConj_gl2WeylConj (t : leviSubgroup (id : Fin 2 → Fin 2) R) :
     gl2WeylConj R (gl2WeylConj R t) = t := by
-  rw [← weylConj_swap_eq_gl2WeylConj, ← weylConj_mul_apply, Equiv.swap_mul_self, weylConj_one_apply]
+  rw [← weylInvConj_swap_eq_gl2WeylConj, ← weylInvConj_mul_apply, Equiv.swap_mul_self,
+    weylInvConj_one_apply]
 
 /-- The first diagonal entry of `w t w⁻¹` is the second one of `t`. -/
 @[simp]
 theorem gl2WeylConj_apply_zero_zero (t : leviSubgroup (id : Fin 2 → Fin 2) R) :
     (gl2WeylConj R t : GL (Fin 2) R) 0 0 = (t : GL (Fin 2) R) 1 1 := by
-  rw [← weylConj_swap_eq_gl2WeylConj, weylConj_apply_apply, Equiv.swap_apply_left]
+  rw [← weylInvConj_swap_eq_gl2WeylConj, weylInvConj_apply_apply, Equiv.swap_apply_left]
 
 /-- The second diagonal entry of `w t w⁻¹` is the first one of `t`. -/
 @[simp]
 theorem gl2WeylConj_apply_one_one (t : leviSubgroup (id : Fin 2 → Fin 2) R) :
     (gl2WeylConj R t : GL (Fin 2) R) 1 1 = (t : GL (Fin 2) R) 0 0 := by
-  rw [← weylConj_swap_eq_gl2WeylConj, weylConj_apply_apply, Equiv.swap_apply_right]
+  rw [← weylInvConj_swap_eq_gl2WeylConj, weylInvConj_apply_apply, Equiv.swap_apply_right]
 
 end WeylConj
 

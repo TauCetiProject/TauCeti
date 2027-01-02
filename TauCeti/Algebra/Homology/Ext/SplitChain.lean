@@ -55,6 +55,6 @@ theorem nonempty_iso_biproduct_of_shortExact_of_subsingleton_ext [HasExt.{w} C] 
         (biproduct.isBilimit fun i : Fin n ↦ Z i.castSucc) 1).injective.subsingleton
       exact subsingleton_of_forall_eq 0 (ext_eq_zero_of_iso_right e fun _ ↦ Subsingleton.elim _ _)
     obtain ⟨σ⟩ := (h (Fin.last n)).extClass_eq_zero_iff_nonempty_splitting.1 (Subsingleton.elim _ _)
-    exact ⟨σ.isoBinaryBiproduct ≪≫ biprod.mapIso e (Iso.refl _) ≪≫ (biproductFinSuccIso Z).symm⟩
+    exact ⟨σ.isoBinaryBiproduct ≪≫ biprod.mapIso e (Iso.refl _) ≪≫ (biproductFinSuccIsoLast Z).symm⟩
 
 end TauCeti
