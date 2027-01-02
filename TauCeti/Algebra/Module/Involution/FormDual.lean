@@ -394,6 +394,29 @@ theorem pairing_ext_basis {ι κ : Type*} (b : Module.Basis ι R P) (c : Module.
     {φ ψ : P →ₗ[R] J.FormDual Q} (h : ∀ i j, φ (b i) (c j) = ψ (b i) (c j)) : φ = ψ :=
   b.ext fun i ↦ (ofLinearMap J).symm.injective <| c.ext fun j ↦ by simpa using h i j
 
+/-- The pairings of `R` with itself are the elements of the coefficient: `m` corresponds to the
+pairing `(r, s) ↦ s • (r ⋆ m)`, where `⋆` is the second action, and a pairing to its value at
+`(1, 1)`. -/
+def pairingSelfEquiv : M ≃+ (R →ₗ[R] J.FormDual R) :=
+  ((LinearMap.ringLmapEquivSelf R ℕ M).symm.toAddEquiv.trans (ofLinearMap J)).trans
+    (LinearMap.ringLmapEquivSelf R ℕ (J.FormDual R)).symm.toAddEquiv
+
+@[simp]
+theorem pairingSelfEquiv_apply (m : M) (r s : R) :
+    J.pairingSelfEquiv m r s = s • J.secondAction r m := by
+  simp [pairingSelfEquiv]
+
+@[simp]
+theorem pairingSelfEquiv_symm_apply (φ : R →ₗ[R] J.FormDual R) :
+    J.pairingSelfEquiv.symm φ = φ 1 1 :=
+  (rfl)
+
+/-- The transpose of the pairing of `R` with itself given by `m` is the one given by `J m`. -/
+@[simp]
+theorem formTranspose_pairingSelfEquiv (m : M) :
+    J.formTranspose (J.pairingSelfEquiv m) = J.pairingSelfEquiv (J m) :=
+  LinearMap.ext fun r ↦ FormDual.ext fun s ↦ by simp
+
 /-- Full faithfulness of coefficient duality on maps into a reflexive module. -/
 theorem formDualMap_bijective (he : Function.Bijective (J.formDualEval Q)) :
     Function.Bijective (J.formDualMap (P := P) (Q := Q)) := by
