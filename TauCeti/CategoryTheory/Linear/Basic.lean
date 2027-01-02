@@ -14,13 +14,16 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basic
 Composition `Linear.comp` in an `S`-linear category is bilinear, so it lifts to the tensor
 product of morphism modules. This file records how the lift acts on pure tensors.
 
+Taking opposites is a linear equivalence from the morphisms `X ⟶ Y` to the morphisms
+`op Y ⟶ op X` of the opposite category (`CategoryTheory.Linear.opLinearEquiv`).
+
 Multiplying a morphism by a unit of the scalars does not change whether it is an isomorphism
 (`Units.isIso_smul_iff`).
 -/
 
 public section
 
-open CategoryTheory TensorProduct
+open CategoryTheory Opposite TensorProduct
 
 namespace Units
 
@@ -54,5 +57,25 @@ variable {S : Type*} [CommSemiring S] {C : Type*} [Category C] [Preadditive C] [
 theorem lift_comp_tmul {X Y Z : C} (f : X ⟶ Y) (g : Y ⟶ Z) :
     TensorProduct.lift (Linear.comp (S := S) X Y Z) (f ⊗ₜ[S] g) = f ≫ g := by
   rw [TensorProduct.lift.tmul, Linear.comp_apply, Linear.leftComp_apply]
+
+section Opposite
+
+variable (R : Type*) [Semiring R] {C : Type*} [Category C] [Preadditive C] [Linear R C]
+
+/-- The morphisms `X ⟶ Y` of `C` are the morphisms `op Y ⟶ op X` of `Cᵒᵖ`, as a linear equivalence
+with underlying map `Quiver.Hom.op`. -/
+def opLinearEquiv (X Y : C) : (X ⟶ Y) ≃ₗ[R] (op Y ⟶ op X) where
+  __ := Quiver.Hom.opEquiv
+  map_add' _ _ := op_add _ _ _
+  map_smul' _ _ := Linear.op_smul _ _
+
+@[simp]
+theorem opLinearEquiv_apply {X Y : C} (f : X ⟶ Y) : opLinearEquiv R X Y f = f.op := (rfl)
+
+@[simp]
+theorem opLinearEquiv_symm_apply {X Y : C} (f : op Y ⟶ op X) :
+    (opLinearEquiv R X Y).symm f = f.unop := (rfl)
+
+end Opposite
 
 end CategoryTheory.Linear
