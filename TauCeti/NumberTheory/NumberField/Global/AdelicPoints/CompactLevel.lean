@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RestrictedProduct
 public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
+public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Topology
 
 /-!
@@ -20,7 +21,9 @@ group and need not be compact.
 
 An affine group of finite type has an integral model at every place. Hence its group of points
 over the completion at a place with compact local integers has a compact open subgroup
-(`TauCeti.AdelicPoints.nonempty_compactOpenSubgroup_localPoints`).
+(`TauCeti.AdelicPoints.nonempty_compactOpenSubgroup_localPoints`), whose pro-order is invertible in
+characteristic zero
+(`TauCeti.AdelicPoints.exists_openSubgroup_isCompact_and_hasUnitProOrder_localPoints`).
 -/
 
 public section
@@ -98,5 +101,16 @@ instance nonempty_compactOpenSubgroup_localPoints [Algebra.FiniteType K H]
     Nonempty (CompactOpenSubgroup (LocalPoints R K H v)) :=
   let ⟨M⟩ := IntegralModel.SIntegerModel.nonempty (R := R) (K := K) (H := H) ∅
   ⟨M.levelCompactOpenSubgroup v (Set.notMem_empty v)⟩
+
+/-- The points of an affine group of finite type over the completion at a place with compact local
+integers have a compact open subgroup of pro-order invertible in `A`, for instance in a field `A` of
+characteristic zero. -/
+theorem exists_openSubgroup_isCompact_and_hasUnitProOrder_localPoints (A : Type*) [Semiring A]
+    [Algebra ℚ≥0 A] [Algebra.FiniteType K H] (v : HeightOneSpectrum R)
+    [CompactSpace (v.adicCompletionIntegers K)] :
+    ∃ J : OpenSubgroup (LocalPoints R K H v), IsCompact (J : Set (LocalPoints R K H v)) ∧
+      HasUnitProOrder A J :=
+  let ⟨J⟩ := nonempty_compactOpenSubgroup_localPoints (H := H) v
+  ⟨J.toOpenSubgroup, J.isCompact, J.isCompact.hasUnitProOrder_of_algebra ℚ≥0⟩
 
 end TauCeti.AdelicPoints

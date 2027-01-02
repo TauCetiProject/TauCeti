@@ -10,12 +10,10 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.NumberTheory.MulChar.LSeries
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.FieldTheory.Finite.Extension
 import Mathlib.FieldTheory.Separable
 import Mathlib.RingTheory.Polynomial.Radical
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Algebra.GroupWithZero.Units.CardPowEq
-import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.Algebra.Polynomial.Squarefree.Basic
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecificLimits.PowerSum
@@ -106,27 +104,6 @@ namespace MulChar
 
 variable {F : Type*} [Field F] [Finite F]
 
-/-- If every `ω_i` has norm at most `B`, the `n`-th power sum of the `k` numbers `ω_i` has norm
-at most `k B ^ n`. -/
-private theorem norm_sum_pow_le {k n : ℕ} {ω : Fin k → ℂ} {B : ℝ} (hω : ∀ i, ‖ω i‖ ≤ B) :
-    ‖∑ i, ω i ^ n‖ ≤ k * B ^ n :=
-  (norm_sum_le_of_le univ (n := fun _ ↦ B ^ n) fun i _ ↦ by
-    rw [norm_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (hω i) n).trans_eq (by simp)
-
-/-- If the `[E : F]`-th power sum of the `ω_i` is at most `C √q ^ [E : F]` in norm for every
-finite extension `E : Type` of `F`, then every `ω_i` has norm at most `√q`. The extensions of degree
-`n ≥ 1` supply the power sums required by `TauCeti.norm_le_of_norm_sum_pow_le`. -/
-private theorem norm_le_sqrt_of_forall_extension {ι : Type*} [Fintype ι] {ω : ι → ℂ} {C : ℝ}
-    (h : ∀ (E : Type) [Field E] [Fintype E] [Algebra F E],
-      ‖∑ i, ω i ^ Module.finrank F E‖ ≤ C * √(Nat.card F) ^ Module.finrank F E) (i : ι) :
-    ‖ω i‖ ≤ √(Nat.card F) := by
-  refine TauCeti.norm_le_of_norm_sum_pow_le (C := C) (Real.sqrt_nonneg _) (n₀ := 1)
-    (fun n hn ↦ ?_) i
-  have : Fact (ringChar F).Prime := ⟨CharP.char_is_prime F _⟩
-  have : NeZero n := ⟨by omega⟩
-  let _ : Fintype (FiniteField.Extension F (ringChar F) n) := Fintype.ofFinite _
-  simpa only [FiniteField.finrank_extension] using h (FiniteField.Extension F (ringChar F) n)
-
 open Classical in
 /-- If `f` is not a constant times an `orderOf χ`-th power, the `L`-series of the resultant
 character is a product `∏_{i < k} (1 - ω_i T)` of `k < deg(rad f)` linear factors. -/
@@ -135,21 +112,7 @@ private theorem exists_lSeries_normWeight_eq_prod (χ : MulChar F ℂ) {f : F[X]
     ∃ (k : ℕ) (ω : Fin k → ℂ), k < (radical f).natDegree ∧
       lSeries (χ.normWeight f) = ∏ i, (1 - PowerSeries.C (ω i) * PowerSeries.X) := by
   obtain ⟨p, hp, hpL⟩ := exists_degree_lt_coe_eq_lSeries_normWeight χ hn
-  have h0 : p.coeff 0 = 1 := by
-    have h := congrArg PowerSeries.constantCoeff hpL
-    rwa [Polynomial.constantCoeff_coe,
-      constantCoeff_lSeries_of_isMonicMultiplicative (isMonicMultiplicative_normWeight χ f)] at h
-  have hp0 : p ≠ 0 := by rintro rfl; simp at h0
-  let l := p.roots.toList
-  refine ⟨l.length, fun i ↦ l[i.val]⁻¹, ?_, ?_⟩
-  · rw [Multiset.length_toList]
-    exact (card_roots' p).trans_lt ((natDegree_lt_iff_degree_lt hp0).2 hp)
-  · dsimp only
-    rw [← hpL, Fin.prod_univ_fun_getElem l fun α ↦ 1 - PowerSeries.C α⁻¹ * PowerSeries.X,
-      Multiset.prod_map_toList]
-    conv_lhs => rw [(IsAlgClosed.splits p).eq_prod_roots_of_coeff_zero_eq_one h0]
-    rw [← Polynomial.coeToPowerSeries.ringHom_apply, map_multiset_prod, Multiset.map_map]
-    simp [Function.comp_def, Polynomial.coeToPowerSeries.ringHom_apply]
+  exact exists_lSeries_eq_prod_of_degree_lt (isMonicMultiplicative_normWeight χ f) hp hpL
 
 omit [Finite F] in
 open Classical in
@@ -235,7 +198,7 @@ private theorem exists_lSeries_normWeight_eq_prod_norm_le_of_forall_dvd {d : ℕ
       rw [Module.natCard_eq_pow_finrank (K := F), Nat.cast_pow, Real.sqrt_pow (Nat.cast_nonneg _)]
     rw [key, Complex.norm_real, Real.norm_eq_abs, abs_sub_comm, ← hE]
     exact hstep
-  have hω := norm_le_sqrt_of_forall_extension hbound
+  have hω := TauCeti.norm_le_sqrt_of_forall_extension hbound
   have hχS : χ ∈ S := mem_filter.2 ⟨mem_univ _, hχd, hχ⟩
   exact ⟨k ⟨χ, hχS⟩, ω ⟨χ, hχS⟩, hk _, hL ⟨χ, hχS⟩, fun i ↦ hω ⟨⟨χ, hχS⟩, i⟩⟩
 
@@ -260,7 +223,7 @@ theorem exists_lSeries_normWeight_eq_prod_norm_le (χ : MulChar F ℂ) {f : F[X]
   obtain ⟨k', ω', -, hL', hω'⟩ := exists_lSeries_normWeight_eq_prod_norm_le_of_forall_dvd
     (by omega) hdq hprim (pow_orderOf_eq_one _) fun h ↦ by simp [h] at hord
   obtain ⟨k, ω, hk, hL⟩ := exists_lSeries_normWeight_eq_prod χ hn
-  refine ⟨k, ω, hk, hL, norm_le_sqrt_of_forall_extension (C := k') fun E ↦ ?_⟩
+  refine ⟨k, ω, hk, hL, TauCeti.norm_le_sqrt_of_forall_extension (C := k') fun E ↦ ?_⟩
   intro _ _ _
   -- Over `E` the lifted sums of `f` and `g` differ by the factor `χ(a) ^ [E : F]`.
   have hsum : ∑ x : E, χ (Algebra.norm F (aeval x f)) =
@@ -277,7 +240,7 @@ theorem exists_lSeries_normWeight_eq_prod_norm_le (χ : MulChar F ℂ) {f : F[X]
       χ a ^ Module.finrank F E * ∑ i, ω' i ^ Module.finrank F E := by
     linear_combination h - χ a ^ Module.finrank F E * h'
   have hχa : ‖χ a‖ = 1 := norm_apply_unit χ (Units.mk0 a ha)
-  simpa [heq, hχa] using norm_sum_pow_le (n := Module.finrank F E) hω'
+  simpa [heq, hχa] using TauCeti.norm_sum_pow_le (n := Module.finrank F E) hω'
 
 open Classical in
 /-- **Weil's bound over finite extensions.** If `f` is not a constant times an `orderOf χ`-th
@@ -288,13 +251,11 @@ theorem norm_sum_apply_norm_aeval_le (χ : MulChar F ℂ) {f : F[X]}
     [Algebra F E] :
     ‖∑ x : E, χ (Algebra.norm F (aeval x f))‖ ≤
       (((radical f).natDegree : ℝ) - 1) * √(Nat.card E) := by
-  have : Module.Finite F E := .of_finite
   obtain ⟨k, ω, hk, hL, hω⟩ := exists_lSeries_normWeight_eq_prod_norm_le χ hn
-  rw [← extensionSum_normWeight, extensionSum_eq_neg_sum_pow E
-    (isMonicMultiplicative_normWeight χ f) ω hL, norm_neg, Module.natCard_eq_pow_finrank (K := F),
-    Nat.cast_pow, Real.sqrt_pow (Nat.cast_nonneg _)]
-  refine (norm_sum_pow_le hω).trans (mul_le_mul_of_nonneg_right ?_ (by positivity))
-  rw [le_sub_iff_add_le]
+  rw [← extensionSum_normWeight]
+  refine (norm_extensionSum_le E (isMonicMultiplicative_normWeight χ f) ω hL hω).trans
+    (mul_le_mul_of_nonneg_right ?_ (by positivity))
+  rw [Fintype.card_fin, le_sub_iff_add_le]
   exact_mod_cast hk
 
 omit [Finite F] in

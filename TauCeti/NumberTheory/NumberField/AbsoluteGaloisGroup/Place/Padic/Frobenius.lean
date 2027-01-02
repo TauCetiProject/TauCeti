@@ -14,7 +14,7 @@ import TauCeti.NumberTheory.Padics.AlgebraicClosure.Topology
 /-!
 # Frobenius and inertia compatibility for `p`-adic decomposition groups
 
-Let `K` be a field, `Ω` an algebraically closed normal extension of `K`, `e : Ω →+* PadicAlgCl p`
+Let `K` be a field, `Ω` a solvably closed normal extension of `K`, `e : Ω →+* PadicAlgCl p`
 an embedding, and `A = e⁻¹(𝒪_{ℚ_pᵃˡᵍ})` the place of `Ω` it induces. The topological group
 isomorphism `TauCeti.PadicAlgCl.decompositionSubgroupEquiv K e` identifies the decomposition group
 of `A` in `Gal(Ω/K)` with the subgroup of `Gal(ℚ_pᵃˡᵍ/ℚ_p)` fixing `e(K)`, via `j(g)(e x) = e(g x)`.
@@ -41,7 +41,7 @@ Adapted and generalized from `New.GaloisRep.PadicPlaceEmbedding.isFrob_iff` and
 `New.GaloisRep.PadicPlaceEmbedding.isWeilPair_zero_iff` in
 `src/Lib/GaloisRep/Main/LocalConditions.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
-Apache 2.0, Copyright 2026 Anthropic, PBC), stated for an arbitrary field `K` and algebraically
+Apache 2.0, Copyright 2026 Anthropic, PBC), stated for an arbitrary field `K` and solvably
 closed normal extension `Ω` via `TauCeti.PadicAlgCl.decompositionSubgroupEquiv`,
 `ValuationSubring.IsFrob`, and `ValuationSubring.inertiaGroup`.
 -/
@@ -54,7 +54,7 @@ namespace TauCeti.PadicAlgCl
 
 variable {p : ℕ} [Fact p.Prime]
 variable (K : Type*) {Ω : Type*} [Field K] [Field Ω] [Algebra K Ω] [Normal K Ω]
-  [IsAlgClosed Ω] (e : Ω →+* PadicAlgCl p)
+  [IsSolvablyClosed Ω] (e : Ω →+* PadicAlgCl p)
 
 /-- On an integral element `x ∈ e⁻¹(𝒪_{ℚ_pᵃˡᵍ})`, the residue congruence `g • x ≡ x ^ q` is
 equivalent to `‖j(g)(e x) - (e x) ^ q‖ < 1`. -/

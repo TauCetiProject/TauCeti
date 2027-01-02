@@ -43,7 +43,10 @@ open. The maximal subgroup comes from `Subgroup.exists_isCoatom_le_of_finiteInde
 The normal core of an open subgroup is open as soon as its normalizer has finite index; so an open
 subgroup of finite index contains an open normal subgroup of finite index, and every open normal
 subgroup of an open subgroup of finite index contains an open normal subgroup of the ambient group.
-This needs no compactness.
+This needs no compactness. Likewise, the preimage of an open subgroup under a continuous
+homomorphism contains an open normal subgroup if it has finite index, which is automatic when the
+source is compact. Only the multiplication of the target is then assumed to be separately
+continuous.
 
 ## Main results
 
@@ -59,10 +62,14 @@ This needs no compactness.
   commensurated by every element of the group.
 * `OpenSubgroup.finiteIndex_comap`: the preimage of an open subgroup of finite index under a
   continuous homomorphism has finite index.
+* `OpenSubgroup.finiteIndex_comap_of_compactSpace`: the preimage of an open subgroup under a
+  continuous homomorphism from a compact group has finite index.
 * `Subgroup.isOpen_normalCore`: the normal core of an open subgroup whose normalizer has finite
   index is open; `OpenSubgroup.isOpen_normalCore` is the case of an open subgroup of finite index.
 * `OpenSubgroup.exists_openNormalSubgroup_le`: an open subgroup of finite index
   contains an open normal subgroup of finite index.
+* `OpenSubgroup.exists_openNormalSubgroup_le_comap`: if the preimage of an open subgroup under a
+  continuous homomorphism has finite index, it contains an open normal subgroup.
 * `OpenNormalSubgroup.exists_le_map_subtype`: an open normal subgroup of an open subgroup of
   finite index contains an open normal subgroup of the ambient group.
 * `Subgroup.exists_isOpen_isCoatom_le_of_isOpen`: if multiplication is separately continuous, a
@@ -160,6 +167,22 @@ instance OpenSubgroup.finiteIndex_comap {G N : Type*} [Group G] [TopologicalSpac
     (hf : Continuous f) : (U.comap f hf).toSubgroup.FiniteIndex :=
   inferInstanceAs (U.toSubgroup.comap f).FiniteIndex
 
+/-- **The preimage of an open subgroup under a continuous homomorphism from a compact group has
+finite index.** The source need not have separately continuous multiplication. -/
+@[to_additive /-- **The preimage of an open additive subgroup under a continuous homomorphism from a
+compact additive group has finite index.** The source need not have separately continuous
+addition. -/]
+instance OpenSubgroup.finiteIndex_comap_of_compactSpace {G N : Type*} [Group G]
+    [TopologicalSpace G] [CompactSpace G] [Group N] [TopologicalSpace N] [SeparatelyContinuousMul N]
+    {f : G →* N} (hc : Continuous f) (V : OpenSubgroup N) :
+    (V.comap f hc).toSubgroup.FiniteIndex := by
+  have : CompactSpace f.range := isCompact_iff_compactSpace.1 (by simpa using isCompact_range hc)
+  have := f.range.toSubmonoid.separatelyContinuousMul
+  have hs : Continuous f.range.subtype := continuous_subtypeVal
+  have hr : Continuous f.rangeRestrict := hc.subtype_mk _
+  simpa only [toSubgroup_comap, Subgroup.comap_comap, MonoidHom.subtype_comp_rangeRestrict] using
+    finiteIndex_comap (V.comap f.range.subtype hs) f.rangeRestrict hr
+
 section MaximalOpenSubgroup
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
@@ -227,6 +250,30 @@ theorem OpenSubgroup.exists_openNormalSubgroup_le (U : OpenSubgroup G)
     ∃ N : OpenNormalSubgroup G, N.toSubgroup ≤ U.toSubgroup ∧ N.toSubgroup.FiniteIndex :=
   ⟨{ toSubgroup := U.toSubgroup.normalCore, isOpen' := U.isOpen_normalCore },
     Subgroup.normalCore_le _, inferInstance⟩
+
+/-- **Open normal subgroups are cofinal among preimages**: if the preimage of an open subgroup under
+a continuous homomorphism has finite index, then it contains an open normal subgroup. If the source
+is compact, every preimage has this property. -/
+@[to_additive /-- **Open normal additive subgroups are cofinal among preimages**: if the preimage of
+an open additive subgroup under a continuous homomorphism has finite index, then it contains an open
+normal additive subgroup. If the source is compact, every preimage has this property. -/]
+theorem OpenSubgroup.exists_openNormalSubgroup_le_comap {H : Type*} [Group H]
+    [TopologicalSpace H] {f : H →* G} (hc : Continuous f) (V : OpenSubgroup G)
+    [hV : (V.comap f hc).toSubgroup.FiniteIndex] :
+    ∃ U : OpenNormalSubgroup H, U.toSubgroup ≤ V.toSubgroup.comap f := by
+  have := f.range.toSubmonoid.separatelyContinuousMul
+  have hs : Continuous f.range.subtype := continuous_subtypeVal
+  have hr : Continuous f.rangeRestrict := hc.subtype_mk _
+  have : (V.comap f.range.subtype hs).toSubgroup.FiniteIndex :=
+    ⟨by
+      rw [← Subgroup.index_comap_of_surjective _ f.rangeRestrict_surjective, toSubgroup_comap,
+        Subgroup.comap_comap, MonoidHom.subtype_comp_rangeRestrict, ← toSubgroup_comap V f hc]
+      exact hV.index_ne_zero⟩
+  obtain ⟨U, hU, -⟩ := (V.comap f.range.subtype hs).exists_openNormalSubgroup_le
+  exact ⟨{ toOpenSubgroup := U.toOpenSubgroup.comap f.rangeRestrict hr,
+            isNormal' := U.isNormal'.comap _ }, by
+    simpa only [toSubgroup_comap, Subgroup.comap_comap, MonoidHom.subtype_comp_rangeRestrict] using
+      Subgroup.comap_mono (f := f.rangeRestrict) hU⟩
 
 /-- An open normal subgroup `W` of an open subgroup `H` of finite index contains an open normal
 subgroup of the ambient group, namely the normal core of the image of `W`. No compactness is

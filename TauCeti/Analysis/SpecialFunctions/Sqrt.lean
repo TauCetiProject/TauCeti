@@ -20,6 +20,9 @@ import TauCeti.RingTheory.Binomial
 /-!
 # Weighted square-root bounds, derivatives and regularity
 
+The remainder after subtracting the tangent to `1 / √(1 + x)` at zero is nonnegative
+and bounded by `x ^ 2` for nonnegative `x`.
+
 This file records a weighted form `|√t - √s| max (√t) (√s) ^ γ ≤ |t - s| ^ ((1 + γ) / 2)` for
 `0 ≤ γ ≤ 1` of the `1/2`-Hölder bound for the square root, the derivatives of `x ↦ √(x² + p)`,
 `t ↦ √(f(t)² + g(t)²)` for `f`, `g` differentiable at the point, `t ↦ √(a + 2 t b + t² c)` at
@@ -62,7 +65,6 @@ square-root bounds, identities and limits that need no `rpow`, `π`, or calculus
   `-((√(1 + r))⁻¹ / (2 (1 + r)))` where `1 + r ≠ 0`.
 * `Real.hasDerivAt_sqrt_div`: the derivative of `y ↦ √(a / y)` wherever `y ≠ 0`.
 * `Real.sqrt_mul_rpow`: `√(c b ^ y) = √c b ^ (y / 2)` for `0 ≤ b`.
-* `Real.image_sqrt_sq_add_sq_Ioi`: `s ↦ √(s² + x²)` maps `(0, ∞)` onto `(|x|, ∞)`.
 * `Real.isBigO_sqrt_one_add_sub`: `√(1 + δ) = 1 + δ / 2 - δ² / 8 + O(δ³)` along a function `δ` that
   tends to `0`.
 * `TauCeti.sqrt_four_div_pi`: `√(4/π) = 2/√π`.
@@ -315,19 +317,6 @@ theorem sqrt_mul_rpow (c : ℝ) {b : ℝ} (hb : 0 ≤ b) (y : ℝ) :
     √(c * b ^ y) = √c * b ^ (y / 2) := by
   rw [sqrt_mul' c (rpow_nonneg hb y), sqrt_eq_rpow (b ^ y), ← rpow_mul hb, mul_one_div]
 
-/-- `s ↦ √(s² + x²)` maps `(0, ∞)` onto `(|x|, ∞)`. -/
-theorem image_sqrt_sq_add_sq_Ioi (x : ℝ) :
-    (fun s : ℝ ↦ √(s ^ 2 + x ^ 2)) '' Set.Ioi 0 = Set.Ioi |x| := by
-  ext r
-  constructor
-  · rintro ⟨s, hs, rfl⟩
-    exact lt_sqrt_of_sq_lt (by rw [sq_abs]; exact lt_add_of_pos_left _ (pow_pos hs 2))
-  · intro hr
-    have hx : 0 < r ^ 2 - x ^ 2 := sub_pos.2 (sq_lt_sq.2 (lt_abs.2 (.inl hr)))
-    refine ⟨√(r ^ 2 - x ^ 2), sqrt_pos.2 hx, ?_⟩
-    dsimp only
-    rw [sq_sqrt hx.le, sub_add_cancel, sqrt_sq ((abs_nonneg x).trans (le_of_lt hr))]
-
 open Asymptotics Filter in
 /-- The Taylor expansion of `√(1 + ·)` at `0` to second order, along a function that tends
 to `0`. It is the case of exponent `1 / 2` of the binomial expansion
@@ -345,6 +334,41 @@ theorem isBigO_sqrt_one_add_sub {α : Type*} {l : Filter α} {δ : α → ℝ}
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, Ring.choose_zero_right,
     Ring.choose_one_right, TauCeti.Ring.choose_two_right]
   ring_nf
+
+/-- An exact expression for the error in the linear approximation to the reciprocal square
+root at one. -/
+theorem one_div_sqrt_one_add_sub_one_add_half_eq {x : ℝ} (hx : -1 < x) :
+    1 / √(1 + x) - 1 + x / 2 =
+      x ^ 2 * ((√(1 + x) + 2) / (2 * √(1 + x) * (√(1 + x) + 1) ^ 2)) := by
+  generalize hy : √(1 + x) = y
+  have : 0 < y := hy ▸ sqrt_pos.2 (by linarith)
+  have hysq : y ^ 2 = 1 + x := hy ▸ sq_sqrt (by linarith)
+  rw [← show y ^ 2 - 1 = x by linarith]
+  field_simp
+  ring
+
+/-- The reciprocal square root lies above its tangent at one on its positive domain. -/
+theorem one_div_sqrt_one_add_sub_one_add_half_nonneg {x : ℝ} (hx : -1 < x) :
+    0 ≤ 1 / √(1 + x) - 1 + x / 2 := by
+  rw [one_div_sqrt_one_add_sub_one_add_half_eq hx]
+  positivity
+
+/-- To the right of one, the error in the linear approximation to the reciprocal square root
+is at most the squared displacement. -/
+theorem one_div_sqrt_one_add_sub_one_add_half_le_sq {x : ℝ} (hx : 0 ≤ x) :
+    1 / √(1 + x) - 1 + x / 2 ≤ x ^ 2 := by
+  rw [one_div_sqrt_one_add_sub_one_add_half_eq (by linarith : -1 < x)]
+  have hy : 1 ≤ √(1 + x) := calc
+    1 = √(1 : ℝ) := sqrt_one.symm
+    _ ≤ √(1 + x) := sqrt_le_sqrt (by linarith)
+  generalize √(1 + x) = y at hy ⊢
+  have : 0 < y := by linarith
+  have hyfour : 4 ≤ (y + 1) ^ 2 := by nlinarith [sq_nonneg (y - 1)]
+  have hmul := mul_le_mul_of_nonneg_left hyfour (show 0 ≤ 2 * y by positivity)
+  have hratio : (y + 2) / (2 * y * (y + 1) ^ 2) ≤ 1 := by
+    apply (div_le_iff₀ (by positivity)).2
+    linarith
+  simpa only [mul_one] using mul_le_mul_of_nonneg_left hratio (sq_nonneg x)
 
 end Real
 

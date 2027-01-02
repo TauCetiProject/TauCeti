@@ -14,6 +14,7 @@ import Mathlib.Order.Preorder.Finite
 import TauCeti.Algebra.DirectSum.Supported
 import TauCeti.Algebra.Group.Conj
 import TauCeti.GroupTheory.Index.Basic
+import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
 # Stability of the component ring of Hurwitz spaces

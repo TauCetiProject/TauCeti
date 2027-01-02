@@ -55,9 +55,9 @@ gives a representation with `constantCoeff Q ≠ 0`
 
 * `MvPowerSeries.isRational_def`, `MvPowerSeries.isRational_iff_exists_ne_zero`: the definition,
   and its form over a domain.
-* `MvPolynomial.isRational_coe`, `MvPowerSeries.IsRational.add`, `MvPowerSeries.IsRational.neg`,
-  `MvPowerSeries.IsRational.mul`, `MvPowerSeries.mem_rationalSubalgebra`: polynomials and ring
-  operations.
+* `MvPolynomial.isRational_coe`, `MvPowerSeries.IsRational.add`, `MvPowerSeries.IsRational.sum`,
+  `MvPowerSeries.IsRational.neg`, `MvPowerSeries.IsRational.mul`,
+  `MvPowerSeries.mem_rationalSubalgebra`: polynomials and ring operations.
 * `MvPowerSeries.isRational_of_constantCoeff_mem_nonZeroDivisors` gives a denominator criterion
   over any commutative semiring.
 * `PowerSeries.IsRational.toMvPowerSeries` embeds rational series over any commutative ring.
@@ -150,6 +150,11 @@ theorem mem_rationalSubalgebra : F ∈ rationalSubalgebra σ R ↔ IsRational F 
 theorem IsRational.add (hF : IsRational F) (hG : IsRational G) : IsRational (F + G) :=
   mem_rationalSubalgebra.mp (add_mem (mem_rationalSubalgebra.mpr hF)
     (mem_rationalSubalgebra.mpr hG))
+
+/-- Finite sums of rational series are rational. -/
+protected theorem IsRational.sum {ι : Type*} {s : Finset ι} {f : ι → MvPowerSeries σ R}
+    (h : ∀ i ∈ s, IsRational (f i)) : IsRational (∑ i ∈ s, f i) :=
+  mem_rationalSubalgebra.mp (sum_mem fun i hi ↦ mem_rationalSubalgebra.mpr (h i hi))
 
 /-- Products of rational series are rational. -/
 theorem IsRational.mul (hF : IsRational F) (hG : IsRational G) : IsRational (F * G) :=

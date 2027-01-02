@@ -26,6 +26,11 @@ projection of the coordinates in `t` (`TauCeti.BiorthogonalAt.subtypeL_comp_trun
 the same norm (`TauCeti.BiorthogonalAt.norm_truncation`). It keeps the terms `a i ⊗ x` with `i ∈ t`
 and deletes the others.
 
+Truncations commute with bounded operators between the coefficient spaces
+(`TauCeti.BiorthogonalAt.compLp_truncation`). Hence their norms on `Lᵖ(μ; E)` are controlled by
+their norms on `Lᵖ(μ; F)` if `E` embeds isomorphically into `F`
+(`TauCeti.BiorthogonalAt.norm_truncation_le_of_antilipschitzWith`).
+
 If arbitrarily large truncations are bounded by one constant on the closed span, then they
 approximate each of its elements (`TauCeti.BiorthogonalAt.eventually_dist_truncation_lt`). The
 truncations of two functions that agree almost everywhere in the ambient space of a compatible
@@ -56,7 +61,7 @@ public section
 noncomputable section
 
 open MeasureTheory ContinuousLinearMap Filter
-open scoped ENNReal ComplexConjugate
+open scoped ENNReal NNReal ComplexConjugate
 
 namespace TauCeti
 
@@ -190,6 +195,17 @@ theorem coeFn_truncation (f : Lp E p μ) :
   filter_upwards [t.eventually_all.2 fun i _ ↦ h.coeFn_coord i] with ω hω
   exact Finset.sum_congr rfl fun i hi ↦ by rw [hω i hi]
 
+/-- The norm of the truncation of `f` to `t` is the `Lᵖ` norm of the sum `∑ i ∈ t, a i • x i` with
+the coefficients `x i = ∫ conj (b i) • f` of `f`. -/
+theorem enorm_truncation_apply_eq_eLpNorm (f : Lp E p μ) :
+    ‖h.truncation E t f‖ₑ =
+      eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • ∫ ω', conj (b i ω') • f ω' ∂μ) p μ := by
+  rw [← ofReal_norm (h.truncation E t f), ← Submodule.norm_coe, ofReal_norm,
+    h.coe_truncation_apply, ← Finset.sum_coe_sort t]
+  simp only [h.coord_def]
+  exact enorm_sum_toSpanSingleton_compLp_toLp (fun i : t ↦ h.memLp_left i)
+    fun i : ι ↦ ∫ ω, conj (b i ω) • f ω ∂μ
+
 /-- A truncation keeps the terms with index in `t` and deletes the others. -/
 @[simp]
 theorem truncation_toSpanSingleton_compLp [DecidableEq ι] (j : ι) (x : E) :
@@ -240,6 +256,25 @@ theorem eventually_dist_truncation_lt (f : firstChaos h.coord E) (M : ℝ) {ε :
   · rintro _ ⟨c, rfl⟩
     exact tendsto_nhds_of_eventually_eq
       ((h.eventually_truncation_synthesis_eq c).filter_mono inf_le_left)
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] [CompleteSpace F]
+
+/-- **Naturality of truncations.** Truncating commutes with applying a bounded linear map
+`T : E →L[𝕜] F` to the values. -/
+theorem compLp_truncation (T : E →L[𝕜] F) (f : Lp E p μ) :
+    T.compLp (h.truncation E t f : Lp E p μ) = h.truncation F t (T.compLp f) := by
+  simpa only [← subtypeL_comp_truncation, comp_apply, Submodule.subtypeL_apply] using
+    compLp_finiteCoordinateOperator (fun i : t ↦ h.coord i)
+      (fun i : t ↦ (h.memLp_right i).toLp (b i)) T f
+
+/-- Bounds for truncations pass to spaces that embed isomorphically: if `T : E →L[𝕜] F` is bounded
+below, with `‖x‖ ≤ B * ‖T x‖`, then the truncation on `Lᵖ(μ; E)` has norm at most `B * ‖T‖` times
+the norm of the truncation on `Lᵖ(μ; F)`. -/
+theorem norm_truncation_le_of_antilipschitzWith {T : E →L[𝕜] F} {B : ℝ≥0}
+    (hT : AntilipschitzWith B T) :
+    ‖h.truncation E t‖ ≤ B * ‖h.truncation F t‖ * ‖T‖ := by
+  rw [h.norm_truncation, h.norm_truncation]
+  exact norm_finiteCoordinateOperator_le_of_antilipschitzWith _ _ hT
 
 end BiorthogonalAt
 
