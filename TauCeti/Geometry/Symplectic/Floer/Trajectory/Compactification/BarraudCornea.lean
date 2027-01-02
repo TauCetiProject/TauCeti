@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DG.Twisted.Invertible
 public import TauCeti.AlgebraicTopology.DGLocalSystem.MooreEvaluation
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactification.LevelPath
 import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.LinearAlgebra.Matrix.Triangular.Inverse
 
 /-!
 # The Barraud–Cornea cocycle of Floer moduli spaces
@@ -57,6 +59,7 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `Tames.autonomousBarraudCorneaCocycle`: this cocycle for an autonomous Hamiltonian and a fixed
   almost complex structure.
 * `floerBarraudCorneaContinuationCocycle`: the continuation cocycle of a homotopy of chain systems.
+* `floerBarraudCorneaInverseContinuationCocycle`: the inverse of this continuation cocycle.
 
 ## Main results
 
@@ -67,6 +70,10 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `floerBarraudCorneaContinuationCocycle_ν_eq_one_of_le`,
   `isUnit_floerBarraudCorneaContinuationCocycle`: the continuation cocycle of a homotopy is
   unitriangular for the order by action, hence invertible.
+* `floerBarraudCorneaInverseContinuationCocycle_ν_eq_one_of_le`: its inverse is unitriangular for
+  the order by action too.
+* `floerBarraudCorneaContinuationCocycle_ν_eq_zero_of_lt`,
+  `floerBarraudCorneaInverseContinuationCocycle_ν_eq_zero_of_lt`: neither of them raises the action.
 * `floerBarraudCorneaContinuationCocycle_refl`, `floerBarraudCorneaContinuationCocycle_trans`: the
   continuation cocycles of the zero homotopy and of a composite of homotopies.
 
@@ -317,6 +324,56 @@ theorem isUnit_floerBarraudCorneaContinuationCocycle (T : S.Homotopy S') :
       contractibleLoopAction ω.val H x)
     fun _ _ ↦ floerBarraudCorneaContinuationCocycle_ν_eq_one_of_le hω hωe hH hHper hJ hJper hJt hJ₀
       hc hnd hdense hθ T
+
+/-- **The inverse of the continuation cocycle of a homotopy of chain systems**, a continuation
+cocycle in the opposite direction. Its matrix is the inverse matrix, which exists by
+`TauCeti.SmoothTwoForm.isUnit_floerBarraudCorneaContinuationCocycle`. -/
+noncomputable abbrev floerBarraudCorneaInverseContinuationCocycle (T : S.Homotopy S') :
+    ContinuationCocycle
+      (floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S')
+      (floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S) :=
+  have hT := isUnit_floerBarraudCorneaContinuationCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd
+    hdense hθ T
+  (floerBarraudCorneaContinuationCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+    T).inverse (loopChain_isDGAlgebra Y y₀ R) ↑hT.unit⁻¹ hT.mul_val_inv hT.val_inv_mul
+
+/-- **The inverse of the continuation cocycle of a homotopy of chain systems is unitriangular for
+the order by action**, like the cocycle itself
+(`TauCeti.SmoothTwoForm.floerBarraudCorneaContinuationCocycle_ν_eq_one_of_le`): its entry from `x`
+to `y` is the Kronecker symbol when the action of `x` is at most that of `y`. -/
+theorem floerBarraudCorneaInverseContinuationCocycle_ν_eq_one_of_le (T : S.Homotopy S')
+    {x y : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1}
+    (hxy : contractibleLoopAction ω.val H x ≤ contractibleLoopAction ω.val H y) :
+    (floerBarraudCorneaInverseContinuationCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+      T).ν x y = (1 : Matrix _ _ (loopChainAlgebra Y y₀ R)) x y := by
+  rw [ContinuationCocycle.inverse_ν]
+  exact Matrix.apply_eq_one_of_mul_eq_one_of_le
+    (fun x : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 ↦
+      contractibleLoopAction ω.val H x)
+    (fun _ _ ↦ floerBarraudCorneaContinuationCocycle_ν_eq_one_of_le hω hωe hH hHper hJ hJper hJt
+      hJ₀ hc hnd hdense hθ T)
+    (isUnit_floerBarraudCorneaContinuationCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+      T).mul_val_inv x y hxy
+
+/-- **The continuation cocycle of a homotopy of chain systems does not raise the action**: its entry
+from `x` to `y` vanishes when the action of `x` is less than that of `y`. -/
+theorem floerBarraudCorneaContinuationCocycle_ν_eq_zero_of_lt (T : S.Homotopy S')
+    {x y : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1}
+    (hxy : contractibleLoopAction ω.val H x < contractibleLoopAction ω.val H y) :
+    (floerBarraudCorneaContinuationCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ T).ν
+      x y = 0 := by
+  rw [floerBarraudCorneaContinuationCocycle_ν_eq_one_of_le hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd
+    hdense hθ T hxy.le, Matrix.one_apply_ne (by rintro rfl; exact hxy.false)]
+
+/-- **The inverse of the continuation cocycle of a homotopy of chain systems does not raise the
+action**: its entry from `x` to `y` vanishes when the action of `x` is less than that of `y`. -/
+theorem floerBarraudCorneaInverseContinuationCocycle_ν_eq_zero_of_lt (T : S.Homotopy S')
+    {x y : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1}
+    (hxy : contractibleLoopAction ω.val H x < contractibleLoopAction ω.val H y) :
+    (floerBarraudCorneaInverseContinuationCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+      T).ν x y = 0 := by
+  rw [floerBarraudCorneaInverseContinuationCocycle_ν_eq_one_of_le hω hωe hH hHper hJ hJper hJt hJ₀
+    hc hnd hdense hθ T hxy.le, Matrix.one_apply_ne (by rintro rfl; exact hxy.false)]
 
 end Continuation
 

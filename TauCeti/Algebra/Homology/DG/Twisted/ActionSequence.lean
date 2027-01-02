@@ -30,7 +30,9 @@ morphism of short exact sequences (`TauCeti.ContinuationCocycle.restrictShortCom
 connecting morphisms of the two long exact sequences commute with the maps induced by `ν`
 (`TauCeti.ContinuationCocycle.restrictShortComplexMap_δ`). These morphisms are functorial: the
 Kronecker cocycle induces the identity (`TauCeti.ContinuationCocycle.restrictShortComplexMap_refl`)
-and composites induce composites (`TauCeti.ContinuationCocycle.restrictShortComplexMap_comp`). The
+and composites induce composites (`TauCeti.ContinuationCocycle.restrictShortComplexMap_comp`). So
+mutually inverse continuation cocycles that preserve the subcomplexes induce an isomorphism of
+short exact sequences (`TauCeti.ContinuationCocycle.restrictShortComplexIso`). The
 restrictions themselves, and their functoriality, are in
 `TauCeti.Algebra.Homology.DG.Twisted.Restrict`.
 
@@ -41,7 +43,9 @@ of action `< a` (`TauCeti.ContinuationCocycle.actionSublevel`) and of action `�
 (`TauCeti.ContinuationCocycle.actionSuperlevel`), and the connecting morphisms commute with these
 maps (`TauCeti.ContinuationCocycle.actionShortComplexMap_δ`). The morphism of a composite at
 levels `a` and `a + δ₁ + δ₂` is the composite of the morphisms at levels `a` and `a + δ₁`
-(`TauCeti.ContinuationCocycle.actionShortComplexMap_comp`). For `δ = 0`, the case of monotone
+(`TauCeti.ContinuationCocycle.actionShortComplexMap_comp`), and mutually inverse continuation
+cocycles that do not raise the action give an isomorphism of the sequences at each level
+(`TauCeti.ContinuationCocycle.actionShortComplexIso`). For `δ = 0`, the case of monotone
 homotopies of Hamiltonians, the long exact sequence between the zero-energy and positive-energy
 parts is therefore natural in the continuation maps along which symplectic homology is the direct
 limit over the slopes. A parametrized cocycle which raises the action by at most `δ` makes the
@@ -197,6 +201,45 @@ theorem restrictShortComplexMap_comp (ν₁ : ContinuationCocycle mP mQ)
       (ν₁.forall_eq_zero_of_compl hν₁ hST₁ hST₂) (ν₂.forall_eq_zero_of_compl hν₂ hST₂ hST₃)
       _)).trans (continuationHom_comp _ _ hM)
 
+/-- **Mutually inverse continuation cocycles that preserve the subcomplexes give an isomorphism of
+short exact sequences.** If `ν₁` and `ν₂` are mutually inverse, `ν₁` never leaves the subcomplexes
+of `S₁` and `S₂`, and `ν₂` never leaves those of `S₂` and `S₁`, then they induce mutually inverse
+isomorphisms between the short exact sequences of the two subcomplexes. In particular their
+restrictions to the subcomplexes and to the quotient complexes are isomorphisms. -/
+noncomputable def restrictShortComplexIso (ν₁ : ContinuationCocycle mP mQ)
+    (ν₂ : ContinuationCocycle mQ mP) (h₁₂ : ν₁.comp h ν₂ = refl h.map_one_eq_zero mP)
+    (h₂₁ : ν₂.comp h ν₁ = refl h.map_one_eq_zero mQ)
+    (hν₁ : ∀ x y, x ∈ S₁ → y ∉ S₂ → ν₁.ν x y = 0) (hν₂ : ∀ x y, x ∈ S₂ → y ∉ S₁ → ν₂.ν x y = 0) :
+    mP.restrictShortComplex hM S₁ T₁ hS₁ hST₁ ≅ mQ.restrictShortComplex hM S₂ T₂ hS₂ hST₂ where
+  hom := ν₁.restrictShortComplexMap h hM S₁ T₁ hS₁ hST₁ S₂ T₂ hS₂ hST₂ hν₁
+  inv := ν₂.restrictShortComplexMap h hM S₂ T₂ hS₂ hST₂ S₁ T₁ hS₁ hST₁ hν₂
+  hom_inv_id := by
+    rw [← restrictShortComplexMap_comp h hM S₁ T₁ hS₁ hST₁ S₂ T₂ hS₂ hST₂ S₁ T₁ hS₁ hST₁ ν₁ ν₂
+      hν₁ hν₂ (ν₁.comp_ν_eq_zero_of_forall_eq_zero h ν₂ hν₁ hν₂)]
+    simp only [h₁₂, restrictShortComplexMap_refl]
+  inv_hom_id := by
+    rw [← restrictShortComplexMap_comp h hM S₂ T₂ hS₂ hST₂ S₁ T₁ hS₁ hST₁ S₂ T₂ hS₂ hST₂ ν₂ ν₁
+      hν₂ hν₁ (ν₂.comp_ν_eq_zero_of_forall_eq_zero h ν₁ hν₂ hν₁)]
+    simp only [h₂₁, restrictShortComplexMap_refl]
+
+@[simp]
+theorem restrictShortComplexIso_hom (ν₁ : ContinuationCocycle mP mQ)
+    (ν₂ : ContinuationCocycle mQ mP) (h₁₂ : ν₁.comp h ν₂ = refl h.map_one_eq_zero mP)
+    (h₂₁ : ν₂.comp h ν₁ = refl h.map_one_eq_zero mQ)
+    (hν₁ : ∀ x y, x ∈ S₁ → y ∉ S₂ → ν₁.ν x y = 0) (hν₂ : ∀ x y, x ∈ S₂ → y ∉ S₁ → ν₂.ν x y = 0) :
+    (restrictShortComplexIso h hM S₁ T₁ hS₁ hST₁ S₂ T₂ hS₂ hST₂ ν₁ ν₂ h₁₂ h₂₁ hν₁ hν₂).hom =
+      ν₁.restrictShortComplexMap h hM S₁ T₁ hS₁ hST₁ S₂ T₂ hS₂ hST₂ hν₁ :=
+  (rfl)
+
+@[simp]
+theorem restrictShortComplexIso_inv (ν₁ : ContinuationCocycle mP mQ)
+    (ν₂ : ContinuationCocycle mQ mP) (h₁₂ : ν₁.comp h ν₂ = refl h.map_one_eq_zero mP)
+    (h₂₁ : ν₂.comp h ν₁ = refl h.map_one_eq_zero mQ)
+    (hν₁ : ∀ x y, x ∈ S₁ → y ∉ S₂ → ν₁.ν x y = 0) (hν₂ : ∀ x y, x ∈ S₂ → y ∉ S₁ → ν₂.ν x y = 0) :
+    (restrictShortComplexIso h hM S₁ T₁ hS₁ hST₁ S₂ T₂ hS₂ hST₂ ν₁ ν₂ h₁₂ h₂₁ hν₁ hν₂).inv =
+      ν₂.restrictShortComplexMap h hM S₂ T₂ hS₂ hST₂ S₁ T₁ hS₁ hST₁ hν₂ :=
+  (rfl)
+
 end ContinuationCocycle
 
 end ShortComplexMapFunctoriality
@@ -269,6 +312,102 @@ theorem actionShortComplexMap_comp {W : Type uP} {indW : W → ℤ} [Fintype W] 
         {x | a + δ + δ₂ ≤ actW x} (mW.m_eq_zero_of_mem_setOf_lt hmW) (fun _ ↦ not_lt.symm) hνν₂ :=
   (restrictShortComplexMap_comp h hM _ _ _ _ _ _ _ _ _ _ _ _ ν ν₂ (ν.ν_eq_zero_of_mem_setOf_lt hν)
     (ν₂.ν_eq_zero_of_mem_setOf_lt hν₂) hνν₂).symm
+
+/-- **Mutually inverse continuation cocycles that do not raise the action give an isomorphism of
+action exact sequences**, at every level `a`. In particular their restrictions to the generators of
+action `< a`, and to those of action `≥ a`, are isomorphisms. -/
+noncomputable def actionShortComplexIso (ν₂ : ContinuationCocycle mQ mP)
+    (h₁₂ : ν.comp h ν₂ = refl h.map_one_eq_zero mP) (h₂₁ : ν₂.comp h ν = refl h.map_one_eq_zero mQ)
+    (hν : ∀ x y, actP x < actQ y → ν.ν x y = 0) (hν₂ : ∀ x y, actQ x < actP y → ν₂.ν x y = 0) :
+    mP.actionShortComplex hmP hM a ≅ mQ.actionShortComplex hmQ hM a :=
+  restrictShortComplexIso h hM _ _ _ _ _ _ _ _ ν ν₂ h₁₂ h₂₁
+    (fun x y hx hy ↦ hν x y (hx.trans_le (not_lt.1 hy)))
+    (fun x y hx hy ↦ hν₂ x y (hx.trans_le (not_lt.1 hy)))
+
+omit [AddCommGroup Γ] [IsOrderedAddMonoid Γ] in
+/-- The isomorphism of action exact sequences is the morphism of short exact sequences of the
+subcomplexes of the generators of action `< a` induced by the continuation cocycle. -/
+theorem actionShortComplexIso_hom (ν₂ : ContinuationCocycle mQ mP)
+    (h₁₂ : ν.comp h ν₂ = refl h.map_one_eq_zero mP) (h₂₁ : ν₂.comp h ν = refl h.map_one_eq_zero mQ)
+    (hν : ∀ x y, actP x < actQ y → ν.ν x y = 0) (hν₂ : ∀ x y, actQ x < actP y → ν₂.ν x y = 0) :
+    (ν.actionShortComplexIso h hM hmP hmQ a ν₂ h₁₂ h₂₁ hν hν₂).hom =
+      ν.restrictShortComplexMap h hM {x | actP x < a} {x | a ≤ actP x}
+        (mP.m_eq_zero_of_mem_setOf_lt hmP) (fun _ ↦ not_lt.symm) {x | actQ x < a}
+        {x | a ≤ actQ x} (mQ.m_eq_zero_of_mem_setOf_lt hmQ) (fun _ ↦ not_lt.symm)
+        fun x y hx hy ↦ hν x y (hx.trans_le (not_lt.1 hy)) :=
+  (rfl)
+
+omit [AddCommGroup Γ] [IsOrderedAddMonoid Γ] in
+/-- On the whole complexes, the isomorphism of action exact sequences is the continuation map. -/
+@[simp]
+theorem actionShortComplexIso_hom_τ₂ (ν₂ : ContinuationCocycle mQ mP)
+    (h₁₂ : ν.comp h ν₂ = refl h.map_one_eq_zero mP) (h₂₁ : ν₂.comp h ν = refl h.map_one_eq_zero mQ)
+    (hν : ∀ x y, actP x < actQ y → ν.ν x y = 0) (hν₂ : ∀ x y, actQ x < actP y → ν₂.ν x y = 0) :
+    (ν.actionShortComplexIso h hM hmP hmQ a ν₂ h₁₂ h₂₁ hν hν₂).hom.τ₂ = ν.continuationHom hM :=
+  (rfl)
+
+omit [AddCommGroup Γ] [IsOrderedAddMonoid Γ] in
+/-- On the whole complexes, the inverse of the isomorphism of action exact sequences is the
+continuation map of the inverse. -/
+@[simp]
+theorem actionShortComplexIso_inv_τ₂ (ν₂ : ContinuationCocycle mQ mP)
+    (h₁₂ : ν.comp h ν₂ = refl h.map_one_eq_zero mP) (h₂₁ : ν₂.comp h ν = refl h.map_one_eq_zero mQ)
+    (hν : ∀ x y, actP x < actQ y → ν.ν x y = 0) (hν₂ : ∀ x y, actQ x < actP y → ν₂.ν x y = 0) :
+    (ν.actionShortComplexIso h hM hmP hmQ a ν₂ h₁₂ h₂₁ hν hν₂).inv.τ₂ = ν₂.continuationHom hM :=
+  (rfl)
+
+omit [AddCommGroup Γ] [IsOrderedAddMonoid Γ] in
+/-- On the subcomplexes of the generators of action `< a`, the isomorphism of action exact sequences
+is the continuation map of the restriction of the continuation cocycle. -/
+@[simp]
+theorem actionShortComplexIso_hom_τ₁ (ν₂ : ContinuationCocycle mQ mP)
+    (h₁₂ : ν.comp h ν₂ = refl h.map_one_eq_zero mP) (h₂₁ : ν₂.comp h ν = refl h.map_one_eq_zero mQ)
+    (hν : ∀ x y, actP x < actQ y → ν.ν x y = 0) (hν₂ : ∀ x y, actQ x < actP y → ν₂.ν x y = 0) :
+    (ν.actionShortComplexIso h hM hmP hmQ a ν₂ h₁₂ h₂₁ hν hν₂).hom.τ₁ =
+      (ν.restrictSubcomplex {x | actP x < a} (mP.m_eq_zero_of_mem_setOf_lt hmP) {x | actQ x < a}
+        (mQ.m_eq_zero_of_mem_setOf_lt hmQ)
+        fun x y hx hy ↦ hν x y (hx.trans_le (not_lt.1 hy))).continuationHom hM :=
+  (rfl)
+
+omit [AddCommGroup Γ] [IsOrderedAddMonoid Γ] in
+/-- On the quotient complexes of the generators of action `≥ a`, the isomorphism of action exact
+sequences is the continuation map of the restriction of the continuation cocycle. -/
+@[simp]
+theorem actionShortComplexIso_hom_τ₃ (ν₂ : ContinuationCocycle mQ mP)
+    (h₁₂ : ν.comp h ν₂ = refl h.map_one_eq_zero mP) (h₂₁ : ν₂.comp h ν = refl h.map_one_eq_zero mQ)
+    (hν : ∀ x y, actP x < actQ y → ν.ν x y = 0) (hν₂ : ∀ x y, actQ x < actP y → ν₂.ν x y = 0) :
+    (ν.actionShortComplexIso h hM hmP hmQ a ν₂ h₁₂ h₂₁ hν hν₂).hom.τ₃ =
+      (ν.restrictQuotient {x | a ≤ actP x} (mP.m_eq_zero_of_notMem_setOf_le hmP) {x | a ≤ actQ x}
+        (mQ.m_eq_zero_of_notMem_setOf_le hmQ)
+        fun x y hx hy ↦ hν x y ((not_le.1 hx).trans_le hy)).continuationHom hM :=
+  (rfl)
+
+omit [AddCommGroup Γ] [IsOrderedAddMonoid Γ] in
+/-- On the subcomplexes of the generators of action `< a`, the inverse of the isomorphism of action
+exact sequences is the continuation map of the restriction of the inverse continuation cocycle. -/
+@[simp]
+theorem actionShortComplexIso_inv_τ₁ (ν₂ : ContinuationCocycle mQ mP)
+    (h₁₂ : ν.comp h ν₂ = refl h.map_one_eq_zero mP) (h₂₁ : ν₂.comp h ν = refl h.map_one_eq_zero mQ)
+    (hν : ∀ x y, actP x < actQ y → ν.ν x y = 0) (hν₂ : ∀ x y, actQ x < actP y → ν₂.ν x y = 0) :
+    (ν.actionShortComplexIso h hM hmP hmQ a ν₂ h₁₂ h₂₁ hν hν₂).inv.τ₁ =
+      (ν₂.restrictSubcomplex {x | actQ x < a} (mQ.m_eq_zero_of_mem_setOf_lt hmQ) {x | actP x < a}
+        (mP.m_eq_zero_of_mem_setOf_lt hmP)
+        fun x y hx hy ↦ hν₂ x y (hx.trans_le (not_lt.1 hy))).continuationHom hM :=
+  (rfl)
+
+omit [AddCommGroup Γ] [IsOrderedAddMonoid Γ] in
+/-- On the quotient complexes of the generators of action `≥ a`, the inverse of the isomorphism of
+action exact sequences is the continuation map of the restriction of the inverse continuation
+cocycle. -/
+@[simp]
+theorem actionShortComplexIso_inv_τ₃ (ν₂ : ContinuationCocycle mQ mP)
+    (h₁₂ : ν.comp h ν₂ = refl h.map_one_eq_zero mP) (h₂₁ : ν₂.comp h ν = refl h.map_one_eq_zero mQ)
+    (hν : ∀ x y, actP x < actQ y → ν.ν x y = 0) (hν₂ : ∀ x y, actQ x < actP y → ν₂.ν x y = 0) :
+    (ν.actionShortComplexIso h hM hmP hmQ a ν₂ h₁₂ h₂₁ hν hν₂).inv.τ₃ =
+      (ν₂.restrictQuotient {x | a ≤ actQ x} (mQ.m_eq_zero_of_notMem_setOf_le hmQ) {x | a ≤ actP x}
+        (mP.m_eq_zero_of_notMem_setOf_le hmP)
+        fun x y hx hy ↦ hν₂ x y ((not_le.1 hx).trans_le hy)).continuationHom hM :=
+  (rfl)
 
 /-- **Naturality of the action long exact sequence.** If the twisted differentials do not raise
 the actions and the continuation cocycle `ν` raises the action by at most `δ`, the connecting

@@ -436,6 +436,13 @@ theorem actionFiltration_le_iSup_Iio (a : ℝ) :
   refine le_iSup_of_le (⟨(act x + a) / 2, by simp only [Set.mem_Iio]; linarith⟩ : Set.Iio a) ?_
   exact le_actionFiltration V act (by linarith)
 
+/-- **The action filtration jumps only at actions**: two levels with no action between them,
+`act x ∉ [a, b)` for every generator `x`, agree. -/
+theorem actionFiltration_eq_of_forall_notMem_Ico {a b : ℝ} (hab : a ≤ b)
+    (hact : ∀ x, act x ∉ Set.Ico a b) : actionFiltration V act a = actionFiltration V act b :=
+  le_antisymm (actionFiltration_mono V act hab) ((actionFiltration_le_iff V act).2 fun x hx ↦
+    le_actionFiltration V act (not_le.1 fun hax ↦ hact x ⟨hax, hx⟩))
+
 /-- At a level below every action the action filtration is zero. -/
 theorem actionFiltration_eq_bot {a : ℝ} (ha : ∀ x, a ≤ act x) : actionFiltration V act a = ⊥ :=
   eq_bot_iff.2 ((actionFiltration_le_iff V act).2 fun x hx ↦ ((ha x).not_gt hx).elim)
