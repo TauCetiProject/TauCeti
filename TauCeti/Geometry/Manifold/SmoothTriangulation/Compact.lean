@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Star.Basic
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Chart.Step
 public import TauCeti.Topology.Triangulable.Vertices
 import Mathlib.Geometry.Manifold.Metrizable
-import TauCeti.Analysis.Convex.SimplicialComplex.Neighborhood
+import TauCeti.Geometry.Manifold.SmoothTriangulation.Chart.Cover
 
 /-!
 # Smooth triangulations of compact manifolds
@@ -96,25 +96,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type u} [TopologicalSpace M] [ChartedSpace H M] {n : WithTop ℕ∞}
   {ℓ : E →L[ℝ] ℝ} {c : ℝ}
 
-/-- **Chart polyhedra.** On a manifold modelled on a closed half-space `{y | c ≤ ℓ y}` of a
-finite-dimensional real normed space, every point `x`, in the interior or on the boundary, has a
-finite geometric complex `P` in the target of the extended chart at `x` whose image under the
-inverse chart is a neighbourhood of `x`. These are the data of one chart step. -/
-private theorem exists_chartPolyhedron [FiniteDimensional ℝ E] (hI : range I = {y | c ≤ ℓ y})
-    (x : M) :
-    ∃ P : Geometry.SimplicialComplex ℝ E, P.faces.Finite ∧
-      P.space ⊆ (extChartAt I x).target ∧ (extChartAt I x).symm '' P.space ∈ 𝓝 x := by
-  obtain ⟨t, ht, htT⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.mp
-    (extChartAt_target_mem_nhdsWithin (I := I) x)
-  have hx : extChartAt I x x ∈ {y | c ≤ ℓ y} :=
-    hI ▸ extChartAt_target_subset_range x (mem_extChartAt_target x)
-  obtain ⟨P, hP, hPx, hPt⟩ := Geometry.SimplicialComplex.exists_finite_space_mem_nhdsWithin_subset
-    hx ht
-  rw [← hI] at hPx hPt
-  refine ⟨P, hP, hPt.trans htT, ?_⟩
-  rw [← map_extChartAt_symm_nhdsWithin_range (I := I) x]
-  exact Filter.image_mem_map hPx
-
 /-- **Embedded complexes around compact sets.** Let `M` be a Hausdorff `Cⁿ` manifold, `1 ≤ n`,
 modelled on a finite-dimensional real normed space, with model range the closed half-space
 `{y | c ≤ ℓ y}`; for `ℓ = 0` and `c = 0` this is a manifold without boundary. Every compact set
@@ -132,7 +113,12 @@ theorem exists_isStarMImmersion_subset_interior_range_of_range_eq [FiniteDimensi
   have : IsManifold I (min n ∞) M := IsManifold.of_le (min_le_left _ _)
   have hn' : 1 ≤ min n ∞ := le_min hn (by exact_mod_cast le_top)
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
-  choose P hP hPt hPx using fun x : M => exists_chartPolyhedron (I := I) hI x
+  have hpoly (x : M) : ∃ P : Geometry.SimplicialComplex ℝ E, P.faces.Finite ∧
+      P.space ⊆ (extChartAt I x).target ∧ (extChartAt I x).symm '' P.space ∈ 𝓝 x := by
+    obtain ⟨P, U, δ, hP, -, -, hPU, hUt, -, -, hx⟩ :=
+      exists_chartPolyhedron_thickening_subset hI (x := x) (O := univ) Filter.univ_mem
+    exact ⟨P, hP, fun y hy => hUt ⟨subset_closure (hPU hy).1, (hPU hy).2⟩, hx⟩
+  choose P hP hPt hPx using hpoly
   -- Compact neighbourhoods `A x` of the points `x`, inside the interiors of the polyhedra.
   have hPi (x : M) : interior ((extChartAt I x).symm '' (P x).space) ∈ 𝓝 x :=
     isOpen_interior.mem_nhds (mem_interior_iff_mem_nhds.mpr (hPx x))
