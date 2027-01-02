@@ -56,10 +56,13 @@ can be written on `κ → S` without tensor products, see
 * `RootPairing.baseChange_pairing`, `RootPairing.baseChange_coroot'_tmul`, and
   `RootPairing.baseChange_root'_tmul`: the pairings and root/coroot forms of the extension on pure
   tensors.
-* `RootPairing.flip_baseChange_coroot'`: the coroot functionals of the extension of the dual pairing
-  are the root functionals of the extension.
+* `RootPairing.toLinearMap_flip_baseChange_apply`, `RootPairing.root'_flip_baseChange` and
+  `RootPairing.flip_baseChange_coroot'`: extension of scalars is compatible with exchanging roots
+  and coroots.
 * `RootPairing.baseChange_reflection_tmul` and `RootPairing.baseChange_coreflection_tmul`: the
   reflections of the extension are the extensions of the reflections of `P`.
+  `RootPairing.range_reflection_baseChange_subset`: an inclusion between the sets of reflections of
+  two root pairings on the same spaces is kept.
 * `RootPairing.tmul_mem_corootKer_flip_baseChange`: if every root kills a coweight `z`, every root
   of the extension kills `a ⊗ z`.
 * `RootPairing.tmul_coroot_reflectionPerm` and `RootPairing.root'_reflectionPerm_baseChange_apply`:
@@ -225,12 +228,35 @@ theorem baseChange_root'_tmul (i : ι) (a : S) (y : N) :
     (P.baseChange S).root' i (a ⊗ₜ y) = a * algebraMap R S (P.root' i y) := by
   simp [root']
 
-/-- The coroot functionals of the extension of the dual pairing are the root functionals of the
-extension. -/
-theorem flip_baseChange_coroot' [Module.Free R M] [Module.Finite R M] (i : ι) :
-    (P.flip.baseChange S).coroot' i = (P.baseChange S).root' i := by
-  ext y
+section Flip
+
+variable [Free R M] [Module.Finite R M]
+
+-- Not `@[simp]`: `simp` already rewrites the pairings of both extensions with
+-- `baseChange_toLinearMap`.
+/-- The pairing of the extension of `P.flip` is that of the extension of `P`, with the arguments
+exchanged. -/
+theorem toLinearMap_flip_baseChange_apply (m : S ⊗[R] M) (n : S ⊗[R] N) :
+    (P.flip.baseChange S).toLinearMap n m = (P.baseChange S).toLinearMap m n := by
+  simpa using (LinearMap.congr_fun₂ (P.toLinearMap.flip_baseChangePairing S) n m).symm
+
+/-- The roots of the extension of `P.flip` are the coroots of the extension of `P`, as linear
+forms. -/
+@[simp]
+theorem root'_flip_baseChange (i : ι) :
+    (P.flip.baseChange S).root' i = (P.baseChange S).coroot' i := by
+  ext
   simp [root']
+
+/-- The coroots of the extension of `P.flip` are the roots of the extension of `P`, as linear
+forms. -/
+@[simp]
+theorem flip_baseChange_coroot' (i : ι) :
+    (P.flip.baseChange S).coroot' i = (P.baseChange S).root' i := by
+  ext
+  simp [root']
+
+end Flip
 
 /-- The Coxeter weights of the extension are those of `P`, mapped to `S`. -/
 @[simp]
@@ -249,6 +275,18 @@ theorem baseChange_reflection_tmul (i : ι) (a : S) (x : M) :
 theorem baseChange_coreflection_tmul (i : ι) (a : S) (y : N) :
     (P.baseChange S).coreflection i (a ⊗ₜ y) = a ⊗ₜ P.coreflection i y := by
   simp [coreflection_apply, tmul_sub, smul_tmul', Algebra.smul_def, mul_comm]
+
+variable {P} in
+/-- **Extension of scalars keeps inclusions between sets of reflections**: if every reflection of
+the root pairing `Q` is a reflection of `P`, the same holds for the extensions. -/
+theorem range_reflection_baseChange_subset {κ : Type*} {Q : RootPairing κ R M N}
+    (h : range Q.reflection ⊆ range P.reflection) :
+    range (Q.baseChange S).reflection ⊆ range (P.baseChange S).reflection := by
+  rintro _ ⟨i, rfl⟩
+  obtain ⟨j, hj⟩ := h ⟨i, rfl⟩
+  refine ⟨j, LinearEquiv.toLinearMap_injective <| AlgebraTensorModule.ext fun a x ↦ ?_⟩
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, baseChange_reflection_tmul,
+    baseChange_reflection_tmul, hj]
 
 variable {P} in
 /-- **Extension of scalars keeps a coweight killed by every root**: if every root kills `z`, every

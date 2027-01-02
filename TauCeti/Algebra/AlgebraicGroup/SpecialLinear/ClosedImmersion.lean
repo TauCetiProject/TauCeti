@@ -36,10 +36,8 @@ variable (R : Type u) [CommRing R] (n : ℕ)
 its matrices, which have size `(closedImmersion R n).dim`, are matrices of size `n` for `rw` and
 `simp`. -/
 noncomputable abbrev closedImmersion :
-    GeneralLinear.ClosedImmersion R (coordinateHopfAlgebra R n) where
-  dim := n
-  coord := (coordinateMap R n).hom
-  surjective := CommHopfAlgCat.mkQuotient_surjective _ _
+    GeneralLinear.ClosedImmersion R (coordinateHopfAlgebra R n) :=
+  .ofHopfIdeal (definingHopfIdeal R n)
 
 variable (A : Type w) [CommRing A] [Algebra R A]
 

@@ -217,41 +217,27 @@ theorem mem_of_norm_intervalRingRestrict_le_one {G : AddSubgroup B}
     (hball : ∀ x : B, ‖x‖ ≤ 1 → x ∈ G)
     (hterm : ∀ (y : B) (α : A) (m n : ℕ), algebraMap O B π ^ m * y = V[n, α] → ‖res y‖ ≤ 1 → y ∈ G)
     {x : B} (hx : ‖res x‖ ≤ 1) : x ∈ G := by
-  -- Up to an element of the unit ball, `x = w / πᵐ` for a bounded vector `w`.
-  obtain ⟨l, hl⟩ := Completion.denseRange_coe.exists_dist_lt x one_pos
-  rw [dist_eq_norm] at hl
-  rw [← sub_add_cancel x l]
-  refine G.add_mem (hball _ hl.le) ?_
-  have hl1 : ‖res l‖ ≤ 1 := by
+  -- Up to an element of the unit ball, `x` is a sum of terms `V ^ i [aᵢ] / πᵐ`.
+  obtain ⟨m, N, a, hxa⟩ := exists_norm_algebraMap_self_pow_mul_sub_sum_lt x one_pos
+  set w : Wᵇ := ∑ i ∈ Finset.range N,
+    (boundedVerschiebung _ _ hπ ^ i) (boundedTeichmuller _ _ hπ (a i)) with hw
+  have hcoeff {i : ℕ} (hi : i ∈ Finset.range N) : (w : W A).coeff i = a i := by
+    simp [hw, coeff_sum_verschiebung_pow_teichmuller, Finset.mem_range.1 hi]
+  have hunit := (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit.pow m
+  choose y hy using fun i ↦ hunit.dvd (a := V[i, a i])
+  have hl : algebraMap O B π ^ m * ∑ i ∈ Finset.range N, y i = algebraMap Wᵇ B w := by
+    rw [hw, map_sum, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ (hy i).symm
+  have hxl : ‖x - ∑ i ∈ Finset.range N, y i‖ ≤ 1 := by
+    rw [← hl, ← mul_sub, norm_algebraMap_self_pow_mul_intervalRing] at hxa
+    exact (lt_of_mul_lt_mul_left hxa (pow_pos hc.1 m).le).le
+  have hl1 : ‖res (∑ i ∈ Finset.range N, y i)‖ ≤ 1 := by
     refine IsUltrametricDist.norm_le_of_norm_sub_le hx ?_
     rw [norm_sub_rev, ← map_sub]
-    exact (norm_intervalRingRestrict_le h₁ h₁₂ h₂ _).trans hl.le
-  obtain ⟨w, m, hw⟩ := exists_algebraMap_self_pow_mul_coe_eq l
-  -- Expand `w = ∑_{i < N} V ^ i [wᵢ] + z` so far that the remainder `z / πᵐ` has norm at most `1`.
-  have hcm := pow_pos hc.1 m
-  obtain ⟨N, hN⟩ : ∃ N, c ^ N * max (gaussNorm f 1 r (w : W A)) (gaussNorm f 1 s (w : W A)) ≤
-      c ^ m := by
-    have h := (tendsto_pow_atTop_nhds_zero_of_lt_one hc.1.le hc.2).mul_const
-      (max (gaussNorm f 1 r (w : W A)) (gaussNorm f 1 s (w : W A)))
-    rw [zero_mul] at h
-    exact (h.eventually_le_const hcm).exists
-  obtain ⟨z, hz, h⟩ := exists_sum_boundedVerschiebung_pow_add_eq _ _ hπ w N
-  obtain ⟨p', hp'⟩ := (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs
-    ).isUnit.exists_right_inv
-  have hdiv (y : B) : algebraMap O B π ^ m * (p' ^ m * y) = y := by
-    rw [← mul_assoc, ← mul_pow, hp', one_pow, one_mul]
-  have hsum : (l : B) = ∑ i ∈ Finset.range N, p' ^ m * V[i, (w : W A).coeff i] +
-      p' ^ m * algebraMap Wᵇ B z := by
-    rw [← Finset.mul_sum, ← mul_add, ← map_sum, ← map_add, hz, ← hw, mul_left_comm, hdiv]
-  rw [hsum]
-  refine G.add_mem (G.sum_mem fun i _ ↦ hterm _ _ m i (hdiv _)
-    (norm_intervalRingRestrict_le_one_of_eq_coeff h₁ h₁₂ h₂ hw hl1 (hdiv _))) (hball _ ?_)
-  refine le_of_mul_le_mul_left ?_ hcm
-  rw [← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs, hdiv,
-    norm_algebraMap_intervalRing, mul_one]
-  refine le_trans ?_ hN
-  rw [mul_max_of_nonneg _ _ (pow_nonneg hc.1.le N)]
-  exact max_le_max (h hc.1.le hc.2.le hr) (h hc.1.le hc.2.le hs)
+    exact (norm_intervalRingRestrict_le h₁ h₁₂ h₂ _).trans hxl
+  rw [← sub_add_cancel x (∑ i ∈ Finset.range N, y i)]
+  exact G.add_mem (hball _ hxl) (G.sum_mem fun i hi ↦ hterm _ _ m i (hy i).symm
+    (norm_intervalRingRestrict_le_one_of_eq_coeff h₁ h₁₂ h₂ hl hl1 (by rw [← hy, hcoeff hi])))
 
 /-- If `f(β) ≤ 1`, then `V ^ n [β] / πⁿ` lies in the unit ball. -/
 private theorem exists_mem_algebraMap_pow_mul_eq {S : Subring B}

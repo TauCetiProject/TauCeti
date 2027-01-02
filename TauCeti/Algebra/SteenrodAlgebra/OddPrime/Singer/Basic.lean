@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.SteenrodAlgebra.OddPrime.Basic
+public import TauCeti.Algebra.SteenrodAlgebra.OddPrime.Augmentation
 public import TauCeti.Algebra.SteenrodAlgebra.Singer.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.SteenrodAlgebra.Singer.Expansion
@@ -52,6 +52,7 @@ is a module over a different algebra; see `TauCeti.Algebra.SteenrodAlgebra.ModTw
   `TauCeti.SingerModule.OddPrime.reducedPower_smul_single_two_mul_add_one`,
   `TauCeti.SingerModule.OddPrime.reducedPower_succ_smul_single_two_mul`: Singer's formulas for the
   action.
+* `TauCeti.SingerModule.OddPrime.reducedPower_smul_single_zmod`: the reduced powers on `R₊(𝔽_p)`.
 * `TauCeti.SingerModule.OddPrime.map_exact`: the Singer construction preserves exact sequences.
 * `TauCeti.SingerModule.OddPrime.augmentation_map`: the augmentation is natural.
 * `TauCeti.SingerModule.OddPrime.exists_mem_ker_augmentation_map_eq`: a surjective map induces a
@@ -532,6 +533,16 @@ theorem reducedPower_smul_single_of_forall {a : M}
           map_zero, smul_zero]
       · rw [hP' j hj, map_zero, map_zero, smul_zero]
     · rfl
+
+/-- **The reduced powers on `R₊(𝔽_p)`**:
+`P^s (t_d ⊗ a) = (⌊d / 2⌋ choose s) t_(d + 2 (p - 1) s) ⊗ a`.
+Here `⌊d / 2⌋` is the exponent of `y` in `t_d`. -/
+@[simp]
+theorem reducedPower_smul_single_zmod (s : ℕ) (d : ℤ) (a : ZMod p) :
+    (reducedPower s : OddPrimeSteenrodAlgebra p) • single d a =
+      Ring.choose (d / 2) s • single (d + 2 * (p - 1) * s) a :=
+  reducedPower_smul_single_of_forall (bockstein_smul_zmod p a)
+    (fun _ hi ↦ reducedPower_smul_zmod p hi.ne' a) s d
 
 /-! ### Coefficients -/
 

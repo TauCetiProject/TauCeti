@@ -70,6 +70,18 @@ theorem exists_isCompact_image_mk_eq {G : Type*} [Group G] [TopologicalSpace G]
   have hKr : K ⊆ range (mk : G → G ⧸ H) := fun x _ ↦ mk_surjective x
   exact isOpenMap_coe.exists_isCompact_image_eq continuous_mk hK hKc hKr
 
+/-- Let `H` be an open subgroup that contains the subgroup `N`. Only finitely many cosets of `H`
+have their chosen representative in a given compact subset of `G ⧸ N`. -/
+@[to_additive /-- Let `H` be an open additive subgroup that contains the additive subgroup `N`. Only
+finitely many cosets of `H` have their chosen representative in a given compact subset of
+`G ⧸ N`. -/]
+theorem finite_setOf_mk_out_mem {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] {N : Subgroup G} (H : OpenSubgroup G) (hN : N ≤ H)
+    {C : Set (G ⧸ N)} (hC : IsCompact C) :
+    {x : G ⧸ (H : Subgroup G) | (x.out : G ⧸ N) ∈ C}.Finite :=
+  (hC.image (Subgroup.continuous_quotientMapOfLE hN)).finite_of_discrete.subset fun x hx ↦
+    ⟨_, hx, by simp⟩
+
 /-- In a compact group, the image of a closed subgroup in the quotient by a closed normal subgroup
 is closed, because the projection is a closed map. -/
 @[to_additive /-- In a compact additive group, the image of a closed additive subgroup in the

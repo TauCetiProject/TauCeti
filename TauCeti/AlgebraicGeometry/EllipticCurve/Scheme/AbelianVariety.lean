@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Iso
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Product
+public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.GroupLaw
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Integral
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth.Basic
@@ -33,6 +34,9 @@ with the construction: for a field extension `L / K`, the abelian variety of the
 ## Main definitions
 
 * `WeierstrassCurve.toAbelianVariety`: the abelian variety of an elliptic curve over a field.
+* `WeierstrassCurve.projModelOverIsoToAbelianVariety`: the identification over `Spec K` of the
+  projective model of `W` with the scheme underlying `W.toAbelianVariety`, sending the origin to
+  the unit.
 * `WeierstrassCurve.toAbelianVarietyBaseChangeIso`: the isomorphism of abelian varieties over `L`
   between `(W.map (algebraMap K L)).toAbelianVariety` and `W.toAbelianVariety.baseChange L`.
 
@@ -86,6 +90,39 @@ theorem toAbelianVariety_one :
       η[Over.mk W.projModelOver] :=
   @AbelianVariety.ofGeometricallyIntegral_one K _ (Over.mk W.projModelOver) _
     W.isProper_projModelOver W.geometricallyIntegral_projModelOver
+
+/-- The identity morphism on the projective model of the elliptic curve `W`, viewed as an
+identification over `Spec K` with the scheme underlying `W.toAbelianVariety`. -/
+noncomputable def projModelOverIsoToAbelianVariety :
+    Over.mk (W.projModel ↘ Spec (.of K)) ≅ W.toAbelianVariety.toOver :=
+  eqToIso <| by
+    rw [W.toAbelianVariety_toOver]
+    exact congrArg Over.mk W.over_projModel.symm
+
+/-- For an elliptic Weierstrass curve `W` over a field `K`, the identification of its projective
+model with the scheme underlying `W.toAbelianVariety` is the transport along the equality of
+these schemes. -/
+@[simp]
+theorem projModelOverIsoToAbelianVariety_hom_left : (W.projModelOverIsoToAbelianVariety.hom).left =
+    eqToHom (congrArg Over.left (congrArg Over.mk W.over_projModel.symm) |>.trans
+      W.toAbelianVariety_toScheme.symm) := by
+  simp [projModelOverIsoToAbelianVariety, Over.eqToHom_left]
+
+/-- For an elliptic Weierstrass curve `W` over a field `K`, the origin of the projective model is
+sent to the identity of `W.toAbelianVariety`. -/
+theorem basePoint_comp_projModelOverIsoToAbelianVariety_hom :
+    basePoint W.projModelZero_over (𝟙_ (Over (Spec (.of K)))) ≫
+        W.projModelOverIsoToAbelianVariety.hom =
+      η[W.toAbelianVariety.toOver] := by
+  apply Over.OverMorphism.ext
+  rw [Over.comp_left, projModelOverIsoToAbelianVariety_hom_left, basePoint_left,
+    Over.tensorUnit_hom, Category.assoc]
+  -- Crosses the definitional equality (𝟙_ (Over (Spec (.of K)))).left = Spec (.of K).
+  erw [Category.id_comp]
+  have hone := congrArg Over.Hom.left W.toAbelianVariety_one
+  simp only [Over.comp_left, Over.eqToHom_left] at hone
+  rw [one_projModelOver_left] at hone
+  rw [← hone, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
 
 /-- The multiplication of the abelian variety of `W` is the multiplication of the group scheme
 `projModel W`, the addition morphism (`WeierstrassCurve.mul_projModelOver_left`). -/
