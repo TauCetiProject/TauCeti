@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Embedding
 public import Mathlib.Analysis.Normed.Operator.Extend
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -51,7 +52,9 @@ are unique, a vanishing image forces a vanishing gradient, so the map is injecti
 
 * `TauCeti.d1p0Submodule` and `TauCeti.D1p0`: the space `D^{1,p}_0(Ω)`, complete for the
   gradient norm, with the dense linear map `TauCeti.D1p0.ofTestFunctionₗ` from the test
-  functions (`TauCeti.D1p0.denseRange_ofTestFunctionₗ`, `TauCeti.D1p0.norm_ofTestFunctionₗ`).
+  functions (`TauCeti.D1p0.denseRange_ofTestFunctionₗ`, `TauCeti.D1p0.norm_ofTestFunctionₗ`),
+  injective in positive dimension for a measure of full support
+  (`TauCeti.D1p0.ofTestFunctionₗ_injective`).
 * `TauCeti.mapsTo_d1p0Submodule` and `TauCeti.D1p0.ofLpEquiv`: a linear isometric equivalence of
   `Lᵖ(Ω, E)` that maps test-function gradients to test-function gradients, as does its inverse,
   restricts to `D^{1,p}_0(Ω)`. Translations and dilations of the whole space act this way.
@@ -136,8 +139,8 @@ instance : CompleteSpace (D1p0 mu Omega p) :=
   (d1p0Submodule mu Omega p).isClosed.completeSpace_coe
 
 /-- **The test functions inside `D^{1,p}_0(Ω)`**: the dense linear map sending `φ ∈ C_c^∞(Ω)` to
-its gradient `∇φ`. It is injective when the gradient seminorm is a norm, for instance when `mu`
-has full support and `E` has positive dimension. -/
+its gradient `∇φ`. It is injective when `mu` has full support and `E` has positive dimension
+(`TauCeti.D1p0.ofTestFunctionₗ_injective`). -/
 def D1p0.ofTestFunctionₗ (mu : Measure E) [IsFiniteMeasureOnCompacts mu] (Omega : Opens E)
     (p : ENNReal) [Fact (1 ≤ p)] : 𝓓(Omega, ℝ) →ₗ[ℝ] D1p0 mu Omega p where
   toFun phi := ⟨gradientTestFunctionLp p phi,
@@ -173,6 +176,29 @@ theorem D1p0.norm_ofTestFunctionₗ (phi : 𝓓(Omega, ℝ)) :
     ‖D1p0.ofTestFunctionₗ mu Omega p phi‖ = (eLpNorm (fderiv ℝ (phi : E → ℝ)) p mu).toReal := by
   rw [← Submodule.norm_coe, D1p0.coe_ofTestFunctionₗ, ← toReal_eNorm,
     enorm_gradientTestFunctionLp_eq_eLpNorm_fderiv]
+
+/-- **A test function is determined by its gradient**: when `mu` has full support and `E` has
+positive dimension, the map sending a test function to its gradient in `D^{1,p}_0(Ω)` is
+injective. -/
+theorem D1p0.ofTestFunctionₗ_injective [mu.IsOpenPosMeasure] [Nontrivial E] :
+    Function.Injective (D1p0.ofTestFunctionₗ mu Omega p) := by
+  refine (injective_iff_map_eq_zero _).2 fun phi h => ?_
+  have hLp : gradientTestFunctionLp (mu := mu) p phi = 0 := by
+    rw [← D1p0.coe_ofTestFunctionₗ, h, ZeroMemClass.coe_zero]
+  have hae : ∇ (phi : E → ℝ) =ᵐ[mu.restrict Omega] 0 :=
+    (Filter.EventuallyEq.symm (gradientTestFunctionLp_apply_ae p phi)).trans
+      (Lp.eq_zero_iff_ae_eq_zero.1 hLp)
+  -- The gradient vanishes on `Ω` by continuity, and off `Ω` because of the support.
+  have hgrad (x : E) : ∇ (phi : E → ℝ) x = 0 := by
+    by_cases hx : x ∈ Omega
+    · exact Measure.eqOn_open_of_ae_eq hae Omega.isOpen
+        (continuous_gradient_testFunction phi).continuousOn continuousOn_const hx
+    · exact Function.notMem_support.1 fun h => hx (support_gradient_testFunction_subset phi h)
+  obtain ⟨v, hv⟩ := exists_ne (0 : E)
+  ext x
+  refine phi.hasCompactSupport.eq_zero_of_fderiv_apply_eq_zero (𝕂 := ℝ)
+    (phi.contDiff.differentiable (by simp)) hv (fun w => ?_) x
+  rw [← inner_gradient_left, hgrad, inner_zero_left]
 
 /-- The test functions are dense in `D^{1,p}_0(Ω)`. -/
 theorem D1p0.denseRange_ofTestFunctionₗ : DenseRange (D1p0.ofTestFunctionₗ mu Omega p) := by
