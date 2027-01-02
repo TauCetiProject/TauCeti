@@ -45,6 +45,7 @@ local notation "𝐞" => EuclideanSpace.basisFun (Fin 4) ℝ
 /-- The solution `(1 + 16 s)^(-1/2)` of `f' = -8 f³`. -/
 def amplitude (s : ℝ) : ℝ := (√(1 + 16 * s))⁻¹
 
+/-- The amplitude is `(1 + 16 s)^(-1/2)`. -/
 theorem amplitude_def (s : ℝ) : amplitude s = (√(1 + 16 * s))⁻¹ :=
   (rfl)
 
@@ -79,6 +80,7 @@ def spatiallyConstantConnection (T : ℝ⁴ →L[ℝ] 𝔸) (z : ℝ × ℝ⁴) 
 
 variable {s : ℝ} (T : ℝ⁴ →L[ℝ] 𝔸) (x u v w : ℝ⁴)
 
+/-- The value of the connection on a space-time vector `(a, v)`. -/
 @[simp]
 theorem spatiallyConstantConnection_apply (z : ℝ × ℝ⁴) (a : ℝ) :
     spatiallyConstantConnection T z (a, v) = amplitude z.1 • T v := by
@@ -199,6 +201,7 @@ def quaternionForm : ℝ⁴ →L[ℝ] ℍ :=
     (EuclideanSpace.proj 1).smulRight (⟨0, 0, 1, 0⟩ : ℍ) +
       (EuclideanSpace.proj 2).smulRight (⟨0, 0, 0, 1⟩ : ℍ)
 
+/-- The value of the one-form on a vector, as a quaternion. -/
 @[simp]
 theorem quaternionForm_apply (v : ℝ⁴) : quaternionForm v = ⟨0, v 0, v 1, v 2⟩ := by
   ext <;> simp [quaternionForm]

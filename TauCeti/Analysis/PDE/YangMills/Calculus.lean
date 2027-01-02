@@ -25,7 +25,8 @@ pulled back connection being `(φ^* A)_v = A_{∂ᵥφ}`.
 * `TauCeti.connectionCovariantDerivative_lie`: `D_v[B, C] = [D_vB, C] + [B, D_vC]`.
 * `ContDiffAt.connectionCovariantDerivative`, `ContDiffAt.connectionCurvature`: regularity.
 * `TauCeti.connectionCurvature_apply_eq_fderiv_sub`: `F_{vw} = ∂ᵥA_w - D_wA_v`.
-* `TauCeti.connectionCurvature_apply_of_eventually_eq_zero`: `F_{uv} = ∂ᵤA_v` if `A_u = 0`.
+* `TauCeti.connectionCurvature_apply_of_eventually_eq_zero`: `F_{uv} = ∂ᵤA_v` if `A_u = 0`
+  near the point.
 * `TauCeti.connectionCovariantDerivative_pullback`, `TauCeti.connectionCurvature_pullback`:
   naturality under pullback, with the affine cases
   `TauCeti.connectionCovariantDerivative_comp_affine` and `TauCeti.connectionCurvature_comp_affine`.
@@ -53,12 +54,14 @@ variable {A A' : E → E →L[𝕜] 𝔸} {B C : E → 𝔸} {x : E}
 
 /-! ### Linearity and the Leibniz rule -/
 
+/-- The covariant derivative of the zero function vanishes. -/
 @[simp]
 theorem connectionCovariantDerivative_zero :
     connectionCovariantDerivative 𝕜 A (fun _ ↦ 0) x = 0 := by
   ext v
   simp [Ring.lie_def]
 
+/-- The covariant derivative commutes with negation. -/
 @[simp]
 theorem connectionCovariantDerivative_neg :
     connectionCovariantDerivative 𝕜 A (fun y ↦ -B y) x =
@@ -67,6 +70,7 @@ theorem connectionCovariantDerivative_neg :
   simp only [connectionCovariantDerivative_apply, fderiv_fun_neg, neg_apply, Ring.lie_def]
   noncomm_ring
 
+/-- The covariant derivative is additive on differentiable functions. -/
 theorem connectionCovariantDerivative_add (hB : DifferentiableAt 𝕜 B x)
     (hC : DifferentiableAt 𝕜 C x) :
     connectionCovariantDerivative 𝕜 A (fun y ↦ B y + C y) x =
@@ -75,6 +79,7 @@ theorem connectionCovariantDerivative_add (hB : DifferentiableAt 𝕜 B x)
   simp only [connectionCovariantDerivative_apply, fderiv_fun_add hB hC, add_apply, Ring.lie_def]
   noncomm_ring
 
+/-- The covariant derivative of a difference of differentiable functions. -/
 theorem connectionCovariantDerivative_sub (hB : DifferentiableAt 𝕜 B x)
     (hC : DifferentiableAt 𝕜 C x) :
     connectionCovariantDerivative 𝕜 A (fun y ↦ B y - C y) x =
@@ -82,6 +87,7 @@ theorem connectionCovariantDerivative_sub (hB : DifferentiableAt 𝕜 B x)
   simp only [sub_eq_add_neg, connectionCovariantDerivative_add hB hC.fun_neg,
     connectionCovariantDerivative_neg]
 
+/-- The covariant derivative commutes with multiplication by constants. -/
 @[simp]
 theorem connectionCovariantDerivative_const_smul (c : 𝕜) :
     connectionCovariantDerivative 𝕜 A (fun y ↦ c • B y) x =
@@ -91,6 +97,7 @@ theorem connectionCovariantDerivative_const_smul (c : 𝕜) :
     congrFun (fderiv_const_smul_field (𝕜 := 𝕜) (f := B) c) x
   simp [h, Ring.lie_def, smul_sub]
 
+/-- The covariant derivative of a finite sum of differentiable functions. -/
 theorem connectionCovariantDerivative_sum {κ : Type*} {s : Finset κ} {B : κ → E → 𝔸}
     (hB : ∀ i ∈ s, DifferentiableAt 𝕜 (B i) x) :
     connectionCovariantDerivative 𝕜 A (fun y ↦ ∑ i ∈ s, B i y) x =
@@ -98,7 +105,8 @@ theorem connectionCovariantDerivative_sum {κ : Type*} {s : Finset κ} {B : κ �
   ext v
   simp [fderiv_fun_sum hB, Ring.lie_def, Finset.mul_sum, Finset.sum_mul, Finset.sum_add_distrib]
 
-/-- **The Leibniz rule for commutators**: `D_v[B, C] = [D_vB, C] + [B, D_vC]`. -/
+/-- **The Leibniz rule for commutators** of differentiable functions:
+`D_v[B, C] = [D_vB, C] + [B, D_vC]`. -/
 theorem connectionCovariantDerivative_lie (hB : DifferentiableAt 𝕜 B x)
     (hC : DifferentiableAt 𝕜 C x) (v : E) :
     connectionCovariantDerivative 𝕜 A (fun y ↦ ⁅B y, C y⁆) x v =
@@ -112,7 +120,8 @@ theorem connectionCovariantDerivative_lie (hB : DifferentiableAt 𝕜 B x)
     MulOpposite.unop_op]
   noncomm_ring
 
-/-- The curvature in terms of one covariant derivative: `F_{vw} = ∂ᵥA_w - D_wA_v`. -/
+/-- The curvature of a differentiable connection in terms of one covariant derivative:
+`F_{vw} = ∂ᵥA_w - D_wA_v`. -/
 theorem connectionCurvature_apply_eq_fderiv_sub (hA : DifferentiableAt 𝕜 A x) (v w : E) :
     connectionCurvature 𝕜 A x v w =
       fderiv 𝕜 A x v w - connectionCovariantDerivative 𝕜 A (fun y ↦ A y v) x w := by
@@ -120,7 +129,7 @@ theorem connectionCurvature_apply_eq_fderiv_sub (hA : DifferentiableAt 𝕜 A x)
     fderiv_clm_apply_const_apply hA, Ring.lie_def, Ring.lie_def]
   noncomm_ring
 
-/-- If `A_u = 0` near a point, then `F_{uv} = ∂ᵤA_v` there. -/
+/-- If `A` is differentiable at `x` and `A_u = 0` near `x`, then `F_{uv} = ∂ᵤA_v` at `x`. -/
 theorem connectionCurvature_apply_of_eventually_eq_zero (hA : DifferentiableAt 𝕜 A x) {u : E}
     (hu : ∀ᶠ y in 𝓝 x, A y u = 0) (v : E) :
     connectionCurvature 𝕜 A x u v = fderiv 𝕜 A x u v := by
@@ -201,8 +210,9 @@ theorem _root_.ContDiffAt.connectionCurvature_apply {m n : ℕ∞ω} (hA : ContD
 
 /-! ### Naturality under pullback -/
 
-/-- **Naturality of the covariant derivative**: for a map `φ`, the covariant derivative of `B ∘ φ`
-for the pulled back connection `φ^* A` is the pullback of the covariant derivative of `B`. -/
+/-- **Naturality of the covariant derivative**: for a map `φ` differentiable at `z` and a function
+`B` differentiable at `φ z`, the covariant derivative of `B ∘ φ` for the pulled back connection
+`φ^* A` is the pullback of the covariant derivative of `B`. -/
 theorem connectionCovariantDerivative_pullback {φ : E' → E} {z : E'}
     (hφ : DifferentiableAt 𝕜 φ z) (hB : DifferentiableAt 𝕜 B (φ z)) :
     connectionCovariantDerivative 𝕜 (fun y ↦ A (φ y) ∘L fderiv 𝕜 φ y) (fun y ↦ B (φ y)) z =
@@ -210,8 +220,9 @@ theorem connectionCovariantDerivative_pullback {φ : E' → E} {z : E'}
   ext v
   simp [fderiv_fun_comp z hB hφ]
 
-/-- **Naturality of the curvature**: the curvature of the pulled back connection `φ^* A` is the
-pullback of the curvature of `A`, `F[φ^* A]_{vw} = F[A]_{∂ᵥφ ∂_wφ}`. -/
+/-- **Naturality of the curvature**: if `φ` is of class `minSmoothness 𝕜 2` at `z` and `A` is
+differentiable at `φ z`, the curvature of the pulled back connection `φ^* A` is the pullback of the
+curvature of `A`, `F[φ^* A]_{vw} = F[A]_{∂ᵥφ ∂_wφ}`. -/
 theorem connectionCurvature_pullback {n : ℕ∞ω} {φ : E' → E} {z : E'} (hφ : ContDiffAt 𝕜 n φ z)
     (hn : minSmoothness 𝕜 2 ≤ n) (hA : DifferentiableAt 𝕜 A (φ z)) (v w : E') :
     connectionCurvature 𝕜 (fun y ↦ A (φ y) ∘L fderiv 𝕜 φ y) z v w =
@@ -228,9 +239,10 @@ section Affine
 
 variable (L : E' →L[𝕜] E) (b : E) {z : E'}
 
-/-- **Naturality of the covariant derivative under affine maps.** For the affine map `φ z = L z + b`
-and the pulled back connection `φ^* A`, the covariant derivative of `B ∘ φ` is that of `B` at `φ z`,
-evaluated on the images of the vectors under `L`. -/
+/-- **Naturality of the covariant derivative under affine maps.** For the affine map
+`φ z = L z + b`, the pulled back connection `φ^* A` and a function `B` differentiable at `φ z`, the
+covariant derivative of `B ∘ φ` is that of `B` at `φ z`, evaluated on the images of the vectors
+under `L`. -/
 theorem connectionCovariantDerivative_comp_affine (hB : DifferentiableAt 𝕜 B (L z + b))
     (v : E') :
     connectionCovariantDerivative 𝕜 (fun y ↦ A (L y + b) ∘L L) (fun y ↦ B (L y + b)) z v =
@@ -240,8 +252,9 @@ theorem connectionCovariantDerivative_comp_affine (hB : DifferentiableAt 𝕜 B 
   simp only [(hφ _).fderiv] at h
   rw [h, comp_apply]
 
-/-- **Naturality of the curvature under affine maps.** The curvature of the pullback `φ^* A` under
-`φ z = L z + b` is `F[A]` at `φ z`, evaluated on the images of the vectors under `L`. -/
+/-- **Naturality of the curvature under affine maps.** If `A` is differentiable at `φ z`, where
+`φ z = L z + b`, the curvature of the pullback `φ^* A` is `F[A]` at `φ z`, evaluated on the images
+of the vectors under `L`. -/
 theorem connectionCurvature_comp_affine (hA : DifferentiableAt 𝕜 A (L z + b)) (v w : E') :
     connectionCurvature 𝕜 (fun y ↦ A (L y + b) ∘L L) z v w =
       connectionCurvature 𝕜 A (L z + b) (L v) (L w) := by

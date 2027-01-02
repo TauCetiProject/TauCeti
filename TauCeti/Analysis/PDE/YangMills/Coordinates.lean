@@ -106,6 +106,7 @@ def potentialOneForm (A : EuclideanSpace ℝ ι → ι → 𝔸) (y : EuclideanS
   ∑ j, (EuclideanSpace.proj j : EuclideanSpace ℝ ι →L[ℝ] ℝ).smulRight (A y j)
 
 omit [DecidableEq ι] in
+/-- The value of the one-form of a potential on a vector. -/
 theorem potentialOneForm_apply (A : EuclideanSpace ℝ ι → ι → 𝔸) (y v : EuclideanSpace ℝ ι) :
     potentialOneForm A y v = ∑ j, v j • A y j := by
   simp [potentialOneForm]
@@ -145,8 +146,8 @@ theorem covDeriv_eq_connectionCovariantDerivative (A : EuclideanSpace ℝ ι →
   rw [connectionCovariantDerivative_apply, potentialOneForm_apply_single, Ring.lie_def,
     covDeriv_def, partialDeriv_def]
 
-/-- The coordinate curvature `F_{jk}` is the curvature of the one-form of the potential on the
-`j`-th and `k`-th standard basis vectors. -/
+/-- Where the potential is differentiable, the coordinate curvature `F_{jk}` is the curvature of the
+one-form of the potential on the `j`-th and `k`-th standard basis vectors. -/
 theorem ymCurvature_eq_connectionCurvature {A : EuclideanSpace ℝ ι → ι → 𝔸}
     {y : EuclideanSpace ℝ ι} (hA : DifferentiableAt ℝ A y) (j k : ι) :
     ymCurvature A y j k = connectionCurvature ℝ (potentialOneForm A) y (EuclideanSpace.single j 1)

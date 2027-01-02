@@ -21,8 +21,9 @@ In the **local caloric gauge** `A_s = 0`:
 
 * the flow is `∂_sA_i = D^ℓD_ℓA_i - D^ℓ∂_iA_ℓ`, and the divergence of `A` satisfies
   `∂_s∂^ℓA_ℓ = -[A^k, D^ℓF_{ℓk}]`;
-* for `B_s = 0` the linearised flow is `∂_sB_i = D^ℓ(D_ℓB_i - D_iB_ℓ) + [B^ℓ, F_{ℓi}]`, and the
-  condition `B_s = 0` is preserved by `B ↦ B - D C` for a function `C` of the space variable only;
+* for `B_s = 0` the linearised flow is `∂_sB_i = D^ℓ(D_ℓB_i - D_iB_ℓ) + [B^ℓ, F_{ℓi}]`; around a
+  covariant flow `A`, its solutions with `B_s = 0` are preserved by `B ↦ B - D C` for a `C³`
+  function `C` of the space variable only, if `B - D C` is smooth;
 * the components of a dynamic flow satisfy `∂_sA_0 = D^ℓF_{ℓ0}` and
   `∂_sF_{0j} - D^ℓD_ℓF_{0j} = 2 ∑ ℓ, [F_{jℓ}, F_{0ℓ}]`.
 
@@ -96,7 +97,7 @@ namespace IsYangMillsHeatFlowOn
 
 variable {U : Set W} {σ : W} {e : ι → W} {A : W → W →L[ℝ] 𝔸} {z : W}
 
-/-- **A flow with `A_σ = 0`** solves `∂_σA_v = D^ℓF_{ℓv}` for every vector `v`. -/
+/-- **A flow with `A_σ = 0` in the interior** solves `∂_σA_v = D^ℓF_{ℓv}` for every vector `v`. -/
 theorem fderiv_apply_of_localCaloric (h : IsYangMillsHeatFlowOn U σ e A) (hz : z ∈ interior U)
     (hσ : ∀ y ∈ interior U, A y σ = 0) (v : W) :
     fderiv ℝ A z σ v = curvatureDivergence e A z v := by
@@ -104,7 +105,7 @@ theorem fderiv_apply_of_localCaloric (h : IsYangMillsHeatFlowOn U σ e A) (hz : 
     ((h.contDiffAt hz).differentiableAt (by simp))
     (by filter_upwards [isOpen_interior.mem_nhds hz] with y hy using hσ y hy)]
 
-/-- **The divergence of a flow with `A_σ = 0`**: `∂_σ∂^ℓA_ℓ = -[A^k, D^ℓF_{ℓk}]`. -/
+/-- **The divergence of a flow with `A_σ = 0` in the interior**: `∂_σ∂^ℓA_ℓ = -[A^k, D^ℓF_{ℓk}]`. -/
 theorem fderiv_sum_fderiv_of_localCaloric (h : IsYangMillsHeatFlowOn U σ e A)
     (hz : z ∈ interior U) (hσ : ∀ y ∈ interior U, A y σ = 0) :
     fderiv ℝ (fun y ↦ ∑ ℓ, fderiv ℝ A y (e ℓ) (e ℓ)) z σ =
@@ -119,7 +120,7 @@ theorem fderiv_sum_fderiv_of_localCaloric (h : IsYangMillsHeatFlowOn U σ e A)
       using h.fderiv_apply_of_localCaloric hy hσ _
   rw [hev.fderiv_eq, connectionCovariantDerivative_apply]
 
-/-- **The curvature of a flow with `A_σ = 0`** solves
+/-- **The curvature of a flow** solves, at the interior points where `A_σ = 0`,
 `∂_σF_{vw} = D^ℓD_ℓF_{vw} - 2 ∑ ℓ, [F_{vℓ}, F_{wℓ}]` for all vectors `v` and `w`. -/
 theorem fderiv_connectionCurvature_of_localCaloric (h : IsYangMillsHeatFlowOn U σ e A)
     (hz : z ∈ interior U) (hσ : A z σ = 0) (v w : W) :
@@ -147,8 +148,9 @@ private theorem contDiffAt_of_interior (hA : ContDiffOn ℝ ∞ A (J ×ˢ univ))
     (hs : s ∈ interior J) (x : E) : ContDiffAt ℝ 2 A (s, x) :=
   (hA.contDiffAt (prod_mem_nhds (mem_interior_iff_mem_nhds.1 hs) univ_mem)).of_le (by norm_cast)
 
-/-- **The flow in the local caloric gauge.** A connection with `A_s = 0` is a covariant Yang–Mills
-heat flow exactly when `∂_sA_i = D^ℓD_ℓA_i - D^ℓ∂_iA_ℓ`. -/
+/-- **The flow in the local caloric gauge.** A connection, smooth on `J × E`, with `A_s = 0` at the
+interior times is a covariant Yang–Mills heat flow exactly when `∂_sA_i = D^ℓD_ℓA_i - D^ℓ∂_iA_ℓ` at
+the interior times. -/
 theorem isCovariantYangMillsHeatFlow_iff_of_localCaloric (b : OrthonormalBasis ι ℝ E)
     (hA : ContDiffOn ℝ ∞ A (J ×ˢ univ)) (h0 : ∀ z ∈ interior J ×ˢ univ, A z (1, 0) = 0) :
     IsCovariantYangMillsHeatFlow J A ↔ ∀ s ∈ interior J, ∀ x v : E,
@@ -163,7 +165,7 @@ theorem isCovariantYangMillsHeatFlow_iff_of_localCaloric (b : OrthonormalBasis �
     (eventually_of_forall_interior h0 hs x), curvatureDivergence_eq_connectionLaplacian_sub hz]
 
 /-- **The divergence in the local caloric gauge**: `∂_s∂^ℓA_ℓ = -[A^k, D^ℓF_{ℓk}]` for a covariant
-Yang–Mills heat flow with `A_s = 0`. -/
+Yang–Mills heat flow with `A_s = 0` at the interior times. -/
 theorem IsCovariantYangMillsHeatFlow.fderiv_sum_fderiv_of_localCaloric
     (h : IsCovariantYangMillsHeatFlow J A) (b : OrthonormalBasis ι ℝ E)
     (h0 : ∀ z ∈ interior J ×ˢ univ, A z (1, 0) = 0) {s : ℝ} (hs : s ∈ interior J) (x : E) :
@@ -172,8 +174,9 @@ theorem IsCovariantYangMillsHeatFlow.fderiv_sum_fderiv_of_localCaloric
   ((isCovariantYangMillsHeatFlow_iff b).1 h).fderiv_sum_fderiv_of_localCaloric
     (by simpa [interior_prod_eq] using hs) (by simpa [interior_prod_eq] using h0)
 
-/-- **The flow in the de Turck gauge.** A connection with `A_s = ∂^ℓA_ℓ` is a covariant Yang–Mills
-heat flow exactly when `∂_sA_j - D^ℓD_ℓA_j = [A_j, ∂^kA_k] - [A^k, ∂_jA_k]`. -/
+/-- **The flow in the de Turck gauge.** A connection, smooth on `J × E`, with `A_s = ∂^ℓA_ℓ` at the
+interior times is a covariant Yang–Mills heat flow exactly when
+`∂_sA_j - D^ℓD_ℓA_j = [A_j, ∂^kA_k] - [A^k, ∂_jA_k]` at the interior times. -/
 theorem isCovariantYangMillsHeatFlow_iff_of_deTurck (b : OrthonormalBasis ι ℝ E)
     (hA : ContDiffOn ℝ ∞ A (J ×ˢ univ))
     (h0 : ∀ z ∈ interior J ×ˢ univ, A z (1, 0) = ∑ i, fderiv ℝ A z (0, b i) (0, b i)) :
@@ -189,8 +192,10 @@ theorem isCovariantYangMillsHeatFlow_iff_of_deTurck (b : OrthonormalBasis ι ℝ
 
 /-! ### The linearised flow in the local caloric gauge -/
 
-/-- **The linearised flow in the local caloric gauge.** If `A_s = 0` and `B_s = 0`, then `B` solves
-the linearised flow around `A` exactly when `∂_sB_i = D^ℓ(D_ℓB_i - D_iB_ℓ) + [B^ℓ, F_{ℓi}]`. -/
+/-- **The linearised flow in the local caloric gauge.** Let `A` be differentiable at the interior
+times and let `B` be smooth on `J × E`. If `A_s = 0` and `B_s = 0` at the interior times, then `B`
+solves the linearised flow around `A` exactly when `∂_sB_i = D^ℓ(D_ℓB_i - D_iB_ℓ) + [B^ℓ, F_{ℓi}]`
+there. -/
 theorem isLinearizedYangMillsHeatFlow_iff_of_localCaloric (b : OrthonormalBasis ι ℝ E)
     (hA : DifferentiableOn ℝ A (interior J ×ˢ univ)) (hB : ContDiffOn ℝ ∞ B (J ×ˢ univ))
     (hA0 : ∀ z ∈ interior J ×ˢ univ, A z (1, 0) = 0)
@@ -205,9 +210,11 @@ theorem isLinearizedYangMillsHeatFlow_iff_of_localCaloric (b : OrthonormalBasis 
     sub_zero, connectionCovariantDerivative_apply, hA0 _ ⟨hs, mem_univ x⟩, zero_lie, add_zero,
     fderiv_clm_apply_const_apply ((contDiffAt_of_interior hB hs x).differentiableAt two_ne_zero)]
 
-/-- **The residual gauge freedom of the linearised flow.** In the local caloric gauge `A_s = 0`, let
-`B` solve the linearised flow with `B_s = 0`, and let `C` be a `C³` function of the space variable
-only. Then `B - D C` solves the linearised flow and again has vanishing `s`-component. -/
+/-- **The residual gauge freedom of the linearised flow.** Let `A` be a covariant Yang–Mills heat
+flow with `A_s = 0` at the interior times, let `B` solve the linearised flow around `A` with
+`B_s = 0` at the interior times, and let `C` be a `C³` function of the space variable only. Then a
+one-form `B'` smooth on `J × E` and equal to `B - D C` at the interior times solves the linearised
+flow around `A` and has vanishing `s`-component there. -/
 theorem IsLinearizedYangMillsHeatFlow.congr_sub_connectionCovariantDerivative_of_localCaloric
     {C : E → 𝔸} (h : IsLinearizedYangMillsHeatFlow J A B) (hA : IsCovariantYangMillsHeatFlow J A)
     (hA0 : ∀ z ∈ interior J ×ˢ univ, A z (1, 0) = 0)
@@ -234,8 +241,9 @@ namespace IsDynamicYangMillsHeatFlow
 
 variable [FiniteDimensional ℝ E] {J I : Set ℝ} {A : ℝ × ℝ × E → ℝ × ℝ × E →L[ℝ] 𝔸}
 
-/-- **The dynamic flow in the local caloric gauge**: if `A_s = 0`, then `∂_sA_v = D^ℓF_{ℓv}` for
-every vector `v`. For `v = (0, 1, 0)` this is the equation `∂_sA_0 = D^ℓF_{ℓ0}`. -/
+/-- **The dynamic flow in the local caloric gauge**: if `A_s = 0` at the interior times, then
+`∂_sA_v = D^ℓF_{ℓv}` there, for every vector `v`. For `v = (0, 1, 0)` this is the
+equation `∂_sA_0 = D^ℓF_{ℓ0}`. -/
 theorem fderiv_apply_of_localCaloric (h : IsDynamicYangMillsHeatFlow J I A)
     (b : OrthonormalBasis ι ℝ E)
     (h0 : ∀ z ∈ interior J ×ˢ interior I ×ˢ univ, A z (1, 0) = 0) {s t : ℝ}
