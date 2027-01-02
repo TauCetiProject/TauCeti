@@ -11,6 +11,7 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.ProperAction
 import TauCeti.NumberTheory.Modular.Height
 import TauCeti.NumberTheory.Modular.Orbits
 import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # The height of an orbit of the modular group
@@ -195,35 +196,34 @@ variable (Γ : Subgroup SL(2, ℤ))
 /-- **The height on `Γ \ ℍ`**: the function on `Γ \ ℍ` whose lift to `ℍ` is the height
 `TauCeti.ModularGroup.orbitHeight` of the `SL(2, ℤ)`-orbit. -/
 def quotientOrbitHeight : orbitRel.Quotient Γ ℍ → ℝ :=
-  Quotient.lift orbitHeight <| by
-    rintro _ z ⟨γ, rfl⟩
-    exact orbitHeight_smul (γ : SL(2, ℤ)) z
+  TauCeti.MulAction.orbitRelQuotientLift orbitHeight fun (γ : Γ) z ↦
+    orbitHeight_smul (γ : SL(2, ℤ)) z
 
 /-- The height at the image in `Γ \ ℍ` of a point of `ℍ` is the height of its
 `SL(2, ℤ)`-orbit. -/
 @[simp]
 theorem quotientOrbitHeight_mk (z : ℍ) :
     Γ.quotientOrbitHeight (Quotient.mk (orbitRel Γ ℍ) z) = orbitHeight z :=
-  (rfl)
+  TauCeti.MulAction.orbitRelQuotientLift_mk z
 
 /-- The height on `Γ \ ℍ` is positive. -/
 theorem quotientOrbitHeight_pos (x : orbitRel.Quotient Γ ℍ) : 0 < Γ.quotientOrbitHeight x := by
-  induction x using Quotient.inductionOn with | _ z => exact orbitHeight_pos z
+  induction x using Quotient.inductionOn with | _ z =>
+  rw [quotientOrbitHeight_mk]
+  exact orbitHeight_pos z
 
 /-- The height on `Γ \ ℍ` is continuous. -/
 @[fun_prop]
 theorem continuous_quotientOrbitHeight : Continuous Γ.quotientOrbitHeight :=
-  continuous_orbitHeight.quotient_lift _
+  TauCeti.continuous_orbitRelQuotientLift_iff.2 continuous_orbitHeight
 
 /-- The height on `Γ \ ℍ` is proper for `Γ` of finite index: its sublevel sets are compact. -/
 theorem isCompact_setOf_quotientOrbitHeight_le [Γ.FiniteIndex] (T : ℝ) :
     IsCompact {x | Γ.quotientOrbitHeight x ≤ T} := by
   have h : {x | Γ.quotientOrbitHeight x ≤ T} =
       Quotient.mk (orbitRel Γ ℍ) '' {z | orbitHeight z ≤ T} := by
-    refine Subset.antisymm (fun x hx ↦ ?_) ?_
-    · induction x using Quotient.inductionOn with | _ z => exact ⟨z, hx, rfl⟩
-    · rintro _ ⟨z, hz, rfl⟩
-      exact hz
+    simpa only [preimage_ofPred_eq, quotientOrbitHeight_mk] using
+      (image_preimage_eq {x | Γ.quotientOrbitHeight x ≤ T} Quotient.mk_surjective).symm
   rw [h]
   exact Γ.isCompact_image_orbitHeight_le T
 

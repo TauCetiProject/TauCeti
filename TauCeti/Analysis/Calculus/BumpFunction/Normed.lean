@@ -59,6 +59,9 @@ infinity, since its integral is one over a ball of vanishing measure.
   inside any ball of positive radius.
 * `MeasureTheory.exists_contDiff_hasCompactSupport_integral_eq_one`: in finite dimension, a smooth
   complex function with compact support and integral one.
+* `MeasureTheory.exists_contDiff_hasCompactSupport_integral_norm_sq_pos`: in finite dimension, every
+  ball of positive radius contains the support of a smooth complex function with compact support
+  and positive squared `L²` norm.
 * `ContDiffBump.integrable_normed_smul`: bump-weighted continuous functions are integrable.
 * `ContDiffBump.integrable_normed_mul_id`, `ContDiffBump.integral_normed_mul_id`,
   `ContDiffBump.integral_normed_mul_sub`: a centered real bump has zero first moment,
@@ -481,6 +484,25 @@ theorem MeasureTheory.exists_contDiff_hasCompactSupport_integral_eq_one {E : Typ
   refine ⟨fun x ↦ (f.normed μ x : ℂ), Complex.ofRealCLM.contDiff.comp f.contDiff_normed,
     f.hasCompactSupport_normed.comp_left Complex.ofReal_zero, ?_⟩
   rw [integral_complex_ofReal, f.integral_normed, Complex.ofReal_one]
+
+/-- In a finite-dimensional real normed space with a measure finite on compact sets and positive on
+nonempty open sets, every ball of positive radius contains the support of a smooth complex function
+with compact support and positive squared `L²` norm (a bump function). -/
+theorem MeasureTheory.exists_contDiff_hasCompactSupport_integral_norm_sq_pos {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [OpensMeasurableSpace E] (μ : Measure E) [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure]
+    (a : E) {r : ℝ} (hr : 0 < r) :
+    ∃ f : E → ℂ, ContDiff ℝ ∞ f ∧ HasCompactSupport f ∧ tsupport f ⊆ ball a r ∧
+      0 < ∫ x, ‖f x‖ ^ 2 ∂μ := by
+  obtain ⟨b, hb⟩ := TauCeti.exists_contDiffBump_tsupport_subset_ball a hr
+  have hf : ContDiff ℝ ∞ fun x ↦ (b x : ℂ) := Complex.ofRealCLM.contDiff.comp b.contDiff
+  have hfc : HasCompactSupport fun x ↦ (b x : ℂ) :=
+    b.hasCompactSupport.comp_left Complex.ofReal_zero
+  refine ⟨fun x ↦ b x, hf, hfc,
+    (tsupport_comp_subset (g := ((↑) : ℝ → ℂ)) Complex.ofReal_zero b).trans hb, ?_⟩
+  refine (hf.continuous.norm.pow 2).integral_pos_of_hasCompactSupport_nonneg_ne_zero (x := a)
+    (hfc.comp_left (g := fun z : ℂ ↦ ‖z‖ ^ 2) (by simp)) (fun _ ↦ sq_nonneg _) ?_
+  simp [b.eventuallyEq_one.eq_of_nhds]
 
 namespace TauCeti
 

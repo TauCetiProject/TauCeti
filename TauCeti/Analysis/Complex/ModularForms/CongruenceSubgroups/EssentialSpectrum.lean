@@ -8,16 +8,13 @@ module
 public import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.PositiveSpectralBottom
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.ClippedBottom
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.EssentialSpectrum
-public import TauCeti.NumberTheory.Modular.OrbitHeight
-import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
-import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.CompactSupport
-import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.CuspCutoff
+import TauCeti.Analysis.Calculus.BumpFunction.Normed
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.OrbitHeight
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.EssentialSpectrum
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SpectrumParts
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Integral.Dilation
+import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 
 /-!
 # The essential spectrum of the Laplacian of `Γ \ ℍ` contains `[1/4, ∞)`
@@ -27,7 +24,7 @@ nonnegative self-adjoint hyperbolic Laplacian on `L²(Γ \ ℍ, μ_Γ)`. Every r
 essential spectrum of `Δ` (`Subgroup.ofReal_mem_essentialSpectrum_friedrichsLaplacian`). Hence the
 positive spectral bottom satisfies `λ′₁(Γ) ≤ 1/4` (`Subgroup.positiveSpectralBottom_le_quarter`),
 and it is at most every eigenvalue in `(0, 1/4)`, that is
-`λ′₁(Γ) ≤ min (1/4, inf {μ : 0 < μ < 1/4, μ an eigenvalue of Δ})`
+`λ′₁(Γ) ≤ inf ({1/4} ∪ {μ : 0 < μ < 1/4, μ an eigenvalue of Δ})`
 (`Subgroup.positiveSpectralBottom_le_clippedBottom`).
 
 ## The argument
@@ -40,16 +37,14 @@ supported in a compact subset of `(1, ∞)` lies in the domain of `Δ`, and `Δ 
 
 Write `t = 1/4 + r²`. The function `y ^ (1/2 + i r)` satisfies `-y² f'' = t f`. Multiply it by
 `q (log y / N)` for a fixed bump function `q`. The mass formula
-`Subgroup.setLIntegral_comp_quotientOrbitHeight` and the substitution `y = exp (N s)` give the
-packet `u` squared norm `c N ∫ |q|²`, where `c > 0` does not depend on `N`. The error `Δ u - t u` is
-a packet with profile `-(2 i r / N) q' - (1 / N²) q''`, so its squared norm is at most
-`c N · C / N²`. Letting `N → ∞` shows that `t` is in the approximate point spectrum. No point of
-`[1/4, ∞)` is isolated in `[1/4, ∞)`, so all of them lie in the essential spectrum.
+`Subgroup.setLIntegral_comp_quotientOrbitHeight_eq_index_mul` and the substitution `y = exp (N s)`
+give the packet `u` squared norm `c N ∫ |q|²`, where `c > 0` does not depend on `N`. The error
+`Δ u - t u` is a packet with profile `-(2 i r / N) q' - (1 / N²) q''`, so its squared norm is at
+most `c N · C / N²`. Letting `N → ∞` shows that `t` is in the approximate point spectrum. No point
+of `[1/4, ∞)` is isolated in `[1/4, ∞)`, so all of them lie in the essential spectrum.
 
 ## Main results
 
-* `Subgroup.exists_friedrichsLaplacian_ae_eq_comp_quotientOrbitHeight`: functions of the height
-  supported in the cusps lie in the domain of `Δ`, with `Δ (f ∘ H) = -H² f''(H)`.
 * `Subgroup.ofReal_mem_essentialSpectrum_friedrichsLaplacian`: `[1/4, ∞)` lies in the essential
   spectrum of `Δ`.
 * `Subgroup.positiveSpectralBottom_le_quarter`: `λ′₁(Γ) ≤ 1/4`.
@@ -76,38 +71,6 @@ namespace Subgroup
 
 variable (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex]
 
-/-! ### Functions of the height in the domain of the Laplacian -/
-
-/-- **The hyperbolic Laplacian of a function of the height.** Let `f` be smooth on `(0, ∞)` and
-vanish below some `a > 1` and above some `b`. Then `f ∘ H`, for `H` the orbit height on `Γ \ ℍ`,
-represents a vector of the domain of the hyperbolic Laplacian `Δ`, and `Δ (f ∘ H) = -H² f''(H)`. -/
-theorem exists_friedrichsLaplacian_ae_eq_comp_quotientOrbitHeight {f : ℝ → ℂ}
-    (hf : ContDiffOn ℝ ∞ f (Ioi 0)) {a b : ℝ} (ha : 1 < a) (h0 : ∀ t, 0 < t → t < a → f t = 0)
-    (hb : ∀ t, b < t → f t = 0) :
-    ∃ u : Γ.friedrichsLaplacian.domain,
-      (u : Lp ℂ 2 Γ.quotientVolume) =ᵐ[Γ.quotientVolume] (fun x ↦ f (Γ.quotientOrbitHeight x)) ∧
-      Γ.friedrichsLaplacian u =ᵐ[Γ.quotientVolume] fun x ↦
-        -(Γ.quotientOrbitHeight x : ℂ) ^ 2 * deriv (deriv f) (Γ.quotientOrbitHeight x) := by
-  have hsmooth : IsSmoothOnUpperHalfPlane fun z ↦
-      f (Γ.quotientOrbitHeight (Quotient.mk (orbitRel Γ ℍ) z)) := by
-    simpa only [quotientOrbitHeight_mk] using
-      isSmoothOnUpperHalfPlane_of_contDiffAt (contDiffAt_comp_orbitHeight hf ha h0)
-  have hcompact : HasCompactSupport fun x ↦ f (Γ.quotientOrbitHeight x) :=
-    .of_support_subset_isCompact (Γ.isCompact_setOf_quotientOrbitHeight_le b) fun x hx ↦
-      not_lt.1 fun h ↦ hx (hb _ h)
-  obtain ⟨φ, hφ, -⟩ := exists_periodize_restrictTestFunction_eq hsmooth hcompact
-  refine ⟨⟨_, Γ.periodizeLp_restrictTestFunction_mem_domain_friedrichsLaplacian φ⟩,
-    hφ ▸ Γ.coeFn_periodizeLp _, ?_⟩
-  rw [friedrichsLaplacian_periodizeLp_restrictTestFunction]
-  refine (Γ.coeFn_periodizeLp _).trans (.of_eq (funext fun x ↦ ?_))
-  induction x using Quotient.inductionOn with | _ z =>
-  have h := congrFun (hyperbolicLaplacian_periodize (Γ := Γ)
-    (restrictTestFunction φ).hasCompactSupport
-    (contDiffOn_two_restrictTestFunction_comp_ofComplex φ)) z
-  simp only [hφ, quotientOrbitHeight_mk] at h
-  rw [coe_hyperbolicLaplacianTestFunction, ← h, quotientOrbitHeight_mk]
-  exact hyperbolicLaplacian_comp_orbitHeight (hf.of_le (by simp)) ha h0 z
-
 /-! ### Wave packets in the cusps -/
 
 /-- The wave packet `t ^ (1/2 + i r) q (log t / N)` with profile `q`, as a function of the
@@ -122,7 +85,36 @@ private theorem enorm_packet_sq {r N y : ℝ} (q : ℝ → ℂ) (hy : 0 < y) :
     simp [Real.exp_log hy]
   rw [packet, eNorm_mul, mul_pow, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), h]
 
-/-- The norm of a wave packet, by the substitution `y = exp (N s)` in the mass formula. -/
+/-- The squared norm of a wave packet for `dy / y²`, by the substitution `y = exp (N s)`: after
+`‖packet‖² = y ‖q (log y / N)‖²` the integral is one against the multiplicative Haar measure. -/
+private theorem setLIntegral_enorm_packet_sq {r N : ℝ} (hN : 0 < N) {q : ℝ → ℂ}
+    (hq0 : ∀ s ≤ 0, q s = 0) :
+    ∫⁻ y in Ioi 1, ENNReal.ofReal (y ^ 2)⁻¹ * ‖packet r N q y‖ₑ ^ 2 =
+      ENNReal.ofReal N * ∫⁻ s, ‖q s‖ₑ ^ 2 := by
+  calc ∫⁻ y in Ioi 1, ENNReal.ofReal (y ^ 2)⁻¹ * ‖packet r N q y‖ₑ ^ 2
+      = ∫⁻ y in Ioi 1, ENNReal.ofReal y⁻¹ * ‖q (Real.log y / N)‖ₑ ^ 2 :=
+        setLIntegral_congr_fun measurableSet_Ioi fun y hy ↦ by
+          have hy0 : 0 < y := one_pos.trans hy
+          have hcancel : (y ^ 2)⁻¹ * y = y⁻¹ := by field_simp
+          simp only [enorm_packet_sq q hy0]
+          rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), hcancel]
+    _ = ∫⁻ y in Ioi 1, ‖q (Real.log y / N)‖ₑ ^ 2 ∂TauCeti.multHaar := by
+        rw [TauCeti.setLIntegral_multHaar_eq_setLIntegral measurableSet_Ioi,
+          inter_eq_left.2 (Ioi_subset_Ioi zero_le_one)]
+    _ = ∫⁻ s, ‖q (N⁻¹ • s)‖ₑ ^ 2 := by
+        rw [← lintegral_indicator measurableSet_Ioi, TauCeti.lintegral_multHaar_eq_lintegral_exp]
+        refine lintegral_congr fun s ↦ ?_
+        rcases lt_or_ge 0 s with hs | hs
+        · rw [indicator_of_mem (mem_Ioi.2 (Real.one_lt_exp_iff.2 hs)), Real.log_exp, smul_eq_mul,
+            div_eq_inv_mul]
+        · rw [indicator_of_notMem (by simpa using hs), smul_eq_mul,
+            hq0 _ (mul_nonpos_of_nonneg_of_nonpos (by positivity) hs)]
+          simp
+    _ = ENNReal.ofReal N * ∫⁻ s, ‖q s‖ₑ ^ 2 := by
+        rw [Measure.lintegral_comp_inv_smul volume (fun s ↦ ‖q s‖ₑ ^ 2) hN.ne',
+          Module.finrank_self, pow_one, abs_of_pos hN]
+
+/-- The squared norm of a wave packet, by the mass formula. -/
 private theorem norm_sq_eq_of_ae_eq_packet {r N : ℝ} (hN : 0 < N) {q : ℝ → ℂ} (hq : Continuous q)
     (hq0 : ∀ s ≤ 0, q s = 0) {v : Lp ℂ 2 Γ.quotientVolume}
     (hv : v =ᵐ[Γ.quotientVolume] fun x ↦ packet r N q (Γ.quotientOrbitHeight x)) :
@@ -143,37 +135,13 @@ private theorem norm_sq_eq_of_ae_eq_packet {r N : ℝ} (hN : 0 < N) {q : ℝ →
         div_nonpos_of_nonpos_of_nonneg
           (Real.log_nonpos (Γ.quotientOrbitHeight_pos x).le (not_lt.1 h)) hN.le
       simp [packet, this]
-  have himage : (fun s ↦ Real.exp (N * s)) '' Ioi 0 = Ioi 1 := by
-    ext y
-    refine ⟨?_, fun hy ↦ ⟨Real.log y / N, div_pos (Real.log_pos hy) hN, ?_⟩⟩
-    · rintro ⟨s, hs, rfl⟩
-      exact Real.one_lt_exp_iff.2 (mul_pos hN hs)
-    · simp only
-      rw [mul_div_cancel₀ _ hN.ne', Real.exp_log (zero_lt_one.trans hy)]
-  have h2 : ∫⁻ y in Ioi 1, ENNReal.ofReal (y ^ 2)⁻¹ * ‖packet r N q y‖ₑ ^ 2 =
-      ENNReal.ofReal N * ∫⁻ s, ‖q s‖ₑ ^ 2 := by
-    rw [← himage, lintegral_image_eq_lintegral_abs_deriv_mul measurableSet_Ioi
-      (f' := fun s ↦ Real.exp (N * s) * N)
-      (fun s _ ↦ by simpa using (((hasDerivAt_id s).const_mul N).exp).hasDerivWithinAt)
-      (fun s _ t _ h ↦ mul_left_cancel₀ hN.ne' (Real.exp_injective h)),
-      ← lintegral_const_mul _ (by fun_prop),
-      ← setLIntegral_eq_of_support_subset (s := Ioi 0) (f := fun s ↦ ENNReal.ofReal N * _)]
-    · refine lintegral_congr fun s ↦ ?_
-      have he := Real.exp_pos (N * s)
-      rw [enorm_packet_sq q he, Real.log_exp, mul_div_cancel_left₀ _ hN.ne', ← mul_assoc,
-        ← mul_assoc, ← ENNReal.ofReal_mul (abs_nonneg _), ← ENNReal.ofReal_mul (by positivity),
-        abs_of_pos (by positivity)]
-      congr 2
-      field_simp
-    · intro s hs
-      by_contra h
-      exact hs (by simp [hq0 s (not_lt.1 h)])
-  have h3 : ‖v‖ₑ ^ 2 = Γ.withCenter.index * (ENNReal.ofReal N * ∫⁻ s, ‖q s‖ₑ ^ 2) := by
-    rw [h1, Γ.setLIntegral_comp_quotientOrbitHeight hmeas, h2]
-  have h4 := congrArg ENNReal.toReal h3
+  have h2 : ‖v‖ₑ ^ 2 = Γ.withCenter.index * (ENNReal.ofReal N * ∫⁻ s, ‖q s‖ₑ ^ 2) := by
+    rw [h1, Γ.setLIntegral_comp_quotientOrbitHeight_eq_index_mul hmeas,
+      setLIntegral_enorm_packet_sq hN hq0]
+  have h3 := congrArg ENNReal.toReal h2
   rw [integral_eq_lintegral_of_nonneg_ae (.of_forall fun _ ↦ by positivity)
     (by fun_prop)]
-  simpa [ENNReal.toReal_mul, hN.le, ENNReal.ofReal_pow] using h4
+  simpa [ENNReal.toReal_mul, hN.le, ENNReal.ofReal_pow] using h3
 
 private theorem hasDerivAt_packet {r N : ℝ} {q : ℝ → ℂ} (hq : Differentiable ℝ q) {t : ℝ}
     (ht : 0 < t) :
@@ -253,19 +221,6 @@ private theorem exists_packet {r N : ℝ} (hN : 0 < N) {q : ℝ → ℂ} (hq : C
       deriv_deriv_packet (hq.of_le (by simp)) (Γ.quotientOrbitHeight_pos x), smul_eq_mul,
       add_sub_cancel_left]
 
-/-- A smooth nonzero profile supported in `[1, 3]`. -/
-private theorem exists_profile : ∃ q : ℝ → ℂ, ContDiff ℝ ∞ q ∧ HasCompactSupport q ∧
-    (∀ s, 1 ≤ |s - 2| → q s = 0) ∧ 0 < ∫ s, ‖q s‖ ^ 2 := by
-  let χ : ContDiffBump (2 : ℝ) := ⟨1 / 2, 1, by norm_num, by norm_num⟩
-  have hq : ContDiff ℝ ∞ fun s ↦ (χ s : ℂ) := Complex.ofRealCLM.contDiff.comp χ.contDiff
-  have hqc : HasCompactSupport fun s ↦ (χ s : ℂ) :=
-    χ.hasCompactSupport.comp_left Complex.ofReal_zero
-  refine ⟨fun s ↦ χ s, hq, hqc, fun s hs ↦ by simp [χ.zero_of_le_dist (x := s) hs], ?_⟩
-  refine Continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero (x := 2)
-    (hq.continuous.norm.pow 2) (hqc.norm.comp_left (g := (· ^ 2)) (by simp))
-    (fun _ ↦ by positivity) ?_
-  simp [χ.one_of_mem_closedBall (Metric.mem_closedBall_self χ.rIn_pos.le)]
-
 /-- The half-line `[1/4, ∞)` lies in the spectrum: the wave packets with `N → ∞` are approximate
 eigenvectors. -/
 private theorem ofReal_mem_spectrum_friedrichsLaplacian {t : ℝ} (ht : 1 / 4 ≤ t) :
@@ -275,7 +230,11 @@ private theorem ofReal_mem_spectrum_friedrichsLaplacian {t : ℝ} (ht : 1 / 4 �
   obtain ⟨c, hc, hle⟩ := LinearPMap.notMem_approximatePointSpectrum_iff.1 h
   obtain ⟨r, rfl⟩ : ∃ r : ℝ, 1 / 4 + r ^ 2 = t :=
     ⟨√(t - 1 / 4), by rw [Real.sq_sqrt (by linarith)]; ring⟩
-  obtain ⟨q, hq, hqc, hzero, hpos⟩ := exists_profile
+  obtain ⟨q, hq, hqc, hqs, hpos⟩ :=
+    exists_contDiff_hasCompactSupport_integral_norm_sq_pos volume (2 : ℝ) one_pos
+  have hzero (s : ℝ) (hs : 1 ≤ |s - 2|) : q s = 0 :=
+    image_eq_zero_of_notMem_tsupport fun h ↦
+      (Metric.mem_ball.1 (hqs h)).not_ge (by simpa only [Real.dist_eq] using hs)
   have hq1 : ContDiff ℝ ∞ (deriv q) := (contDiff_infty_iff_deriv.1 hq).2
   have hq2 : ContDiff ℝ ∞ (deriv (deriv q)) := (contDiff_infty_iff_deriv.1 hq1).2
   set g : ℝ → ℝ := fun s ↦ (2 * |r| * ‖deriv q s‖ + ‖deriv (deriv q) s‖) ^ 2 with hg
@@ -317,13 +276,9 @@ private theorem ofReal_mem_spectrum_friedrichsLaplacian {t : ℝ} (ht : 1 / 4 �
 `Γ \ ℍ`, for every `Γ` of finite index. -/
 theorem ofReal_mem_essentialSpectrum_friedrichsLaplacian {t : ℝ} (ht : 1 / 4 ≤ t) :
     (t : ℂ) ∈ Γ.friedrichsLaplacian.essentialSpectrum := by
-  by_contra h
-  refine ((Γ.isSelfAdjoint_friedrichsLaplacian.notMem_essentialSpectrum_iff_not_accPt _).1 h).2 ?_
+  refine LinearPMap.mem_essentialSpectrum_of_accPt (Γ.ofReal_mem_spectrum_friedrichsLaplacian ht) ?_
   rw [accPt_iff_frequently_nhdsNE]
-  have hmap : Tendsto ((↑) : ℝ → ℂ) (𝓝[>] t) (𝓝[≠] (t : ℂ)) :=
-    tendsto_nhdsWithin_iff.2 ⟨(Complex.continuous_ofReal.tendsto t).mono_left nhdsWithin_le_nhds,
-      eventually_mem_nhdsWithin.mono fun s hs ↦ Complex.ofReal_injective.ne (ne_of_gt hs)⟩
-  refine hmap.frequently (Eventually.frequently ?_)
+  refine (Complex.tendsto_ofReal_nhdsGT_nhdsNE t).frequently (Eventually.frequently ?_)
   exact eventually_mem_nhdsWithin.mono fun s hs ↦
     Γ.ofReal_mem_spectrum_friedrichsLaplacian (ht.trans (le_of_lt hs))
 

@@ -7,27 +7,27 @@ module
 
 public import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.QuotientMeasure
 public import TauCeti.NumberTheory.Modular.OrbitHeight
-import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Basic
-import TauCeti.Analysis.Complex.UpperHalfPlane.Measure
-import TauCeti.MeasureTheory.Group.FundamentalDomain
 
 /-!
 # The distribution of the height on `Γ \ ℍ`
 
 The part of `SL(2, ℤ) \ ℍ` above height `1` is the cusp `{|x| ≤ 1/2, y > 1}` with the measure
 `dx dy / y²`, on which the height `H` of an orbit is `y`. So the height is distributed there as
-`dy / y²`. For `Γ ≤ SL(2, ℤ)` of finite index, `Γ \ ℍ` covers this cusp `[SL(2, ℤ) : ±Γ]` times,
-and the hyperbolic measure `μ_Γ` satisfies
+`dy / y²`. For `Γ ≤ SL(2, ℤ)`, the quotient `Γ \ ℍ` covers this cusp `[SL(2, ℤ) : ±Γ]` times, and
+the hyperbolic measure `μ_Γ` satisfies
 
 `∫_{H > 1} φ(H) dμ_Γ = [SL(2, ℤ) : ±Γ] ∫_1^∞ φ(y) dy / y²`.
 
-The formula treats all cusps of `Γ \ ℍ` at once: a cusp of width `w` contributes `w`, and the widths
-add up to the index.
+where the index may be infinite. The formula treats all cusps of `Γ \ ℍ` at once: for `Γ` of finite
+index, a cusp of width `w` contributes `w`, and the widths add up to the index.
 
 ## Main results
 
-* `Subgroup.setLIntegral_comp_quotientOrbitHeight`: the formula above, for every measurable
-  `φ ≥ 0`.
+* `Subgroup.setLIntegral_comp_quotientOrbitHeight_eq_card_mul`: the formula above, for every `Γ` and
+  every measurable `φ ≥ 0`, with the index counted in `ℕ∞` in the image of `SL(2, ℤ)` in
+  `PSL(2, ℝ)`.
+* `Subgroup.setLIntegral_comp_quotientOrbitHeight_eq_index_mul`: the formula for `Γ` of finite
+  index, with the natural number `[SL(2, ℤ) : ±Γ]`.
 -/
 
 public section
@@ -37,13 +37,16 @@ open scoped ENNReal MatrixGroups Modular
 
 namespace Subgroup
 
-/-- **The distribution of the height on `Γ \ ℍ` above height `1`.** For `Γ` of finite index and a
-measurable `φ ≥ 0`, the integral of `φ (H)` over the part `H > 1` of `Γ \ ℍ`, where `H` is the
-height, is `[SL(2, ℤ) : ±Γ] ∫_1^∞ φ(y) dy / y²`. -/
-theorem setLIntegral_comp_quotientOrbitHeight (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex]
-    {φ : ℝ → ℝ≥0∞} (hφ : Measurable φ) :
+variable (Γ : Subgroup SL(2, ℤ))
+
+/-- **The distribution of the height on `Γ \ ℍ` above height `1`.** For a measurable `φ ≥ 0`, the
+integral of `φ (H)` over the part `H > 1` of `Γ \ ℍ`, where `H` is the height, is
+`∫_1^∞ φ(y) dy / y²` times the index, counted in `ℕ∞`, of the image of `Γ` in that of `SL(2, ℤ)` in
+`PSL(2, ℝ)`. -/
+theorem setLIntegral_comp_quotientOrbitHeight_eq_card_mul {φ : ℝ → ℝ≥0∞} (hφ : Measurable φ) :
     ∫⁻ x in {x | 1 < Γ.quotientOrbitHeight x}, φ (Γ.quotientOrbitHeight x) ∂Γ.quotientVolume =
-      Γ.withCenter.index * ∫⁻ y in Ioi 1, ENNReal.ofReal (y ^ 2)⁻¹ * φ y := by
+      ENat.card (psl2zToPSL2R.range ⧸ (Γ.map sl2zToPSL2R).subgroupOf psl2zToPSL2R.range) *
+        ∫⁻ y in Ioi 1, ENNReal.ofReal (y ^ 2)⁻¹ * φ y := by
   set ψ : ℝ → ℝ≥0∞ := (Ioi 1).indicator φ
   have hψ : Measurable ψ := hφ.indicator measurableSet_Ioi
   have hmeas : MeasurableSet {x | 1 < Γ.quotientOrbitHeight x} :=
@@ -60,7 +63,7 @@ theorem setLIntegral_comp_quotientOrbitHeight (Γ : Subgroup SL(2, ℤ)) [Γ.Fin
       ext z
       have hz : 1 < z.im → 1 ≤ Complex.normSq z := fun h ↦ by
         rw [Complex.normSq_apply]
-        nlinarith [mul_self_nonneg (z : ℂ).re, show (z : ℂ).im = z.im from rfl]
+        nlinarith [mul_self_nonneg (z : ℂ).re, UpperHalfPlane.coe_im z]
       simp only [mem_ofPred_eq, mem_inter_iff, _root_.ModularGroup.fd, mem_Icc, ← abs_le]
       tauto
     rw [← setLIntegral_congr _root_.ModularGroup.fd_ae_eq_fdo]
@@ -82,15 +85,26 @@ theorem setLIntegral_comp_quotientOrbitHeight (Γ : Subgroup SL(2, ℤ)) [Γ.Fin
   calc ∫⁻ x in {x | 1 < Γ.quotientOrbitHeight x}, φ (Γ.quotientOrbitHeight x) ∂Γ.quotientVolume
       = ∫⁻ x, ψ (Γ.quotientOrbitHeight x) ∂Γ.quotientVolume := by
         rw [← lintegral_indicator hmeas]
-        rfl
+        refine lintegral_congr fun x ↦ ?_
+        simp only [ψ, ← indicator_comp_right, Set.preimage, mem_Ioi, Function.comp_def]
     _ = ∫⁻ z in s, ψ (orbitHeight z) := by
         simpa only [Function.comp_apply, quotientOrbitHeight_mk] using
           Γ.lintegral_quotientVolume hs
             (hψ.comp Γ.continuous_quotientOrbitHeight.measurable).aemeasurable
-    _ = Γ.withCenter.index * ∫⁻ z in (_root_.ModularGroup.fdo : Set ℍ), ψ (orbitHeight z) := by
-        rw [isFundamentalDomain_fdo_psl2zToPSL2RRange.setLIntegral_eq_card_mul_of_le hs
-          Γ.map_sl2zToPSL2R_le_range_psl2zToPSL2R hinv, ENat.card_eq_coe_natCard,
-          ENat.toENNReal_coe, ← Subgroup.index, ← relIndex, relIndex_map_sl2zToPSL2R]
+    _ = ENat.card (psl2zToPSL2R.range ⧸ (Γ.map sl2zToPSL2R).subgroupOf psl2zToPSL2R.range) *
+          ∫⁻ z in (_root_.ModularGroup.fdo : Set ℍ), ψ (orbitHeight z) :=
+        isFundamentalDomain_fdo_psl2zToPSL2RRange.setLIntegral_eq_card_mul_of_le hs
+          Γ.map_sl2zToPSL2R_le_range_psl2zToPSL2R hinv
     _ = _ := by rw [hone]
+
+/-- **The distribution of the height on `Γ \ ℍ` above height `1`, for `Γ` of finite index**: for a
+measurable `φ ≥ 0`, the integral of `φ (H)` over the part `H > 1` of `Γ \ ℍ`, where `H` is the
+height, is `[SL(2, ℤ) : ±Γ] ∫_1^∞ φ(y) dy / y²`. -/
+theorem setLIntegral_comp_quotientOrbitHeight_eq_index_mul [Γ.FiniteIndex] {φ : ℝ → ℝ≥0∞}
+    (hφ : Measurable φ) :
+    ∫⁻ x in {x | 1 < Γ.quotientOrbitHeight x}, φ (Γ.quotientOrbitHeight x) ∂Γ.quotientVolume =
+      Γ.withCenter.index * ∫⁻ y in Ioi 1, ENNReal.ofReal (y ^ 2)⁻¹ * φ y := by
+  rw [Γ.setLIntegral_comp_quotientOrbitHeight_eq_card_mul hφ, ENat.card_eq_coe_natCard,
+    ENat.toENNReal_coe, ← Subgroup.index, ← relIndex, relIndex_map_sl2zToPSL2R]
 
 end Subgroup
