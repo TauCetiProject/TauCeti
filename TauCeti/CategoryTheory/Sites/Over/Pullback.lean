@@ -26,6 +26,9 @@ When the category has pullbacks, a covering family in `Over Y` remains covering
 after base change along `f : X ⟶ Y`. The functor `T ↦ T ×_S X` from `Over S` to `C` also preserves
 covers.
 
+The pushforward of sheaves along `Over.pullback f` is the direct image along `f`. It commutes with
+restriction along every base change.
+
 ## Main declarations
 
 * `CategoryTheory.GrothendieckTopology.sheafPushforwardContinuousIdCompOverMapPullbackIso`: the
@@ -34,6 +37,8 @@ covers.
   families.
 * `CategoryTheory.GrothendieckTopology.coverPreserving_fiberProduct_obj`: the fibre product with a
   fixed object over `S` preserves covers.
+* `CategoryTheory.GrothendieckTopology.overPushforwardBaseChangeIso`: direct images along morphisms
+  of bases commute with restriction along every base change.
 -/
 
 public section
@@ -107,5 +112,46 @@ lemma coverPreserving_fiberProduct_obj {C : Type*} [Category* C] [HasPullbacks C
     CoverPreserving (J.over S) J ((Over.fiberProduct S).obj X) := by
   rw [Over.fiberProduct_obj]
   exact .comp _ _ (J.coverPreserving_overPullback X.hom) (J.over_forget_coverPreserving X.left)
+
+section BaseChange
+
+variable {C : Type*} [Category* C] [HasPullbacks C] (J : GrothendieckTopology C) (A : Type*)
+  [Category* A] {X Y X' Y' : C} {f : Y ⟶ X} {f' : Y' ⟶ X'} {g' : Y' ⟶ Y} {g : X' ⟶ X}
+
+/-- **Base change for direct images on slice sites.** For a cartesian square with sides
+`f : Y ⟶ X` and `g : X' ⟶ X`, the restriction to `X'` of the direct image along `f` is the direct
+image along the base change `f' : Y' ⟶ X'` of the restriction to `Y'`. The direct image along `f` is
+the pushforward along `Over.pullback f`, sending a sheaf `F` to `T ↦ F(T ×_X Y)`. -/
+noncomputable def overPushforwardBaseChangeIso (sq : IsPullback f' g' g f) :
+    (Over.pullback f).sheafPushforwardContinuous A (J.over X) (J.over Y) ⋙ J.overMapPullback A g ≅
+      J.overMapPullback A g' ⋙
+        (Over.pullback f').sheafPushforwardContinuous A (J.over X') (J.over Y') :=
+  letI := Functor.isContinuous_comp (Over.pullback f') (Over.map g') (J.over X') (J.over Y')
+    (J.over Y)
+  letI := Functor.isContinuous_comp (Over.map g) (Over.pullback f) (J.over X') (J.over X)
+    (J.over Y)
+  -- Both composites of pushforwards are the pushforwards along the composite functors, by
+  -- definition (`Functor.sheafPushforwardContinuousComp`).
+  Functor.sheafPushforwardContinuousIso sq.overPullbackCompMapIso.symm A (J.over X') (J.over Y)
+
+/-- Over `T`, the base change isomorphism restricts the sections of `F` along the identification
+`T ×_X' Y' ≅ T ×_X Y` of objects over `Y`. -/
+@[simp]
+theorem overPushforwardBaseChangeIso_hom_app_hom_app (sq : IsPullback f' g' g f)
+    (F : Sheaf (J.over Y) A) (T : (Over X')ᵒᵖ) :
+    ((J.overPushforwardBaseChangeIso A sq).hom.app F).hom.app T =
+      F.obj.map (sq.overPullbackCompMapIso.hom.app T.unop).op :=
+  (rfl)
+
+/-- Over `T`, the inverse of the base change isomorphism restricts the sections of `F` along the
+identification `T ×_X Y ≅ T ×_X' Y'` of objects over `Y`. -/
+@[simp]
+theorem overPushforwardBaseChangeIso_inv_app_hom_app (sq : IsPullback f' g' g f)
+    (F : Sheaf (J.over Y) A) (T : (Over X')ᵒᵖ) :
+    ((J.overPushforwardBaseChangeIso A sq).inv.app F).hom.app T =
+      F.obj.map (sq.overPullbackCompMapIso.inv.app T.unop).op :=
+  (rfl)
+
+end BaseChange
 
 end CategoryTheory.GrothendieckTopology
