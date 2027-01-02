@@ -7,15 +7,15 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Consequences.WeierstrassGaps
 public import TauCeti.FieldTheory.FunctionField.PlaneCurve.KleinQuartic.Divisor
-import TauCeti.FieldTheory.FunctionField.PlaneCurve.KleinQuartic.Basic
 
 /-!
 # The Weierstrass gaps of the Klein quartic at the vertices of the coordinate triangle
 
 Let `x, y` be coordinates on the Klein quartic `x³ y + y³ + x = 0` over a field `k` with
-`7 ≠ 0`, so that `F = k(x, y)` has genus `3`. At each vertex of the coordinate triangle the
-tangent line meets the quartic with multiplicity three: these vertices are flexes. This file shows
-that they have gaps `1, 2, 4` and Weierstrass weight `1`.
+`7 ≠ 0`, so that `F = k(x, y)` has genus `3` (`TauCeti.IsKleinQuarticCoordinates.genus_eq_three`).
+At each vertex of the coordinate triangle the tangent line meets the quartic with multiplicity
+three: these vertices are flexes. This file shows that they have gaps `1, 2, 4` and Weierstrass
+weight `1`.
 
 At the zero `P₀` of `x`, the divisors `div x = 3 P₀ - 2 P₁ - P₂` and `div y = P₀ - 3 P₁ + 2 P₂`
 (`TauCeti.IsKleinQuarticCoordinates.exists_principal_eq`) show that `x⁻¹` and `y / x²` have poles
@@ -34,7 +34,6 @@ points, not with the places of `F / k`: over a finite field `k`, all but finitel
 
 ## Main results
 
-* `TauCeti.IsKleinQuarticCoordinates.genus_eq_three`: the Klein quartic has genus `3`.
 * `TauCeti.IsKleinQuarticCoordinates.weierstrassGaps_eq_of_ord_x_pos` and
   `TauCeti.IsKleinQuarticCoordinates.weierstrassWeight_eq_one_of_ord_x_pos`: the zero of `x` has
   gaps `1, 2, 4` and Weierstrass weight `1`.
@@ -63,12 +62,6 @@ namespace TauCeti.IsKleinQuarticCoordinates
 variable {k F : Type*} [Field k] [Field F] [Algebra k F]
 variable {x y : F} (h : IsKleinQuarticCoordinates k x y)
 include h
-
-/-- **The Klein quartic has genus three**: a field with coordinates on the Klein quartic over a
-field with `7 ≠ 0` has genus `3`. -/
-theorem genus_eq_three (h7 : (7 : k) ≠ 0) : genus k F = 3 :=
-  genus_eq_three_of_pow_three_mul_add_pow_three_add_eq_zero h7 h.transcendental_x h.adjoin_eq_top
-    h.equation
 
 /-- `3` is a pole number at the zero of `x`, witnessed by `x⁻¹`. -/
 private theorem isPoleNumber_three_of_ord_x_pos {P : Place k F} (hP : 0 < P.ord x) :

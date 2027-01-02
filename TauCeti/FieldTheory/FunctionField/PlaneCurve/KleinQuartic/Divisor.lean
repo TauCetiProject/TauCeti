@@ -5,17 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.FunctionField.Divisor.Principal
+public import TauCeti.FieldTheory.FunctionField.PlaneCurve.KleinQuartic.Basic
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
-import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
 /-!
 # The divisors of the coordinates of the Klein quartic
 
-Functions `x` and `y` of a field `F ⊇ k` are **coordinates on the Klein quartic** when `x` is
-transcendental over `k`, `F = k(x, y)` and `x³ y + y³ + x = 0`, the equation of the Klein quartic
-`X₀³ X₁ + X₁³ X₂ + X₂³ X₀ = 0` (`TauCeti.kleinQuartic`) in the affine chart `X₂ = 1`.
+Functions `x` and `y` of a field `F ⊇ k` are **coordinates on the Klein quartic**
+(`TauCeti.IsKleinQuarticCoordinates`) when `x` is transcendental over `k`, `F = k(x, y)` and
+`x³ y + y³ + x = 0`, the equation of the Klein quartic `X₀³ X₁ + X₁³ X₂ + X₂³ X₀ = 0`
+(`TauCeti.kleinQuartic`) in the affine chart `X₂ = 1`. The structure, its genus and the
+nonsingularity of the quartic are in
+`TauCeti.FieldTheory.FunctionField.PlaneCurve.KleinQuartic.Basic`.
 
 This file computes the divisors of `x` and `y`, over every field `k`. The three vertices
 `P₀ = (0 : 0 : 1)`, `P₁ = (0 : 1 : 0)` and `P₂ = (1 : 0 : 0)` of the coordinate triangle lie on
@@ -39,11 +41,6 @@ and once more into `y⁻¹, x / y`; the zeros of their first coordinates are the
 The coordinate structure and the computation of `[F : k(x)]` are modelled on
 `TauCeti.IsHermitianCoordinates` and `TauCeti.IsHermitianCoordinates.finrank_adjoin_x` in
 `TauCeti.FieldTheory.FunctionField.Hermitian.Basic`.
-
-## Main definitions
-
-* `TauCeti.IsKleinQuarticCoordinates`: `x` is transcendental, `F = k(x, y)` and
-  `x³ y + y³ + x = 0`.
 
 ## Main results
 
@@ -79,31 +76,10 @@ namespace TauCeti
 
 variable {k F : Type*} [Field k] [Field F] [Algebra k F]
 
-/-- **Coordinates on the Klein quartic**: `x` is transcendental over `k`, `x` and `y` generate
-`F` over `k`, and `x³ y + y³ + x = 0`, the Klein quartic `X₀³ X₁ + X₁³ X₂ + X₂³ X₀ = 0` in the
-affine chart `X₂ = 1`. -/
-structure IsKleinQuarticCoordinates (k : Type*) {F : Type*} [Field k] [Field F] [Algebra k F]
-    (x y : F) : Prop where
-  /-- `x` is transcendental over `k`. -/
-  transcendental_x : Transcendental k x
-  /-- `x` and `y` generate `F` over `k`. -/
-  adjoin_eq_top : k⟮x, y⟯ = ⊤
-  /-- The equation of the Klein quartic. -/
-  equation : x ^ 3 * y + y ^ 3 + x = 0
-
 namespace IsKleinQuarticCoordinates
 
 variable {x y : F} (h : IsKleinQuarticCoordinates k x y)
 include h
-
-/-- The first coordinate is nonzero, being transcendental. -/
-theorem x_ne_zero : x ≠ 0 :=
-  h.transcendental_x.ne_zero
-
-/-- The second coordinate is nonzero: `y = 0` would force `x = 0`. -/
-theorem y_ne_zero : y ≠ 0 := by
-  rintro rfl
-  exact h.x_ne_zero (by simpa using h.equation)
 
 /-! ### The degree of `x` -/
 

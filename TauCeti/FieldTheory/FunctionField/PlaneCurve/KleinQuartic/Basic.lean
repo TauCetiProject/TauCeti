@@ -38,6 +38,8 @@ absolutely irreducible, which forces `k` to be the exact constant field of `F`
 ## Main definitions
 
 * `TauCeti.kleinQuartic`: the homogeneous quartic `X₀³ X₁ + X₁³ X₂ + X₂³ X₀`.
+* `TauCeti.IsKleinQuarticCoordinates`: **coordinates on the Klein quartic**, functions `x, y` with
+  `x` transcendental, `F = k(x, y)` and `x³ y + y³ + x = 0`.
 
 ## Main results
 
@@ -50,7 +52,8 @@ absolutely irreducible, which forces `k` to be the exact constant field of `F`
 * `TauCeti.isIntegrallyClosedIn_of_pow_three_mul_add_pow_three_add_eq_zero`: `k` is the exact
   constant field of `k(x, y)`.
 * `TauCeti.genus_eq_three_of_pow_three_mul_add_pow_three_add_eq_zero`: **the Klein quartic has
-  genus `3`**.
+  genus `3`**, restated for the coordinate structure as
+  `TauCeti.IsKleinQuarticCoordinates.genus_eq_three`.
 
 ## References
 
@@ -229,5 +232,40 @@ theorem genus_eq_three_of_pow_three_mul_add_pow_three_add_eq_zero (h7 : (7 : k) 
     (aeval_kleinQuartic_of_pow_three_mul_add_pow_three_add_eq_zero h)
 
 end FunctionField
+
+/-- **Coordinates on the Klein quartic**: `x` is transcendental over `k`, `x` and `y` generate
+`F` over `k`, and `x³ y + y³ + x = 0`, the Klein quartic `X₀³ X₁ + X₁³ X₂ + X₂³ X₀ = 0` in the
+affine chart `X₂ = 1`. -/
+structure IsKleinQuarticCoordinates (k : Type*) {F : Type*} [Field k] [Field F] [Algebra k F]
+    (x y : F) : Prop where
+  /-- `x` is transcendental over `k`. -/
+  transcendental_x : Transcendental k x
+  /-- `x` and `y` generate `F` over `k`. -/
+  adjoin_eq_top : k⟮x, y⟯ = ⊤
+  /-- The equation of the Klein quartic. -/
+  equation : x ^ 3 * y + y ^ 3 + x = 0
+
+namespace IsKleinQuarticCoordinates
+
+variable {k F : Type*} [Field k] [Field F] [Algebra k F] {x y : F}
+  (h : IsKleinQuarticCoordinates k x y)
+include h
+
+/-- The first coordinate is nonzero, being transcendental. -/
+theorem x_ne_zero : x ≠ 0 :=
+  h.transcendental_x.ne_zero
+
+/-- The second coordinate is nonzero: `y = 0` would force `x = 0`. -/
+theorem y_ne_zero : y ≠ 0 := by
+  rintro rfl
+  exact h.x_ne_zero (by simpa using h.equation)
+
+/-- **The Klein quartic has genus three**: a field with coordinates on the Klein quartic over a
+field with `7 ≠ 0` has genus `3`. -/
+theorem genus_eq_three (h7 : (7 : k) ≠ 0) : genus k F = 3 :=
+  genus_eq_three_of_pow_three_mul_add_pow_three_add_eq_zero h7 h.transcendental_x h.adjoin_eq_top
+    h.equation
+
+end IsKleinQuarticCoordinates
 
 end TauCeti
