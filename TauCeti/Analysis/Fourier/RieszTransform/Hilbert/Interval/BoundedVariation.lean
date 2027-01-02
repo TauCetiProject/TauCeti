@@ -14,14 +14,18 @@ import TauCeti.MeasureTheory.Function.IntervalStep.Grid
 /-!
 # Fourier multipliers of bounded variation on an interval
 
-Let `X` and `Y` be complex Banach spaces, `1 ≤ p`, and suppose that the Hilbert transform is bounded
-by `C` on `Lᵖ(ℝ; X)` or on `Lᵖ(ℝ; Y)`. This file treats operator-valued symbols that equal a
-function `f : ℝ → X →L[ℂ] Y` of bounded variation on an interval `I`, that is, on an order-connected
-set, and vanish elsewhere.
+Let `X` and `Y` be complex Banach spaces and `1 ≤ p`. This file treats operator-valued symbols that
+equal a function `f : ℝ → X →L[ℂ] Y` of bounded variation on an interval `I`, that is, on an
+order-connected set, and vanish elsewhere. In all results but the first, the Hilbert transform is
+bounded by `C` on `Lᵖ(ℝ; X)` or on `Lᵖ(ℝ; Y)`.
 
-* `TauCeti.FourierMultiplierBound.indicator_ordConnected_of_eVariationOn_le`: if the supremum of
-  `‖f‖` on `I` plus the variation of `f` on `I` in operator norm is at most `M`, then the symbol has
-  Fourier multiplier bound `M C`.
+* `TauCeti.FourierMultiplierBound.indicator_ordConnected_of_forall_Icc_of_eVariationOn_le`: suppose
+  that for every operator `A : X → Y` the symbols equal to `A` on a compact interval and to zero
+  elsewhere have Fourier multiplier bound `‖A‖ C`. If the supremum of `‖f‖` on `I` plus the
+  variation of `f` on `I` in operator norm is at most `M`, then the symbol has Fourier multiplier
+  bound `M C`.
+* `TauCeti.FourierMultiplierBound.indicator_ordConnected_of_eVariationOn_le`: the same conclusion if
+  the Hilbert transform is bounded by `C` on `Lᵖ(ℝ; X)` or on `Lᵖ(ℝ; Y)`.
 * `TauCeti.familyBound_multiplierOperators_indicator_of_gaugeVariationNorm_le`: let `p < ∞`, let `ν`
   be a field-symmetric probability law, and let `D` be a family of operators `X → Y` with finite
   bound `R = familyBound ν p p D`. The operators whose symbols are given by some interval `I` and
@@ -63,33 +67,29 @@ variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace
 
 /-! ### A single symbol -/
 
-/-- A step function on a grid has multiplier bound `C` times the norm of its initial value plus the
-norms of its increments. -/
+/-- Suppose that the symbols equal to an operator `A` on a compact interval and to zero elsewhere
+have multiplier bound `‖A‖ C`. Then a step function on a grid has multiplier bound `C` times the
+norm of its initial value plus the norms of its increments. -/
 private theorem fourierMultiplierBound_gridStep
-    (hH : FourierMultiplierBound p
-        (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C ∨
-      FourierMultiplierBound p
-        (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ Y) C)
+    (h : ∀ (a b : ℝ) (A : X →L[ℂ] Y),
+      FourierMultiplierBound p ((Icc a b).indicator fun _ ↦ A) (‖A‖₊ * C))
     (hp : 1 ≤ p) (f : ℝ → X →L[ℂ] Y) (u : ℕ → ℝ) (k : ℕ) (b : ℝ) :
     FourierMultiplierBound p (gridStep f u k b)
       ((‖f (u 0)‖₊ + ∑ i ∈ Finset.range k, ‖f (u (i + 1)) - f (u i)‖₊) * C) := by
-  have h (a : ℝ) (A : X →L[ℂ] Y) : FourierMultiplierBound p
-      ((Icc a b).indicator fun _ ↦ A) (‖A‖₊ * C) :=
-    .indicator_ordConnected_const hH hp ordConnected_Icc A
   rw [gridStep_def, add_mul, Finset.sum_mul]
-  refine (h _ _).add ((fourierMultiplierBound_finsetSum hp fun i _ ↦ h (u (i + 1))
+  refine (h _ _ _).add ((fourierMultiplierBound_finsetSum hp fun i _ ↦ h (u (i + 1)) b
     (f (u (i + 1)) - f (u i))).congr (.of_eq ?_)) hp
   exact funext fun ξ ↦ (Finset.sum_apply ξ _ _).symm
 
-/-- **Multipliers of bounded variation on an interval.** Let `1 ≤ p` and let the Hilbert transform
-be bounded by `C` on `Lᵖ(ℝ; X)` or on `Lᵖ(ℝ; Y)`. If the supremum of `‖f‖` on the order-connected
+/-- **Multipliers of bounded variation from interval projections.** Let `1 ≤ p`, and suppose that
+for every operator `A : X → Y` the symbols equal to `A` on a compact interval and to zero elsewhere
+have Fourier multiplier bound `‖A‖ C`. This holds if the Fourier projections onto compact intervals
+are bounded by `C` on `Lᵖ(ℝ; X)` or on `Lᵖ(ℝ; Y)`. If the supremum of `‖f‖` on the order-connected
 set `I` plus the variation of `f` on `I` in operator norm is at most `M`, then the symbol equal to
 `f` on `I` and to zero elsewhere has Fourier multiplier bound `M C`. -/
-theorem FourierMultiplierBound.indicator_ordConnected_of_eVariationOn_le
-    (hH : FourierMultiplierBound p
-        (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C ∨
-      FourierMultiplierBound p
-        (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ Y) C)
+theorem FourierMultiplierBound.indicator_ordConnected_of_forall_Icc_of_eVariationOn_le
+    (h : ∀ (a b : ℝ) (A : X →L[ℂ] Y),
+      FourierMultiplierBound p ((Icc a b).indicator fun _ ↦ A) (‖A‖₊ * C))
     (hp : 1 ≤ p) {I : Set ℝ} (hI : I.OrdConnected) {f : ℝ → X →L[ℂ] Y} {M : ℝ≥0}
     (hf : (⨆ t ∈ I, ‖f t‖ₑ) + eVariationOn f I ≤ M) :
     FourierMultiplierBound p (I.indicator f) (M * C) := by
@@ -102,7 +102,7 @@ theorem FourierMultiplierBound.indicator_ordConnected_of_eVariationOn_le
     hbv.locallyBoundedVariationOn.exists_ae_tendsto_gridStep hI hne volume
   refine .of_ae_tendsto (zero_lt_one.trans_le hp).ne'
     (fun n ↦ (stronglyMeasurable_gridStep f (u n) (k n) (u n (k n))).aestronglyMeasurable)
-    (fun n ↦ (fourierMultiplierBound_gridStep hH hp f _ _ _).mono ?_)
+    (fun n ↦ (fourierMultiplierBound_gridStep h hp f _ _ _).mono ?_)
     (hlim.mono fun _ hξ x ↦ hξ.eval_const x)
   -- The weight of each step function is at most the supremum plus the variation.
   gcongr
@@ -111,6 +111,21 @@ theorem FourierMultiplierBound.indicator_ordConnected_of_eVariationOn_le
   simp only [← eNorm_eq_nnNorm, ← eDist_eq_eNorm_sub]
   exact (add_le_add (le_biSup (fun t ↦ ‖f t‖ₑ) (hmem n 0))
     (eVariationOn.sum_le (hu n) (hmem n))).trans hf
+
+/-- **Multipliers of bounded variation on an interval.** Let `1 ≤ p` and let the Hilbert transform
+be bounded by `C` on `Lᵖ(ℝ; X)` or on `Lᵖ(ℝ; Y)`. If the supremum of `‖f‖` on the order-connected
+set `I` plus the variation of `f` on `I` in operator norm is at most `M`, then the symbol equal to
+`f` on `I` and to zero elsewhere has Fourier multiplier bound `M C`. -/
+theorem FourierMultiplierBound.indicator_ordConnected_of_eVariationOn_le
+    (hH : FourierMultiplierBound p
+        (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C ∨
+      FourierMultiplierBound p
+        (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ Y) C)
+    (hp : 1 ≤ p) {I : Set ℝ} (hI : I.OrdConnected) {f : ℝ → X →L[ℂ] Y} {M : ℝ≥0}
+    (hf : (⨆ t ∈ I, ‖f t‖ₑ) + eVariationOn f I ≤ M) :
+    FourierMultiplierBound p (I.indicator f) (M * C) :=
+  .indicator_ordConnected_of_forall_Icc_of_eVariationOn_le
+    (fun _ _ A ↦ .indicator_ordConnected_const hH hp ordConnected_Icc A) hp hI hf
 
 variable [Fact (1 ≤ p)] {D : Set (X →L[ℂ] Y)}
 
@@ -193,7 +208,7 @@ private theorem exists_hasFourierSymbol_gridStep
     exact (hconv.egauge_sum_le (hne.mono subset_absConvexHull) _ T).trans
       (Finset.sum_le_sum fun i _ ↦ hg i)
   · rw [gridStep_def]
-    exact hT₀.add (.finsetSum _ fun i _ ↦ hT i)
+    exact hT₀.add ((Finset.range k).hasFourierSymbol_sum fun i _ ↦ hT i)
 
 /-- Let `D` be bounded in operator norm and let `f` have variation norm at most `M` on an interval,
 in the gauge of `D`. The symbol equal to `f` on the interval and to zero elsewhere is almost

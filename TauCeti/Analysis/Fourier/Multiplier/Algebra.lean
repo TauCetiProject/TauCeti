@@ -105,7 +105,7 @@ theorem HasFourierSymbol.add (h : T.HasFourierSymbol m) (k : S.HasFourierSymbol 
   simp only [Pi.add_def, FunLike.coe_add, EventuallyEq.rfl]
 
 /-- A finite sum of realizations realizes the sum of their symbols. -/
-theorem HasFourierSymbol.finsetSum {ι : Type*} (s : Finset ι)
+theorem _root_.Finset.hasFourierSymbol_sum {ι : Type*} (s : Finset ι)
     {T : ι → Lp X p (volume : Measure V) →L[ℂ] Lp Y p (volume : Measure V)}
     {m : ι → V → X →L[ℂ] Y} (h : ∀ i ∈ s, (T i).HasFourierSymbol (m i)) :
     (∑ i ∈ s, T i).HasFourierSymbol (∑ i ∈ s, m i) := by
