@@ -7,6 +7,7 @@ module
 
 import Mathlib.CategoryTheory.Adjunction.Basic
 import Mathlib.CategoryTheory.FiberedCategory.HasFibers
+public import TauCeti.CategoryTheory.Category.ULift
 public import TauCeti.CategoryTheory.FiberedCategory.Fiber
 public import TauCeti.CategoryTheory.FiberedCategory.Isofibration
 import TauCeti.CategoryTheory.Equivalence.Trans
@@ -47,6 +48,9 @@ essential-surjectivity criterion.
   equivalences.
 * `CategoryTheory.Functor.isEquivalence_mapSquare`: conversely, if `p` is an isofibration, `F` is an
   equivalence and `f` is fully faithful, then `F` restricts to equivalences on all fibers.
+* `CategoryTheory.Functor.Fiber.isEquivalence_mapSquare_asSmall`: the fibers of a functor are
+  equivalent to those of its conjugate by `AsSmall.down` and `AsSmall.up`, without any assumption on
+  the functor.
 * `CategoryTheory.Functor.CompatibleEquivalence`: equivalence `𝒳 ≌ 𝒴` strictly compatible
   with `e₀ : 𝒮 ≌ 𝒯`.
 * `CategoryTheory.Functor.CompatibleEquivalence.isStronglyCartesian_map_iff` and
@@ -67,6 +71,8 @@ essential-surjectivity criterion.
 -/
 
 public section
+
+universe w₁ w₂ v₁ v₂ u₁ u₂
 
 open CategoryTheory Category IsHomLift Opposite
 
@@ -238,6 +244,18 @@ lemma isEquivalence_mapSquare (w : F ⋙ q = p ⋙ f) [p.IsIsofibration] [F.IsEq
     exact ⟨_, ⟨HasFibers.Fib.isoMk (p := q) (S := f.obj S) ψ h⟩⟩⟩
 
 end FiberCriteria
+
+/-- The fibers of a functor `F : C ⥤ D` are equivalent, by `AsSmall.up`, to the fibers of the
+functor `AsSmall C ⥤ AsSmall D` which `F` induces. Here `F` need not be an isofibration, unlike in
+`CategoryTheory.Functor.isEquivalence_mapSquare`, since `AsSmall.up` has a strict inverse. -/
+instance Fiber.isEquivalence_mapSquare_asSmall {C : Type u₁} [Category.{v₁} C] {D : Type u₂}
+    [Category.{v₂} D] (F : C ⥤ D) (d : D) :
+    (Fiber.mapSquare (AsSmall.up_comp_down_comp_comp_up.{w₁, w₂} F) d).IsEquivalence :=
+  let E := Fiber.mapSquare (AsSmall.up_comp_down_comp_comp_up.{w₁, w₂} F) d
+  let G := Fiber.mapSquare (AsSmall.down_comp_comp_up_comp_down.{w₁, w₂} F).symm (AsSmall.up.obj d)
+  -- Both composites fix objects and morphisms, since `AsSmall.up` and `AsSmall.down` are strict
+  -- inverses of each other by definition.
+  (CategoryTheory.Equivalence.mk E G (Iso.refl _) (Iso.refl _)).isEquivalence_functor
 
 section CompatibleEquivalence
 
