@@ -241,7 +241,8 @@ theorem hasDerivAt_energy_exponentialVariation_of_isPiecewiseContMDiffOn {a b : 
         curveVelocityWithin I γ (Icc a b) x := by
     rw [uIcc_of_le (hτ i).le]
     exact curveVelocityWithin_Icc_eq_of_subset (hτ i) (hτa ▸ hτ_mono (Fin.zero_le _))
-      (hτb ▸ hτ_mono (Fin.le_last _)) (by rcases hx with rfl | rfl <;> simp [(hτ i).le]) hγ
+      (hτb ▸ hτ_mono (Fin.le_last _)) (by rcases hx with rfl | rfl <;> simp [(hτ i).le])
+      fun hxo _ ↦ hγ x hxo
   choose γi Vi hVi hEqi _ using
     fun i : Fin (n + 1) ↦ exists_contMDiffAt_exponentialVariation_eqOn γ V (hpi i)
   have hint (i : Fin (n + 1)) : IntervalIntegrable

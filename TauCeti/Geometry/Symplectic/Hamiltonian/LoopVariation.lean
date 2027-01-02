@@ -145,7 +145,7 @@ theorem SmoothTwoForm.apply_mfderiv_sinChartVariation [I.Boundaryless] {H : ℝ 
       ← SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_smul_right,
       SmoothBundleForm.eval₂_apply, smul_eq_mul]
   · have hφt : φ t = 0 := image_eq_zero_of_notMem_tsupport fun h' ↦ htJ (hφJ h')
-    rw [Manifold.mfderiv_sinChartVariation_of_notMem hwd htJ, hφt, zero_mul]
+    rw [Manifold.mfderiv_sinChartVariation_of_notMem htJ, hφt, zero_mul]
     exact (σ.val (γ t)).map_coord_zero 1 rfl
 
 namespace SmoothTwoForm.IsNondegenerate
@@ -316,10 +316,8 @@ theorem SmoothTwoForm.intervalIntegral_apply_sub_hamiltonianVectorField_eq_zero 
       ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w (0, t) (0, 1) - σ.hamiltonianVectorField (H t) (w (0, t)),
         mfderiv 𝓘(ℝ, ℝ × ℝ) I w (0, t) (1, 0)] = 0 := by
   refine (intervalIntegral.integral_congr_uIoo fun t ht ↦ ?_).trans intervalIntegral.integral_zero
-  have hv : Manifold.curveVelocity I γ t = σ.hamiltonianVectorField (H t) (γ t) := by
-    rw [← Manifold.curveVelocityWithin_univ]
-    exact Manifold.curveVelocityWithin_eq_of_hasMFDerivWithinAt
-      (horbit t ht).hasMFDerivWithinAt uniqueDiffWithinAt_univ
+  have hv : Manifold.curveVelocity I γ t = σ.hamiltonianVectorField (H t) (γ t) :=
+    Manifold.curveVelocity_eq_of_hasMFDerivAt (horbit t ht)
   rw [apply_eq_of_apply_zero h0 (hwd t), hv, sub_self]
   exact (σ.val (γ t)).map_coord_zero 0 rfl
 

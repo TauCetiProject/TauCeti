@@ -102,6 +102,7 @@ def canonicalVariation : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ Tangen
         nlinarith [sq_pos_of_pos (norm_pos_iff.mpr hv)]
       · nlinarith [mul_pos hc (sub_pos.mpr hl), sq_nonneg ‖mfderiv I J f x v‖])
 
+omit [FiniteDimensional ℝ F] in
 /-- The canonical variation as an affine combination of the original and pulled-back forms. -/
 @[simp]
 theorem canonicalVariation_inner (x : M) (u v : TangentSpace I x) :
@@ -109,6 +110,7 @@ theorem canonicalVariation_inner (x : M) (u v : TangentSpace I x) :
       c * ⟪u, v⟫_ℝ + (1 - c) * ⟪mfderiv I J f x u, mfderiv I J f x v⟫_ℝ := by
   rw [canonicalVariation, ofPositiveDefiniteSection_inner, variationForm_apply]
 
+omit [FiniteDimensional ℝ F] in
 /-- For a positive `C^n` scale function with `n ≤ ∞`, the canonical variation is jointly
 `C^n` in the parameter and the point, including for models with corners. -/
 theorem contMDiff_canonicalVariation
@@ -133,6 +135,7 @@ theorem contMDiff_canonicalVariation
   ext u v
   simp [variationForm_apply]
 
+omit [FiniteDimensional ℝ F] in
 /-- On a boundaryless manifold the canonical variation depends continuously on the positive
 vertical scale for the chart C∞ topology. -/
 theorem continuous_canonicalVariation [I.Boundaryless] :
@@ -143,6 +146,7 @@ theorem continuous_canonicalVariation [I.Boundaryless] :
     (g := fun c ↦ h.canonicalVariation c.property)
     (h.contMDiff_canonicalVariation le_rfl contMDiff_subtypeVal fun c ↦ c.property)
 
+omit [FiniteDimensional ℝ F] in
 /-- At scale one the canonical variation is the original metric. -/
 @[simp]
 theorem canonicalVariation_one :
@@ -151,6 +155,7 @@ theorem canonicalVariation_one :
   rw [canonicalVariation_inner, ofIsContMDiffRiemannianBundle_inner_eq_inner]
   ring
 
+omit [FiniteDimensional ℝ F] in
 /-- A pairing with a vertical vector scales by the vertical metric factor. -/
 theorem canonicalVariation_inner_of_mem_ker {x : M} {u : TangentSpace I x}
     (hu : u ∈ (mfderiv I J f x).ker) (v : TangentSpace I x) :
@@ -158,14 +163,18 @@ theorem canonicalVariation_inner_of_mem_ker {x : M} {u : TangentSpace I x}
   have hz : mfderiv I J f x u = 0 := LinearMap.mem_ker.mp hu
   simp [hz]
 
+omit [FiniteDimensional ℝ F] in
 /-- A pairing with a horizontal vector is unchanged. -/
 theorem canonicalVariation_inner_of_mem_orthogonal_ker {x : M} {u : TangentSpace I x}
     (hu : u ∈ (mfderiv I J f x).kerᗮ) (v : TangentSpace I x) :
     (h.canonicalVariation hc).inner x u v = ⟪u, v⟫_ℝ := by
+  have : FiniteDimensional ℝ F := .of_surjective (mfderiv I J f x).toLinearMap
+    (h.isSubmersion.surjective_mfderiv (by simp) x)
   rw [canonicalVariation_inner, ← h.inner_horizontalLift_left,
     h.horizontalLift_mfderiv_of_mem x hu]
   ring
 
+omit [FiniteDimensional ℝ F] in
 /-- The canonical variation preserves the horizontal spaces. -/
 @[simp]
 theorem mem_orthogonal_ker_canonicalVariation_iff (x : M) (v : TangentSpace I x) :
@@ -177,6 +186,7 @@ theorem mem_orthogonal_ker_canonicalVariation_iff (x : M) (v : TangentSpace I x)
   rw [(h.canonicalVariation hc).inner_eq, h.canonicalVariation_inner_of_mem_ker hc hu,
     mul_eq_zero, or_iff_right hc.ne']
 
+omit [FiniteDimensional ℝ F] in
 /-- The projection is a Riemannian submersion at every positive vertical scale. -/
 theorem isRiemannianSubmersion_canonicalVariation :
     letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
@@ -207,12 +217,15 @@ theorem horizontalLift_canonicalVariation (x : M) (v : TangentSpace J (f x)) :
     ⟨(h.canonicalVariation hc).toRiemannianMetric⟩
   exact ⟨h'.horizontalLift_mem_orthogonal_ker x v, h'.mfderiv_horizontalLift x v⟩
 
+omit [FiniteDimensional ℝ F] in
 /-- The vertical projection does not depend on the scale. -/
 @[simp]
 theorem starProjection_ker_canonicalVariation (x : M) (v : TangentSpace I x) :
     (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
         ⟨(h.canonicalVariation hc).toRiemannianMetric⟩;
       (mfderiv I J f x).ker.starProjection v) = (mfderiv I J f x).ker.starProjection v := by
+  have : FiniteDimensional ℝ F := .of_surjective (mfderiv I J f x).toLinearMap
+    (h.isSubmersion.surjective_mfderiv (by simp) x)
   have he := h.starProjection_ker_add_horizontalLift_mfderiv x v
   have hl := h.horizontalLift_canonicalVariation hc x (mfderiv I J f x v)
   let h' := h.isRiemannianSubmersion_canonicalVariation hc
@@ -355,6 +368,7 @@ variable
   {P : Type*} [TopologicalSpace P] [ChartedSpace H' P]
   {j : P → M} {z : P} {U : Set P}
 
+omit [FiniteDimensional ℝ F] in
 /-- The form induced by a map locally contained in a fibre scales by the vertical factor. -/
 theorem canonicalVariation_inner_mfderiv_of_eventually_eq
     (hfj : ∀ᶠ w in 𝓝 z, f (j w) = f (j z))

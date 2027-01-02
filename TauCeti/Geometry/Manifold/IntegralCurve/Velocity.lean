@@ -40,7 +40,7 @@ derivatives at `t ∈ s`, then `f ∘ σ` has velocity `df X` at `t`. -/
 theorem curveVelocityWithin_comp_of_isMIntegralCurveOn (hσ : IsMIntegralCurveOn σ X s)
     {t : ℝ} (hs : UniqueDiffWithinAt ℝ s t) (ht : t ∈ s) (hf : MDifferentiableAt J I f (σ t)) :
     curveVelocityWithin I (f ∘ σ) s t = mfderiv J I f (σ t) (X (σ t)) := by
-  rw [curveVelocityWithin_map hf hs (hσ t ht).mdifferentiableWithinAt,
+  rw [curveVelocityWithin_map hf (hσ t ht).mdifferentiableWithinAt,
     curveVelocityWithin_eq_of_hasMFDerivWithinAt (hσ t ht) hs]
 
 end TauCeti.Manifold

@@ -10,11 +10,17 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 /-!
-# Euclidean coordinates on Riemannian tangent spaces
+# Tangent spaces as normed spaces for a Riemannian metric
 
-`tangentEuclideanEquiv` maps `EuclideanSpace ℝ (Fin n)` isometrically to the Riemannian
-tangent space. This identification lets us transfer Euclidean measure and polar coordinates
-to tangent spaces for volume comparisons.
+This file records properties of a single tangent space with the norm given by a Riemannian metric.
+
+## Main definitions and results
+
+* `TauCeti.completeSpace_tangentSpace`: a tangent space over a complete model space is complete for
+  its Riemannian norm.
+* `TauCeti.tangentEuclideanEquiv`: the linear isometry from `EuclideanSpace ℝ (Fin n)` to the
+  tangent space, for a model space of finite dimension `n`. This identification lets us transfer
+  Euclidean measure and polar coordinates to tangent spaces for volume comparisons.
 
 ## References
 
@@ -27,6 +33,18 @@ public noncomputable section
 open Bundle
 
 namespace TauCeti
+
+/-- A tangent space over a complete model space is complete for its Riemannian norm. No smoothness
+of the atlas is needed, unlike for Mathlib's instance. -/
+theorem completeSpace_tangentSpace {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
+    [ChartedSpace H M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)] (x : M) :
+    CompleteSpace (TangentSpace I x) :=
+  -- The fibre `TangentSpace I x` is `E` by definition, with the same vector space structure. The
+  -- topology of its Riemannian norm is, by construction, the topology of the fibre, which is that
+  -- of `E`. So the identity map is a continuous linear equivalence between the two normed spaces.
+  let e : E ≃L[ℝ] TangentSpace I x := ContinuousLinearEquiv.refl ℝ E
+  (completeSpace_congr (e := e.toEquiv) e.isUniformEmbedding).1 inferInstance
 
 /-- The linear isometry from Euclidean space of the model dimension to a tangent space,
 given by its standard orthonormal basis. -/

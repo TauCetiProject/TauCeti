@@ -171,8 +171,6 @@ theorem ofReal_mul_eNorm_sub_le_pathELength_comp {φ : F → M} {y : ℝ → F} 
     (hφ : ∀ s ∈ Icc a b, MDifferentiableAt 𝓘(ℝ, F) I φ (y s))
     (hc : ∀ s ∈ Icc a b, ∀ v : F, c * ‖v‖ ≤ ‖mfderiv 𝓘(ℝ, F) I φ (y s) v‖) :
     ENNReal.ofReal c * ‖y b - y a‖ₑ ≤ pathELength I (φ ∘ y) a b := by
-  rcases hab.eq_or_lt with rfl | hab'
-  · simp
   rw [pathELength_eq_lintegral_mfderivWithin_Icc]
   refine (mul_le_mul_right (eNorm_sub_le_lintegral_derivWithin_Icc_of_contDiffOn_Icc hy hab)
     _).trans ?_
@@ -182,7 +180,7 @@ theorem ofReal_mul_eNorm_sub_le_pathELength_comp {φ : F → M} {y : ℝ → F} 
   have hv : mfderivWithin 𝓘(ℝ, ℝ) I (φ ∘ y) (Icc a b) s 1 =
       curveVelocityWithin I (φ ∘ y) (Icc a b) s :=
     curveVelocityWithin_apply.symm
-  rw [hv, curveVelocityWithin_map (hφ s hs) (uniqueDiffOn_Icc hab' s hs)
+  rw [hv, curveVelocityWithin_map (hφ s hs)
       (hy.differentiableOn one_ne_zero s hs).mdifferentiableWithinAt,
     curveVelocityWithin_eq_derivWithin, ← ofReal_norm, ← ofReal_norm,
     ← ENNReal.ofReal_mul' (norm_nonneg _)]

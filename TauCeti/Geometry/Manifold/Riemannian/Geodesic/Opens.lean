@@ -37,19 +37,20 @@ variable [FiniteDimensional ℝ E]
 
 omit [FiniteDimensional ℝ E]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, E) 1 E (fun p : U ↦ TangentSpace 𝓘(ℝ, E) p)] in
-/-- Squared native speed equals the coordinate metric evaluated on the coordinate velocity. -/
+/-- The squared norm of the velocity of a curve within `s` equals the coordinate metric evaluated on
+the derivative within `s` of the coordinate curve. Only the metric at the point `γ t` enters. Where
+the curve is not differentiable within `s`, or the derivative within `s` is not unique, both sides
+are `0` by convention. -/
 theorem inner_curveVelocityWithin_self_eq_metric
-    {G : E → E →L[ℝ] E →L[ℝ] ℝ}
-    (hmetric : ∀ (p : U) (w z : TangentSpace IP p), inner ℝ w z =
-      G p.val
-        (NormedSpace.fromTangentSpace p.val (tangentSpaceOpenEquiv (I := IP) p w))
-        (NormedSpace.fromTangentSpace p.val (tangentSpaceOpenEquiv (I := IP) p z)))
-    {γ : ℝ → U} {s : Set ℝ} {t : ℝ}
-    (hγ : MDifferentiableWithinAt 𝓘(ℝ) IP γ s t) (hs : UniqueDiffWithinAt ℝ s t) :
+    {G : E → E →L[ℝ] E →L[ℝ] ℝ} {γ : ℝ → U} {s : Set ℝ} {t : ℝ}
+    (hmetric : ∀ w z : TangentSpace IP (γ t), inner ℝ w z =
+      G (γ t).val
+        (NormedSpace.fromTangentSpace (γ t).val (tangentSpaceOpenEquiv (I := IP) (γ t) w))
+        (NormedSpace.fromTangentSpace (γ t).val (tangentSpaceOpenEquiv (I := IP) (γ t) z))) :
     inner ℝ (curveVelocityWithin IP γ s t) (curveVelocityWithin IP γ s t) =
       G (γ t).val (derivWithin (fun r ↦ (γ r).val) s t)
         (derivWithin (fun r ↦ (γ r).val) s t) := by
-  rw [hmetric, fromTangentSpace_curveVelocityWithin hγ hs]
+  rw [hmetric, fromTangentSpace_curveVelocityWithin]
 
 /-- On a time domain with unique derivatives, the native geodesic equation is the
 second-order coordinate equation of the given metric, using derivatives within the domain. -/

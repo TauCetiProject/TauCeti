@@ -169,7 +169,7 @@ theorem tendsto_tangentBundle_mfderiv_atTop_of_floer (t : ℝ) (w : ℝ × ℝ) 
       (𝓝 ⟨x t, w.2 • ω.hamiltonianVectorField (H t) (x t)⟩) := by
   -- Every sequence `(sₖ, tₖ)` has a subsequence along which the derivatives converge.
   refine tendsto_of_subseq_tendsto fun z hz ↦ ?_
-  obtain ⟨φ, hφ, hv, hvfl, hlim⟩ := exists_subseq_tendsto_mfderiv_comp_add hω hH hHper hJ hJt hJper
+  obtain ⟨φ, hφ, _, hvfl, hlim⟩ := exists_subseq_tendsto_mfderiv_comp_add hω hH hHper hJ hJt hJper
     hu hper hfl hint hx (tendsto_fst.comp hz)
   have hw : mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ x z.2) (0, t) w =
       w.2 • ω.hamiltonianVectorField (H t) (x t) := by
@@ -179,7 +179,7 @@ theorem tendsto_tangentBundle_mfderiv_atTop_of_floer (t : ℝ) (w : ℝ × ℝ) 
     obtain ⟨h₁, h₂⟩ : L stdComplexLineReal = 0 ∧
         L stdComplexLineImag = ω.hamiltonianVectorField (H t) (x t) :=
       mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq
-        (v := fun z ↦ x z.2) (hv.mdifferentiable one_ne_zero (0, t)) (hvfl (0, t)) fun _ ↦ rfl
+        (v := fun z ↦ x z.2) (hvfl (0, t)) (.of_forall fun _ ↦ rfl)
     exact (L.apply_stdComplexLine w).trans (by rw [h₁, h₂, smul_zero, zero_add])
   have hpts : Tendsto (fun n ↦ (n, ((0 : ℝ), (z (φ n)).2))) atTop (atTop ×ˢ 𝓝 ((0 : ℝ), t)) :=
     tendsto_id.prodMk (tendsto_const_nhds.prodMk_nhds

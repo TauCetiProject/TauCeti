@@ -512,10 +512,8 @@ theorem _root_.MDifferentiableAt.apply_curveVelocity_comp {φ : RoughForm I' M' 
     (φ (f (γ t)) fun _ ↦ Manifold.curveVelocity I' (f ∘ γ) t) =
       mpullback I I' f φ (γ t) fun _ ↦ Manifold.curveVelocity I γ t := by
   have hv : Manifold.curveVelocity I' (f ∘ γ) t =
-      mfderiv I I' f (γ t) (Manifold.curveVelocity I γ t) := by
-    simpa only [Manifold.curveVelocityWithin_univ] using
-      Manifold.curveVelocityWithin_map (s := univ) hf uniqueDiffWithinAt_univ
-        hγ.mdifferentiableWithinAt
+      mfderiv I I' f (γ t) (Manifold.curveVelocity I γ t) :=
+    Manifold.curveVelocity_map hf hγ
   rw [hv, mpullback_apply]
 
 /-- A `1`-form `φ` on the velocity of a curve `f ∘ g`, for a curve `g` in a normed space with

@@ -159,7 +159,7 @@ theorem curveVelocityWithin_symm_comp_mk_mem (hφ : F.IsFoliationChart φ) (hm :
   have hd : HasDerivWithinAt (fun u ↦ (p u, w)) (derivWithin p s t, 0) s t :=
     hp.hasDerivWithinAt.prodMk (hasDerivWithinAt_const t s w)
   have hc : (fun u ↦ φ.symm (p u, w)) = φ.symm ∘ fun u ↦ (p u, w) := rfl
-  rw [hc, curveVelocityWithin_map (φ.symm.mdifferentiableAt hm ht) hs
+  rw [hc, curveVelocityWithin_map (φ.symm.mdifferentiableAt hm ht)
     hd.differentiableWithinAt.mdifferentiableWithinAt, curveVelocityWithin_eq_derivWithin,
     hd.derivWithin hs]
   exact hφ.mfderiv_symm_apply_mem hm ht rfl
@@ -228,7 +228,7 @@ theorem snd_eq_of_mdifferentiableOn_of_tangent (hφ : F.IsFoliationChart φ) (hm
     have hud : UniqueDiffWithinAt ℝ (Icc a b) u := uniqueDiffOn_Icc hab u hu'
     rw [((ContinuousLinearMap.snd ℝ P Q).hasFDerivAt.comp_hasDerivWithinAt u
       (hg u hu').hasDerivWithinAt).derivWithin hud, ← curveVelocityWithin_eq_derivWithin,
-      curveVelocityWithin_map (φ.mdifferentiableAt hm (hsrc hu')) hud (hγ u hu')]
+      curveVelocityWithin_map (φ.mdifferentiableAt hm (hsrc hu')) (hγ u hu')]
     have hmem := Submodule.mem_map_of_mem (f := (mfderiv I 𝓘(ℝ, P × Q) φ (γ u)).toLinearMap)
       (htan u hu')
     rw [hφ.map_mfderiv_distribution _ (hsrc hu')] at hmem

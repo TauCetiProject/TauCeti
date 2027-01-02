@@ -284,9 +284,8 @@ integral of `φ` along the orbit `s ↦ Φ_s y`, whose velocity is `X`. -/
 theorem intervalIntegral_orbitIntegrand (φ : SmoothForm 𝓘(ℝ, E) M ℝ 1) (y : M) (a b : ℝ) :
     ∫ s in a..b, hX.orbitIntegrand φ y s =
       pathIntegral (φ : RoughForm 𝓘(ℝ, E) M ℝ 1) (fun s ↦ hX.flow s y) a b := by
-  have hvel (s : ℝ) : Manifold.curveVelocity 𝓘(ℝ, E) (fun s ↦ hX.flow s y) s = X (hX.flow s y) := by
-    rw [Manifold.curveVelocity_apply, ((hX.isMIntegralCurve_flow y) s).mfderiv]
-    exact one_smul ℝ _
+  have hvel (s : ℝ) : Manifold.curveVelocity 𝓘(ℝ, E) (fun s ↦ hX.flow s y) s = X (hX.flow s y) :=
+    Manifold.curveVelocity_eq_of_hasMFDerivAt (hX.isMIntegralCurve_flow y s)
   simp only [pathIntegral_def, orbitIntegrand_apply, hvel]
 
 /-- **The orbit integral of a closed form is the integral along the path class of the orbit.** For a

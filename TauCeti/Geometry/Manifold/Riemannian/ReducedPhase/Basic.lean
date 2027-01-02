@@ -314,11 +314,6 @@ theorem exists_contMDiffOn_reducedEulerFamily
       (extChartAt I x x) Z₀ h0
   let Γ : E → ℝ → M := fun Z s ↦ (extChartAt I x).symm (β Z s).1
   have hΓ0 (Z : E) : Γ Z 0 = x := by simp [Γ, hβ0]
-  have htarget : (extChartAt I x).target ∈ nhds (extChartAt I x x) := by
-    have hpair : Continuous (fun y : E ↦ ((0 : ℝ), y)) :=
-      continuous_const.prodMk continuous_id
-    have hpre := hpair.continuousAt.preimage_mem_nhds (hU.mem_nhds h0)
-    exact mem_of_superset hpre fun y hy ↦ hchart (0, y) hy
   have hΓ : ContMDiffOn 𝓘(ℝ, E × ℝ) I ∞ (fun p : E × ℝ ↦ Γ p.1 p.2)
       (W ×ˢ Ioo a b) :=
     (contMDiffOn_extChartAt_symm x).comp
@@ -331,7 +326,10 @@ theorem exists_contMDiffOn_reducedEulerFamily
   have hcoord : HasDerivAt (fun s ↦ (β Z s).1) ((2 : ℝ) • Z) 0 := by
     have hd := (ContinuousLinearMap.fst ℝ E E).hasFDerivAt.comp_hasDerivAt 0 (hode 0 hab).2
     simpa only [Function.comp_def, ContinuousLinearMap.coe_fst', reducedPhase_fst, hβ0] using hd
-  exact ⟨TauCeti.Manifold.curveVelocity_chartInverse_eq x htarget
+  have hrange : ∀ᶠ s in 𝓝 (0 : ℝ), (β Z s).1 ∈ Set.range I :=
+    Filter.Eventually.mono (isOpen_Ioo.mem_nhds hab) fun s hs ↦
+      extChartAt_target_subset_range x (hchart _ (hode s hs).1)
+  exact ⟨TauCeti.Manifold.curveVelocity_chartInverse_eq x hrange
     (congrArg Prod.fst (hβ0 Z)) hcoord, hode, huniq⟩
 
 end TauCeti.Manifold

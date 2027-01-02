@@ -345,7 +345,6 @@ theorem isGeodesicCurveOnFrom_comp_of_mem_orthogonal_ker
     (hv0.symm ▸ hv), hγ.zero_mem, ?_⟩
   rw [Function.comp_apply,
     curveVelocityWithin_map (h.isSubmersion.contMDiff.mdifferentiableAt (by simp))
-      (hγ.isGeodesicCurveOn.uniqueDiffOn 0 hγ.zero_mem)
       (hγ.isGeodesicCurveOn.mdifferentiableOn 0 hγ.zero_mem),
     hv0]
 

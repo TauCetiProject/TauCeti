@@ -114,7 +114,7 @@ private theorem isPiecewiseC1CurveWithVelocityIn_extChartAt_symm_segment {x : M}
   have hu := uniqueDiffOn_Icc hs t ht
   have hv := curveVelocityWithin_map (γ := fun t ↦ y + (t - s₀) • w) (s := Icc s₀ b)
     (((contMDiffOn_extChartAt_symm (n := 1) x).contMDiffAt
-      ((isOpen_extChartAt_target x).mem_nhds (hseg t ht).1)).mdifferentiableAt one_ne_zero) hu
+      ((isOpen_extChartAt_target x).mem_nhds (hseg t ht).1)).mdifferentiableAt one_ne_zero)
     (hℓ t).differentiableAt.mdifferentiableAt.mdifferentiableWithinAt
   rw [curveVelocityWithin_eq_derivWithin, (hℓ t).hasDerivWithinAt.derivWithin hu] at hv
   rw [curveVelocityLiftWithin_apply]
