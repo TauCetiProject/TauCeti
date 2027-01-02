@@ -152,6 +152,14 @@ section Filtration
 variable [SeparatelyContinuousMul G] (N) (ι : L →ₜ* Q) (X : SmoothRep.{max v w} A H) {k : ℕ}
   (s : Fin k → G)
 
+/-! By definition of `cIndFunctor` (`TauCeti.SmoothRep.cIndFunctor_obj`) and `resFunctor`
+(`TauCeti.SmoothRep.resFunctor_obj_obj`), the representation of `Q` underlying
+`(cIndFunctor A H ⋙ resFunctor A (subgroupSubtype Q)).obj X` is the restriction of
+`X.obj.ρ.compactInduction.toRepresentation`, but not syntactically. The statements and proofs of this
+section use this to regard a vector `f` of the compact induction as one of this representation, and
+a step of the Mackey filtration as a subrepresentation of it. Therefore equalities are composed as
+terms, and not rewritten. -/
+
 /-- **The filtration of the Jacquet module of an induced representation** by the orbits of `Q` on
 `G ⧸ H`: the `n`-th step consists of the classes of the vectors of `c-Ind_H^G X` that are supported
 in the union of the orbits of `s₀ H, …, sₙ₋₁ H`. -/
@@ -196,20 +204,25 @@ theorem mk_mem_jacquetMackeyFiltration {n : ℕ} {f : X.obj.ρ.compactInduction.
 
 /-- The filtration is increasing, for any list of elements `sᵢ`. -/
 theorem monotone_jacquetMackeyFiltration :
-    Monotone (jacquetMackeyFiltration.{u, v, v', w} N ι X s) :=
-  (jacquetImage_mono N ι).comp (X.obj.ρ.monotone_compactInductionMackeyFiltration Q s)
+    Monotone (jacquetMackeyFiltration.{u, v, v', w} N ι X s) := fun n n' h ↦ by
+  rw [jacquetMackeyFiltration_eq_jacquetImage, jacquetMackeyFiltration_eq_jacquetImage]
+  exact jacquetImage_mono N ι (X.obj.ρ.monotone_compactInductionMackeyFiltration Q s h)
 
 /-- The filtration starts at `0`, for any list of elements `sᵢ`. -/
 @[simp]
 theorem jacquetMackeyFiltration_zero : jacquetMackeyFiltration.{u, v, v', w} N ι X s 0 = ⊥ :=
-  (congrArg _ (X.obj.ρ.compactInductionMackeyFiltration_zero Q s)).trans (jacquetImage_bot N ι)
+  (jacquetMackeyFiltration_eq_jacquetImage N ι X s 0).trans <|
+    (congrArg (jacquetImage N ι) (X.obj.ρ.compactInductionMackeyFiltration_zero Q s)).trans
+      (jacquetImage_bot N ι)
 
 variable {s} in
 /-- If the `sᵢ` represent all double cosets in `Q \ G / H`, the filtration exhausts the Jacquet
 module. -/
 theorem jacquetMackeyFiltration_eq_top (hs : Surjective fun i ↦ DoubleCoset.mk Q H (s i)) {n : ℕ}
     (hn : k ≤ n) : jacquetMackeyFiltration.{u, v, v', w} N ι X s n = ⊤ :=
-  (congrArg _ (compactInductionMackeyFiltration_eq_top hs hn)).trans (jacquetImage_top N ι)
+  (jacquetMackeyFiltration_eq_jacquetImage N ι X s n).trans <|
+    (congrArg (jacquetImage N ι) (compactInductionMackeyFiltration_eq_top hs hn)).trans
+      (jacquetImage_top N ι)
 
 /-- A morphism `a` acts on a vector `f` of the induced representation by applying `a` to the values
 of `f`. -/
@@ -242,8 +255,7 @@ theorem map_mem_jacquetMackeyFiltration {X Y : SmoothRep.{max v w} A H} (a : X �
     (hx : x ∈ jacquetMackeyFiltration.{u, v, v', w} N ι X s n) :
     ((cIndFunctor.{u, v, w} A H ⋙ resFunctor A (subgroupSubtype Q) ⋙
       jacquetFunctor A N ι).map a).hom.hom x ∈ jacquetMackeyFiltration.{u, v, v', w} N ι Y s n :=
-  -- The Mackey filtration consists of subrepresentations of the restriction to `Q` by definition of
-  -- the two functors, but not syntactically. So the value of `a` is replaced with `Eq.subst`.
+  -- The value of `a` is replaced with `Eq.subst`, for the reason given at the start of the section.
   map_mem_jacquetImage (f := (resFunctor A (subgroupSubtype Q)).map
     ((cIndFunctor.{u, v, w} A H).map a)) (fun f hf ↦
       (resFunctor_map_cIndFunctor_map_apply.{u, v, w} a f).symm.subst

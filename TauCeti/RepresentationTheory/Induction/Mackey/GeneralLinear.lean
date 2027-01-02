@@ -80,7 +80,8 @@ theorem continuousLeviProjection_mem_mackeySubgroup_subgroupOf {R : Type*} [Comm
       (mackeySubgroup (permutationGL w) (blockTriangularGroup R c)
         (blockTriangularGroup R b)).subgroupOf _ := by
   rw [mem_mackeySubgroup_subgroupOf_iff] at hq ⊢
-  rw [continuousLeviProjection_apply]
+  rw [continuousLeviProjection_apply, ContinuousMonoidHom.subgroupInclusion_apply,
+    Subgroup.coe_inclusion]
   exact permutationGL_inv_mul_leviProjection_mul_permutationGL_mem_blockTriangularGroup w hq
 
 end TauCeti

@@ -108,7 +108,7 @@ theorem isLocallyClosed_orbit_of_countable [SigmaCompactSpace G] [LocallyCompact
   obtain ⟨V, hV, hVf⟩ := mem_nhds_subtype _ _ _ |>.1 (mem_interior_iff_mem_nhds.1 hz)
   -- The open set `V` meets `Y` in points of one orbit, which is that of `x`.
   have hVD {y : X} (hy : y ∈ interior V) (hyY : y ∈ Y) : y ∈ orbit G D.out := by
-    obtain ⟨g, -, hg⟩ := hVf (show (⟨y, hyY⟩ : Y) ∈ _ from interior_subset (s := V) hy)
+    obtain ⟨g, -, hg⟩ := hVf (a := ⟨y, hyY⟩) (mem_preimage.2 (interior_subset hy))
     exact ⟨g, hg⟩
   obtain ⟨y, hyV, hyx⟩ := mem_closure_iff.1 hzY _ isOpen_interior (mem_interior_iff_mem_nhds.2 hV)
   have hD : orbit G D.out = orbit G x :=

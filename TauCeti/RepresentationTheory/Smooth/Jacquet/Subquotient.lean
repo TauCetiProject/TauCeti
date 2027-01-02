@@ -62,6 +62,10 @@ variable {A : Type u} [CommRing A] {P : Type v} [Group P] [TopologicalSpace P]
   [SeparatelyContinuousMul P] {M : Type v'} [Group M] [TopologicalSpace M]
   (N : Subgroup P) [N.Normal] (φ : M →ₜ* P) {V : SmoothRep.{w} A P}
 
+/-! By definition of `jacquetFunctor`, the space of `(jacquetFunctor A N φ).obj V` is the space of
+coinvariants of `V.obj.ρ.comp N.subtype`. The statements below use this to regard a class
+`Coinvariants.mk _ v` as a vector of the Jacquet module. -/
+
 /-- The image in the Jacquet module `V_N` of a subrepresentation `S` of `V`, as a subrepresentation
 for the action of `M` through `φ : M → P`. -/
 noncomputable def jacquetImage (S : Subrepresentation V.obj.ρ) :
@@ -195,7 +199,7 @@ private theorem imageMap_apply (v : T.toSubmodule) :
 private theorem subquotientMap_surjective :
     Function.Surjective (subquotientMap (N := N) (φ := φ) e) := fun x ↦ by
   obtain ⟨w, rfl⟩ := Coinvariants.mk_surjective (W.obj.ρ.comp N.subtype) x
-  obtain ⟨y, rfl⟩ := e.toLinearEquiv.surjective w
+  obtain ⟨y, rfl⟩ := EquivLike.surjective e w
   obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ y
   exact ⟨v, subquotientMap_apply e v⟩
 
@@ -226,10 +230,12 @@ private theorem ker_subquotientMap_eq (hK : Directed (· ≤ ·) K) (hN : N = �
     (congrArg _ (Subrepresentation.toLinearMap_liftQ _ _ _)).trans <|
       Submodule.ker_liftQ_eq_bot _ _ _ hpS.le
   let j : W.obj.ρ.IntertwiningMap S.quotient := j₀.comp e.symm.toIntertwiningMap
-  have hj : Function.Injective j := hj₀.comp e.symm.toLinearEquiv.injective
-  have hje (v : T.toSubmodule) : j (e (Submodule.Quotient.mk v)) = Submodule.Quotient.mk v.val :=
-    (congrArg j₀ (e.symm_apply_apply _)).trans <|
-      (Subrepresentation.liftQ_mk _ _ _ v).trans (hp v)
+  have hj_apply (x : W.obj) : j x = j₀ (e.symm x) := by
+    rw [IntertwiningMap.comp_apply, Equiv.coe_toIntertwiningMap]
+  have hj : Function.Injective j := fun x y h ↦
+    EquivLike.injective e.symm (hj₀ (by rwa [hj_apply, hj_apply] at h))
+  have hje (v : T.toSubmodule) : j (e (Submodule.Quotient.mk v)) = Submodule.Quotient.mk v.val := by
+    rw [hj_apply, e.symm_apply_apply, Subrepresentation.liftQ_mk, hp]
   refine SetLike.ext fun v ↦ ?_
   calc v ∈ (subquotientMap (N := N) (φ := φ) e).ker
       ↔ e (Submodule.Quotient.mk v) ∈ Coinvariants.ker (W.obj.ρ.comp N.subtype) := by
