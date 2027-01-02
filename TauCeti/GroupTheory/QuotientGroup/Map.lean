@@ -38,6 +38,8 @@ rewritable.
 * `TauCeti.QuotientGroup.map_comp_mapOfLE` and `TauCeti.QuotientGroup.mapOfLE_comp_map`: it
   commutes with the homomorphisms `QuotientGroup.map` induced by a homomorphism `G →* H` on the
   quotients.
+* `TauCeti.QuotientGroup.lift_comp_mapOfLE` and `TauCeti.QuotientGroup.lift_mapOfLE`: it is
+  compatible with the homomorphisms `QuotientGroup.lift` induced by a homomorphism from `G`.
 * `TauCeti.QuotientGroup.mapOfLE_surjective`: the map is surjective.
 * `TauCeti.QuotientGroup.closure_range_quotient_mk_eq_top_of_le`: a family generating `G ⧸ N'`
   also generates `G ⧸ N` when `N' ≤ N`.
@@ -120,6 +122,21 @@ theorem mapOfLE_comp_map {H : Type*} [Group H] {M N : Subgroup H} [M.Normal] [N.
     (mapOfLE hMN).comp (_root_.QuotientGroup.map U M f h) =
       _root_.QuotientGroup.map U N f (h.trans (Subgroup.comap_mono hMN)) :=
   _root_.QuotientGroup.monoidHom_ext _ (MonoidHom.ext fun g ↦ by simp)
+
+/-- The homomorphism `G ⧸ U →* M` induced by `f` composed with the quotient homomorphism
+`G ⧸ V →* G ⧸ U` is the homomorphism `G ⧸ V →* M` induced by `f`. -/
+@[simp]
+theorem lift_comp_mapOfLE {M : Type*} [Monoid M] [U.Normal] [V.Normal] (hVU : V ≤ U) (f : G →* M)
+    (hU : U ≤ f.ker) : (_root_.QuotientGroup.lift U f hU).comp (mapOfLE hVU) =
+      _root_.QuotientGroup.lift V f (hVU.trans hU) :=
+  _root_.QuotientGroup.monoidHom_ext _ (MonoidHom.ext fun g ↦ by simp)
+
+/-- The elementwise form of `lift_comp_mapOfLE`. -/
+@[simp]
+theorem lift_mapOfLE {M : Type*} [Monoid M] [U.Normal] [V.Normal] (hVU : V ≤ U) (f : G →* M)
+    (hU : U ≤ f.ker) (x : G ⧸ V) : _root_.QuotientGroup.lift U f hU (mapOfLE hVU x) =
+      _root_.QuotientGroup.lift V f (hVU.trans hU) x :=
+  DFunLike.congr_fun (lift_comp_mapOfLE hVU f hU) x
 
 /-- The quotient homomorphism `G ⧸ V →* G ⧸ U` is surjective. -/
 theorem mapOfLE_surjective [U.Normal] [V.Normal] (hVU : V ≤ U) :
