@@ -46,11 +46,13 @@ namespace TauCeti.mirabolicGL
 
 section Ring
 
-variable {F : Type*} [Ring F] [TopologicalSpace F] [IsTopologicalRing F] {n : ℕ}
+variable {F : Type*} [Ring F] [TopologicalSpace F] {n : ℕ}
 
 /-- The homomorphism `[[a, x], [0, 1]] ↦ a` is continuous. -/
 @[fun_prop]
 theorem continuous_block : Continuous (block F n) := by
+  have : ContinuousInv (mirabolicGL F n) :=
+    IsInducing.subtypeVal.continuousInv fun _ ↦ Subgroup.coe_inv _ _
   rw [MonoidHom.continuous_iff_continuous_matrix_elem]
   intro i j
   simp only [coe_block_apply, submatrix_apply]
@@ -58,20 +60,23 @@ theorem continuous_block : Continuous (block F n) := by
 
 /-- The matrix `[[a, x], [0, 1]]` depends continuously on `a` and `x`. -/
 @[fun_prop]
-theorem _root_.Continuous.mirabolicGL_mk {Z : Type*} [TopologicalSpace Z] {f : Z → GL (Fin n) F}
-    {g : Z → Fin n → F} (hf : Continuous f) (hg : Continuous g) :
+theorem _root_.Continuous.mirabolicGL_mk [IsTopologicalRing F] {Z : Type*} [TopologicalSpace Z]
+    {f : Z → GL (Fin n) F} {g : Z → Fin n → F} (hf : Continuous f) (hg : Continuous g) :
     Continuous fun z ↦ mk (f z) (g z) :=
   IsInducing.subtypeVal.continuous_iff.2 <|
     (hf.leftCornerGL hg).congr fun z ↦ (coe_mk (f z) (g z)).symm
 
 /-- The identification of the column vectors with the unipotent radical is continuous. -/
 @[fun_prop]
-theorem continuous_unipotentEquiv : Continuous (unipotentEquiv F n) :=
-  IsInducing.subtypeVal.continuous_iff.2 <|
-    (continuous_const.mirabolicGL_mk continuous_toAdd).congr fun x ↦
-      (coe_unipotentEquiv_apply x).symm
+theorem continuous_unipotentEquiv [ContinuousNeg F] : Continuous (unipotentEquiv F n) := by
+  refine IsInducing.subtypeVal.continuous_iff.2 <| IsInducing.subtypeVal.continuous_iff.2 ?_
+  refine (MonoidHom.continuous_iff_continuous_matrix_elem ((mirabolicGL F n).subtype.comp
+    ((block F n).ker.subtype.comp (unipotentEquiv F n).toMonoidHom))).2 fun i j ↦ ?_
+  have hx (i : Fin n) : Continuous fun x : Multiplicative (Fin n → F) ↦ x.toAdd i :=
+    (continuous_apply i).comp continuous_toAdd
+  induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
+    simp [continuous_const, hx]
 
-omit [IsTopologicalRing F] in
 /-- The column `x` of a matrix `[[1, x], [0, 1]]` depends continuously on the matrix. -/
 @[fun_prop]
 theorem continuous_unipotentEquiv_symm : Continuous (unipotentEquiv F n).symm := by
