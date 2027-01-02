@@ -162,14 +162,8 @@ theorem morseBrokenTrajectorySpaceBoundary_eq_iUnion_range
 /-- **Concatenation is injective.** A concatenation at `z` is its first factor on the levels above
 `f z` and its second factor on the levels below. -/
 theorem injective_morseBrokenTrajectorySpaceConcat {x z y : M} (hz : ∀ i, c i ≠ f z) :
-    Function.Injective (hX.morseBrokenTrajectorySpaceConcat (x := x) (y := y) hz) := by
-  rintro ⟨a, b⟩ ⟨a', b'⟩ hab
-  have hzy := value_lt_of_mem_morseBrokenTrajectorySpace b.property
-  have hxz := value_lt_of_mem_morseBrokenTrajectorySpace a.property
-  have h := congrArg (levelSplitHomeomorph hzy.le hxz.le hz) (congrArg Subtype.val hab)
-  simp only [coe_morseBrokenTrajectorySpaceConcat_apply, levelSplitHomeomorph_concatLevelRecords,
-    Prod.mk.injEq] at h
-  exact Prod.ext (Subtype.ext h.1) (Subtype.ext h.2)
+    Function.Injective (hX.morseBrokenTrajectorySpaceConcat (x := x) (y := y) hz) :=
+  (hX.isEmbedding_morseBrokenTrajectorySpaceConcat hz).injective
 
 /-- **The composition maps are injective.** A concatenation at `z` is its first factor on the
 levels above `f z` and its second factor on the levels below. So the composition map carries the
