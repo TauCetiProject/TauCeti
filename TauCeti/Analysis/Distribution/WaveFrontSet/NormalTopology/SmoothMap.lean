@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Distribution.WaveFrontSet.NormalTopology.Pullback
 public import TauCeti.Analysis.Distribution.WaveFrontSet.NormalTopology.Pushforward
 public import TauCeti.Analysis.Distribution.WaveFrontSet.NormalTopology.Submersion
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Pullback.SmoothMap
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Calculus.ProjectionGraph
 
@@ -127,10 +128,6 @@ section Shear
 
 variable {Ω : Opens E} {Ω' : Opens E'} {f : E → E'}
 
-private theorem differentiableAt_of_mem (hf : ContDiffOn ℝ ∞ f Ω) {x : E} (hx : x ∈ Ω) :
-    DifferentiableAt ℝ f x :=
-  (hf.contDiffAt (Ω.isOpen.mem_nhds hx)).differentiableAt (by simp)
-
 /-- The displacement `(x, y) ↦ (0, f x)` of the shear is continuous where `x ∈ Ω`. -/
 private theorem continuousOn_shearDisp (hf : ContinuousOn f Ω) :
     ContinuousOn (fun p : WithLp 2 (E × E') ↦ inrL2 ℝ E E' (f p.fst))
@@ -182,7 +179,7 @@ private theorem hasFDerivAt_shearDisp (hf : ContDiffOn ℝ ∞ f Ω) {p : WithLp
     HasFDerivAt (fun q : WithLp 2 (E × E') ↦ inrL2 ℝ E E' (f q.fst))
       (inrL2 ℝ E E' ∘L fderiv ℝ f p.fst ∘L fstL 2 ℝ E E') ((inlL2 ℝ E E' ∘L fstL 2 ℝ E E') p) := by
   have hfd : HasFDerivAt f (fderiv ℝ f p.fst) ((inlL2 ℝ E E' ∘L fstL 2 ℝ E E') p).fst := by
-    simpa using (differentiableAt_of_mem hf hp).hasFDerivAt
+    simpa using (hf.differentiableAt (by simp) (Ω.isOpen.mem_nhds hp)).hasFDerivAt
   exact (inrL2 ℝ E E').hasFDerivAt.comp _ (hfd.comp _ (fstL 2 ℝ E E').hasFDerivAt)
 
 /-- The derivative of the shear is `(u, v) ↦ (u, Df(x) u + v)`. -/
@@ -289,7 +286,8 @@ variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] {Ω : Opens E} {Ω
 private theorem sndL_adjoint_fderiv_addSnd (hf : ContDiffOn ℝ ∞ f Ω) {p : WithLp 2 (E × E')}
     (hp : p ∈ addSndDomain hf.continuousOn Ω') (η : E') :
     sndL 2 ℝ E E' ((fderiv ℝ (addSnd f) p).adjoint η) = η := by
-  simp [adjoint_fderiv_addSnd_apply (differentiableAt_of_mem hf (mem_addSndDomain.1 hp).1)]
+  simp [adjoint_fderiv_addSnd_apply
+    (hf.differentiableAt (by simp) (Ω.isOpen.mem_nhds (mem_addSndDomain.1 hp).1))]
 
 /-- **The cone `g^* Γ` is closed** in `W × ((E × E') \ {0})`, since the transpose of
 `Dg(x, y)` has the continuous left inverse `(x, y) ↦ y`. -/
@@ -336,7 +334,7 @@ private theorem pullbackInlCone_covectorPullback_addSnd_subset (hf : ContDiffOn 
   obtain ⟨η, hη⟩ := mem_pullbackInlCone.1 hmem
   have hxΩ : x ∈ Ω := by simpa using (mem_addSndDomain.1 (mem_covectorPullback.1 hη).1).1
   obtain ⟨-, hΓ, hξ⟩ := (mem_covectorPullback_addSnd_iff (p := toLp 2 (x, 0))
-    (differentiableAt_of_mem hf hxΩ)).1 hη
+    (hf.differentiableAt (by simp) (Ω.isOpen.mem_nhds hxΩ))).1 hη
   exact mem_covectorPullback.2 ⟨hxΩ, η, by simpa using hΓ, by simpa using hξ⟩
 
 end AddSndCone
@@ -402,7 +400,8 @@ def pullbackCLM (f : E → E') (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : MapsTo f �
       (fun _ hp _ ht ↦ smul_mem_covectorPullback hcone hp ht)
       (fun _ hp ↦ ne_zero_of_mem_covectorPullback_addSnd hf hΓ0 hp)
       (fun x hx η _ ↦
-        notMem_covectorPullback_addSnd (differentiableAt_of_mem hf hx) (hN x hx) η) ∘L
+        notMem_covectorPullback_addSnd
+          (hf.differentiableAt (by simp) (Ω.isOpen.mem_nhds hx)) (hN x hx) η) ∘L
     inclusionCLM (covectorPullback_shear_subset hf) ∘L
     compCLMOfOpenPartialHomeomorph (shear hf.continuousOn) (contDiffOn_shear hf)
       (contDiffOn_shear_symm hf) (addSndDomain_subset_shear_source hf.continuousOn)

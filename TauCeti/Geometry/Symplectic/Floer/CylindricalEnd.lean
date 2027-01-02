@@ -323,8 +323,7 @@ private theorem exists_nonneg_forall_pi_mul_sq_mul_norm_fderiv_one_sq_le_of_subs
     have hsub : closedBall z₀ ρ ⊆ ball z₀ r := closedBall_subset_ball hρr
     have hsub' : ball z₀ ρ ⊆ ball z₀ r := ball_subset_closedBall.trans hsub
     have h := hmean (u := fun w ↦ WithLp.toLp 2 (w, u w)) (m := 1 + m) hρ
-      (WithLp.contDiff_toLp.comp_contDiffOn (contDiffOn_id.prodMk (hu.mono
-        (ball_subset_closedBall.trans hsub))))
+      ((hu.mono (ball_subset_closedBall.trans hsub)).graph)
       (((WithLp.prod_continuous_toLp 2 ℂ V).comp_continuousOn
         ((continuousOn_const (c := (1 : ℂ))).prodMk
           (hu'.mono (hsub.trans ball_subset_closedBall)))).congr fun y hy ↦ hU1 y (hsub hy))

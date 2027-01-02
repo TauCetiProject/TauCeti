@@ -34,6 +34,8 @@ notions agree.
   `C²` at `x` is differentiable at `x`.
 * `ContDiffAt.continuousAt_deriv`: the derivative of a function of one variable that is `C^n` at
   `x`, with `n ≠ 0`, is continuous at `x`.
+* `ContDiffOn.differentiableAt`: a map `C^n` on a neighborhood of a point, with `n ≠ 0`, is
+  differentiable at that point.
 * `ContDiffOn.differentiableOn_iteratedFDeriv_of_isOpen`: a map `C^n` on an open set has
   differentiable iterated derivatives of order `m < n` there.
 * `ContDiffOn.differentiableWithinAt_of_inter`: a `C^n` map on `s ∩ O`, with `n ≠ 0` and `O` open,
@@ -82,6 +84,12 @@ theorem ContDiffAt.continuousAt_deriv {f : 𝕜 → F} {x : 𝕜} (hf : ContDiff
     ContinuousAt (deriv f) x := by
   simpa only [fderiv_apply_one_eq_deriv] using
     (hf.continuousAt_fderiv hn).clm_apply (continuousAt_const (y := (1 : 𝕜)))
+
+/-- A map that is `C^n` on a neighborhood of a point, with `n ≠ 0`, is differentiable at that
+point. -/
+theorem ContDiffOn.differentiableAt (hf : ContDiffOn 𝕜 n f s) (hn : n ≠ 0)
+    (hs : s ∈ 𝓝 x) : DifferentiableAt 𝕜 f x :=
+  (hf.differentiableOn hn).differentiableAt hs
 
 /-- A map that is `C^n` on an open set has differentiable iterated derivatives of every order
 `m < n` there. -/

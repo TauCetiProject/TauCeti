@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.CauchyRiemann.LogLog.Example
 public import TauCeti.Analysis.Complex.CauchyRiemann.Weak
 public import TauCeti.Analysis.Sobolev.Local.Morrey
+import TauCeti.Analysis.Calculus.FDeriv.WithLp
 
 /-!
 # The `log log` example in Sobolev terms
@@ -48,12 +49,6 @@ open scoped ENNReal Topology
 
 namespace TauCeti
 
-/-- The graph `z ↦ (z, f z)` of the example is `C¹` on the unit disc. -/
-private theorem contDiffOn_graph_logLogExample :
-    ContDiffOn ℝ 1 (fun z ↦ WithLp.toLp 2 (z, logLogExample z)) (ball 0 1) :=
-  (WithLp.prodContinuousLinearEquiv 2 ℝ ℂ ℂ).symm.contDiff.comp_contDiffOn
-    (contDiffOn_id.prodMk contDiffOn_logLogExample)
-
 /-- **The example is `W^{1,p}_loc` on the unit disc** for every exponent, including `p = ∞`. -/
 theorem memWkpLoc_one_logLogExample (p : ℝ≥0∞) :
     MemWkpLoc p (ball 0 1) 1 logLogExample :=
@@ -65,7 +60,7 @@ theorem memWkpLoc_one_logLogExample (p : ℝ≥0∞) :
 theorem memWkpLoc_one_graph_logLogExample (p : ℝ≥0∞) :
     MemWkpLoc p (ball 0 1) 1 (fun z ↦ WithLp.toLp 2 (z, logLogExample z)) :=
   ContDiffOn.memWkpLoc (Ω := ⟨ball 0 1, isOpen_ball⟩)
-    (by exact_mod_cast contDiffOn_graph_logLogExample) subset_rfl
+    (by exact_mod_cast contDiffOn_logLogExample.graph) subset_rfl
 
 /-- **The graph of the example is a weak pseudoholomorphic curve.** For every exponent, including
 `p = ∞`, the graph `z ↦ (z, f z)` solves the weak homogeneous Cauchy-Riemann equation on the unit

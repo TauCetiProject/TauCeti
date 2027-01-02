@@ -13,6 +13,7 @@ public import TauCeti.Topology.VectorBundle.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
 # A manifold carrying a chosen Riemannian metric
@@ -446,6 +447,16 @@ theorem mvfderiv_comp_ofWithMetric_apply {F : Type*} [NormedAddCommGroup F] [Nor
   DFunLike.congr_fun (mvfderiv_comp_ofWithMetric u x) v
 
 end Derivatives
+
+/-- The derivative of the underlying coordinate of an open subset of a normed space carrying
+a chosen Riemannian metric is the identity on the model space. -/
+@[simp] theorem mvfderiv_coe_ofWithMetric_apply {Ω : TopologicalSpace.Opens E}
+    {g : ContMDiffRiemannianMetric 𝓘(ℝ, E) n E (fun x : Ω ↦ TangentSpace 𝓘(ℝ, E) x)}
+    (x : WithMetric g) (v : TangentSpace 𝓘(ℝ, E) x) :
+    mvfderiv 𝓘(ℝ, E) (fun y : WithMetric g ↦ (y.ofWithMetric : E)) x v = v := by
+  refine (mvfderiv_comp_ofWithMetric_apply (Subtype.val : Ω → E) x v).trans ?_
+  rw [TauCeti.Manifold.mvfderiv_subtype_val_apply]
+  exact mfderiv_ofWithMetric_apply x v
 
 section DiffeomorphWithMetric
 

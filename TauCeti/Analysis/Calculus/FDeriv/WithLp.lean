@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Analysis.Normed.Lp.ProdLp
 public import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 public import TauCeti.Analysis.Normed.Lp.GraphDomain
@@ -16,9 +17,9 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Prod
-import Mathlib.Analysis.InnerProductSpace.ProdL2
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 
 /-!
@@ -74,6 +75,9 @@ derivative of the graph parametrization `x ↦ (x, φ x)` of `φ : V → W` is t
 * `HasFDerivWithinAt.graph`, `HasFDerivAt.graph`, `DifferentiableAt.fderiv_graph`: the
   derivative of the graph parametrization `x ↦ (x, φ x)` is the linear graph
   `ContinuousLinearMap.graphL` of the derivative.
+* `DifferentiableAt.eq_zero_of_forall_inner_fderiv_graph_eq_zero_of_snd_eq_zero`: a normal vector
+  to a graph with zero vertical component is zero.
+* `ContDiffOn.graph`: the graph parametrization of a map that is `Cⁿ` on a set is `Cⁿ` on it.
 -/
 
 public section
@@ -229,6 +233,12 @@ end Separated
 
 section Graph
 
+/-- The graph parametrization `y ↦ (y, φ y)` into `WithLp p (E × F)` of a map that is `Cⁿ` on a
+set is `Cⁿ` on this set. -/
+theorem _root_.ContDiffOn.graph {n : WithTop ℕ∞} {φ : E → F} {s : Set E}
+    (hφ : ContDiffOn 𝕜 n φ s) : ContDiffOn 𝕜 n (fun y ↦ WithLp.toLp p (y, φ y)) s :=
+  WithLp.contDiff_toLp.comp_contDiffOn (contDiffOn_id.prodMk hφ)
+
 variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W]
   [NormedSpace ℝ W]
 
@@ -252,6 +262,21 @@ theorem _root_.HasFDerivAt.graph {φ : V → W} {φ' : V →L[ℝ] W} {x : V}
 theorem _root_.DifferentiableAt.fderiv_graph {φ : V → W} {x : V} (hφ : DifferentiableAt ℝ φ x) :
     fderiv ℝ (fun y ↦ WithLp.toLp 2 (y, φ y)) x = (fderiv ℝ φ x).graphL :=
   hφ.hasFDerivAt.graph.fderiv
+
+open scoped InnerProductSpace in
+/-- A normal vector to the graph of a map between inner product spaces is determined by its
+vertical component: it vanishes if this component does. -/
+theorem _root_.DifferentiableAt.eq_zero_of_forall_inner_fderiv_graph_eq_zero_of_snd_eq_zero
+    {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [NormedAddCommGroup W]
+    [InnerProductSpace ℝ W] {φ : V → W} {x : V} (hφ : DifferentiableAt ℝ φ x) (a : WithLp 2 (V × W))
+    (ha : ∀ v : V, ⟪fderiv ℝ (fun y ↦ WithLp.toLp 2 (y, φ y)) x v, a⟫_ℝ = 0)
+    (hz : a.snd = 0) : a = 0 := by
+  have h := ha a.fst
+  rw [hφ.fderiv_graph, ContinuousLinearMap.graphL_apply, WithLp.prod_inner_apply,
+    WithLp.ofLp_snd a, hz, inner_zero_right, add_zero] at h
+  have hf : a.fst = 0 := (inner_self_eq_zero (𝕜 := ℝ)).mp h
+  apply WithLp.ofLp_injective 2
+  exact Prod.ext hf hz
 
 end Graph
 
