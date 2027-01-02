@@ -53,6 +53,8 @@ every real elliptic differential operator
 * `TauCeti.intrinsicConj_mem_sectionClassicalPseudodifferentialOperators_iff`: `Pᶜ` is a classical
   pseudodifferential operator of order `m` exactly when `P` is.
 * `TauCeti.sectionClassicalPrincipalSymbol_intrinsicConj`: the principal symbol of `Pᶜ`.
+* `TauCeti.bijective_sectionClassicalPrincipalSymbol_intrinsicConj_iff`: the principal symbol of
+  `Pᶜ` is bijective at `ξ` exactly when that of `P` is bijective at `-ξ`.
 * `TauCeti.isSectionClassicalElliptic_intrinsicConj_iff`: `Pᶜ` is elliptic exactly when `P` is.
 * `complexifyLinearMap_realPartLinearMap_comp_mem_sectionClassicalPseudodifferentialOperators` and
   `complexifyLinearMap_imaginaryPartLinearMap_comp_mem_sectionClassicalPseudodifferentialOperators`
@@ -234,22 +236,27 @@ theorem sectionClassicalPrincipalSymbol_intrinsicConj (P : Γℂ⟮F, V⟯ →�
     classicalPrincipalSymbol_sectionEntry hP, t.complexification_symm_conj hxt]
   simp
 
+/-- The principal symbol of the conjugate `Pᶜ` is bijective at `ξ` exactly when that of `P` is
+bijective at `-ξ`. -/
+theorem bijective_sectionClassicalPrincipalSymbol_intrinsicConj_iff {x : M}
+    {ξ : TangentSpace I₀ x →L[ℝ] ℝ} :
+    Function.Bijective
+        (sectionClassicalPrincipalSymbol m (ContMDiffSection.intrinsicConj P) x ξ) ↔
+      Function.Bijective (sectionClassicalPrincipalSymbol m P x (-ξ)) := by
+  rw [show ⇑(sectionClassicalPrincipalSymbol m (ContMDiffSection.intrinsicConj P) x ξ) =
+      tmulConj (W x) ∘ sectionClassicalPrincipalSymbol m P x (-ξ) ∘ tmulConj (V x) from
+    funext (sectionClassicalPrincipalSymbol_intrinsicConj P x ξ),
+    Function.Bijective.of_comp_iff' (tmulConj_involutive (W x)).bijective,
+    Function.Bijective.of_comp_iff _ (tmulConj_involutive (V x)).bijective]
+
 /-- **Conjugation preserves ellipticity.** The conjugate `Pᶜ` is elliptic at `x` exactly when `P`
 is. -/
 @[simp]
 theorem isSectionClassicalEllipticAt_intrinsicConj_iff {x : M} :
     IsSectionClassicalEllipticAt m (ContMDiffSection.intrinsicConj P) x ↔
       IsSectionClassicalEllipticAt m P x := by
-  have h (ξ : TangentSpace I₀ x →L[ℝ] ℝ) :
-      Function.Bijective
-          (sectionClassicalPrincipalSymbol m (ContMDiffSection.intrinsicConj P) x ξ) ↔
-        Function.Bijective (sectionClassicalPrincipalSymbol m P x (-ξ)) := by
-    rw [show ⇑(sectionClassicalPrincipalSymbol m (ContMDiffSection.intrinsicConj P) x ξ) =
-        tmulConj (W x) ∘ sectionClassicalPrincipalSymbol m P x (-ξ) ∘ tmulConj (V x) from
-      funext (sectionClassicalPrincipalSymbol_intrinsicConj P x ξ),
-      Function.Bijective.of_comp_iff' (tmulConj_involutive (W x)).bijective,
-      Function.Bijective.of_comp_iff _ (tmulConj_involutive (V x)).bijective]
-  simp only [isSectionClassicalEllipticAt_iff, h]
+  simp only [isSectionClassicalEllipticAt_iff,
+    bijective_sectionClassicalPrincipalSymbol_intrinsicConj_iff]
   exact ⟨fun hP ξ hξ ↦ by simpa using hP (-ξ) (neg_ne_zero.2 hξ),
     fun hP ξ hξ ↦ hP (-ξ) (neg_ne_zero.2 hξ)⟩
 
