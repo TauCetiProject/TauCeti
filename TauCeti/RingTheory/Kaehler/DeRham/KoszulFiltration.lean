@@ -66,6 +66,11 @@ of a graded piece `K^p/K^{p+1}` is even `R`-linear, since `dr ∧ K^p ⊆ K^{p+1
 * `TauCeti.KaehlerDeRham.katzOdaConnecting`, `TauCeti.KaehlerDeRham.katzOdaConnecting_mk`: the
   connecting homomorphism `H(Ω^•_{S/R}) →ₗ[k] H(K^1/K^2)` of the `K^0/K^2` extension. It is the
   connecting map `LinearMap.homologyδ` of this sequence of differential modules.
+* `TauCeti.KaehlerDeRham.exact_koszulQuotientTwoHomologyMap_katzOdaConnecting`,
+  `TauCeti.KaehlerDeRham.exact_katzOdaConnecting_koszulGrOneHomologyMap`: exactness of
+  `H(K^0/K^2) → H(Ω^•_{S/R}) → H(K^1/K^2) → H(K^0/K^2)`, with the two outer maps
+  `TauCeti.KaehlerDeRham.koszulQuotientTwoHomologyMap` and
+  `TauCeti.KaehlerDeRham.koszulGrOneHomologyMap`.
 
 ## References
 
@@ -324,6 +329,23 @@ private theorem katzOdaδ_homologyπ {ω : ExteriorAlgebra S Ω[S⁄k]}
   exact LinearMap.homologyδ_homologyπ (b := Submodule.Quotient.mk ω) _ _ _ _ _ _ _ _
     (by simp) hω _
 
+/-- The cohomology of `Ω^•_{S/R}` as the homology of its exterior differential over `k`. -/
+private noncomputable def relCohomologyEquiv :
+    (isDGAlgebra R S).Cohomology ≃ₗ[k] ((extDeriv R S).restrictScalars k).homology
+      (by rw [← LinearMap.restrictScalars_comp, extDeriv_comp_extDeriv,
+        LinearMap.restrictScalars_zero]) :=
+  (((isDGAlgebra R S).cohomologyEquivRegular.trans
+      (isDGAlgebra R S).isDGRightModule.cohomologyEquivHomology).restrictScalars k).trans
+    ((extDeriv R S).homologyRestrictScalarsEquiv k extDeriv_comp_extDeriv).symm
+
+private theorem relCohomologyEquiv_mk (z : (isDGAlgebra R S).cycles) :
+    relCohomologyEquiv k R S (Ideal.Quotient.mk (isDGAlgebra R S).boundaries.asIdeal z) =
+      Submodule.Quotient.mk ⟨z.val, LinearMap.mem_ker.mpr
+        ((IsDGAlgebra.mem_cycles (isDGAlgebra R S)).mp z.property)⟩ := by
+  simp only [relCohomologyEquiv, LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply,
+    IsDGAlgebra.cohomologyEquivRegular_mk, IsDGRightModule.cohomologyEquivHomology_mk,
+    LinearMap.homologyRestrictScalarsEquiv_symm_mk]
+
 /-- **The Katz–Oda connecting homomorphism** `H(Ω^•_{S/R}) →ₗ[k] H(K^1/K^2)` of the `K^0/K^2`
 short exact sequence `0 → K^1/K^2 → K^0/K^2 → Ω^•_{S/R} → 0` ([KO68, §2]; [Kat72, §1]). Its target
 is an `R`-module, since the differential of `K^1/K^2` is `R`-linear. -/
@@ -333,9 +355,14 @@ noncomputable def katzOdaConnecting :
   ((koszulGrExtDeriv k R S 1).homologyRestrictScalarsEquiv k
       (koszulGrExtDeriv_comp_self k R S 1)).toLinearMap ∘ₗ
     IsLinearMap.mk' (katzOdaδ k R S) ⟨map_add _, katzOdaδ_smul k R S⟩ ∘ₗ
-    ((extDeriv R S).homologyRestrictScalarsEquiv k extDeriv_comp_extDeriv).symm.toLinearMap ∘ₗ
-    ((isDGAlgebra R S).cohomologyEquivRegular.trans
-      (isDGAlgebra R S).isDGRightModule.cohomologyEquivHomology).toLinearMap.restrictScalars k
+    (relCohomologyEquiv k R S).toLinearMap
+
+private theorem katzOdaConnecting_apply (x : (isDGAlgebra R S).Cohomology) :
+    katzOdaConnecting k R S x =
+      (koszulGrExtDeriv k R S 1).homologyRestrictScalarsEquiv k (koszulGrExtDeriv_comp_self k R S 1)
+        (katzOdaδ k R S (relCohomologyEquiv k R S x)) := by
+  simp only [katzOdaConnecting, LinearMap.comp_apply, IsLinearMap.mk'_apply,
+    LinearEquiv.coe_toLinearMap]
 
 /-- Evaluation of `katzOdaConnecting k R S` on the cohomology class of a relative cycle `z` using
 any lift `ω' ∈ Ω^•_{S/k}` of `z`. -/
@@ -352,12 +379,83 @@ theorem katzOdaConnecting_mk (z : (isDGAlgebra R S).cycles) (ω' : ExteriorAlgeb
   obtain rfl : ExteriorAlgebra.map (KaehlerDifferential.map k R S S) ω' = z := hmap
   have h := katzOdaδ_homologyπ k R S ((IsDGAlgebra.mem_cycles _).mp hz)
   simp only [LinearMap.homologyπ_apply] at h ⊢
-  simp only [katzOdaConnecting, LinearMap.comp_apply, IsLinearMap.mk'_apply,
-    LinearMap.restrictScalars_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, IsDGAlgebra.cohomologyEquivRegular_mk,
-    IsDGRightModule.cohomologyEquivHomology_mk, LinearMap.homologyRestrictScalarsEquiv_symm_mk]
+  rw [katzOdaConnecting_apply, relCohomologyEquiv_mk]
   refine (congrArg _ h).trans ?_
   exact LinearMap.homologyRestrictScalarsEquiv_mk k _ _ _
+
+/-- The map `H(K^1/K^2) →ₗ[k] H(K^0/K^2)` induced by `koszulGrOneToQuotientTwo`. -/
+noncomputable def koszulGrOneHomologyMap :
+    (koszulGrExtDeriv k R S 1).homology (koszulGrExtDeriv_comp_self k R S 1) →ₗ[k]
+      (koszulQuotientExtDeriv k R S 2).homology (koszulQuotientExtDeriv_comp_self k R S 2) :=
+  LinearMap.homologyMap ((koszulGrOneToQuotientTwo k R S).restrictScalars k)
+      (by rw [← LinearMap.restrictScalars_comp, koszulGrExtDeriv_comp_self,
+        LinearMap.restrictScalars_zero])
+      (koszulQuotientExtDeriv_comp_self k R S 2)
+      (koszulGrOneToQuotientTwo_comm_extDeriv k R S).symm ∘ₗ
+    ((koszulGrExtDeriv k R S 1).homologyRestrictScalarsEquiv k
+      (koszulGrExtDeriv_comp_self k R S 1)).symm.toLinearMap
+
+/-- `koszulGrOneHomologyMap` sends the class of a cycle `x` to the class of its image in
+`K^0/K^2`. -/
+@[simp]
+theorem koszulGrOneHomologyMap_mk (x : LinearMap.ker (koszulGrExtDeriv k R S 1)) :
+    koszulGrOneHomologyMap k R S (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk ⟨koszulGrOneToQuotientTwo k R S x.val, by
+        have h := LinearMap.congr_fun (koszulGrOneToQuotientTwo_comm_extDeriv k R S) x.val
+        simpa [LinearMap.mem_ker.mp x.property] using h⟩ := by
+  rw [koszulGrOneHomologyMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearMap.homologyRestrictScalarsEquiv_symm_mk, LinearMap.homologyMap_mk]
+  rfl
+
+/-- The map `H(K^0/K^2) →ₗ[k] H(Ω^•_{S/R})` induced by `koszulQuotientTwoToRelDeRham`. -/
+noncomputable def koszulQuotientTwoHomologyMap :
+    (koszulQuotientExtDeriv k R S 2).homology (koszulQuotientExtDeriv_comp_self k R S 2) →ₗ[k]
+      (isDGAlgebra R S).Cohomology :=
+  (relCohomologyEquiv k R S).symm.toLinearMap ∘ₗ
+    LinearMap.homologyMap ((koszulQuotientTwoToRelDeRham k R S).restrictScalars k)
+      (koszulQuotientExtDeriv_comp_self k R S 2)
+      (by rw [← LinearMap.restrictScalars_comp, extDeriv_comp_extDeriv,
+        LinearMap.restrictScalars_zero])
+      (koszulQuotientTwoToRelDeRham_comm_extDeriv k R S).symm
+
+/-- `koszulQuotientTwoHomologyMap` sends the class of a cycle `x` of `K^0/K^2` to the cohomology
+class of its image in `Ω^•_{S/R}`. -/
+@[simp]
+theorem koszulQuotientTwoHomologyMap_mk (x : LinearMap.ker (koszulQuotientExtDeriv k R S 2)) :
+    koszulQuotientTwoHomologyMap k R S (Submodule.Quotient.mk x) =
+      Ideal.Quotient.mk (isDGAlgebra R S).boundaries.asIdeal
+        ⟨koszulQuotientTwoToRelDeRham k R S x.val, (IsDGAlgebra.mem_cycles _).mpr <| by
+          have h := LinearMap.congr_fun (koszulQuotientTwoToRelDeRham_comm_extDeriv k R S) x.val
+          simpa [LinearMap.mem_ker.mp x.property] using h⟩ := by
+  rw [koszulQuotientTwoHomologyMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearMap.homologyMap_mk, LinearEquiv.symm_apply_eq, relCohomologyEquiv_mk]
+  rfl
+
+/-- **Exactness of the Katz–Oda sequence at `H(Ω^•_{S/R})`**: a relative class is killed by the
+connecting homomorphism exactly when it lifts to `H(K^0/K^2)`. -/
+theorem exact_koszulQuotientTwoHomologyMap_katzOdaConnecting :
+    Function.Exact (koszulQuotientTwoHomologyMap k R S) (katzOdaConnecting k R S) := by
+  have h : Function.Exact (LinearMap.homologyMap _ _ _ _) (katzOdaδ k R S) :=
+    LinearMap.exact_homologyMap_homologyδ _ _ _ _ _ _ _ _
+  intro x
+  rw [katzOdaConnecting_apply, LinearEquiv.map_eq_zero_iff, h]
+  exact exists_congr fun y ↦ (relCohomologyEquiv k R S).symm_apply_eq.symm
+
+/-- **Exactness of the Katz–Oda sequence at `H(K^1/K^2)`**: the image of the connecting
+homomorphism is the kernel of `H(K^1/K^2) → H(K^0/K^2)`. -/
+theorem exact_katzOdaConnecting_koszulGrOneHomologyMap :
+    Function.Exact (katzOdaConnecting k R S) (koszulGrOneHomologyMap k R S) := by
+  have h : Function.Exact (katzOdaδ k R S) (LinearMap.homologyMap _ _ _ _) :=
+    LinearMap.exact_homologyδ_homologyMap _ _ _ _ _ _ _ _
+  intro y
+  rw [koszulGrOneHomologyMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h]
+  constructor
+  · rintro ⟨x, hx⟩
+    refine ⟨(relCohomologyEquiv k R S).symm x, ?_⟩
+    rw [katzOdaConnecting_apply, LinearEquiv.apply_symm_apply, hx, LinearEquiv.apply_symm_apply]
+  · rintro ⟨x, rfl⟩
+    exact ⟨relCohomologyEquiv k R S x, by
+      rw [katzOdaConnecting_apply, LinearEquiv.symm_apply_apply]⟩
 
 end DeRhamKoszul
 
