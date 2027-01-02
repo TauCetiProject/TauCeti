@@ -13,7 +13,7 @@ public import Mathlib.Topology.Sequences
 import TauCeti.Probability.Process.Indistinguishable
 
 /-!
-# Everywhere-continuous measurable versions of stochastic processes
+# Everywhere-regular measurable versions of stochastic processes
 
 Raw filtrations (`MeasureTheory.Filtration.natural`) and pathwise hitting-time arguments on
 incomplete measurable spaces need fixed-time evaluations that are strongly measurable everywhere
@@ -32,6 +32,10 @@ set, for instance the nonnegative reals, and
 is regular only up to a finite horizon.
 `TauCeti.Probability.exists_stronglyMeasurable_eqOn_of_ae_continuousOn` treats a process whose paths
 are regular only on a subset of the index space, such as an open set.
+
+On a linear order with a second-countable order topology,
+`TauCeti.Probability.exists_stronglyMeasurable_indist_forall_of_ae` treats right-continuous paths,
+together with any further path property such as being càdlàg.
 -/
 
 public section
@@ -198,5 +202,48 @@ theorem aemeasurable_pi_of_ae_continuous [MeasurableSpace E] [BorelSpace E] {X :
     AEMeasurable (fun ω t ↦ X t ω) P := by
   obtain ⟨Y, hYm, -, hYX⟩ := exists_stronglyMeasurable_continuous_indist hX hc
   exact ⟨fun ω t ↦ Y t ω, measurable_pi_iff.2 fun t ↦ (hYm t).measurable, hYX.symm.ae_eq⟩
+
+end TauCeti.Probability
+
+namespace TauCeti.Probability
+
+variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+  [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+  [TopologicalSpace E] [PseudoMetrizableSpace E]
+
+/-- Let `p` be a property of paths which implies right continuity and which some path satisfies,
+for instance being càdlàg. A process with almost everywhere strongly measurable values, whose paths
+almost surely satisfy `p`, is indistinguishable from a process with strongly measurable values, all
+of whose paths satisfy `p`. -/
+theorem exists_stronglyMeasurable_indist_forall_of_ae {X : ι → Ω → E} {p : (ι → E) → Prop}
+    (hp : ∃ f, p f) (hpr : ∀ f, p f → IsRightContinuous f)
+    (hX : ∀ t, AEStronglyMeasurable (X t) P) (h : ∀ᵐ ω ∂P, p (X · ω)) :
+    ∃ Y : ι → Ω → E, (∀ t, StronglyMeasurable (Y t)) ∧ (∀ ω, p (Y · ω)) ∧ X ≡ᵐ[P] Y := by
+  classical
+  obtain ⟨f, hf⟩ := hp
+  -- Every time is a limit from the right, in the wide sense, of times in the countable set `D`.
+  obtain ⟨D, -, hDc, hD⟩ := exists_countable_subset_mem_closure_inter_Ici (univ : Set ι)
+  -- Replace by `f` the paths outside a measurable event `S` of full measure.
+  obtain ⟨S, hS, hS_meas, hS_prop⟩ :=
+    (h.and ((ae_ball_iff hDc).2 fun s _ ↦ (hX s).ae_eq_mk)).exists_measurable_mem
+  let Y : ι → Ω → E := fun t ↦ S.piecewise (X t) fun _ ↦ f t
+  have hYp (ω : Ω) : p (Y · ω) := by
+    by_cases hω : ω ∈ S
+    · simpa [Y, hω] using (hS_prop ω hω).1
+    · simpa [Y, hω] using hf
+  refine ⟨Y, fun t ↦ ?_, hYp, ?_⟩
+  · obtain ⟨u, hu, hu_lim⟩ := mem_closure_iff_seq_limit.1 (hD t (mem_univ t))
+    refine _root_.stronglyMeasurable_of_tendsto atTop (f := fun n ↦ Y (u n)) (fun n ↦ ?_)
+      (tendsto_pi_nhds.2 fun ω ↦ ?_)
+    · have heq : Y (u n) = S.piecewise ((hX (u n)).mk (X (u n))) fun _ ↦ f (u n) := by
+        ext ω
+        by_cases hω : ω ∈ S
+        · simp [Y, hω, (hS_prop ω hω).2 _ (hu n).1]
+        · simp [Y, hω]
+      exact heq ▸ (hX (u n)).stronglyMeasurable_mk.piecewise hS_meas stronglyMeasurable_const
+    · exact (continuousWithinAt_Ioi_iff_Ici.1 (hpr _ (hYp ω) t)).tendsto.comp
+        (tendsto_nhdsWithin_iff.2 ⟨hu_lim, .of_forall fun n ↦ (hu n).2⟩)
+  · filter_upwards [hS] with ω hω t
+    simp [Y, hω]
 
 end TauCeti.Probability
