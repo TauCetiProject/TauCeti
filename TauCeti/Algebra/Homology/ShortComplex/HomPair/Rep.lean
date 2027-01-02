@@ -252,14 +252,16 @@ private noncomputable def pairMap (q : G' →* G)
 
 private lemma pairMap_comp_fst :
     S.pairMap q a b ≫ (S'.homPairBicone T').fst =
-      Rep.resMap q (S.homPairBicone T).fst ≫ Hom.homRepMap q (A := (π₂.mapAction G).obj S)
-        (B := (π₂.mapAction G).obj T) ((π₂.mapAction G').map a) ((π₂.mapAction G').map b) :=
+      (Rep.resFunctor q).map (S.homPairBicone T).fst ≫
+        Hom.homRepMap q (A := (π₂.mapAction G).obj S) (B := (π₂.mapAction G).obj T)
+          ((π₂.mapAction G').map a) ((π₂.mapAction G').map b) :=
   Rep.hom_ext (Representation.IntertwiningMap.fst_comp_prod _ _)
 
 private lemma pairMap_comp_snd :
     S.pairMap q a b ≫ (S'.homPairBicone T').snd =
-      Rep.resMap q (S.homPairBicone T).snd ≫ Hom.homRepMap q (A := (π₃.mapAction G).obj S)
-        (B := (π₃.mapAction G).obj T) ((π₃.mapAction G').map a) ((π₃.mapAction G').map b) :=
+      (Rep.resFunctor q).map (S.homPairBicone T).snd ≫
+        Hom.homRepMap q (A := (π₃.mapAction G).obj S) (B := (π₃.mapAction G).obj T)
+          ((π₃.mapAction G').map a) ((π₃.mapAction G').map b) :=
   Rep.hom_ext (Representation.IntertwiningMap.snd_comp_prod _ _)
 
 -- The domain of `Rep.res q M` is the carrier of `M`.
@@ -274,26 +276,34 @@ private lemma pairMap_apply (x : (S.V.X₂ ⟶ T.V.X₂) × (S.V.X₃ ⟶ T.V.X�
       (S.homPairBicone_snd_hom_apply T x)) (Hom.homRepMap_hom_apply (A := (π₃.mapAction G).obj S)
         (B := (π₃.mapAction G).obj T) q ((π₃.mapAction G').map a) ((π₃.mapAction G').map b) x.2))
 
+/-- One component of the first square. If `f ≫ p` and `f' ≫ p'` are the action of `F` on morphisms
+and `P` induces on the components `p` and `p'` the map given by `F`, then the square of `f`, `f'`
+and `P` commutes after `p'`. -/
+private lemma homRepMap_comp_component (F : ShortComplex C ⥤ C) [F.Additive] {M : Rep.{v} ℤ G}
+    {M' : Rep.{v} ℤ G'} {f : S.homRep T ⟶ M} {f' : S'.homRep T' ⟶ M'}
+    {p : M ⟶ ((F.mapAction G).obj S).homRep ((F.mapAction G).obj T)}
+    {p' : M' ⟶ ((F.mapAction G').obj S').homRep ((F.mapAction G').obj T')}
+    {P : Rep.res q M ⟶ M'} (hf : f ≫ p = F.mapHomRep S T) (hf' : f' ≫ p' = F.mapHomRep S' T')
+    (hP : P ≫ p' = (Rep.resFunctor q).map p ≫ Hom.homRepMap q (A := (F.mapAction G).obj S)
+      (B := (F.mapAction G).obj T) ((F.mapAction G').map a) ((F.mapAction G').map b)) :
+    (Hom.homRepMap q a b ≫ f') ≫ p' = ((Rep.resFunctor q).map f ≫ P) ≫ p' :=
+  calc (Hom.homRepMap q a b ≫ f') ≫ p'
+    _ = Hom.homRepMap q a b ≫ F.mapHomRep S' T' := by rw [Category.assoc, hf']
+    _ = (Rep.resFunctor q).map (F.mapHomRep S T) ≫ Hom.homRepMap q (A := (F.mapAction G).obj S)
+          (B := (F.mapAction G).obj T) ((F.mapAction G').map a) ((F.mapAction G').map b) :=
+      (F.homRepMap_comp_mapHomRep q a b).trans
+        (congrArg (_ ≫ ·) (F.homRepMap_mapActionResIso q a b))
+    _ = (Rep.resFunctor q).map f ≫ P ≫ p' := by rw [← hf, Functor.map_comp, Category.assoc, hP]
+    _ = ((Rep.resFunctor q).map f ≫ P) ≫ p' := (Category.assoc _ _ _).symm
+
 private lemma homRepMap_comp_f :
     Hom.homRepMap q a b ≫ (S'.homPairShortComplex T').f =
-      Rep.resMap q (S.homPairShortComplex T).f ≫ S.pairMap q a b := by
-  refine S'.homPairBicone_hom_ext T' ?_ ?_
-  · refine (Category.assoc _ _ _).trans ((congrArg (Hom.homRepMap q a b ≫ ·)
-      (S'.homPairShortComplex_f_comp_fst T')).trans ((π₂.homRepMap_comp_mapHomRep q a b).trans
-        ((congrArg (_ ≫ ·) (π₂.homRepMap_mapActionResIso q a b)).trans (.trans ?_
-          ((Category.assoc _ _ _).trans (congrArg (Rep.resMap q (S.homPairShortComplex T).f ≫ ·)
-            (S.pairMap_comp_fst q a b))).symm))))
-    exact (congrArg (· ≫ _) ((congrArg (Rep.resFunctor q).map
-      (S.homPairShortComplex_f_comp_fst T)).symm.trans ((Rep.resFunctor q).map_comp _ _))).trans
-        (Category.assoc _ _ _)
-  · refine (Category.assoc _ _ _).trans ((congrArg (Hom.homRepMap q a b ≫ ·)
-      (S'.homPairShortComplex_f_comp_snd T')).trans ((π₃.homRepMap_comp_mapHomRep q a b).trans
-        ((congrArg (_ ≫ ·) (π₃.homRepMap_mapActionResIso q a b)).trans (.trans ?_
-          ((Category.assoc _ _ _).trans (congrArg (Rep.resMap q (S.homPairShortComplex T).f ≫ ·)
-            (S.pairMap_comp_snd q a b))).symm))))
-    exact (congrArg (· ≫ _) ((congrArg (Rep.resFunctor q).map
-      (S.homPairShortComplex_f_comp_snd T)).symm.trans ((Rep.resFunctor q).map_comp _ _))).trans
-        (Category.assoc _ _ _)
+      (Rep.resFunctor q).map (S.homPairShortComplex T).f ≫ S.pairMap q a b :=
+  S'.homPairBicone_hom_ext T'
+    (S.homRepMap_comp_component q a b π₂ (S.homPairShortComplex_f_comp_fst T)
+      (S'.homPairShortComplex_f_comp_fst T') (S.pairMap_comp_fst q a b))
+    (S.homRepMap_comp_component q a b π₃ (S.homPairShortComplex_f_comp_snd T)
+      (S'.homPairShortComplex_f_comp_snd T') (S.pairMap_comp_snd q a b))
 
 private lemma pairMap_comp_g :
     S.pairMap q a b ≫ (S'.homPairShortComplex T').g =
@@ -370,12 +380,43 @@ lemma homPairShortComplexMap_id (S T : Action (ShortComplex C) G) :
   · exact Hom.homRepMap_id S T
   · exact S.homPairBicone_hom_ext T
       ((S.pairMap_comp_fst (T := T) (MonoidHom.id G) (𝟙 S) (𝟙 T)).trans
-        ((congrArg ((S.homPairBicone T).fst ≫ ·) (Hom.homRepMap_id _ _)).trans
+        ((congrArg ((S.homPairBicone T).fst ≫ ·) (π₂.homRepMap_mapAction_id π₂ S T)).trans
           ((Category.comp_id _).trans (Category.id_comp _).symm)))
       ((S.pairMap_comp_snd (T := T) (MonoidHom.id G) (𝟙 S) (𝟙 T)).trans
-        ((congrArg ((S.homPairBicone T).snd ≫ ·) (Hom.homRepMap_id _ _)).trans
+        ((congrArg ((S.homPairBicone T).snd ≫ ·) (π₃.homRepMap_mapAction_id π₃ S T)).trans
           ((Category.comp_id _).trans (Category.id_comp _).symm)))
-  · exact Hom.homRepMap_id ((π₂.mapAction G).obj S) ((π₃.mapAction G).obj T)
+  · exact π₂.homRepMap_mapAction_id π₃ S T
+
+/-- One component of the composition law. If `P` and `Q` induce on the components the maps given by
+`F`, then so does their composite. -/
+private lemma map_comp_component (F : ShortComplex C ⥤ C) {G'' : Type*} [Group G'']
+    {S'' T'' : Action (ShortComplex C) G''} (r : G'' →* G')
+    (c : S'' ⟶ (res _ r).obj S') (d : (res _ r).obj T' ⟶ T'')
+    {M : Rep.{v} ℤ G} {M' : Rep.{v} ℤ G'} {M'' : Rep.{v} ℤ G''}
+    {p : M ⟶ ((F.mapAction G).obj S).homRep ((F.mapAction G).obj T)}
+    {p' : M' ⟶ ((F.mapAction G').obj S').homRep ((F.mapAction G').obj T')}
+    {p'' : M'' ⟶ ((F.mapAction G'').obj S'').homRep ((F.mapAction G'').obj T'')}
+    {P : Rep.res q M ⟶ M'} {Q : Rep.res r M' ⟶ M''}
+    (hP : P ≫ p' = (Rep.resFunctor q).map p ≫ Hom.homRepMap q (A := (F.mapAction G).obj S)
+      (B := (F.mapAction G).obj T) ((F.mapAction G').map a) ((F.mapAction G').map b))
+    (hQ : Q ≫ p'' = (Rep.resFunctor r).map p' ≫ Hom.homRepMap r (A := (F.mapAction G').obj S')
+      (B := (F.mapAction G').obj T') ((F.mapAction G'').map c) ((F.mapAction G'').map d)) :
+    ((Rep.resFunctor r).map P ≫ Q) ≫ p'' =
+      (Rep.resFunctor r).map ((Rep.resFunctor q).map p) ≫
+        Hom.homRepMap (q.comp r) (A := (F.mapAction G).obj S) (B := (F.mapAction G).obj T)
+          ((F.mapAction G'').map (c ≫ (res _ r).map a))
+          ((F.mapAction G'').map ((res _ r).map b ≫ d)) :=
+  calc ((Rep.resFunctor r).map P ≫ Q) ≫ p''
+    _ = (Rep.resFunctor r).map (P ≫ p') ≫ Hom.homRepMap r (A := (F.mapAction G').obj S')
+          (B := (F.mapAction G').obj T') ((F.mapAction G'').map c) ((F.mapAction G'').map d) := by
+      rw [Category.assoc, hQ, Functor.map_comp, Category.assoc]
+    _ = (Rep.resFunctor r).map ((Rep.resFunctor q).map p) ≫
+          (Rep.resFunctor r).map (Hom.homRepMap q (A := (F.mapAction G).obj S)
+            (B := (F.mapAction G).obj T) ((F.mapAction G').map a) ((F.mapAction G').map b)) ≫
+          Hom.homRepMap r (A := (F.mapAction G').obj S') (B := (F.mapAction G').obj T')
+            ((F.mapAction G'').map c) ((F.mapAction G'').map d) := by
+      rw [hP, Functor.map_comp, Category.assoc]
+    _ = _ := congrArg (_ ≫ ·) (F.homRepMap_mapAction_comp F q r a b c d)
 
 /-- Two successive changes of group and complexes induce the composite map after restriction. -/
 @[reassoc (attr := simp)]
@@ -388,24 +429,14 @@ lemma homPairShortComplexMap_comp {G'' : Type*} [Group G'']
           (c ≫ (res _ r).map a) ((res _ r).map b ≫ d) := by
   apply ShortComplex.hom_ext
   · exact Hom.homRepMap_comp q r a b c d
-  · refine S''.homPairBicone_hom_ext T'' ?_ ?_
-    · exact ((CommSq.mk (S.pairMap_comp_fst q a b)).map (Rep.resFunctor r)).horiz_comp
-        ⟨S'.pairMap_comp_fst r c d⟩ |>.w.trans ((congrArg (_ ≫ ·)
-          (Hom.homRepMap_comp (A := (π₂.mapAction G).obj S) (B := (π₂.mapAction G).obj T) q r
-            ((π₂.mapAction G').map a) ((π₂.mapAction G').map b)
-            ((π₂.mapAction G'').map c) ((π₂.mapAction G'').map d))).trans
-              (S.pairMap_comp_fst (T := T) (q.comp r) (c ≫ (res _ r).map a)
-                ((res _ r).map b ≫ d)).symm)
-    · exact ((CommSq.mk (S.pairMap_comp_snd q a b)).map (Rep.resFunctor r)).horiz_comp
-        ⟨S'.pairMap_comp_snd r c d⟩ |>.w.trans ((congrArg (_ ≫ ·)
-          (Hom.homRepMap_comp (A := (π₃.mapAction G).obj S) (B := (π₃.mapAction G).obj T) q r
-            ((π₃.mapAction G').map a) ((π₃.mapAction G').map b)
-            ((π₃.mapAction G'').map c) ((π₃.mapAction G'').map d))).trans
-              (S.pairMap_comp_snd (T := T) (q.comp r) (c ≫ (res _ r).map a)
-                ((res _ r).map b ≫ d)).symm)
-  · exact Hom.homRepMap_comp (A := (π₂.mapAction G).obj S) (B := (π₃.mapAction G).obj T) q r
-      ((π₂.mapAction G').map a) ((π₃.mapAction G').map b)
-      ((π₂.mapAction G'').map c) ((π₃.mapAction G'').map d)
+  · -- `(Rep.resFunctor r).map ((Rep.resFunctor q).map p)` and `(Rep.resFunctor (q.comp r)).map p`
+    -- have the same underlying map, and their representations agree by definition.
+    exact S''.homPairBicone_hom_ext T''
+      ((S.map_comp_component q a b π₂ r c d (S.pairMap_comp_fst q a b)
+        (S'.pairMap_comp_fst r c d)).trans (S.pairMap_comp_fst (T := T) (q.comp r) _ _).symm)
+      ((S.map_comp_component q a b π₃ r c d (S.pairMap_comp_snd q a b)
+        (S'.pairMap_comp_snd r c d)).trans (S.pairMap_comp_snd (T := T) (q.comp r) _ _).symm)
+  · exact π₂.homRepMap_mapAction_comp π₃ q r a b c d
 
 end Map
 

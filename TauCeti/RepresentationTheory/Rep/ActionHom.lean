@@ -197,4 +197,37 @@ lemma homRepMap_mapActionResIso {G' : Type*} [Group G'] (F : C ⥤ D) (q : G' �
     (Action.hom_ext _ _ ((Action.comp_hom _ _).trans ((congrArg (· ≫ F.map b.hom)
       (F.mapActionResIso_hom_app_hom q B)).trans (Category.id_comp _))))
 
+omit [Preadditive C] in
+/-- The maps on morphisms that two functors induce from identity morphisms are the identity. -/
+lemma homRepMap_mapAction_id (F F' : C ⥤ D) (A B : Action C G) :
+    Hom.homRepMap (MonoidHom.id G) (A := (F.mapAction G).obj A) (B := (F'.mapAction G).obj B)
+        ((F.mapAction G).map (𝟙 A)) ((F'.mapAction G).map (𝟙 B)) =
+      𝟙 (((F.mapAction G).obj A).homRep ((F'.mapAction G).obj B)) :=
+  (congrArg₂ (Hom.homRepMap (MonoidHom.id G) (A := (F.mapAction G).obj A)
+    (B := (F'.mapAction G).obj B)) ((F.mapAction G).map_id A) ((F'.mapAction G).map_id B)).trans
+      (Hom.homRepMap_id _ _)
+
+omit [Preadditive C] in
+/-- The maps on morphisms that two functors induce compose along a composite of homomorphisms of
+groups. Both functors commute with restriction on underlying morphisms. -/
+@[reassoc]
+lemma homRepMap_mapAction_comp {G' G'' : Type*} [Group G'] [Group G''] (F F' : C ⥤ D)
+    (q : G' →* G) (r : G'' →* G') {A B : Action C G} {A' B' : Action C G'}
+    {A'' B'' : Action C G''} (a : A' ⟶ (res C q).obj A) (b : (res C q).obj B ⟶ B')
+    (c : A'' ⟶ (res C r).obj A') (d : (res C r).obj B' ⟶ B'') :
+    (Rep.resFunctor r).map (Hom.homRepMap q (A := (F.mapAction G).obj A)
+        (B := (F'.mapAction G).obj B) ((F.mapAction G').map a) ((F'.mapAction G').map b)) ≫
+      Hom.homRepMap r (A := (F.mapAction G').obj A') (B := (F'.mapAction G').obj B')
+        ((F.mapAction G'').map c) ((F'.mapAction G'').map d) =
+      Hom.homRepMap (q.comp r) (A := (F.mapAction G).obj A) (B := (F'.mapAction G).obj B)
+        ((F.mapAction G'').map (c ≫ (res C r).map a))
+        ((F'.mapAction G'').map ((res C r).map b ≫ d)) :=
+  -- Each endpoint is an image under `mapAction` and `res` in one of the two orders. Both have the
+  -- same underlying object, so the morphisms are compared there, by `F.map_comp`.
+  (Hom.homRepMap_comp q r _ _ _ _).trans
+    (congrArg₂ (Hom.homRepMap (q.comp r) (A := (F.mapAction G).obj A)
+      (B := (F'.mapAction G).obj B))
+      (Action.hom_ext _ _ ((Action.comp_hom _ _).trans (F.map_comp c.hom a.hom).symm))
+      (Action.hom_ext _ _ ((Action.comp_hom _ _).trans (F'.map_comp b.hom d.hom).symm)))
+
 end CategoryTheory.Functor
