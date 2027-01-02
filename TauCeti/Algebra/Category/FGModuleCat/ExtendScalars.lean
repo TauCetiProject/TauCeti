@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ExtendScalars
-public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.CategoryTheory.Monoidal.Subcategory
 
 /-!
@@ -39,6 +38,9 @@ from `K` to `L`.
 ## Main results
 
 * `RingHom.finiteModulesExtendScalars_additive`: the functor is additive.
+* `RingHom.finiteModulesExtendScalars_map_smul`: on morphisms it is semilinear along `f`.
+* `RingHom.isMonoidal_finiteModulesExtendScalarsCompιIso_hom`: the comparison with
+  `ModuleCat.extendScalars f` is monoidal.
 * `RingHom.finiteModulesExtendScalarsBraided`: for `R S : Type u`, the functor
   `FGModuleCat.{u} R ⥤ FGModuleCat.{u} S` is braided monoidal. Its comparisons
   `RingHom.finiteModulesExtendScalars_ε_hom` and `RingHom.finiteModulesExtendScalars_μ_hom` are
@@ -110,6 +112,14 @@ instance RingHom.finiteModulesExtendScalars_additive {R : Type u₁} {S : Type u
   have := Functor.additive_of_iso (finiteModulesExtendScalarsCompιIso.{u₁, u₂, v} f).symm
   Functor.additive_of_comp_faithful _ (ModuleCat.isFG S).ι
 
+/-- Extension of scalars of a finitely generated module morphism is semilinear along `f`. -/
+@[simp]
+theorem RingHom.finiteModulesExtendScalars_map_smul {R : Type u₁} {S : Type u₂} [CommRing R]
+    [CommRing S] (f : R →+* S) {M N : FGModuleCat.{v} R} (r : R) (g : M ⟶ N) :
+    (finiteModulesExtendScalars.{u₁, u₂, v} f).map (r • g) =
+      f r • (finiteModulesExtendScalars.{u₁, u₂, v} f).map g :=
+  ObjectProperty.hom_ext _ (ModuleCat.extendScalars_map_smul f r g.hom)
+
 section Adjunction
 
 variable {R : Type u₁} {S : Type u₂} [CommRing R] [CommRing S] (f : R →+* S)
@@ -166,6 +176,12 @@ generated modules is braided monoidal. -/
 noncomputable instance RingHom.finiteModulesExtendScalarsBraided {R S : Type u} [CommRing R]
     [CommRing S] (f : R →+* S) : f.finiteModulesExtendScalars.Braided :=
   (ModuleCat.isFG S).braidedLift ((ModuleCat.isFG R).ι ⋙ ModuleCat.extendScalars f) _
+
+/-- `RingHom.finiteModulesExtendScalarsCompιIso` is an isomorphism of monoidal functors. -/
+instance RingHom.isMonoidal_finiteModulesExtendScalarsCompιIso_hom {R S : Type u} [CommRing R]
+    [CommRing S] (f : R →+* S) :
+    NatTrans.IsMonoidal (finiteModulesExtendScalarsCompιIso.{u, u, u} f).hom :=
+  ObjectProperty.isMonoidal_liftCompιIso_hom _ _ _
 
 /-- The unit comparison of `RingHom.finiteModulesExtendScalars` is that of
 `ModuleCat.extendScalars`. -/

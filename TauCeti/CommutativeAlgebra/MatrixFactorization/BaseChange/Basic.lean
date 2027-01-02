@@ -61,18 +61,10 @@ variable {S T : Type u} [CommRing S] [CommRing T] {w : S}
         d₁ := G.map X.obj.d₁
         d₀_comp_d₁ := ?_
         d₁_comp_d₀ := ?_ } ?_ ?_
-    · rw [← Functor.map_comp, X.obj.d₀_comp_d₁]
-      apply (forget₂ (FGModuleCat.{u} T) (ModuleCat.{u} T)).map_injective
-      -- Forget the finite-generation wrapper to use the scalar-extension equation.
-      change (ModuleCat.extendScalars f).map (w • 𝟙 X.obj.X₀.obj) =
-        f w • 𝟙 ((ModuleCat.extendScalars f).obj X.obj.X₀.obj)
-      rw [ModuleCat.extendScalars_map_smul, CategoryTheory.Functor.map_id]
-    · rw [← Functor.map_comp, X.obj.d₁_comp_d₀]
-      apply (forget₂ (FGModuleCat.{u} T) (ModuleCat.{u} T)).map_injective
-      -- Forget the finite-generation wrapper on the odd component as well.
-      change (ModuleCat.extendScalars f).map (w • 𝟙 X.obj.X₁.obj) =
-        f w • 𝟙 ((ModuleCat.extendScalars f).obj X.obj.X₁.obj)
-      rw [ModuleCat.extendScalars_map_smul, CategoryTheory.Functor.map_id]
+    · rw [← Functor.map_comp, X.obj.d₀_comp_d₁, RingHom.finiteModulesExtendScalars_map_smul,
+        CategoryTheory.Functor.map_id]
+    · rw [← Functor.map_comp, X.obj.d₁_comp_d₀, RingHom.finiteModulesExtendScalars_map_smul,
+        CategoryTheory.Functor.map_id]
     · let _ : Algebra S T := f.toAlgebra
       -- The scalar-extended component is the tensor product in Mathlib's projective instance.
       change Module.Projective T (TensorProduct S T X.obj.X₀)
