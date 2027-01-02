@@ -119,15 +119,6 @@ private theorem exists_besovToDistribution_eq
   ⟨A.ofMemBesov φ ((memBesov_extendBundleDistributionCLM_iff A B hP hPe).1
     (h ▸ B.memBesov_besovToDistribution φ y)), by simp⟩
 
-omit [NeZero n] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)]
-  [∀ x, IsTopologicalAddGroup (F x)] [∀ x, ContinuousSMul ℝ (F x)] [VectorBundle ℂ W F] in
-/-- Smooth sections are in the Besov space. -/
-private theorem range_ofContMDiffSection_le_range_besovToDistribution (t : ℝ) :
-    LinearMap.range (ofContMDiffSection 𝓘(ℝ, CoordinateSpace n) W F) ≤
-      LinearMap.range (B.besovToDistribution φ t p q) := by
-  rintro _ ⟨f, rfl⟩
-  exact ⟨B.besovOfContMDiffSection φ t p q f, by simp⟩
-
 /-- **Elliptic operators are Fredholm on the Besov spaces of distributional sections.** On a compact
 manifold of positive dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential
 operator of order `m`, and let `A` and `B` be square chart partitions of the dual-density bundles of
@@ -142,7 +133,7 @@ theorem isFredholm_besovSectionPseudodifferentialCLM
     (fun u ↦ (A.besovToDistribution_besovSectionPseudodifferentialCLM B hP u).symm)
     (A.besovToDistribution_injective φ) (B.besovToDistribution_injective φ)
     (exists_besovToDistribution_eq A B φ s p q hP hPe)
-    (range_ofContMDiffSection_le_range_besovToDistribution B φ p q _)
+    (B.range_ofContMDiffSection_le_range_besovToDistribution φ _ p q)
 
 /-- **The kernel of an elliptic operator on the Besov spaces is smooth.** On a compact manifold of
 positive dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of
@@ -188,7 +179,7 @@ theorem finrank_quotient_range_besovSectionPseudodifferentialCLM
   hPe.finrank_quotient_range_of_extendBundleDistributionCLM_apply_eq hP
     (fun u ↦ (A.besovToDistribution_besovSectionPseudodifferentialCLM B hP u).symm)
     (B.besovToDistribution_injective φ) (exists_besovToDistribution_eq A B φ s p q hP hPe)
-    (range_ofContMDiffSection_le_range_besovToDistribution B φ p q _)
+    (B.range_ofContMDiffSection_le_range_besovToDistribution φ _ p q)
 
 /-- **The index of an elliptic operator on the Besov spaces.** On a compact manifold of positive
 dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`.
@@ -204,7 +195,7 @@ theorem index_besovSectionPseudodifferentialCLM
     (fun u ↦ (A.besovToDistribution_besovSectionPseudodifferentialCLM B hP u).symm)
     (A.besovToDistribution_injective φ) (B.besovToDistribution_injective φ)
     (exists_besovToDistribution_eq A B φ s p q hP hPe)
-    (range_ofContMDiffSection_le_range_besovToDistribution B φ p q _)
+    (B.range_ofContMDiffSection_le_range_besovToDistribution φ _ p q)
 
 end Besov
 
@@ -232,15 +223,6 @@ private theorem exists_littleBesovToDistribution_eq
     ← memLittleBesov_extendBundleDistributionCLM_iff A B hP hPe, h]
   exact B.memLittleBesov_littleBesovToDistribution φ y
 
-omit [NeZero n] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)]
-  [∀ x, IsTopologicalAddGroup (F x)] [∀ x, ContinuousSMul ℝ (F x)] [VectorBundle ℂ W F] in
-/-- Smooth sections are in the little Besov space. -/
-private theorem range_ofContMDiffSection_le_range_littleBesovToDistribution (t : ℝ) :
-    LinearMap.range (ofContMDiffSection 𝓘(ℝ, CoordinateSpace n) W F) ≤
-      LinearMap.range (B.littleBesovToDistribution φ t p) := by
-  rintro _ ⟨f, rfl⟩
-  exact ⟨⟨_, B.besovOfContMDiffSection_mem_littleBesovSpace φ t p f⟩, by simp⟩
-
 /-- **Elliptic operators are Fredholm on the little Besov spaces.** On a compact manifold of
 positive dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of
 order `m`. For every real `s` and `1 ≤ p ≤ ∞`, its action on distributional sections is a Fredholm
@@ -257,7 +239,7 @@ theorem isFredholm_littleBesovSectionPseudodifferentialCLM
     (extendBundleDistributionCLM_littleBesovToDistribution A B φ s p hP)
     (A.littleBesovToDistribution_injective φ) (B.littleBesovToDistribution_injective φ)
     (exists_littleBesovToDistribution_eq A B φ s p hP hPe)
-    (range_ofContMDiffSection_le_range_littleBesovToDistribution B φ p _)
+    (B.range_ofContMDiffSection_le_range_littleBesovToDistribution φ _ p)
 
 /-- **The kernel of an elliptic operator on the little Besov spaces is smooth.** On a compact
 manifold of positive dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential
@@ -314,7 +296,7 @@ theorem finrank_quotient_range_littleBesovSectionPseudodifferentialCLM
     (extendBundleDistributionCLM_littleBesovToDistribution A B φ s p hP)
     (B.littleBesovToDistribution_injective φ)
     (exists_littleBesovToDistribution_eq A B φ s p hP hPe)
-    (range_ofContMDiffSection_le_range_littleBesovToDistribution B φ p _)
+    (B.range_ofContMDiffSection_le_range_littleBesovToDistribution φ _ p)
 
 /-- **The index of an elliptic operator on the little Besov spaces** is twice the index of `P` on
 smooth sections, as on the Besov spaces
@@ -330,7 +312,7 @@ theorem index_littleBesovSectionPseudodifferentialCLM
     (extendBundleDistributionCLM_littleBesovToDistribution A B φ s p hP)
     (A.littleBesovToDistribution_injective φ) (B.littleBesovToDistribution_injective φ)
     (exists_littleBesovToDistribution_eq A B φ s p hP hPe)
-    (range_ofContMDiffSection_le_range_littleBesovToDistribution B φ p _)
+    (B.range_ofContMDiffSection_le_range_littleBesovToDistribution φ _ p)
 
 end LittleBesov
 

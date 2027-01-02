@@ -49,6 +49,14 @@ All results are in the namespace `TauCeti.IsSectionClassicalElliptic`.
 * `finiteDimensional_ker_densityTranspose_realSectionPseudodifferentialCLM`,
   `finrank_quotient_range_extendBundleDistributionCLM_real`: if `M` is compact, these `φ` form a
   finite-dimensional space, of the dimension of the cokernel of `D` on distributional sections.
+* `isFredholm_of_extendBundleDistributionCLM_real_apply_eq`,
+  `map_ker_of_extendBundleDistributionCLM_real_apply_eq`,
+  `index_of_extendBundleDistributionCLM_real_apply_eq`,
+  `mem_range_iff_of_extendBundleDistributionCLM_real_apply_eq`,
+  `finrank_quotient_range_of_extendBundleDistributionCLM_real_apply_eq`: the same results for
+  operators `T : X → Y` between spaces of distributional sections given by the action of `D`, if `Y`
+  contains the smooth sections and every `v` with `D v ∈ Y` lies in `X`. These hypotheses hold for
+  the Besov spaces, where smooth sections need not be dense.
 
 ## The argument
 
@@ -230,6 +238,66 @@ theorem index_extendBundleDistributionCLM_real
     (fun _ _ ↦ hDe.exists_ofContMDiffSection_eq_of_extendBundleDistributionCLM_real_eq hD)
     (hDe.range_extendBundleDistributionCLM_real_sup_range_ofContMDiffSection_eq_top hD)).symm
 
+/-! ### Comparison with other spaces of distributional sections -/
+
+section Comparison
+
+variable {X Y : Type*} [AddCommGroup X] [Module ℝ X] [AddCommGroup Y] [Module ℝ Y]
+  {T : X →ₗ[ℝ] Y} {i : X →ₗ[ℝ] BundleDistribution 𝓘(ℝ, CoordinateSpace n) M F V}
+  {j : Y →ₗ[ℝ] BundleDistribution 𝓘(ℝ, CoordinateSpace n) M G W}
+
+/-- **The kernel of a real elliptic operator on a space of distributional sections is smooth.** Let
+`T : X → Y` be given by the action of `D`, for injective linear maps `i : X → 𝓓'(V)` and
+`j : Y → 𝓓'(W)`. If `X` contains the smooth sections of `V`, through `k : Γ(V) → X`, then the kernel
+of `T` consists of the smooth solutions of `D v = 0`. -/
+theorem map_ker_of_extendBundleDistributionCLM_real_apply_eq
+    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+    (hDe : IsSectionClassicalElliptic m (complexifyLinearMap D))
+    (hT : ∀ x, (realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM (i x) = j (T x))
+    (hi : Function.Injective i) (hj : Function.Injective j)
+    {k : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ →ₗ[ℝ] X}
+    (hk : ∀ u, i (k u) = ofContMDiffSection 𝓘(ℝ, CoordinateSpace n) F V u) :
+    (LinearMap.ker D).map k = LinearMap.ker T := by
+  ext x
+  have hx : x ∈ LinearMap.ker T ↔ i x ∈ LinearMap.ker
+      (realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM.toLinearMap := by
+    simp [hT, map_eq_zero_iff j hj]
+  rw [hx, ← hDe.map_ker_extendBundleDistributionCLM_real hD, Submodule.mem_map, Submodule.mem_map]
+  simp only [← hk, hi.eq_iff]
+
+/-- Every distributional section of `W` is the sum of `D v`, for a distributional section `v` of
+`V`, and an element of a space `Y` of distributional sections containing the smooth ones. -/
+private theorem range_extendBundleDistributionCLM_real_sup_range_eq_top
+    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+    (hDe : IsSectionClassicalElliptic m (complexifyLinearMap D))
+    (hsmooth : LinearMap.range (ofContMDiffSection 𝓘(ℝ, CoordinateSpace n) G W) ≤
+      LinearMap.range j) :
+    LinearMap.range
+        (realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM.toLinearMap ⊔
+      LinearMap.range j = ⊤ :=
+  top_le_iff.1 <| (hDe.range_extendBundleDistributionCLM_real_sup_range_ofContMDiffSection_eq_top
+    hD).ge.trans (sup_le_sup_left hsmooth _)
+
+/-- **The index of a real elliptic operator on a space of distributional sections.** Let
+`T : X → Y` be given by the action of `D`, for injective linear maps `i : X → 𝓓'(V)` and
+`j : Y → 𝓓'(W)`. If `Y` contains the smooth sections of `W`, and every distributional section `v`
+with `D v ∈ Y` lies in `X`, then the index of `T` is the index of `D` on smooth sections. -/
+theorem index_of_extendBundleDistributionCLM_real_apply_eq
+    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+    (hDe : IsSectionClassicalElliptic m (complexifyLinearMap D))
+    (hT : ∀ x, (realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM (i x) = j (T x))
+    (hi : Function.Injective i) (hj : Function.Injective j)
+    (hreg : ∀ u y, (realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM u = j y →
+      ∃ x, i x = u)
+    (hsmooth : LinearMap.range (ofContMDiffSection 𝓘(ℝ, CoordinateSpace n) G W) ≤
+      LinearMap.range j) :
+    T.index = D.index :=
+  (LinearMap.index_eq_of_regularity hT hi hj hreg
+    (hDe.range_extendBundleDistributionCLM_real_sup_range_eq_top hD hsmooth)).trans
+    (hDe.index_extendBundleDistributionCLM_real hD)
+
+end Comparison
+
 end SigmaCompact
 
 /-! ### Compact manifolds -/
@@ -344,5 +412,82 @@ theorem finrank_quotient_range_extendBundleDistributionCLM_real
     exact ⟨fun h φ hφ ↦ LinearMap.congr_fun h ⟨φ, hφ⟩, fun h ↦ LinearMap.ext fun φ ↦ h φ φ.property⟩
   rw [← hker, (B.flip.quotKerEquivOfSurjective (LinearMap.flip_surjective_iff₁.2 hB)).finrank_eq,
     Subspace.dual_finrank_eq]
+
+section Comparison
+
+variable {X Y : Type*}
+
+section Algebraic
+
+variable [AddCommGroup X] [Module ℝ X] [AddCommGroup Y] [Module ℝ Y]
+  {T : X →ₗ[ℝ] Y} {i : X →ₗ[ℝ] BundleDistribution 𝓘(ℝ, CoordinateSpace n) M F V}
+  {j : Y →ₗ[ℝ] BundleDistribution 𝓘(ℝ, CoordinateSpace n) M G W}
+
+/-- **Solvability of real elliptic equations in a space of distributional sections.** On a compact
+manifold of positive dimension, let `T : X → Y` be given by the action of `D`, for linear maps
+`i : X → 𝓓'(V)` and `j : Y → 𝓓'(W)` with `j` injective. If every distributional section `v` with
+`D v ∈ Y` lies in `X`, then `S ∈ Y` is in the range of `T` exactly when it vanishes at every
+dual-density test `φ` of `W` with `Dᵗ φ = 0`, for the density transpose `Dᵗ` of `D`. -/
+theorem mem_range_iff_of_extendBundleDistributionCLM_real_apply_eq
+    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+    (hDe : IsSectionClassicalElliptic m (complexifyLinearMap D))
+    (hT : ∀ x, (realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM (i x) = j (T x))
+    (hj : Function.Injective j)
+    (hreg : ∀ u y, (realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM u = j y →
+      ∃ x, i x = u) {S : Y} :
+    S ∈ LinearMap.range T ↔ ∀ φ : DualDensityTest 𝓘(ℝ, CoordinateSpace n) M G W,
+      (realSectionPseudodifferentialCLM D hD).densityTranspose φ = 0 → j S φ = 0 := by
+  rw [← hDe.mem_range_extendBundleDistributionCLM_real_iff hD, ← Submodule.mem_comap,
+    LinearMap.comap_range_eq_range_of_regularity hT hj hreg]
+
+/-- **The cokernel of a real elliptic operator on a space of distributional sections.** On a compact
+manifold of positive dimension, let `T : X → Y` be given by the action of `D`, for linear maps
+`i : X → 𝓓'(V)` and `j : Y → 𝓓'(W)` with `j` injective. If `Y` contains the smooth sections of `W`,
+and every distributional section `v` with `D v ∈ Y` lies in `X`, then the cokernel of `T` has the
+dimension of the space of dual-density tests `φ` of `W` with `Dᵗ φ = 0`. -/
+theorem finrank_quotient_range_of_extendBundleDistributionCLM_real_apply_eq
+    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+    (hDe : IsSectionClassicalElliptic m (complexifyLinearMap D))
+    (hT : ∀ x, (realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM (i x) = j (T x))
+    (hj : Function.Injective j)
+    (hreg : ∀ u y, (realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM u = j y →
+      ∃ x, i x = u)
+    (hsmooth : LinearMap.range (ofContMDiffSection 𝓘(ℝ, CoordinateSpace n) G W) ≤
+      LinearMap.range j) :
+    Module.finrank ℝ (Y ⧸ LinearMap.range T) =
+      Module.finrank ℝ (realSectionPseudodifferentialCLM D hD).densityTranspose.ker :=
+  (LinearMap.cokerEquivOfRegularity hT hj hreg
+    (hDe.range_extendBundleDistributionCLM_real_sup_range_eq_top hD hsmooth)).finrank_eq.trans
+    (hDe.finrank_quotient_range_extendBundleDistributionCLM_real hD)
+
+end Algebraic
+
+/-- **Real elliptic operators are Fredholm between spaces adapted to their regularity.** On a
+compact manifold of positive dimension, let `i : X → 𝓓'(V)` and `j : Y → 𝓓'(W)` be injective linear
+maps from Banach spaces to the distributional sections, and let `T : X → Y` be a bounded operator
+given by the action of `D`. If `Y` contains the smooth sections of `W`, and every distributional
+section `v` with `D v ∈ Y` lies in `X`, then `T` is Fredholm. Smooth sections need not be dense in
+`Y`. -/
+theorem isFredholm_of_extendBundleDistributionCLM_real_apply_eq
+    [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
+    [NormedAddCommGroup Y] [NormedSpace ℝ Y] [CompleteSpace Y]
+    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+    (hDe : IsSectionClassicalElliptic m (complexifyLinearMap D))
+    {T : X →L[ℝ] Y} {i : X →ₗ[ℝ] BundleDistribution 𝓘(ℝ, CoordinateSpace n) M F V}
+    {j : Y →ₗ[ℝ] BundleDistribution 𝓘(ℝ, CoordinateSpace n) M G W}
+    (hT : ∀ x, (realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM (i x) = j (T x))
+    (hi : Function.Injective i) (hj : Function.Injective j)
+    (hreg : ∀ u y, (realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM u = j y →
+      ∃ x, i x = u)
+    (hsmooth : LinearMap.range (ofContMDiffSection 𝓘(ℝ, CoordinateSpace n) G W) ≤
+      LinearMap.range j) :
+    T.IsFredholm := by
+  have := hDe.finiteDimensional_ker_extendBundleDistributionCLM_real hD
+  have := hDe.finiteDimensional_quotient_range_extendBundleDistributionCLM_real hD
+  have hsup := hDe.range_extendBundleDistributionCLM_real_sup_range_eq_top hD hsmooth
+  exact .of_finite_ker_coker T (LinearMap.kerEquivOfRegularity hT hi hj hreg).symm.finiteDimensional
+    (LinearMap.cokerEquivOfRegularity hT hj hreg hsup).symm.finiteDimensional
+
+end Comparison
 
 end TauCeti.IsSectionClassicalElliptic

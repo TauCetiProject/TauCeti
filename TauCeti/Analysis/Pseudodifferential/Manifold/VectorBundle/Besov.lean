@@ -10,8 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ChartPat
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Microlocality
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Besov
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.LocalizedChangeOfVariables
-import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
-import TauCeti.Topology.Algebra.OpenMapping.FSpace
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Besov.Restrict
 
 /-!
 # Hölder–Zygmund and Besov estimates for pseudodifferential operators between vector bundles
@@ -70,10 +69,11 @@ to any square chart partition `B` of `E`
 Besov regularity at every point and the transpose shifts it point by point
 (`TauCeti.BundleTest.IsLocallyMemBesovAt.sectionPseudodifferentialDualCLM`). The transpose is then a
 bounded operator `B^s_{p,q}(A) → B^{s - m}_{p,q}(B)`
-(`TauCeti.SquareChartPartition.besovSectionPseudodifferentialDualCLM`) by the closed graph
-theorem, since the represented functional, tested on each bundle test, depends continuously on an
-element of either Besov space. For `p = q = ∞` this is the bounded operator `𝒞^s → 𝒞^{s - m}`
-between the Hölder–Zygmund spaces of distributional sections, for every real `s` and `m`.
+(`TauCeti.SquareChartPartition.besovSectionPseudodifferentialDualCLM`) by the closed graph theorem
+(`TauCeti.SquareChartPartition.besovRestrictCLM`), since the represented functional, tested on each
+bundle test, depends continuously on an element of either Besov space. For `p = q = ∞` this is the
+bounded operator `𝒞^s → 𝒞^{s - m}` between the Hölder–Zygmund spaces of distributional sections, for
+every real `s` and `m`.
 
 **Little Besov spaces.** The transpose also preserves the little Besov spaces `b^s_{p,∞}`, the
 closures of the Schwartz functions in `B^s_{p,∞}`, read on the localizations of a square chart
@@ -292,23 +292,6 @@ theorem SquareChartPartition.MemBesov.sectionPseudodifferentialDualCLM
 
 variable (s p q)
 
-/-- The transpose by `P` of an element of the Besov space `B^s_{p,q}` of `A`, as an element of the
-Besov space `B^{s - m}_{p,q}` of `B`, as a linear map. -/
-private def besovSectionPseudodifferentialDualLinearMap
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
-    A.besovSpace φ s p q →ₗ[ℝ] B.besovSpace φ (s - m) p q :=
-  (B.besovSpaceEquiv φ (s - m) p q).symm.toLinearMap ∘ₗ LinearMap.codRestrict _
-    ((BundleTest.sectionPseudodifferentialDualCLM P hP).toLinearMap ∘ₗ
-      A.besovToDistribution φ s p q) fun u ↦ (B.mem_memBesovSubmodule φ (s - m) p q).2
-    ((A.memBesov_besovToDistribution φ u).sectionPseudodifferentialDualCLM A B φ hP)
-
-private theorem besovToDistribution_besovSectionPseudodifferentialDualLinearMap
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (u : A.besovSpace φ s p q) :
-    B.besovToDistribution φ (s - m) p q
-        (besovSectionPseudodifferentialDualLinearMap A B φ s p q hP u) =
-      BundleTest.sectionPseudodifferentialDualCLM P hP (A.besovToDistribution φ s p q u) := by
-  simp [besovSectionPseudodifferentialDualLinearMap]
-
 /-- **The transpose of a pseudodifferential operator between Besov spaces of distributional
 sections.** For square chart partitions `A` of `F` and `B` of `E` and a classical
 pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m`, the transpose `T ↦ T ∘ P` is a bounded
@@ -320,16 +303,9 @@ distributional sections. -/
 def SquareChartPartition.besovSectionPseudodifferentialDualCLM
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
     A.besovSpace φ s p q →L[ℝ] B.besovSpace φ (s - m) p q :=
-  -- The represented functional, tested on each bundle test, depends continuously on an element of
-  -- either Besov space, so the graph is closed.
-  ⟨besovSectionPseudodifferentialDualLinearMap A B φ s p q hP,
-    (besovSectionPseudodifferentialDualLinearMap A B φ s p q hP).continuous_of_injective_comp_eq
-      (continuous_pi fun Φ ↦ A.continuous_besovToDistribution_apply φ s p q
-        (BundleTest.sectionPseudodifferentialCLM P hP Φ))
-      (continuous_pi (B.continuous_besovToDistribution_apply φ (s - m) p q))
-      (DFunLike.coe_injective.comp (B.besovToDistribution_injective φ)) fun u ↦ by
-        ext Φ
-        simp [besovToDistribution_besovSectionPseudodifferentialDualLinearMap]⟩
+  A.besovRestrictCLM B φ φ (BundleTest.sectionPseudodifferentialDualCLM P hP).toLinearMap _
+    (BundleTest.sectionPseudodifferentialDualCLM_apply hP)
+    fun _ hT ↦ hT.sectionPseudodifferentialDualCLM A B φ hP
 
 variable {s p q}
 
@@ -340,7 +316,7 @@ theorem SquareChartPartition.besovToDistribution_besovSectionPseudodifferentialD
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (u : A.besovSpace φ s p q) :
     B.besovToDistribution φ (s - m) p q (A.besovSectionPseudodifferentialDualCLM B φ s p q hP u) =
       BundleTest.sectionPseudodifferentialDualCLM P hP (A.besovToDistribution φ s p q u) :=
-  besovToDistribution_besovSectionPseudodifferentialDualLinearMap A B φ s p q hP u
+  A.besovToDistribution_besovRestrictCLM B φ φ _ _ _ _ u
 
 /-- The transpose sends the tuple of localizations of `T` with respect to `A` to the tuple of
 localizations of `T ∘ P` with respect to `B`. -/
