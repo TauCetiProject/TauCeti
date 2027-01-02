@@ -31,6 +31,8 @@ which is functorial in `φ`.
 * `CategoryTheory.Abelian.SpectralObject.spectralSequencePageMap data φ r`: the morphism of pages.
 * `CategoryTheory.Abelian.SpectralObject.spectralSequenceMap data φ`: the morphism of spectral
   sequences.
+* `CategoryTheory.Abelian.SpectralObject.spectralSequenceFunctor data`: the functor sending a
+  spectral object to its spectral sequence.
 
 ## Main results
 
@@ -41,8 +43,9 @@ which is functorial in `φ`.
   `CategoryTheory.Abelian.SpectralObject.spectralSequenceMap_comp`: functoriality.
 * `CategoryTheory.Abelian.SpectralObject.isIso_spectralSequenceMap`: an isomorphism of spectral
   objects induces isomorphisms of pages and of spectral sequences.
-* `spectralSequencePageXMap_comp_spectralSequenceFirstPageXIso_hom`: on the first page, identified
-  with objects `H^n(f)`, the morphism is the component of `φ`.
+* `spectralSequencePageXMap_comp_spectralSequenceFirstPageXIso_hom`,
+  `hom_app_comp_spectralSequenceFirstPageXIso_inv`: on the first page, identified with objects
+  `H^n(f)`, the morphism is the component of `φ`.
 
 ## Implementation notes
 
@@ -281,6 +284,19 @@ lemma spectralSequenceMap_comp :
   ext r hr : 2
   simp
 
+section Functor
+
+variable [∀ X : SpectralObject C ι, X.HasSpectralSequence data]
+
+/-- The functor sending a spectral object to its spectral sequence for the recipe `data`, and a
+morphism of spectral objects to the induced morphism of spectral sequences. -/
+@[expose, implicit_reducible, simps]
+noncomputable def spectralSequenceFunctor : SpectralObject C ι ⥤ SpectralSequence C c r₀ where
+  obj X := X.spectralSequence data
+  map φ := spectralSequenceMap data φ
+
+end Functor
+
 section IsIso
 
 variable [IsIso φ]
@@ -325,6 +341,18 @@ lemma spectralSequencePageXMap_comp_spectralSequenceFirstPageXIso_hom (pq : κ) 
   -- The outer indices of the first page are `i₁` and `i₂` themselves, and the morphisms
   -- `homOfLE` between equal indices are the identities only up to definitional unfolding.
   exact congrArg (_ ≫ ·) (EMap_comp_EIsoH_hom φ _ _ _ _ _ _)
+
+/-- The form of `spectralSequencePageXMap_comp_spectralSequenceFirstPageXIso_hom` for the inverses
+of the identifications of the first pages with objects `H^n(f)`. -/
+@[reassoc]
+lemma hom_app_comp_spectralSequenceFirstPageXIso_inv (pq : κ) (i₁ i₂ : ι)
+    (hi₁ : i₁ = data.i₁ pq) (hi₂ : i₂ = data.i₂ pq) (n : ℤ) (hn : n = data.deg pq) :
+    (φ.hom n).app (mk₁ (homOfLE (data.le₁₂' pq hi₁ hi₂))) ≫
+        (Y.spectralSequenceFirstPageXIso data pq i₁ i₂ hi₁ hi₂ n hn).inv =
+      (X.spectralSequenceFirstPageXIso data pq i₁ i₂ hi₁ hi₂ n hn).inv ≫
+        spectralSequencePageXMap data φ r₀ le_rfl pq := by
+  rw [Iso.comp_inv_eq, Category.assoc,
+    spectralSequencePageXMap_comp_spectralSequenceFirstPageXIso_hom, Iso.inv_hom_id_assoc]
 
 end FirstPage
 

@@ -49,7 +49,9 @@ is the pagewise filtered colimit of the fixed-family spectral sequences.
   (`TauCeti.CategoryTheory.isZero_presheafStupidFiltration_obj_obj_X`).
 * `TauCeti.CategoryTheory.presheafStupidFiltrationι P a`: the inclusion of a piece of that
   filtration into `P`, an isomorphism in the degrees `≥ -a`
-  (`TauCeti.CategoryTheory.isIso_presheafStupidFiltrationι_app_f`).
+  (`TauCeti.CategoryTheory.isIso_presheafStupidFiltrationι_app_f`), and an isomorphism at `⊤`
+  and, when `P` vanishes below `b`, at every `a ≥ -b`
+  (`TauCeti.CategoryTheory.isIso_presheafStupidFiltrationι_of_le`).
 * `TauCeti.CategoryTheory.cokernelPresheafStupidFiltrationEvalIso P q`: the graded piece
   `σ^{≥ -q-1} P / σ^{≥ -q} P` of that filtration has the degree `-q-1` terms of `P`.
 * `TauCeti.CategoryTheory.presheafStupidFiltrationGradedPieceSequence P q`: the sequence of graded
@@ -174,6 +176,32 @@ lemma isZero_presheafStupidFiltration_obj_obj_X (P : Cᵒᵖ ⥤ CochainComplex 
   (CochainComplex.isZero_stupidFiltration_X (K := P.obj X) hi).of_iso
     ((HomologicalComplex.eval A _ i).mapIso
       (eqToIso (CochainComplex.filtrationFunctor_obj_coe _ _ n)))
+
+omit [HasFiniteProducts C] [HasProducts.{w} A] [HasCoproducts.{0} A] in
+/-- The inclusion of the piece at `⊤` of the filtration by internal degree into the presheaf is
+an isomorphism. -/
+instance isIso_presheafStupidFiltrationι_top (P : Cᵒᵖ ⥤ CochainComplex A ℤ) :
+    IsIso (presheafStupidFiltrationι P ⊤) :=
+  have (X : Cᵒᵖ) : IsIso ((presheafStupidFiltrationι P ⊤).app X) := by
+    rw [presheafStupidFiltrationι_app]
+    exact CochainComplex.isIso_filtrationFunctorArrow_top _ _
+  NatIso.isIso_of_isIso_app _
+
+omit [HasFiniteProducts C] [HasProducts.{w} A] [HasCoproducts.{0} A] in
+/-- For a presheaf of complexes vanishing below `b`, the inclusion of the piece `σ^{≥ -n} P` of
+the filtration by internal degree into `P` is an isomorphism when `n ≥ -b`: both vanish in the
+degrees `< -n`. -/
+lemma isIso_presheafStupidFiltrationι_of_le (P : Cᵒᵖ ⥤ CochainComplex A ℤ) {b : ℤ}
+    (hP : ∀ X q, q < b → IsZero ((P.obj X).X q)) {n : ℤ} (hn : -b ≤ n) :
+    IsIso (presheafStupidFiltrationι P n) := by
+  have (X : Cᵒᵖ) : IsIso ((presheafStupidFiltrationι P n).app X) := by
+    have (i : ℤ) : IsIso (((presheafStupidFiltrationι P n).app X).f i) := by
+      by_cases hi : -n ≤ i
+      · exact isIso_presheafStupidFiltrationι_app_f P X hi
+      · exact ⟨0, (isZero_presheafStupidFiltration_obj_obj_X P X (by lia)).eq_of_src _ _,
+          (hP X i (by lia)).eq_of_src _ _⟩
+    exact HomologicalComplex.Hom.isIso_of_components _
+  exact NatIso.isIso_of_isIso_app _
 
 /-! ### The graded pieces of the filtration by internal degree -/
 
@@ -512,18 +540,20 @@ end Abutment
 
 open Abelian.SpectralObject in
 /-- The spectral sequences of the total Čech complexes of `Φ : EInt ⥤ (Cᵒᵖ ⥤ CochainComplex A ℤ)`
-on a preorder of families, ordered towards refinements. Transition maps are induced by any raw
-refinement, on every page. -/
-@[expose, implicit_reducible, simps obj]
-def cechTotalSpectralSequenceDiagram : J ⥤ E₂CohomologicalSpectralSequence A where
-  obj j := (cechTotalSpectralObject Φ (E j).obj).E₂SpectralSequence
-  map f := spectralSequenceMap coreE₂Cohomological ((cechTotalSpectralObjectDiagram Φ E hE).map f)
-  map_id j := by
-    rw [CategoryTheory.Functor.map_id]
-    exact spectralSequenceMap_id _
-  map_comp f g := by
-    rw [CategoryTheory.Functor.map_comp]
-    exact spectralSequenceMap_comp _ _ _
+on a preorder of families, ordered towards refinements: the diagram of spectral objects
+`cechTotalSpectralObjectDiagram` followed by the functor sending a spectral object to its spectral
+sequence. Transition maps are induced by any raw refinement, on every page. -/
+@[expose, implicit_reducible]
+def cechTotalSpectralSequenceDiagram : J ⥤ E₂CohomologicalSpectralSequence A :=
+  cechTotalSpectralObjectDiagram Φ E hE ⋙ spectralSequenceFunctor coreE₂Cohomological
+
+/-- The spectral sequence of a family in the diagram `cechTotalSpectralSequenceDiagram` is the
+spectral sequence of the spectral object of its total Čech complexes. -/
+@[simp]
+lemma cechTotalSpectralSequenceDiagram_obj (j : J) :
+    (cechTotalSpectralSequenceDiagram Φ E hE).obj j =
+      (cechTotalSpectralObject Φ (E j).obj).E₂SpectralSequence :=
+  rfl
 
 open Abelian.SpectralObject in
 /-- Any refinement between comparable families computes the transition maps of the diagram of
@@ -531,7 +561,7 @@ spectral sequences, on every page. -/
 lemma cechTotalSpectralSequenceDiagram_map {i j : J} (f : i ⟶ j) (φ : E j ⟶ E i) :
     (cechTotalSpectralSequenceDiagram Φ E hE).map f =
       spectralSequenceMap coreE₂Cohomological (cechTotalSpectralObjectMap Φ φ) := by
-  dsimp only [cechTotalSpectralSequenceDiagram]
+  dsimp only [cechTotalSpectralSequenceDiagram, Functor.comp_map, spectralSequenceFunctor_map]
   rw [cechTotalSpectralObjectDiagram_map Φ E hE f φ]
 
 variable [HasColimitsOfShape J A] [HasExactColimitsOfShape J A]

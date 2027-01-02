@@ -24,6 +24,11 @@ A morphism `φ` of spectral objects is an isomorphism exactly when it is one on 
 (`CategoryTheory.Abelian.SpectralObject.isIso_iff_isIso_hom_app`); its components `φ.hom n` are
 then isomorphisms, with inverses the components of `inv φ`
 (`CategoryTheory.Abelian.SpectralObject.inv_hom`).
+
+## Main definitions
+
+* `CategoryTheory.Abelian.SpectralObject.hFunctor n`: the functor `X ↦ X.H n`, sending a morphism
+  of spectral objects to its component in degree `n`.
 -/
 
 public section
@@ -178,5 +183,12 @@ lemma isIso_iff_isIso_hom_app :
   ⟨fun _ _ _ _ _ ↦ inferInstance, isIso_of_isIso_hom_app φ⟩
 
 end IsIso
+
+/-- The functor sending a spectral object `X` to its functor `H^n`, and a morphism of spectral
+objects to its component in degree `n`. -/
+@[expose, simps]
+def hFunctor (n : ℤ) : SpectralObject C ι ⥤ ComposableArrows ι 1 ⥤ C where
+  obj X := X.H n
+  map φ := φ.hom n
 
 end CategoryTheory.Abelian.SpectralObject
