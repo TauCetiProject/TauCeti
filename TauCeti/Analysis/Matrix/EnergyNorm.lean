@@ -60,6 +60,8 @@ unique (`Matrix.PosDef.existsUnique_forall_energyNorm_sub_le`).
 * `Matrix.energyNorm_conjTranspose_mul_self`, `Matrix.PosSemidef.energyNorm_eq_norm_sqrt_mulVec`:
   the energy norm of `v` for `Lᴴ L` is `‖L v‖`, and for a positive semidefinite `A` it is
   `‖A^{1/2} v‖`.
+* `Matrix.PosSemidef.l2_opNorm_le_sq_iff_forall_energyNorm_le`: for a positive semidefinite `A`
+  and `c ≥ 0`, `‖A‖ ≤ c²` if and only if `‖v‖_A ≤ c ‖v‖` for every `v`.
 * `Matrix.PosDef.energyNorm_mulVec_le`, `Matrix.PosDef.energyOpNorm_eq_l2_opNorm`: for positive
   definite `A`, `‖M v‖_A ≤ ‖M‖_A ‖v‖_A` and `‖M‖_A = ‖A^{1/2} M A^{-1/2}‖`.
 * `Matrix.PosDef.energyOpNorm_mul_le`, `Matrix.PosDef.energyOpNorm_add_le`,
@@ -310,6 +312,22 @@ theorem energyOpNorm_le {A M : Matrix ι ι 𝕜} {c : ℝ} (hc : 0 ≤ c)
   csInf_le ⟨0, fun _ hd ↦ hd.1⟩ ⟨hc, h⟩
 
 variable [DecidableEq ι]
+
+/-- For a positive semidefinite matrix `A` and `c ≥ 0`, the spectral norm satisfies `‖A‖ ≤ c²`
+exactly when the energy norm is bounded by `c` times the Euclidean norm, `‖v‖_A ≤ c ‖v‖` for every
+`v`. -/
+theorem PosSemidef.l2_opNorm_le_sq_iff_forall_energyNorm_le {A : Matrix ι ι 𝕜}
+    (hA : A.PosSemidef) {c : ℝ} (hc : 0 ≤ c) :
+    ‖A‖ ≤ c ^ 2 ↔ ∀ v, energyNorm A v ≤ c * ‖WithLp.toLp 2 v‖ := by
+  -- Both sides say that the square root `A^{1/2}`, whose norm squared is `‖A‖`, has norm at most
+  -- `c`.
+  have hsq : ‖A‖ = ‖CFC.sqrt A‖ ^ 2 := by
+    rw [sq, ← l2_opNorm_conjTranspose_mul_self, ← star_eq_conjTranspose,
+      (CFC.sqrt_nonneg A).star_eq, CFC.sqrt_mul_sqrt_self A hA.nonneg]
+  rw [hsq, sq_le_sq₀ (norm_nonneg _) hc]
+  simp only [hA.energyNorm_eq_norm_sqrt_mulVec]
+  exact ⟨fun h v ↦ (l2_opNorm_mulVec _ v).trans (by gcongr),
+    fun h ↦ l2_opNorm_le_of_forall_norm_mulVec_le _ hc fun x ↦ h _⟩
 
 /-- For positive definite `A`, `‖M v‖_A ≤ ‖A^{1/2} M A^{-1/2}‖ ‖v‖_A` for every `v`. -/
 theorem PosDef.energyNorm_mulVec_le_l2_opNorm_mul {A : Matrix ι ι 𝕜} (hA : A.PosDef)
