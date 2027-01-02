@@ -27,7 +27,10 @@ trace-class operators are stable under composition with bounded operators on bot
 If `E` is the Hilbert sum of an arbitrary family of Hilbert spaces, the trace of `T` is likewise the
 sum of the traces of the diagonal blocks, which are the compressions of `T` to the summands
 (`IsHilbertSum.hasSum_trace`). For closed subspaces that `T` preserves, these are the traces of the
-restrictions of `T` (`IsHilbertSum.hasSum_trace_restrict`).
+restrictions of `T` (`IsHilbertSum.hasSum_trace_restrict`). An operator that takes its values in a
+closed subspace `W` and vanishes on `Wᗮ` is trace class exactly when its restriction to `W` is
+(`ContinuousLinearMap.restrict_mem_traceClass_iff`), and then has the same trace
+(`ContinuousLinearMap.trace_restrict_eq_of_forall_mem`).
 
 ## References
 
@@ -111,3 +114,36 @@ theorem IsHilbertSum.hasSum_trace_restrict {𝕜 E ι : Type*} [RCLike 𝕜] [No
       T.coe_compression_subtypeL_apply (W i) w (hTW i w w.property),
       ContinuousLinearMap.coe_restrict_apply]
   simpa only [h] using hW.hasSum_trace hT
+
+namespace ContinuousLinearMap
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [CompleteSpace E] {W : Submodule 𝕜 E} [CompleteSpace W] {T : E →L[𝕜] E}
+
+/-- If an operator takes its values in a closed subspace `W` and vanishes on `Wᗮ`, then it is trace
+class exactly when its restriction to `W` is. -/
+theorem restrict_mem_traceClass_iff (hTW : ∀ x, T x ∈ W) (h0 : ∀ x ∈ Wᗮ, T x = 0) :
+    T.restrict (fun x _ ↦ hTW x) ∈ ((traceClass 𝕜).operatorGauge W W).finiteSubmodule ↔
+      T ∈ ((traceClass 𝕜).operatorGauge E E).finiteSubmodule := by
+  refine ⟨fun hT ↦ ?_, fun hT ↦ ?_⟩
+  · convert comp_comp_mem_traceClass W.subtypeL hT W.orthogonalProjectionOnto using 1
+    ext x
+    have h := h0 _ (W.sub_starProjection_mem_orthogonal x)
+    simpa [sub_eq_zero] using h
+  · convert comp_comp_mem_traceClass W.orthogonalProjectionOnto hT W.subtypeL using 1
+    ext x
+    simp [Submodule.starProjection_eq_self_iff.2 (hTW x)]
+
+/-- If an operator takes its values in a closed subspace `W` and vanishes on `Wᗮ`, then its trace is
+the trace of its restriction to `W`. -/
+theorem trace_restrict_eq_of_forall_mem (hTW : ∀ x, T x ∈ W) (h0 : ∀ x ∈ Wᗮ, T x = 0) :
+    (T.restrict fun x _ ↦ hTW x).trace = T.trace := by
+  by_cases hT : T ∈ ((traceClass 𝕜).operatorGauge E E).finiteSubmodule
+  · have hT' : T.codRestrict W hTW ∈ ((traceClass 𝕜).operatorGauge E W).finiteSubmodule := by
+      convert comp_comp_mem_traceClass W.orthogonalProjectionOnto hT (.id 𝕜 E) using 1
+      ext x
+      simp [Submodule.starProjection_eq_self_iff.2 (hTW x)]
+    exact (trace_comp_comm W.subtypeL hT').symm
+  · rw [trace_of_notMem hT, trace_of_notMem (mt (restrict_mem_traceClass_iff hTW h0).1 hT)]
+
+end ContinuousLinearMap

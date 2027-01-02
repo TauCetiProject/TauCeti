@@ -39,6 +39,9 @@ implies `F = 0`.
   as a multiple of the averaged constant term.
 * `MeasureTheory.Measure.IsStronglyCuspidal.averagedConstantTerm_eq_zero`: the averaged constant
   term of a strongly cuspidal function is zero.
+* `MeasureTheory.Measure.IsStronglyCuspidal.comp_inv`,
+  `MeasureTheory.Measure.IsStronglyCuspidal.conj`: strong cuspidality is stable under `g ↦ f g⁻¹`,
+  for `lam` invariant under inversion, and under complex conjugation.
 
 ## References
 
@@ -231,6 +234,18 @@ theorem const_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [Nor
 theorem comp_mul_mul (hf : lam.IsStronglyCuspidal f) (a b : G) :
     lam.IsStronglyCuspidal fun g ↦ f (a * g * b) := fun x y ↦ by
   simpa only [mul_assoc] using hf.integral_eq_zero (a * x) (y * b)
+
+/-- If `lam` is invariant under inversion, then `g ↦ f g⁻¹` is strongly cuspidal if `f` is. -/
+theorem comp_inv [MeasurableInv N] [lam.IsInvInvariant] (hf : lam.IsStronglyCuspidal f) :
+    lam.IsStronglyCuspidal fun g ↦ f g⁻¹ := fun x y ↦ by
+  rw [← integral_inv_eq_self]
+  simpa only [mul_inv_rev, Subgroup.coe_inv, inv_inv, mul_assoc] using
+    hf.integral_eq_zero y⁻¹ x⁻¹
+
+/-- The complex conjugate of a strongly cuspidal function is strongly cuspidal. -/
+theorem conj {𝕜 : Type*} [RCLike 𝕜] {f : G → 𝕜} (hf : lam.IsStronglyCuspidal f) :
+    lam.IsStronglyCuspidal fun g ↦ starRingEnd 𝕜 (f g) := fun x y ↦ by
+  rw [integral_conj, hf.integral_eq_zero, map_zero]
 
 /-- **The averaged constant term of a strongly cuspidal function is zero.** -/
 theorem averagedConstantTerm_eq_zero (hf : lam.IsStronglyCuspidal f) (κ : Measure K) :

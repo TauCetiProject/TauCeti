@@ -383,9 +383,13 @@ private theorem coeFn_levelOperator (hp : p ≠ ⊤) (J : OpenSubgroup D) (hJ : 
   have : SecondCountableTopology (orbitRel.Quotient Γ (G × D)) :=
     ContinuousConstSMul.secondCountableTopology
   rw [levelOperator, ContRepresentation.adelicIntegratedOperator_apply]
-  refine (coeFn_integral_smul_lpRightTranslation_ae_eq_integral_smul hp
-    (AdelicTestFunction.continuous_toFunction _)
-    (AdelicTestFunction.hasCompactSupport_toFunction _) u).trans (.of_forall fun q ↦ ?_)
+  have hβ := AdelicTestFunction.continuous_toFunction (AdelicTestFunction.levelTestFunction
+    (HaarMeasureWithValues.isUnit_ofMeasureRCLike_apply ℂ haar J hJ) β)
+  have hint := (hβ.smul (Γ.continuous_lpRightTranslation_apply (𝕜 := ℂ) hp u))
+    |>.integrable_of_hasCompactSupport (μ := (haar : Measure G).prod haar)
+      (AdelicTestFunction.hasCompactSupport_toFunction _).smul_right
+  refine (coeFn_integral_smul_lpRightTranslation_ae_eq_integral_smul hβ.aestronglyMeasurable
+    hint).trans (.of_forall fun q ↦ ?_)
   refine integral_congr_ae (.of_forall fun y ↦ ?_)
   dsimp only
   rw [smul_eq_mul, ← op_smul_eq_mul (b := q.out), ← orbitRel.Quotient.smul_mk, Quotient.out_eq]
