@@ -45,6 +45,8 @@ the pairing above.
   `TauCeti.FormalScheme.cohK0TorPairing_cohK0Pushforward_left`,
   `TauCeti.FormalScheme.cohK0TorPairing_cohK0Pushforward_right`: compatibility with direct images
   along closed immersions.
+* `TauCeti.FormalScheme.cohK0TorPairing_of_cokernel_eq_zero`: the class of the structure sheaf of a
+  principal divisor `V(a)` kills `K′₀(Z)` in `K′₀(W)` for `Z ⊆ W`.
 * `TauCeti.FormalScheme.cohK0EquivCohSupported_symm_homologyClass_strictK0Cup`: the homology class
   map `K₀^Y(X) → K′₀(Y)` carries the cup product to the pairing.
 * `TauCeti.FormalScheme.derivedIntersectionClass_eq_sum`: the class of the derived intersection is
@@ -192,6 +194,22 @@ theorem cohK0TorPairing_assoc {U V : FormalScheme.{u}} [Y'.IsLocallyNoetherian] 
   refine (cohK0EquivCohSupported.{w₃, u + 1} k rfl).injective ?_
   simp only [cohK0EquivCohSupported_cohK0TorPairing]
   exact torPairing_assoc hX h₁₂ h₁₂₃ h₂₃ h₁₂₃' _ _ _
+
+/-- Let `φ : E ⟶ E` be an injective endomorphism of a coherent `𝒪_X`-module whose cokernel is the
+direct image of a coherent module `F` on `Y`. Then the pairing of `[F]` with the classes of `K′₀(Z)`
+is zero in `K′₀(W)` whenever `Z ⊆ W`. For `φ` the multiplication by a function `a` on `𝒪_X` which is
+not a zero divisor, this says that `[𝒪_{V(a)}] · y = 0` in `K′₀(Z)` for `y ∈ K′₀(Z)` and every
+`Z ⊆ X`, in particular for `Z ⊆ V(a)`. -/
+theorem cohK0TorPairing_of_cokernel_eq_zero (h : ker k ≤ ker j) {E : X.Modules}
+    [E.IsFinitePresentation] (φ : E ⟶ E) [Mono φ] (F : Y.Coh)
+    (e : (Modules.pushforward i).obj F.obj ≅ cokernel φ) (y : CohK0 Z) :
+    (cohK0TorPairing hX i j k (h.trans le_sup_right) (.of F : CohK0 Y) y : CohK0 W) = 0 := by
+  have hφ : (ker i).cohSupported (cokernel φ) :=
+    (ker i).cohSupported.prop_of_iso e (cohSupported_pushforward i le_rfl F.obj)
+  refine (cohK0EquivCohSupported.{w₃, u + 1} k rfl).injective ?_
+  rw [cohK0EquivCohSupported_cohK0TorPairing, cohK0EquivCohSupported_of, map_zero,
+    AbelianK0.of_congr ((ker i).cohSupported.isoMk (Y := ⟨cokernel φ, hφ⟩) e),
+    torPairing_of_cokernel_eq_zero hX h φ hφ]
 
 /-- **The homology class map carries the cup product to the Tor pairing**: for the maps
 `h_Y : K₀^Y(X) → K′₀(Y)` given by the homology class and dévissage,

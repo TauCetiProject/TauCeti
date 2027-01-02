@@ -8,7 +8,8 @@ module
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.Module.Submodule.Defs
 public import Mathlib.Topology.Algebra.Module.Basic
-public import Mathlib.Analysis.SpecificLimits.Basic
+public import Mathlib.Topology.Order.LeftRightNhds
+import Mathlib.Algebra.Order.Field.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.EigenPart.Nonpositive
 import TauCeti.LinearAlgebra.End.Basic
 
@@ -16,8 +17,8 @@ import TauCeti.LinearAlgebra.End.Basic
 # Contracting vectors of a linear endomorphism
 
 The vectors whose forward iterates tend to zero form a submodule.
-Over an Archimedean ordered field, suppose `G` is a left inverse of `F`.
-In a Hausdorff topological vector space, the only vector of the nonpositive
+Over a linearly ordered field with its order topology, suppose `G` is a left inverse of `F`.
+In a `T₁` topological vector space, the only vector of the nonpositive
 weight space of `F` that contracts under `G` is zero. This statement does
 not require a basis of eigenvectors.
 -/
@@ -57,9 +58,9 @@ end Semiring
 /-- A left inverse of `F` contracts no nonzero vector of the nonpositive weight space
 of `F`. -/
 theorem disjoint_nonpositiveWeightSpace_contractingSubmodule_of_mul_eq_one
-    {K V : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [Archimedean K]
+    {K V : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
     [TopologicalSpace K] [OrderTopology K] [AddCommGroup V] [Module K V]
-    [TopologicalSpace V] [ContinuousAdd V] [ContinuousSMul K V] [T2Space V]
+    [TopologicalSpace V] [ContinuousAdd V] [ContinuousSMul K V] [T1Space V]
     {F G : Module.End K V} (h : G * F = 1) :
     Disjoint F.nonpositiveWeightSpace G.contractingSubmodule := by
   have hi : Function.LeftInverse G F := fun x ↦ by
@@ -77,16 +78,20 @@ theorem disjoint_nonpositiveWeightSpace_contractingSubmodule_of_mul_eq_one
   intro r x hx he
   rw [Submodule.mem_bot]
   by_cases hr : 0 < r ∧ r ≤ 1
-  · obtain ⟨a, ha⟩ : ∃ a : K, Tendsto (fun n : ℕ ↦ r ^ n) atTop (𝓝 a) := by
-      rcases hr.2.eq_or_lt with h₁ | h₁
-      · exact ⟨1, by simp [h₁]⟩
-      · exact ⟨0, tendsto_pow_atTop_nhds_zero_of_lt_one hr.1.le h₁⟩
-    have heq (n : ℕ) : r ^ n • G^[n] x = x := by
+  · have heq (n : ℕ) : r ^ n • G^[n] x = x := by
       simpa only [← pow_apply_eq_iterate, pow_apply_of_eq_smul (mem_eigenspace_iff.mp he),
         map_smul] using hi.iterate n x
-    have ht := ha.smul (mem_contractingSubmodule.mp hx.2)
-    simp only [heq, smul_zero] at ht
-    exact tendsto_nhds_unique tendsto_const_nhds ht
+    by_contra hx0
+    obtain ⟨W, hW, D, hD, hWD⟩ := mem_nhds_prod_iff.mp <|
+      continuous_smul.tendsto' ((0 : K), (0 : V)) 0 (zero_smul _ _)
+        (compl_singleton_mem_nhds (Ne.symm hx0))
+    obtain ⟨c, hc, hcW⟩ := mem_nhdsGE_iff_exists_Icc_subset.mp (nhdsWithin_le_nhds hW)
+    have hg := (mem_contractingSubmodule.mp hx.2).const_smul_zero c⁻¹
+    obtain ⟨n, hn⟩ := (hg.eventually (eventually_mem_set.mpr hD)).exists
+    have hw : r ^ n * c ∈ W := hcW ⟨mul_nonneg (pow_nonneg hr.1.le n) hc.le,
+      mul_le_of_le_one_left hc.le (pow_le_one₀ hr.1.le hr.2)⟩
+    have hne : (r ^ n * c) • (c⁻¹ • G^[n] x) ≠ x := hWD (Set.mk_mem_prod hw hn)
+    exact hne (by rw [mul_smul, smul_inv_smul₀ hc.ne', heq])
   · have hx' := hx.1
     rw [nonpositiveWeightSpace_def] at hx'
     exact eq_zero_of_mem_eigenPart_of_mem_eigenspace hx' he hr

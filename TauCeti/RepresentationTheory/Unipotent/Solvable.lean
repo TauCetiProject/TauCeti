@@ -10,6 +10,8 @@ public import TauCeti.LinearAlgebra.End.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Nilpotent
 import Mathlib.RingTheory.Nilpotent.Lemmas
 import TauCeti.LinearAlgebra.ExtensionBasis
+import TauCeti.LinearAlgebra.Matrix.ToLin
+import TauCeti.RepresentationTheory.AsGroupHom
 import TauCeti.RepresentationTheory.Unipotent.Quotient
 
 /-!
@@ -95,30 +97,6 @@ end Monoid
 
 variable [Group G]
 
-/-- Embed a representation into an upper-unitriangular group using a basis in which all of its
-operators are upper unitriangular. -/
-private def _root_.Representation.toUpperUnitriangularGroup {n : ℕ}
-    (rho : Representation K G V)
-    (b : Basis (Fin n) K V)
-    (h : ∀ g, (LinearMap.toMatrixAlgEquiv b (rho g)).IsUpperUnitriangular) :
-    G →* TauCeti.upperUnitriangularGroup (Fin n) K := by
-  let f : G →* Matrix.GeneralLinearGroup (Fin n) K :=
-    (Units.map (LinearMap.toMatrixAlgEquiv b).toMonoidHom).comp rho.asGroupHom
-  exact
-    { toFun := fun g ↦ ⟨f g, by
-        apply TauCeti.UpperUnitriangularGroup.mem_iff.mpr
-        simp only [f, MonoidHom.comp_apply, Units.coe_map,
-          Representation.asGroupHom_apply]
-        rw [Matrix.isUpperUnitriangular_def]
-        refine ⟨?_, h g |>.apply_diag⟩
-        intro i j hji
-        apply (h g).isUpperTriangular
-        -- The inherited order on `Fin n` is definitionally the order on its values.
-        change j.val < i.val at hji ⊢
-        exact hji⟩
-      map_one' := Subtype.ext (map_one f)
-      map_mul' := fun g h ↦ Subtype.ext (map_mul f g h) }
-
 /-- A group admitting a faithful finite-dimensional representation by unipotent operators is
 nilpotent. -/
 theorem _root_.Representation.isNilpotent_of_injective_of_isUnipotent
@@ -127,17 +105,15 @@ theorem _root_.Representation.isNilpotent_of_injective_of_isUnipotent
     (hunipotent : ∀ g, IsNilpotent (rho g - 1)) : Group.IsNilpotent G := by
   obtain ⟨n, b, hb⟩ :=
     _root_.Representation.exists_basis_isUpperUnitriangular_of_isUnipotent rho hunipotent
-  let f := _root_.Representation.toUpperUnitriangularGroup rho b hb
-  refine Subgroup.isNilpotent_of_ker_le_center f ?_
-  suffices hinj : Function.Injective f by
-    rw [(MonoidHom.ker_eq_bot_iff f).mpr hinj]
-    exact bot_le
-  intro g h hgh
-  apply hinjective
-  apply Units.ext
-  apply (LinearMap.toMatrixAlgEquiv b).injective
-  exact congrArg (fun x : TauCeti.upperUnitriangularGroup (Fin n) K ↦
-    ((x : Matrix.GeneralLinearGroup (Fin n) K) : Matrix (Fin n) (Fin n) K)) hgh
+  let f : G →* TauCeti.upperUnitriangularGroup (Fin n) K :=
+    (rho.matrixHom b).codRestrict _ fun g ↦ by
+      rw [TauCeti.UpperUnitriangularGroup.mem_iff, rho.coe_matrixHom,
+        ← LinearMap.toMatrixAlgEquiv_eq_toMatrix]
+      exact hb g
+  have hker : f.ker = ⊥ := by
+    rw [MonoidHom.ker_codRestrict, rho.ker_matrixHom, ← MonoidHom.ker_toHomUnits]
+    exact (MonoidHom.ker_eq_bot_iff _).mpr hinjective
+  exact Subgroup.isNilpotent_of_ker_le_center f (hker.le.trans bot_le)
 
 /-- A group admitting a faithful finite-dimensional representation by unipotent operators is
 solvable. -/

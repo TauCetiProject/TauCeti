@@ -35,15 +35,17 @@ below.
 * `TauCeti.weylForm_gtBasis_self`, `TauCeti.weylForm_gtBasis_of_ne`: the basis is orthonormal.
 * `TauCeti.gtBasis_repr_apply`: its coordinates are computed by the form.
 * `TauCeti.exists_norm_eq_one_and_eq_smul_gtBasis`: uniqueness up to phases.
-* `TauCeti.lift_differential_gelfandTsetlinGenerator_apply_gtBasis`: the Gelfand–Tsetlin generators
-  are diagonal in the basis.
+* `TauCeti.lift_differential_gelfandTsetlinGenerator_apply_gtBasis` and
+  `TauCeti.lift_differential_capelliGenerator_apply_gtBasis`: the Gelfand–Tsetlin generators and the
+  Capelli generators are diagonal in the basis.
 
 ## References
 
 * I. M. Gelfand and M. L. Tsetlin, *Finite-dimensional representations of the group of unimodular
   matrices*, Doklady Akad. Nauk SSSR **71** (1950), 825–828.
 * A. Molev, *Gelfand-Tsetlin bases for classical Lie algebras*, in Handbook of Algebra, Vol. 4
-  (2006), 109–170, §2, where the basis is normalized through a contravariant form.
+  (2006), 109–170, §2, where the basis is normalized through a contravariant form; see (2.21)–(2.22)
+  and Theorem 2.3 for the Capelli generators.
 -/
 
 public section
@@ -220,5 +222,15 @@ theorem lift_differential_gelfandTsetlinGenerator_apply_gtBasis
         (gelfandTsetlinGenerator ℂ hk r) (gtBasis l P) =
       gelfandEigenvalue (fun i : Fin k ↦ (P.val i k : ℂ)) r • gtBasis l P :=
   lift_differential_gelfandTsetlinGenerator_apply_of_mem_gtLine l P hk r (gtBasis_mem_gtLine l P)
+
+/-- **The Capelli generators are diagonal in the Gelfand–Tsetlin basis.** The generator of degree
+`r` at level `k ≤ n` acts on the basis vector of a pattern `P` by
+`e_r(P 0 k, P 1 k - 1, …, P (k - 1) k - (k - 1))`. -/
+theorem lift_differential_capelliGenerator_apply_gtBasis
+    (P : {P : GTPattern n // P.topWeight = l}) {k : ℕ} (hk : k ≤ n) (r : ℕ) :
+    UniversalEnvelopingAlgebra.lift ℂ (isRationalRep_rationalWeylRep n l).differential
+        (capelliGenerator ℂ hk r) (gtBasis l P) =
+      capelliEigenvalue (fun i : Fin k ↦ (P.val i k : ℂ)) r • gtBasis l P :=
+  lift_differential_capelliGenerator_apply_of_mem_gtLine l P hk r (gtBasis_mem_gtLine l P)
 
 end TauCeti

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Colimit.DirectLimit
 public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.Map
+import TauCeti.Algebra.Order.Archimedean.Dilation
+import TauCeti.Data.Matrix.Mul
 
 import TauCeti.Algebra.Category.CommAlgCat.DirectLimit
 import TauCeti.Algebra.Category.CommAlgCat.FilteredColimits
@@ -32,8 +34,9 @@ increasing union of its subrings `B_(0,r]` for `r → 0`: it consists of the ger
 the locus `π = 0`. The Frobenius of `ℛ` is bijective and carries `B_(0,q r]` onto `B_(0,r]`.
 
 This ring differs from the Robba ring `TauCeti.RobbaRing` of Laurent series in one variable: there
-is no variable here, and the Frobenius is an automorphism. This file constructs `ℛ` as a ring. It
-does not define a topology on `ℛ`; the Fréchet topologies are those of the rings `B_(0,r]`.
+is no variable here, and the Frobenius is an automorphism. This file constructs `ℛ` as a ring. The
+inductive limit topology is in
+`TauCeti.RingTheory.WittVector.Ramified.RobbaRing.Topology.Basic`.
 
 ## Main definitions
 
@@ -57,6 +60,8 @@ does not define a topology on `ℛ`; the Fréchet topologies are those of the ri
   exponents by `q`.
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.exists_of_natCard_mul`: every element comes
   from an exponent of the form `q r`, to which the previous result applies.
+* `TauCeti.RamifiedWittVector.ExtendedRobbaRing.exists_of_comp_eq_of_frobeniusEquiv_comp_eq_mulVec`:
+  solutions of a linear Frobenius equation over `B_(0,r]` extend to `B_(0,q r]`.
 
 ## References
 
@@ -70,7 +75,7 @@ public section
 
 namespace TauCeti.RamifiedWittVector
 
-open IsLocalRing OrderDual Set
+open IsLocalRing Matrix OrderDual Set
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
   [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
@@ -153,6 +158,13 @@ theorem of_puncturedDiscRestrict {r' : ℝ} (hr' : 0 < r') (h : r' ≤ r) (x : D
   DirectLimit.Algebra.of_f (f := extendedRobbaTransition hpow hπ hc)
     (i := toDual ⟨r, hr'.trans_le h⟩) (j := toDual ⟨r', hr'⟩)
     (toDual_le_toDual.2 (Subtype.mk_le_mk.2 h)) x
+
+/-- The inclusions of vectors of functions are compatible with restriction. -/
+@[simp]
+theorem of_comp_puncturedDiscRestrict_comp {κ : Type*} {r' : ℝ} (hr' : 0 < r') (h : r' ≤ r)
+    (y : κ → D r) : of hpow hπ hc hr' ∘ puncturedDiscRestrict hpow hπ hc h ∘ y =
+      of hpow hπ hc (hr'.trans_le h) ∘ y :=
+  funext fun k ↦ of_puncturedDiscRestrict hr' h (y k)
 
 /-- **The map `B_(0,r] → ℛ` is injective.** -/
 theorem of_injective (hr : 0 < r) : Function.Injective (of hpow hπ hc hr) :=
@@ -301,6 +313,12 @@ theorem _root_.Matrix.GeneralLinearGroup.exists_extendedRobbaRing_lift {κ : Typ
   -- `i` is the inclusion `of`, and both sides apply it to the entries.
   exact ⟨_, (ofDual i).property, V, hV⟩
 
+/-- An element of `B_(0,r]` is the fraction `w / πᵐ` if and only if its image in `ℛ` is. -/
+theorem pow_mul_of_eq_algebraMap_iff (hr : 0 < r) {m : ℕ} {w : Wᵇ} {z : D r} :
+    algebraMap O R π ^ m * of hpow hπ hc hr z = algebraMap Wᵇ R w ↔
+      algebraMap O (D r) π ^ m * z = algebraMap Wᵇ (D r) w := by
+  rw [← (of_injective hr).eq_iff, map_mul, map_pow, AlgHom.map_algebraMap, AlgHom.commutes]
+
 /-- If `f` is a norm, then bounded ramified Witt vectors embed into `ℛ`. -/
 theorem algebraMap_injective (hdef : ∀ a, f a = 0 → a = 0) :
     Function.Injective (algebraMap Wᵇ R) := by
@@ -384,6 +402,13 @@ theorem frobeniusEquiv_of (hr : 0 < r) (x : D (q * r)) :
       of hpow hπ hc hr (puncturedDiscFrobenius hpow hπ hc r x) :=
   (frobeniusEquiv_apply _).trans (frobeniusRingHom_of hr x)
 
+/-- On vectors over `B_(0,q r]`, the Frobenius is the Frobenius `B_(0,q r] → B_(0,r]`. -/
+@[simp]
+theorem frobeniusEquiv_comp_of_comp {κ : Type*} (hr : 0 < r) (y : κ → D (q * r)) :
+    frobeniusEquiv hpow hπ hc ∘ of hpow hπ hc (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr) ∘ y =
+      of hpow hπ hc hr ∘ puncturedDiscFrobenius hpow hπ hc r ∘ y :=
+  funext fun k ↦ frobeniusEquiv_of hr (y k)
+
 /-- The inverse of the Frobenius multiplies exponents by `q`. -/
 @[simp]
 theorem frobeniusEquiv_symm_of (hr : 0 < r) (x : D r) :
@@ -399,6 +424,53 @@ theorem frobeniusEquiv_algebraMap (x : Wᵇ) :
     frobeniusEquiv hpow hπ hc (algebraMap Wᵇ R x) =
       algebraMap Wᵇ R (boundedFrobenius _ _ hπ x) :=
   (frobeniusEquiv_apply _).trans (frobeniusRingHom_algebraMap x)
+
+/-- The Frobenius of `ℛ` fixes the image of the localization `O[1/π]`, for instance the
+nonarchimedean local field with ring of integers `O`. -/
+@[simp]
+theorem frobeniusEquiv_awayLift {E : Type*} [CommSemiring E] [Algebra O E]
+    [IsLocalization.Away π E] (a : E) :
+    frobeniusEquiv hpow hπ hc (IsLocalization.Away.lift π isUnit_algebraMap_self a) =
+      IsLocalization.Away.lift π isUnit_algebraMap_self a :=
+  RingHom.congr_fun (IsLocalization.ringHom_ext (.powers π) (RingHom.ext fun x ↦ by simp) :
+    (frobeniusEquiv hpow hπ hc : R →+* R).comp (IsLocalization.Away.lift π isUnit_algebraMap_self) =
+      IsLocalization.Away.lift π isUnit_algebraMap_self) a
+
+/-- **Solutions of a Frobenius equation extend to a larger punctured disc.** If the entries of `v`
+satisfy a linear system `φ(v) = N v` whose matrix `N` is defined on the punctured disc with
+exponents in `(0, r]`, then `v` is defined on the one with exponents in `(0, q r]`. -/
+theorem exists_of_comp_eq_of_frobeniusEquiv_comp_eq_mulVec {κ : Type*} [Fintype κ] (hr : 0 < r)
+    (N : Matrix κ κ (D r)) {v : κ → R}
+    (hv : frobeniusEquiv hpow hπ hc ∘ v = N.map (of hpow hπ hc hr) *ᵥ v) :
+    ∃ y : κ → D (q * r), of hpow hπ hc (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr) ∘ y = v := by
+  have hq : (1 : ℝ) < q := Nat.one_lt_cast.2 Finite.one_lt_card
+  have hq₀ : (0 : ℝ) < q := one_pos.trans hq
+  let P (u : ℝ) : Prop := ∃ (hu : 0 < u) (y : κ → D u), of hpow hπ hc hu ∘ y = v
+  -- One application of `φ⁻¹` to the equation multiplies the exponent by `q`.
+  have step {u : ℝ} (hur : u ≤ r) : P u → P (q * u) := by
+    rintro ⟨hu, y, rfl⟩
+    refine ⟨mul_pos hq₀ hu, (puncturedDiscFrobeniusEquiv hpow hπ hc u).symm ∘
+      (N.map (puncturedDiscRestrict hpow hπ hc hur) *ᵥ y), funext fun k ↦ ?_⟩
+    rw [Function.comp_apply, Function.comp_apply, ← frobeniusEquiv_symm_of hu,
+      AlgEquiv.symm_apply_eq]
+    refine (congrFun (NonUnitalRingHomClass.map_mulVec_comp (of hpow hπ hc hu) _ y).symm k).trans
+      (Eq.trans ?_ (congrFun hv k).symm)
+    congr 1
+    exact Matrix.ext fun i j ↦ of_puncturedDiscRestrict ..
+  have mono {u u' : ℝ} (hu : 0 < u) (h : u ≤ u') : P u' → P u := by
+    rintro ⟨_, y, rfl⟩
+    exact ⟨hu, puncturedDiscRestrict hpow hπ hc h ∘ y, of_comp_puncturedDiscRestrict_comp hu h y⟩
+  have hqr : 0 < q * r := mul_pos hq₀ hr
+  obtain ⟨s, hs, y, hy⟩ := exists_lift v
+  have hs' : 0 < min s (q * r) := lt_min hs hqr
+  -- So `P` is invariant under `u ↦ u / q` and spreads from a small exponent to `(0, q r]`.
+  obtain ⟨_, z, hz⟩ := forall_mem_Ioc_of_div_iff hq ⟨hs', min_le_right _ _⟩
+    (mono hs' (min_le_left _ _) ⟨hs, y, funext hy⟩)
+    (fun u hu ↦ ⟨fun h ↦ mul_div_cancel₀ u hq₀.ne' ▸ step ((div_le_iff₀' hq₀).2 hu.2) h,
+      mono (div_pos hu.1 hq₀) (div_le_self hu.1.le hq.le)⟩)
+    ⟨fun a ha b hb w hw ↦ have hw₀ := ha.1.1.trans_le hw.1
+      ⟨⟨hw₀, hw.2.trans hb.1.2⟩, mono hw₀ hw.2 hb.2⟩⟩ (q * r) ⟨hqr, le_rfl⟩
+  exact ⟨z, hz⟩
 
 /-! ### Functoriality in the coefficient algebra -/
 

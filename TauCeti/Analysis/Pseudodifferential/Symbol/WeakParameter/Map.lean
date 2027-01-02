@@ -24,7 +24,9 @@ The main example is the scalar entry `a.map (Symbol.entryMapL ℓ e)`, whose coe
 `ℓ ∘ a(x, ξ, r) ∘ e` for a vector `e` and a functional `ℓ`. Chart quantizations between vector
 bundles act entry by entry (`TauCeti.sectionChartSobolevQuantization`), so a weakly
 parameter-dependent symbol with values in `V →L[ℂ] W`, such as a resolvent parametrix of an
-elliptic operator on a vector bundle, enters them through its entries.
+elliptic operator on a vector bundle, enters them through its entries. Conversely, the images
+`a.map (Symbol.singleEntryMapL K w)` of scalar symbols, placed into `V →L[ℂ] W` along a functional
+`K` on `V` and a vector `w` of `W`, assemble a matrix-valued symbol from its entries.
 
 ## Main results
 
