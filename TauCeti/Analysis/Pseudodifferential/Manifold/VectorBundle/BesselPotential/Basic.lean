@@ -9,8 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Microloc
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Parametrix
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.LowerExponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.Basic
-import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
-import TauCeti.Topology.Algebra.OpenMapping.FSpace
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.Restrict
 
 /-!
 # Pseudodifferential operators between vector bundles on the `H^{s,p}` scale
@@ -181,27 +180,6 @@ theorem MemSobolev.sectionPseudodifferentialDualCLM
 
 variable (s p)
 
-/-- The transpose by `P` of an element of the Bessel-potential space `H^{s,p}` of `A`, as an
-element of the Bessel-potential space `H^{s - m,p}` of `B`, as a linear map. -/
-private def besselPotentialSectionPseudodifferentialDualLinearMap
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hp : 1 < p)
-    (hp_top : p ≠ (∞ : ℝ≥0∞)) :
-    A.besselPotentialSpace s p →ₗ[ℝ] B.besselPotentialSpace (s - m) p :=
-  (B.besselPotentialSpaceEquiv (s - m) p).symm.toLinearMap ∘ₗ LinearMap.codRestrict _
-    ((sectionPseudodifferentialDualCLM P hP).toLinearMap ∘ₗ
-      A.besselPotentialToDistribution s p) fun u ↦
-    (B.mem_memBesselPotentialSubmodule (s - m) p).2
-      ((A.memBesselPotential_besselPotentialToDistribution u).sectionPseudodifferentialDualCLM A B
-        hP hp hp_top)
-
-private theorem besselPotentialToDistribution_besselPotentialSectionPseudodifferentialDualLinearMap
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hp : 1 < p)
-    (hp_top : p ≠ (∞ : ℝ≥0∞)) (u : A.besselPotentialSpace s p) :
-    B.besselPotentialToDistribution (s - m) p
-        (besselPotentialSectionPseudodifferentialDualLinearMap A B s p hP hp hp_top u) =
-      sectionPseudodifferentialDualCLM P hP (A.besselPotentialToDistribution s p u) := by
-  simp [besselPotentialSectionPseudodifferentialDualLinearMap]
-
 /-- **The transpose of a pseudodifferential operator between Bessel-potential spaces of
 distributional sections.** For square chart partitions `A` of `F` and `B` of `E`, a classical
 pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m` and `1 < p < ∞`, the transpose
@@ -212,17 +190,9 @@ def besselPotentialSectionPseudodifferentialDualCLM
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hp : 1 < p)
     (hp_top : p ≠ (∞ : ℝ≥0∞)) :
     A.besselPotentialSpace s p →L[ℝ] B.besselPotentialSpace (s - m) p :=
-  -- The represented functional, tested on each bundle test, depends continuously on an element of
-  -- either Bessel-potential space, so the graph is closed.
-  ⟨besselPotentialSectionPseudodifferentialDualLinearMap A B s p hP hp hp_top,
-    (besselPotentialSectionPseudodifferentialDualLinearMap A B s p hP hp hp_top
-      ).continuous_of_injective_comp_eq
-      (continuous_pi fun Φ ↦ A.continuous_besselPotentialToDistribution_apply s p
-        (sectionPseudodifferentialCLM P hP Φ))
-      (continuous_pi (B.continuous_besselPotentialToDistribution_apply (s - m) p))
-      (DFunLike.coe_injective.comp B.besselPotentialToDistribution_injective) fun u ↦ by
-        ext Φ
-        simp [besselPotentialToDistribution_besselPotentialSectionPseudodifferentialDualLinearMap]⟩
+  A.besselPotentialRestrictCLM B (sectionPseudodifferentialDualCLM P hP).toLinearMap
+    ⟨sectionPseudodifferentialCLM P hP, fun _ _ ↦ by simp⟩
+    fun _ hT ↦ hT.sectionPseudodifferentialDualCLM A B hP hp hp_top
 
 variable {s p}
 
@@ -235,8 +205,7 @@ theorem besselPotentialToDistribution_besselPotentialSectionPseudodifferentialDu
     B.besselPotentialToDistribution (s - m) p
         (A.besselPotentialSectionPseudodifferentialDualCLM B s p hP hp hp_top u) =
       sectionPseudodifferentialDualCLM P hP (A.besselPotentialToDistribution s p u) :=
-  besselPotentialToDistribution_besselPotentialSectionPseudodifferentialDualLinearMap A B s p hP
-    hp hp_top u
+  A.besselPotentialToDistribution_besselPotentialRestrictCLM B _ _ _ u
 
 /-- The transpose sends the tuple of localizations of `T` with respect to `A` to the tuple of
 localizations of `T ∘ P` with respect to `B`. -/
