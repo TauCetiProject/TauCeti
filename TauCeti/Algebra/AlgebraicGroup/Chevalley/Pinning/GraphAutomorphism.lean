@@ -75,12 +75,14 @@ private theorem mulEquiv_mapValue {A : CommAlgCat.{v} ℤ} {B : CommAlgCat.{w} �
     ((t.scChevalleyDatum ht).pointsPresentation B).mulEquiv (AlgHom.mapValue φ x) =
       t.chevalleyGraphAut ht hσ B
         (((t.scChevalleyDatum ht).pointsPresentation B).mulEquiv (AlgHom.mapValue φ y)) := by
-  rw [AlgHom.mapValue_apply, AlgHom.mapValue_apply,
-    GeneralLinear.IntegralPointsPresentation.mulEquiv_toConv_comp
-      (ChevalleyDatum.pointsPresentation _ A),
-    GeneralLinear.IntegralPointsPresentation.mulEquiv_toConv_comp
-      (ChevalleyDatum.pointsPresentation _ A),
-    toConv_ofConv, toConv_ofConv, h, map_chevalleyGraphAut]
+  have hmap (z : WithConv ((t.scChevalleyDatum ht).coordinateHopfAlgebra →ₐ[ℤ] A)) :
+      ((t.scChevalleyDatum ht).pointsPresentation B).mulEquiv (AlgHom.mapValue φ z) =
+        ((t.scChevalleyDatum ht).pointsPresentation A).map
+          ((t.scChevalleyDatum ht).pointsPresentation B) φ.toRingHom
+          (((t.scChevalleyDatum ht).pointsPresentation A).mulEquiv z) := by
+    rw [AlgHom.mapValue_apply, GeneralLinear.IntegralPointsPresentation.mulEquiv_toConv_comp
+      (ChevalleyDatum.pointsPresentation _ A), toConv_ofConv]
+  rw [hmap, hmap, h, map_chevalleyGraphAut]
 
 /-- By the Yoneda lemma some automorphism of the coordinate Hopf algebra induces the graph
 automorphism on points. -/
@@ -171,7 +173,6 @@ private theorem isPinnedIso_of_forall (he : ∀ (A : CommAlgCat.{0} ℤ)
     rw [scRootModel_simpleRootVector, scRootModel_simpleRootVector, ← hij]
     refine (t.scChevalleyDatum ht).rootGroups.dualCotangentMap_rootVector_of_mapDomain_rootPoints
       (t.scChevalleyDatum ht).rootGroups fun A _ _ a ↦ ?_
-    obtain rfl : Ring.toIntAlgebra A = ‹Algebra ℤ A› := Subsingleton.elim _ _
     apply ((t.scChevalleyDatum ht).pointsPresentation A).mulEquiv
       (A := CommAlgCat.of ℤ A) |>.injective
     rw [he' (.of ℤ A), ChevalleyDatum.mulEquiv_rootGroups_rootPoints,
@@ -219,8 +220,7 @@ theorem mulEquiv_mapDomain_inv_of_isPinnedIso
   have h := mulEquiv_mapValue ht hσ (A := .of ℤ (t.scChevalleyDatum ht).coordinateHopfAlgebra)
     x.ofConv (BialgHom.mapDomain e.inv.hom (toConv (AlgHom.id ℤ _))) (toConv (AlgHom.id ℤ _))
     ((t.isPinnedIso_diagramAut_iff ht hσ).mp he _ _)
-  rwa [BialgHom.mapDomain_apply, AlgHom.mapValue_apply, AlgHom.mapValue_apply, ofConv_toConv,
-    ofConv_toConv, AlgHom.id_comp, AlgHom.comp_id, toConv_ofConv, ← BialgHom.mapDomain_apply] at h
+  simpa [BialgHom.mapDomain_apply, AlgHom.mapValue_apply] using h
 
 /-- The pullback along a pinned automorphism over a diagram symmetry is the inverse of the graph
 automorphism on points. -/

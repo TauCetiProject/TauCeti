@@ -104,13 +104,12 @@ private theorem symm_one_tmul_eq_smul
     (_root_.CommHopfAlgCat.ofIso f).symm (1 ⊗ₜ _root_.CommHopfAlgCat.ofIso
         ((CommHopfAlgCat.baseChangeFunctor (K := R)).mapIso e) h) =
       s • (_root_.CommHopfAlgCat.ofIso f).symm (1 ⊗ₜ h) := by
-  rw [← Iso.eq_comp_inv, Functor.mapIso_hom] at hf
+  rw [← Iso.eq_comp_inv, Functor.mapIso_hom, CommHopfAlgCat.baseChangeFunctor_map] at hf
   refine (BialgEquiv.symm_one_tmul_eq_smul_iff _).mpr ?_ h
   have hsymm : (_root_.CommHopfAlgCat.ofIso f).symm.toBialgHom = f.inv.hom :=
     BialgHom.ext fun x ↦ _root_.CommHopfAlgCat.ofIso_symm_apply f x
-  rw [hsymm, CommHopfAlgCat.coe_ofIso, ← CommHopfAlgCat.hom_baseChangeMap,
-    ← CommHopfAlgCat.baseChangeFunctor_map, ← _root_.CommHopfAlgCat.hom_comp, ← hf,
-    _root_.CommHopfAlgCat.hom_ofHom]
+  rw [hsymm, CommHopfAlgCat.coe_ofIso]
+  simpa using congrArg _root_.CommHopfAlgCat.Hom.hom hf
 
 /-- **The points of a quasi-split form are the fixed points of a graph–field endomorphism.** Let `f`
 be a splitting over `S` of a form `G` over `R` of the simply connected Chevalley group `𝒢`, and
