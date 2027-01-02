@@ -20,6 +20,7 @@ import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.LocalField.AddChar.StableIntegral
 import TauCeti.NumberTheory.LocalField.Haar.AbsDet
 import TauCeti.NumberTheory.LocalField.Topology
+import TauCeti.RepresentationTheory.InvariantForm.Hermitian
 import TauCeti.RepresentationTheory.Smooth.Averaging.Integral
 import TauCeti.RepresentationTheory.Smooth.Character
 import TauCeti.Topology.Algebra.AddChar
@@ -144,8 +145,11 @@ private theorem apply_columnRep_columnRep {ρ : Representation ℂ (GL (Fin (n +
     (hB : ∀ x v w, B (ρ (leftCornerGL 1 x) v) (ρ (leftCornerGL 1 x) w) = B v w)
     (ψ : AddChar F Circle) (A : GL (Fin (n + 1)) F) (x : Fin (n + 1) → F) (v w : V) :
     B (columnRep ρ ψ A (.ofAdd x) v) (columnRep ρ ψ A (.ofAdd x) w) = B v w := by
-  rw [columnRep_apply, columnRep_apply, map_smul, LinearMap.map_smulₛₗ₂, hB, smul_smul,
-    ← Circle.coe_inv_eq_conj, ← Circle.coe_mul, mul_inv_cancel, Circle.coe_one, one_smul]
+  have h : IsInvariantSesqForm (ρ.comp (columnHom A)) B := isInvariantSesqForm_iff.2 fun x v w ↦ by
+    rw [MonoidHom.comp_apply, columnHom_apply, hB]
+  refine (h.charTwist (χ := columnChar n ψ) fun x ↦ ?_).apply (.ofAdd x) v w
+  rw [coe_columnChar_apply, ← Circle.coe_inv_eq_conj, ← Circle.coe_mul, inv_mul_cancel,
+    Circle.coe_one]
 
 private theorem isSmooth_columnRep (ρ : Representation ℂ (GL (Fin (n + 2)) F) V) [ρ.IsSmooth]
     {ψ : AddChar F Circle} (hψ : Continuous ψ) (A : GL (Fin (n + 1)) F) :

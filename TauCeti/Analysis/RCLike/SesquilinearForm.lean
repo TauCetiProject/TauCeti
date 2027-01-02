@@ -259,11 +259,9 @@ theorem sum_re_apply_self_le_re_apply_self {a : V →ₗ⋆[𝕜] V →ₗ[𝕜]
     rw [map_sum]
     refine Finset.sum_congr rfl fun i hi ↦ ?_
     rw [map_sum, LinearMap.sum_apply, Finset.sum_eq_single_of_mem i hi fun j _ hj ↦ hu hj]
-  have h3 : RCLike.re (a v (∑ i ∈ t, u i)) = RCLike.re (a (∑ i ∈ t, u i) v) := by
-    rw [ha v, RCLike.star_def, RCLike.conj_re]
   have h := hpos (v - ∑ i ∈ t, u i)
-  simp only [map_sub, LinearMap.sub_apply] at h
-  rw [h3, h1, h2, map_sum] at h
+  rw [a.re_apply_sub_self_of_eq_star ha, re_apply_comm_of_eq_star ha v (∑ i ∈ t, u i), h1, h2,
+    map_sum] at h
   linarith
 
 /-- Set form of the **kernel identity** for a nonnegative Hermitian sesquilinear form:

@@ -175,10 +175,8 @@ theorem relIndex_conjAct_inv_integralGL_eq (d : ι → Kˣ) :
       (ConjAct.toConjAct (GeneralLinearGroup.diagonal d) • integralGL R K ι).relIndex
         (integralGL R K ι) := by
   have hσ : (integralGL R K ι).map
-      (GeneralLinearGroup.inverseTranspose : GL ι K ≃* GL ι K).toMonoidHom = integralGL R K ι := by
-    ext g
-    rw [Subgroup.mem_map_equiv, GeneralLinearGroup.inverseTranspose_symm,
-      inverseTranspose_mem_integralGL_iff]
+      (GeneralLinearGroup.inverseTranspose : GL ι K ≃* GL ι K).toMonoidHom = integralGL R K ι :=
+    Subgroup.map_inverseTranspose_eq_self fun _ ↦ inverseTranspose_mem_integralGL_iff.2
   simpa only [hσ] using TauCeti.relIndex_conjAct_inv_diagonal_map_inverseTranspose d
     (integralGL R K ι) (integralGL R K ι)
 
