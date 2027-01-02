@@ -22,7 +22,7 @@ has rank at most `(n + d).choose d`.
 
 For an asymptotically smooth kernel on `X × Y`, with `X` star-shaped about `x₀`, within distance
 `R` of `x₀` and at distance at least `δ > 0` from `Y`, the Taylor kernel is within
-`C (n + 1) ^ ρ (γ R / δ) ^ (n + 1) δ ^ (-s)` of `κ` on `X × Y`
+`C (n + 1) ^ ρ (γ R / δ) ^ (n + 1) δ ^ (-s)` of `κ` on `X × Y`, provided `n + 1 + s ≥ 0`
 (`TauCeti.IsAsymptoticallySmooth.norm_sub_taylorPolynomial_le`). So every entry `(i, j)` of the
 Galerkin block of `κ` is within that bound times `‖φ i‖₁ ‖ψ j‖₁` of the corresponding entry of
 the low-rank block. This is how the Galerkin matrix of an integral operator with an asymptotically

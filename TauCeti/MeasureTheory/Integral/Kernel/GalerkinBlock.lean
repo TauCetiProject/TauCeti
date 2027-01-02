@@ -137,29 +137,12 @@ theorem integrable_galerkin_integrand_of_continuousOn [TopologicalSpace α] [Top
     (hY : IsCompact Y) (hf : Integrable f μ) (hg : Integrable g ν) (hfX : support f ⊆ X)
     (hgY : support g ⊆ Y) :
     Integrable (fun z : α × β ↦ f z.1 * κ z.1 z.2 * g z.2) (μ.prod ν) := by
-  have hXY := hX.prod hY
-  have hm := hXY.measurableSet
-  obtain ⟨C, hC⟩ := hXY.exists_bound_of_continuousOn hκ
-  -- Off `X × Y` the integrand vanishes, so `κ` may be replaced by its indicator on `X × Y`,
-  -- which is bounded and a.e. strongly measurable.
-  have heq : (fun z : α × β ↦ f z.1 * κ z.1 z.2 * g z.2) =
-      fun z ↦ f z.1 * g z.2 * (X ×ˢ Y).indicator (uncurry κ) z := by
-    ext z
-    by_cases hz : z ∈ X ×ˢ Y
-    · rw [indicator_of_mem hz, uncurry_apply_pair]
-      ring
-    · rw [indicator_of_notMem hz, mul_zero]
-      rcases not_and_or.1 (mem_prod.not.1 hz) with hx | hy
-      · rw [notMem_support.1 fun h ↦ hx (hfX h), zero_mul, zero_mul]
-      · rw [notMem_support.1 fun h ↦ hy (hgY h), mul_zero]
-  rw [heq]
-  refine (hf.mul_prod hg).mul_bdd ((aestronglyMeasurable_indicator_iff hm).2
-    (hκ.aestronglyMeasurable hm)) (Filter.Eventually.of_forall fun z ↦ ?_) (c := |C|)
-  by_cases hz : z ∈ X ×ˢ Y
-  · rw [indicator_of_mem hz]
-    exact (hC z hz).trans (le_abs_self C)
-  · rw [indicator_of_notMem hz, norm_zero]
-    exact abs_nonneg C
+  have h0 : ∀ z ∉ X ×ˢ Y, f z.1 * g z.2 * uncurry κ z = 0 := fun z hz ↦ by
+    rcases not_and_or.1 (mem_prod.not.1 hz) with hx | hy
+    · rw [notMem_support.1 fun h ↦ hx (hfX h), zero_mul, zero_mul]
+    · rw [notMem_support.1 fun h ↦ hy (hgY h), mul_zero, zero_mul]
+  have h := (hf.mul_prod hg).integrableOn.mul_continuousOn hκ (hX.prod hY)
+  exact (h.integrable_of_forall_notMem_eq_zero h0).congr (.of_forall fun z ↦ mul_right_comm _ _ _)
 
 /-- **Comparison of Galerkin blocks.** Let the test functions `φ i` and `ψ j` be integrable and
 vanish outside `X` and `Y` respectively. If `‖κ x y - κ' x y‖ ≤ B` on `X × Y` and both Galerkin
