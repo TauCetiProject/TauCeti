@@ -81,8 +81,8 @@ product measures without `MeasurableMul₂ G`.
   additive forms are `MeasureTheory.Measure.exists_eq_prod_of_map_add_fst_eq` and
   `MeasureTheory.Measure.existsUnique_eq_prod_of_map_add_fst_eq`.
 * `MeasureTheory.Measure.exists_isHaarMeasure_eq_prod`: a Haar measure on a product of σ-compact
-  groups is a product of Haar measures; its additive form is
-  `MeasureTheory.Measure.exists_isAddHaarMeasure_eq_prod`.
+  groups, the first of which satisfies `MeasurableMul₂`, is a product of Haar measures; its additive
+  form is `MeasureTheory.Measure.exists_isAddHaarMeasure_eq_prod`.
 * `MeasureTheory.AEStronglyMeasurable.comp_inv_mul_prod`,
   `MeasureTheory.AEStronglyMeasurable.comp_inv_mul_swap_prod`,
   `MeasureTheory.AEStronglyMeasurable.comp_mul_prod`, and
@@ -319,11 +319,12 @@ theorem existsUnique_eq_prod_of_map_mul_fst_eq (η : Measure G) [η.IsHaarMeasur
   · exact hν'.2.symm.trans hμν
 
 /-- **A Haar measure on a product is a product of Haar measures.** On a product of σ-compact
-topological groups, the Haar measure on the first factor can be prescribed. -/
+topological groups `G` and `H`, where `G` satisfies `MeasurableMul₂ G` (for instance because it is
+second countable), the Haar measure on `G` can be prescribed. -/
 @[to_additive exists_isAddHaarMeasure_eq_prod
 /-- **An additive Haar measure on a product is a product of additive Haar measures.** On a product
-of σ-compact topological additive groups, the Haar measure on the first factor can be
-prescribed. -/]
+of σ-compact topological additive groups `G` and `H`, where `G` satisfies `MeasurableAdd₂ G` (for
+instance because it is second countable), the Haar measure on `G` can be prescribed. -/]
 theorem exists_isHaarMeasure_eq_prod {G H : Type*} [TopologicalSpace G] [Group G]
     [IsTopologicalGroup G] [SigmaCompactSpace G] [MeasurableSpace G] [BorelSpace G]
     [MeasurableMul₂ G] [TopologicalSpace H] [Group H] [IsTopologicalGroup H] [SigmaCompactSpace H]

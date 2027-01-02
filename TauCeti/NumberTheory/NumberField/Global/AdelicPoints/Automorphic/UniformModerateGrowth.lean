@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.Operations
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.CuspForm
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.Data
+public import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.Adelic
 public import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.FinalTopology.ConstantTerm
 
 /-!

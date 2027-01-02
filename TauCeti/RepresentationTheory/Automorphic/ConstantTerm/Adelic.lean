@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePoints.LieGroup
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.UnipotentRadical
-public import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.Basic
+public import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.Cuspidal
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.UnipotentRadical
 import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.Transitivity
 
@@ -49,6 +50,10 @@ whole group is `⊥`.
   term computed in the coordinates `∏_w G(K_w) × G(𝔸_{K,f})`.
 * `TauCeti.AdelicPoints.forall_isParabolic_constantTerm_eq_zero_iff`: the constant terms along all
   proper parabolic subgroups vanish exactly when those along the maximal ones do.
+* `AdelicPoints.mem_cuspidalFunctions_iff_forall_isParabolic_constantTerm_eq_zero`,
+  `AdelicPoints.mem_cuspidalFunctions_iff_forall_isMaximalParabolic_constantTerm_eq_zero`:
+  cuspidality of a left `G(K)`-invariant smooth function of finite level in terms of the constant
+  terms on `G(𝔸_K)`.
 
 ## References
 
@@ -63,7 +68,7 @@ public section
 noncomputable section
 
 open IsDedekindDomain NumberField TauCeti.CommHopfAlgCat
-open scoped MeasureTheory
+open scoped ContDiff Manifold MeasureTheory NumberField.InfinitePlace.Completion
 
 universe u
 
@@ -215,6 +220,50 @@ theorem forall_isParabolic_constantTerm_eq_zero_iff (hG : reductiveCommHopfAlgPr
   have := hG.smooth
   obtain ⟨Q, hQP, hQ⟩ := hP.exists_isMaximalParabolic_le hP' hG.geometricallyConnected
   exact constantTerm_eq_zero_of_isParabolic hP hQP hf (fun γ _ ↦ hinv γ) (h Q hQ)
+
+/-! ### Cuspidal functions -/
+
+section Cuspidal
+
+variable [Algebra.Smooth K G]
+
+local notation "I" => infinitePointsModel K G
+local notation "Γ" => rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K G
+local notation "φ" => infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G
+
+/-- **Cuspidality in terms of constant terms on `G(𝔸_K)`**: a left `G(K)`-invariant smooth function
+`f` of finite level is cuspidal for the unipotent radicals of the proper parabolic subgroups of `G`
+over `K` exactly when `f_P = 0` for every such subgroup `P`. -/
+theorem mem_cuspidalFunctions_iff_forall_isParabolic_constantTerm_eq_zero
+    {f : adelicSmoothFunctions.leftInvariant I Γ} :
+    f ∈ adelicSmoothFunctions.cuspidalFunctions I Γ
+        (fun P : {P : HopfIdeal K G // HopfIdeal.IsParabolic K G.obj P ∧ P ≠ ⊥} ↦
+          unipotentRadicalPointsOfInfinitePlacesFinite P.val) ↔
+      ∀ P : HopfIdeal K G, HopfIdeal.IsParabolic K G.obj P → P ≠ ⊥ →
+        constantTerm (V := ℂ) P (fun x ↦ f.val.val (φ x)) = 0 := by
+  have h (P : HopfIdeal K G) (x) := constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite P
+    (adelicSmoothFunctions.continuous f.val).borel_measurable
+    (fun γ hγ ↦ adelicSmoothFunctions.mem_leftInvariant_iff.mp f.property γ hγ.1) x
+  simp only [adelicSmoothFunctions.mem_cuspidalFunctions_iff_forall_apply, Subtype.forall, and_imp,
+    funext_iff, (EquivLike.surjective φ).forall, h, Pi.zero_apply]
+
+/-- **Cuspidality is tested on maximal parabolic subgroups**: for a reductive group `G`, a left
+`G(K)`-invariant smooth function `f` of finite level is cuspidal exactly when `f_P = 0` for every
+maximal proper parabolic subgroup `P` of `G` over `K`. -/
+theorem mem_cuspidalFunctions_iff_forall_isMaximalParabolic_constantTerm_eq_zero
+    (hG : reductiveCommHopfAlgProperty K G) {f : adelicSmoothFunctions.leftInvariant I Γ} :
+    f ∈ adelicSmoothFunctions.cuspidalFunctions I Γ
+        (fun P : {P : HopfIdeal K G // HopfIdeal.IsParabolic K G.obj P ∧ P ≠ ⊥} ↦
+          unipotentRadicalPointsOfInfinitePlacesFinite P.val) ↔
+      ∀ P : HopfIdeal K G, HopfIdeal.IsMaximalParabolic K G.obj P →
+        constantTerm (V := ℂ) P (fun x ↦ f.val.val (φ x)) = 0 :=
+  mem_cuspidalFunctions_iff_forall_isParabolic_constantTerm_eq_zero.trans <|
+    forall_isParabolic_constantTerm_eq_zero_iff hG
+      ((adelicSmoothFunctions.continuous f.val).comp (map_continuous φ)).borel_measurable <|
+        (forall_mem_rationalSubgroupOfInfinitePlacesFinite_mul_eq_iff f.val.val).mp
+          (adelicSmoothFunctions.mem_leftInvariant_iff.mp f.property)
+
+end Cuspidal
 
 end AdelicPoints
 
