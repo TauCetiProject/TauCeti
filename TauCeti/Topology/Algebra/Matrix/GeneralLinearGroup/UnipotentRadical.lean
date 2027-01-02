@@ -34,6 +34,8 @@ isomorphism of topological groups from the additive group of the rectangular mat
 ## Main definitions
 
 * `TauCeti.unitriangularHomeomorph R b`: the homeomorphism `u ↦ u - 1`.
+* `TauCeti.unitriangularInfHomeomorph R b c`: the same map on the matrices that are block upper
+  unitriangular for two rankings `b` and `c`.
 * `TauCeti.blockUnipotentHomeomorph R p`: the homeomorphism `X ↦ [[1, X], [0, 1]]` for two blocks;
   `TauCeti.blockUnipotentHomeomorph_add` says that it is a homomorphism.
 
@@ -136,6 +138,51 @@ theorem unitriangularHomeomorph_mul (u v : unitriangularSubgroup b R) :
       ((mem_unitriangularSubgroup b).1 u.property).blockTriangular.strictMulLeftRight
         blockTriangular_one (unitriangularHomeomorph R b v) + unitriangularHomeomorph R b u :=
   Subtype.ext <| by simp [Matrix.mul_sub]
+
+section Inf
+
+variable {β : Type*} [LinearOrder β] {c : m → β}
+
+variable (R b c) in
+/-- The matrices that are block upper unitriangular for two rankings `b` and `c` are homeomorphic to
+the matrices that are strictly block upper triangular for both, by `u ↦ u - 1`. -/
+def unitriangularInfHomeomorph :
+    ↥(unitriangularSubgroup b R ⊓ unitriangularSubgroup c R) ≃ₜ
+      ↥(strictBlockTriangularSubmodule R b ⊓ strictBlockTriangularSubmodule R c) where
+  toFun u := ⟨(u : GL m R).val - 1, (unitriangularHomeomorph R b ⟨u, u.property.1⟩).property,
+    (unitriangularHomeomorph R c ⟨u, u.property.2⟩).property⟩
+  invFun X := ⟨(unitriangularHomeomorph R b).symm ⟨X, X.property.1⟩, Subtype.property _, by
+    rw [show ((unitriangularHomeomorph R b).symm ⟨X, X.property.1⟩ : GL m R) =
+      (unitriangularHomeomorph R c).symm ⟨X, X.property.2⟩ from Units.ext (by simp)]
+    exact Subtype.property _⟩
+  left_inv u := Subtype.ext <| Units.ext <| by simp
+  right_inv X := Subtype.ext <| by simp
+  continuous_toFun := by fun_prop
+  continuous_invFun := (continuous_subtypeVal.comp
+    ((unitriangularHomeomorph R b).symm.continuous.comp
+      (continuous_subtypeVal.subtype_mk _))).subtype_mk _
+
+@[simp]
+theorem coe_unitriangularInfHomeomorph_apply
+    (u : ↥(unitriangularSubgroup b R ⊓ unitriangularSubgroup c R)) :
+    (unitriangularInfHomeomorph R b c u : Matrix m m R) = (u : GL m R).val - 1 :=
+  (rfl)
+
+@[simp]
+theorem coe_unitriangularInfHomeomorph_symm_apply
+    (X : ↥(strictBlockTriangularSubmodule R b ⊓ strictBlockTriangularSubmodule R c)) :
+    ((unitriangularInfHomeomorph R b c).symm X : GL m R).val = 1 + X :=
+  (rfl)
+
+/-- In the coordinate `u - 1`, left translation by `u` is the affine map `X ↦ u X + (u - 1)`. -/
+theorem coe_unitriangularInfHomeomorph_mul
+    (u v : ↥(unitriangularSubgroup b R ⊓ unitriangularSubgroup c R)) :
+    (unitriangularInfHomeomorph R b c (u * v) : Matrix m m R) =
+      (u : GL m R).val * unitriangularInfHomeomorph R b c v +
+        unitriangularInfHomeomorph R b c u := by
+  simp [Matrix.mul_sub]
+
+end Inf
 
 variable (R b) in
 omit [IsTopologicalRing R] in

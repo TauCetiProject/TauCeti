@@ -52,42 +52,6 @@ variable {m α β : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] [LinearO
 variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
   {b : m → α} {c : m → β}
 
-private theorem sub_one_mem {g : GL m F} (hg : g ∈ unitriangularSubgroup b F) :
-    g.val - 1 ∈ strictBlockTriangularSubmodule F b := by
-  simpa using (unitriangularHomeomorph F b ⟨g, hg⟩).property
-
-/-- The coordinate `u ↦ u - 1` on the matrices that are block upper unitriangular for two rankings
-`b` and `c`, in a subgroup `P` of `GL m F`. -/
-private def infUnitriangularHomeomorph {P : Subgroup (GL m F)} {U : Subgroup P}
-    (hU : ∀ x : P, x ∈ U ↔ (x : GL m F) ∈ unitriangularSubgroup b F ⊓ unitriangularSubgroup c F)
-    (hP : unitriangularSubgroup b F ⊓ unitriangularSubgroup c F ≤ P) :
-    U ≃ₜ ↥(strictBlockTriangularSubmodule F b ⊓ strictBlockTriangularSubmodule F c) where
-  toFun u := ⟨(u : GL m F).val - 1, sub_one_mem ((hU u).1 u.property).1,
-    sub_one_mem ((hU u).1 u.property).2⟩
-  invFun X :=
-    have h : ((unitriangularHomeomorph F b).symm ⟨X, X.property.1⟩ : GL m F) ∈
-        unitriangularSubgroup b F ⊓ unitriangularSubgroup c F :=
-      ⟨Subtype.property _, by
-        rw [show ((unitriangularHomeomorph F b).symm ⟨X, X.property.1⟩ : GL m F) =
-          (unitriangularHomeomorph F c).symm ⟨X, X.property.2⟩ from Units.ext (by simp)]
-        exact Subtype.property _⟩
-    ⟨⟨_, hP h⟩, (hU _).2 h⟩
-  left_inv u := Subtype.ext <| Subtype.ext <| Units.ext <| by simp
-  right_inv X := Subtype.ext <| by simp
-  continuous_toFun := ((Units.continuous_val.comp
-    (continuous_subtypeVal.comp continuous_subtypeVal)).sub continuous_const).subtype_mk _
-  continuous_invFun := ((continuous_subtypeVal.comp
-    ((unitriangularHomeomorph F b).symm.continuous.comp
-      (continuous_subtypeVal.subtype_mk _))).subtype_mk _).subtype_mk _
-
-/-- The coordinate of a matrix `u` is `u - 1`. -/
-private theorem coe_infUnitriangularHomeomorph_apply {P : Subgroup (GL m F)} {U : Subgroup P}
-    (hU : ∀ x : P, x ∈ U ↔ (x : GL m F) ∈ unitriangularSubgroup b F ⊓ unitriangularSubgroup c F)
-    (hP : unitriangularSubgroup b F ⊓ unitriangularSubgroup c F ≤ P) (u : U) :
-    (infUnitriangularHomeomorph hU hP u : Matrix m m F) = (u : GL m F).val - 1 :=
-  -- This is the definition of `infUnitriangularHomeomorph`.
-  rfl
-
 /-- **The conjugation modulus of `N ∩ N'` at a diagonal matrix.** Let `N` and `N'` be the groups of
 block upper unitriangular matrices for two rankings `b` and `c` of the indices, and let `U` be the
 subgroup `N ∩ N'` of a group `P` of invertible matrices. Then conjugation by `diag(d)` scales Haar
@@ -101,9 +65,15 @@ theorem conjModulus_diagonal_of_mem_iff_mem_inf_unitriangularSubgroup
     U.conjModulus n = normalizedAbsoluteValue F
       ((∏ p : m × m with b p.1 < b p.2 ∧ c p.1 < c p.2, d p.1 * (d p.2)⁻¹ : Fˣ) : F) := by
   let J := strictBlockTriangularSubmodule F b ⊓ strictBlockTriangularSubmodule F c
-  let T (u : U) : J →ₗ[F] J :=
+  let N := unitriangularSubgroup b F ⊓ unitriangularSubgroup c F
+  obtain rfl : U = N.subgroupOf P := Subgroup.ext fun x ↦ (hU x).trans Subgroup.mem_subgroupOf.symm
+  let e := (Subgroup.subgroupOfContinuousMulEquivOfLe hP).toHomeomorph.trans
+    (unitriangularInfHomeomorph F b c)
+  have he (u) : (e u : Matrix m m F) = (u : GL m F).val - 1 :=
+    coe_unitriangularInfHomeomorph_apply _
+  let T (u : N.subgroupOf P) : J →ₗ[F] J :=
     (LinearMap.mulLeft F (u : GL m F).val).restrict fun _ hX ↦
-      ((hU u).1 u.property).imp
+      (Subgroup.mem_subgroupOf.1 u.property).imp
         (fun h ↦ mem_strictBlockTriangularSubmodule.2 <|
           ((mem_unitriangularSubgroup b).1 h).blockTriangular.mul_strictBlockTriangular
             (mem_strictBlockTriangularSubmodule.1 hX.1))
@@ -118,20 +88,19 @@ theorem conjModulus_diagonal_of_mem_iff_mem_inf_unitriangularSubgroup
         mem_strictBlockTriangularSubmodule.2 fun i j h ↦ by
           rw [LinearMap.mulLeftRight_apply, coe_diagGL_mul_mul_inv_apply,
             mem_strictBlockTriangularSubmodule.1 hX.2 h, mul_zero, zero_mul]⟩
-  have hTX (u : U) (X : J) : (T u X).val = (u : GL m F).val * X.val :=
+  have hTX (u) (X : J) : (T u X).val = (u : GL m F).val * X.val :=
     (LinearMap.coe_restrict_apply _ _).trans (LinearMap.mulLeft_apply _ _ _)
   have hfX (X : J) : (f X).val =
       (GeneralLinearGroup.diagonal d).val * X.val * (GeneralLinearGroup.diagonal d)⁻¹.val :=
     (LinearMap.coe_restrict_apply _ _).trans (LinearMap.mulLeftRight_apply _ _ _)
-  have hT (u : U) : IsNilpotent (LinearMap.mulLeft F (u : GL m F).val - 1) := by
-    have h := (isNilpotent_of_apply_eq_zero_of_le (b := b) (M := (u : GL m F).val - 1)
-      fun i j h ↦ mem_strictBlockTriangularSubmodule.1
-        (sub_one_mem ((hU u).1 u.property).1) h).map (Algebra.lmul F (Matrix m m F))
-    rwa [map_sub, map_one] at h
-  borelize ↥U
-  have h : mulEquivHaarChar (U.normalizerConj n) = distribHaarChar F
+  have hT (u : N.subgroupOf P) : IsNilpotent (LinearMap.mulLeft F (u : GL m F).val - 1) := by
+    have h := (isNilpotent_of_apply_eq_zero_of_le (b := b) fun _ _ h ↦
+      mem_strictBlockTriangularSubmodule.1 (e u).property.1 h).map (Algebra.lmul F (Matrix m m F))
+    rwa [he, map_sub, map_one] at h
+  borelize ↥(N.subgroupOf P)
+  have h : mulEquivHaarChar ((N.subgroupOf P).normalizerConj n) = distribHaarChar F
       (∏ p : m × m with b p.1 < b p.2 ∧ c p.1 < c p.2, d p.1 * (d p.2)⁻¹ : Fˣ) := by
-    refine mulEquivHaarChar_eq_distribHaarChar_of_forall_mul (infUnitriangularHomeomorph hU hP) T
+    refine mulEquivHaarChar_eq_distribHaarChar_of_forall_mul e T
       (fun u ↦ LinearMap.det_eq_one_of_isNilpotent_sub_one
         (Module.End.isNilpotent_restrict_sub_one _ (hT u))) (fun u v ↦ Subtype.ext ?_)
       ((det_strictBlockTriangularSubmodule_inf_eq_prod (fun i j ↦ ↑(d i * (d j)⁻¹)) fun X i j ↦ by
@@ -139,9 +108,8 @@ theorem conjModulus_diagonal_of_mem_iff_mem_inf_unitriangularSubgroup
           (Units.coe_prod _ _).symm)
       fun u ↦ Subtype.ext ?_
     · rw [Submodule.coe_add, hTX]
-      simp [coe_infUnitriangularHomeomorph_apply, Matrix.mul_sub]
-    · rw [hfX, coe_infUnitriangularHomeomorph_apply, coe_infUnitriangularHomeomorph_apply, ← hn,
-        Subgroup.coe_normalizerConj_apply]
+      simp [he, Matrix.mul_sub]
+    · rw [hfX, he, he, ← hn, Subgroup.coe_normalizerConj_apply]
       simp [Matrix.mul_sub, Matrix.sub_mul, -coe_units_inv]
   rw [← Subgroup.conjHaarChar_eq_mulEquivHaarChar, Subgroup.conjHaarChar_eq_conjModulus,
     distribHaarChar_eq_normalizedAbsoluteValue] at h

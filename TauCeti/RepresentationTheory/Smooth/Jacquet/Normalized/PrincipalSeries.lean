@@ -107,49 +107,17 @@ private abbrev cellSubgroup (w : Equiv.Perm (Fin n)) : Subgroup 𝓑 :=
 /-- The inclusion of the diagonal matrices in the upper triangular matrices. -/
 private abbrev incl : 𝓣 →ₜ* 𝓑 := subgroupInclusion leviSubgroup_le_blockTriangularGroup
 
-omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
-/-- A matrix `x` in `B` is in `B ∩ w B w⁻¹` if its entries at the pairs `(i, j)` with
-`w⁻¹ j < w⁻¹ i` are zero. -/
-private theorem mem_cellSubgroup_iff {w : Equiv.Perm (Fin n)} {x : 𝓑} :
-    x ∈ cellSubgroup w ↔ ∀ i j, w.symm j < w.symm i → (x : GL (Fin n) F) i j = 0 := by
-  have hB : 𝓑 = upperTriangularGroup (Fin n) F :=
-    blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id
-  have h : (permutationGL w)⁻¹ * (x : GL (Fin n) F) * permutationGL w ∈ 𝓑 ↔
-      _ ∈ upperTriangularGroup (Fin n) F := Subgroup.ext_iff.1 hB _
-  rw [Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff, h,
-    UpperTriangularGroup.permutationGL_inv_mul_mul_permutationGL_mem_iff]
-  exact ⟨fun hx i j hij ↦ by simpa using hx.2 hij,
-    fun hx ↦ ⟨x.property, fun i j hij ↦ hx _ _ (by simpa using hij)⟩⟩
+omit [ValuativeRel F] [IsNonarchimedeanLocalField F] in
+/-- The matrix of `incl t` is that of `t`. -/
+private theorem coe_incl (t : 𝓣) : (incl t : GL (Fin n) F) = t := by
+  rw [ContinuousMonoidHom.subgroupInclusion_apply, Subgroup.coe_inclusion]
 
 omit [ValuativeRel F] [IsNonarchimedeanLocalField F] in
 /-- The diagonal matrices are in `B ∩ w B w⁻¹`. -/
-private theorem incl_mem (w : Equiv.Perm (Fin n)) (t : 𝓣) : incl t ∈ cellSubgroup w := by
-  refine mem_cellSubgroup_iff.2 fun i j hij ↦ ?_
-  exact (mem_leviSubgroup _).1 t.property i j fun h ↦ hij.ne' (congrArg w.symm h)
-
-omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
-/-- The unipotent part of `B ∩ w B w⁻¹` is `N ∩ w N w⁻¹`. -/
-private theorem mem_cellSubgroup_inf_iff {w : Equiv.Perm (Fin n)} (x : 𝓑) :
-    x ∈ cellSubgroup w ⊓ (𝓤).subgroupOf 𝓑 ↔
-      (x : GL (Fin n) F) ∈ 𝓤 ⊓ unitriangularSubgroup w.symm F := by
-  rw [Subgroup.mem_inf, Subgroup.mem_inf, and_comm, Subgroup.mem_subgroupOf]
-  refine and_congr_right fun hx ↦ ?_
-  rw [mem_cellSubgroup_iff, mem_unitriangularSubgroup, blockUnitriangular_iff_forall_le]
-  rw [mem_unitriangularSubgroup, blockUnitriangular_iff_forall_le] at hx
-  refine ⟨fun h i j hij ↦ ?_, fun h i j hij ↦ ?_⟩
-  · obtain hij | hij := hij.lt_or_eq
-    · rw [h i j hij, one_apply_ne fun e ↦ hij.ne' (congrArg w.symm e)]
-    · obtain rfl := w.symm.injective hij
-      exact hx _ _ le_rfl
-  · rw [h i j hij.le, one_apply_ne fun e ↦ hij.ne' (congrArg w.symm e)]
-
-/-- The stabilizers are closed. -/
-private theorem isClosed_cellSubgroup (w : Equiv.Perm (Fin n)) :
-    IsClosed (cellSubgroup (F := F) w : Set 𝓑) := by
-  convert (Matrix.isClosed_setOfPred_forall_apply_eq (fun i j ↦ w.symm j < w.symm i)
-    (0 : Matrix (Fin n) (Fin n) F)).preimage
-      (Units.continuous_val.comp (continuous_subtypeVal (p := (· ∈ 𝓑)))) using 1
-  exact Set.ext fun _ ↦ mem_cellSubgroup_iff
+private theorem incl_mem (w : Equiv.Perm (Fin n)) (t : 𝓣) : incl t ∈ cellSubgroup w :=
+  mem_mackeySubgroup_permutationGL_subgroupOf_of_mem_leviSubgroup (by
+    rw [coe_incl]
+    exact t.property)
 
 omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
 /-- The stabilizer `B ∩ w B w⁻¹` normalizes its unipotent part. -/
@@ -159,24 +127,11 @@ private theorem cellSubgroup_le_normalizer (w : Equiv.Perm (Fin n)) :
   (le_inf Subgroup.le_normalizer Subgroup.le_normalizer_of_normal).trans
     Subgroup.inf_normalizer_le_normalizer_inf
 
-omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
-/-- If `x ∈ B ∩ w B w⁻¹` is unipotent, then so is `w⁻¹ x w`. -/
-private theorem mackeyToH_mem {w : Equiv.Perm (Fin n)} (x : cellSubgroup (F := F) w)
-    (hx : (x : GL (Fin n) F) ∈ 𝓤) :
-    (mackeyToH (permutationGL w) 𝓑 𝓑 x : GL (Fin n) F) ∈ 𝓤 := by
-  rw [mem_unitriangularSubgroup, blockUnitriangular_iff_forall_le] at hx ⊢
-  intro i j hij
-  rw [coe_mackeyToH_apply, coe_permutationGL_inv_mul_mul_permutationGL_apply]
-  obtain hij | rfl := (show j ≤ i from hij).lt_or_eq
-  · rw [mem_cellSubgroup_iff.1 x.property _ _ (by simpa using hij), one_apply_ne hij.ne']
-  · rw [hx _ _ le_rfl, one_apply_eq, one_apply_eq]
-
 /-- On the diagonal matrices, `x ↦ w⁻¹ x w` is `TauCeti.weylConj F w`. -/
 private theorem mackeyToH_incl (w : Equiv.Perm (Fin n)) (t : 𝓣) :
     mackeyToH (permutationGL w) 𝓑 𝓑 ⟨incl t, incl_mem w t⟩ = incl (weylConj F w t) := by
   refine Subtype.ext ?_
-  rw [coe_mackeyToH_apply]
-  exact (coe_weylConj_apply w t).symm
+  rw [coe_mackeyToH_apply, coe_incl, coe_incl, coe_weylConj_apply]
 
 /-! ### The modulus characters -/
 
@@ -196,25 +151,27 @@ private theorem quotientConjModulus_mul (w : Equiv.Perm (Fin n))
       blockModulusChar F (id : Fin n → Fin n) r (incl (weylConj F w t)) =
     blockModulusChar F (id : Fin n → Fin n) r (incl t) := by
   obtain ⟨d, hd⟩ := mem_range_diagGL_iff.2 fun i j ↦ (mem_leviSubgroup _).1 t.property i j
-  replace hd := hd.symm
+  have hdt : (incl t : GL (Fin n) F) = GeneralLinearGroup.diagonal d := (coe_incl t).trans hd.symm
   have hBc : IsClosed (𝓑 : Set (GL (Fin n) F)) := isClosed_blockTriangularGroup
   have : LocallyCompactSpace 𝓑 := hBc.locallyCompactSpace
   have hUc : IsClosed ((𝓤).subgroupOf 𝓑 : Set 𝓑) :=
     (isClosed_unitriangularSubgroup F id).preimage continuous_subtypeVal
   have : LocallyCompactSpace ((𝓤).subgroupOf 𝓑) := hUc.locallyCompactSpace
   have : LocallyCompactSpace ↥(cellSubgroup w ⊓ (𝓤).subgroupOf 𝓑) :=
-    ((isClosed_cellSubgroup w).inter hUc).locallyCompactSpace
+    ((isClosed_mackeySubgroup_permutationGL_subgroupOf w).inter hUc).locallyCompactSpace
   have hu : ((r ^ 2 : Aˣ) : A) = Nat.card 𝓀[F] := by rw [Units.val_pow_eq_pow_val, hr]
   have h₁ := conjModulus_diagonal_of_mem_iff_mem_inf_unitriangularSubgroup
     (b := (id : Fin n → Fin n)) (c := (id : Fin n → Fin n)) (U := (𝓤).subgroupOf 𝓑)
     (fun x ↦ by rw [inf_idem, Subgroup.mem_subgroupOf])
     (inf_le_left.trans (unitriangularSubgroup_le_blockTriangularGroup _)) d
-    (n := Subgroup.inclusion hPN ⟨incl t, incl_mem w t⟩) hd
+    (n := Subgroup.inclusion hPN ⟨incl t, incl_mem w t⟩)
+    ((congrArg Subtype.val (Subgroup.coe_inclusion hPN _)).trans hdt)
   have h₂ := conjModulus_diagonal_of_mem_iff_mem_inf_unitriangularSubgroup
     (b := (id : Fin n → Fin n)) (c := w.symm) (U := cellSubgroup w ⊓ (𝓤).subgroupOf 𝓑)
-    mem_cellSubgroup_inf_iff
+    (fun _ ↦ mem_mackeySubgroup_permutationGL_subgroupOf_inf_iff)
     (inf_le_left.trans (unitriangularSubgroup_le_blockTriangularGroup _)) d
-    (n := Subgroup.inclusion hPM ⟨incl t, incl_mem w t⟩) hd
+    (n := Subgroup.inclusion hPM ⟨incl t, incl_mem w t⟩)
+    ((congrArg Subtype.val (Subgroup.coe_inclusion hPM _)).trans hdt)
   have hprod : ∏ p : Fin n × Fin n with id p.1 < id p.2 ∧ id p.1 < id p.2, d p.1 * (d p.2)⁻¹ =
       borelModulusChar (MonoidHom.id Fˣ) d := by simp [borelModulusChar_apply]
   rw [hprod] at h₁
@@ -225,9 +182,9 @@ private theorem quotientConjModulus_mul (w : Equiv.Perm (Fin n))
   simp only [map_mul, map_pow, toAdd_mul, toAdd_pow, MonoidHom.id_apply] at hS
   rw [quotientConjModulus_apply, conjModulus_apply, conjModulus_apply,
     autModulus_apply_eq_zpow _ _ hu h₁, autModulus_apply_eq_zpow _ _ hu h₂,
-    Units.blockModulusChar_id_of_eq_diagonal r (p := incl t) hd,
+    Units.blockModulusChar_id_of_eq_diagonal r (p := incl t) hdt,
     Units.blockModulusChar_id_of_eq_diagonal r (p := incl (weylConj F w t))
-      (coe_weylConj_of_eq_diagonal w hd)]
+      ((coe_incl _).trans (coe_weylConj_of_eq_diagonal w hd.symm))]
   rw [← zpow_natCast r 2, ← _root_.zpow_mul, ← _root_.zpow_mul,
     ← _root_.zpow_neg, ← _root_.zpow_add, ← _root_.zpow_add]
   congr 1
@@ -289,7 +246,7 @@ private theorem cellRep_ρ_apply (w : Equiv.Perm (Fin n)) (r : Aˣ) (W : SmoothR
 private theorem cellRep_ρ_apply_of_mem (w : Equiv.Perm (Fin n)) (r : Aˣ)
     (W : SmoothRep.{max v w} A 𝓣) {x : cellSubgroup (F := F) w} (hx : (x : GL (Fin n) F) ∈ 𝓤)
     (v : W.obj) : (cellRep.{u, v, w} w r W).obj.ρ x v = v := by
-  have hx' := mackeyToH_mem x hx
+  have hx' := mackeyToH_permutationGL_mem_unitriangularSubgroup x hx
   rw [cellRep_ρ_apply, Units.blockModulusChar_eq_one_of_mem_unitriangularSubgroup _ hx', one_smul,
     (leviProjection_eq_one_iff _).2 hx', map_one, one_apply_eq_self]
 
@@ -314,7 +271,8 @@ private theorem exists_nonempty_jacquetB_cInd_cellRep_iso (hq : IsUnit (Nat.card
             (twist ψ hψ).obj ((resFunctor A (weylConj F w)).obj W)) := by
   obtain ⟨U₀, h₀, -⟩ := exists_compactOpenSubgroup (F := F) (n := n) hq ∅ isCompact_empty
   have hH : IsClosed ((cellSubgroup (F := F) w).subgroupOf ((𝓤).subgroupOf 𝓑) :
-    Set ((𝓤).subgroupOf 𝓑)) := (isClosed_cellSubgroup w).preimage continuous_subtypeVal
+    Set ((𝓤).subgroupOf 𝓑)) :=
+      (isClosed_mackeySubgroup_permutationGL_subgroupOf w).preimage continuous_subtypeVal
   have hδ := (Units.isSmoothCharacter_blockModulusChar (F := F) (b := (id : Fin n → Fin n)) r).comp
     (incl (F := F) (n := n)).continuous
   let ψ : 𝓣 →* Aˣ := (quotientConjModulus (P := cellSubgroup (F := F) w)

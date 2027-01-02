@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Induction.Mackey.OrbitUnion
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.BruhatCell
 import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 import TauCeti.RepresentationTheory.Induction.Mackey.Topology
-import TauCeti.Topology.LocallyClosed
+import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.Maps.OpenQuotient
 
 /-!
@@ -29,6 +29,11 @@ filtration `Representation.compactInductionMackeyFiltration` of a representation
   and only if the Bruhat permutation of `g` is `w`.
 * `TauCeti.isLocallyClosed_range_mackeyCoset_permutationGL`: the orbits are locally closed.
 * `TauCeti.exists_equiv_isOpen_mackeyOrbitUnion_permutationGL`: the order of the permutations.
+* `TauCeti.mem_mackeySubgroup_permutationGL_subgroupOf_iff`: the stabilizer `B ∩ w B w⁻¹` of `w B`
+  in `B` is given by the vanishing of the entries at the pairs `(i, j)` with `w⁻¹ j < w⁻¹ i`.
+* `TauCeti.mem_mackeySubgroup_permutationGL_subgroupOf_inf_iff`: its unipotent part is
+  `N ∩ w N w⁻¹`, for the group `N` of upper unitriangular matrices.
+* `TauCeti.isClosed_mackeySubgroup_permutationGL_subgroupOf`: it is closed in `B`.
 -/
 
 public section
@@ -36,6 +41,77 @@ public section
 open Matrix
 
 namespace TauCeti
+
+section Stabilizers
+
+variable {R : Type*} [CommRing R] {n : ℕ} {w : Equiv.Perm (Fin n)}
+
+-- The Borel subgroup of upper triangular matrices.
+local notation "B" => blockTriangularGroup R (id : Fin n → Fin n)
+
+/-- A matrix `x` in `B` is in `B ∩ w B w⁻¹` if and only if its entries at the pairs `(i, j)` with
+`w⁻¹ j < w⁻¹ i` are zero. -/
+theorem mem_mackeySubgroup_permutationGL_subgroupOf_iff {x : B} :
+    x ∈ (mackeySubgroup (permutationGL w) B B).subgroupOf B ↔
+      ∀ i j, w.symm j < w.symm i → (x : GL (Fin n) R) i j = 0 := by
+  have h : (permutationGL w)⁻¹ * (x : GL (Fin n) R) * permutationGL w ∈ B ↔
+      _ ∈ upperTriangularGroup (Fin n) R := Subgroup.ext_iff.1
+    (blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id) _
+  rw [Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff, h,
+    UpperTriangularGroup.permutationGL_inv_mul_mul_permutationGL_mem_iff]
+  exact ⟨fun hx i j hij ↦ by simpa using hx.2 hij,
+    fun hx ↦ ⟨x.property, fun i j hij ↦ hx _ _ (by simpa using hij)⟩⟩
+
+/-- The diagonal matrices are in `B ∩ w B w⁻¹`. -/
+theorem mem_mackeySubgroup_permutationGL_subgroupOf_of_mem_leviSubgroup {x : B}
+    (hx : (x : GL (Fin n) R) ∈ leviSubgroup (id : Fin n → Fin n) R) :
+    x ∈ (mackeySubgroup (permutationGL w) B B).subgroupOf B :=
+  mem_mackeySubgroup_permutationGL_subgroupOf_iff.2 fun i j hij ↦
+    (mem_leviSubgroup _).1 hx i j fun h ↦ hij.ne' (congrArg w.symm h)
+
+/-- The unipotent part of `B ∩ w B w⁻¹` is `N ∩ w N w⁻¹`, for the group `N` of upper unitriangular
+matrices. Here `w N w⁻¹` is the group of block upper unitriangular matrices for the ranking `w⁻¹`
+of the indices. -/
+theorem mem_mackeySubgroup_permutationGL_subgroupOf_inf_iff {x : B} :
+    x ∈ (mackeySubgroup (permutationGL w) B B).subgroupOf B ⊓
+        (unitriangularSubgroup id R).subgroupOf B ↔
+      (x : GL (Fin n) R) ∈ unitriangularSubgroup id R ⊓ unitriangularSubgroup w.symm R := by
+  rw [Subgroup.mem_inf, Subgroup.mem_inf, and_comm, Subgroup.mem_subgroupOf]
+  refine and_congr_right fun hx ↦ ?_
+  rw [mem_mackeySubgroup_permutationGL_subgroupOf_iff, mem_unitriangularSubgroup,
+    blockUnitriangular_iff_forall_le]
+  rw [mem_unitriangularSubgroup, blockUnitriangular_iff_forall_le] at hx
+  refine ⟨fun h i j hij ↦ ?_, fun h i j hij ↦ ?_⟩
+  · obtain hij | hij := hij.lt_or_eq
+    · rw [h i j hij, one_apply_ne fun e ↦ hij.ne' (congrArg w.symm e)]
+    · obtain rfl := w.symm.injective hij
+      exact hx _ _ le_rfl
+  · rw [h i j hij.le, one_apply_ne fun e ↦ hij.ne' (congrArg w.symm e)]
+
+/-- If `x` in `B ∩ w B w⁻¹` is upper unitriangular, then so is `w⁻¹ x w`. -/
+theorem mackeyToH_permutationGL_mem_unitriangularSubgroup
+    (x : (mackeySubgroup (permutationGL w) B B).subgroupOf B)
+    (hx : (x : GL (Fin n) R) ∈ unitriangularSubgroup id R) :
+    (mackeyToH (permutationGL w) B B x : GL (Fin n) R) ∈ unitriangularSubgroup id R := by
+  rw [mem_unitriangularSubgroup, blockUnitriangular_iff_forall_le] at hx ⊢
+  intro i j hij
+  rw [coe_mackeyToH_apply, coe_permutationGL_inv_mul_mul_permutationGL_apply]
+  obtain hij | rfl := (show j ≤ i from hij).lt_or_eq
+  · rw [mem_mackeySubgroup_permutationGL_subgroupOf_iff.1 x.property _ _ (by simpa using hij),
+      one_apply_ne hij.ne']
+  · rw [hx _ _ le_rfl, one_apply_eq, one_apply_eq]
+
+/-- The stabilizer `B ∩ w B w⁻¹` is closed in `B`, over a topological ring whose points are
+closed. -/
+theorem isClosed_mackeySubgroup_permutationGL_subgroupOf [TopologicalSpace R] [T1Space R]
+    (w : Equiv.Perm (Fin n)) :
+    IsClosed ((mackeySubgroup (permutationGL w) B B).subgroupOf B : Set B) := by
+  convert (isClosed_setOfPred_forall_apply_eq (fun i j ↦ w.symm j < w.symm i)
+    (0 : Matrix (Fin n) (Fin n) R)).preimage
+      (Units.continuous_val.comp (continuous_subtypeVal (p := (· ∈ B)))) using 1
+  exact Set.ext fun _ ↦ mem_mackeySubgroup_permutationGL_subgroupOf_iff
+
+end Stabilizers
 
 section Orbits
 
@@ -71,14 +147,6 @@ theorem exists_equiv_isOpen_mackeyOrbitUnion_permutationGL :
       (Function.Bijective fun i ↦ DoubleCoset.mk B B (permutationGL (k := F) (e i))) ∧
       ∀ k, IsOpen (mackeyOrbitUnion B B (fun i ↦ permutationGL (k := F) (e i)) k :
         Set (GL (Fin n) F ⧸ B)) := by
-  obtain ⟨e, he⟩ := exists_equiv_fin_isOpen_biUnion_of_isLocallyClosed
-    (Z := fun w : Equiv.Perm (Fin n) ↦ Set.range (mackeyCoset (permutationGL (k := F) w) B B))
-    (by
-      convert isOpen_univ
-      refine Set.eq_univ_of_forall fun x ↦ ?_
-      obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
-      exact Set.mem_iUnion.2 ⟨_, (mk_mem_range_mackeyCoset_permutationGL_iff _ g).2 rfl⟩)
-    isLocallyClosed_range_mackeyCoset_permutationGL fun _ _ ↦ range_mackeyCoset_subset_closure
   have hbij : Function.Bijective fun w : Equiv.Perm (Fin n) ↦
       DoubleCoset.mk B B (permutationGL (k := F) w) := by
     refine (Function.bijective_iff_existsUnique _).2 fun D ↦ ?_
@@ -86,7 +154,9 @@ theorem exists_equiv_isOpen_mackeyOrbitUnion_permutationGL :
     simpa only [DoubleCoset.eq, DoubleCoset.mem_doubleCoset, SetLike.mem_coe,
       ← blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id] using
         existsUnique_mem_doubleCoset_permutationGL g
-  exact ⟨e, hbij.comp e.bijective, fun k ↦ by rw [coe_mackeyOrbitUnion]; exact he k⟩
+  obtain ⟨e, he⟩ := exists_equiv_isOpen_mackeyOrbitUnion hbij.surjective
+    isLocallyClosed_range_mackeyCoset_permutationGL
+  exact ⟨e, hbij.comp e.bijective, he⟩
 
 end Orbits
 
