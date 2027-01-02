@@ -65,10 +65,10 @@ all places.
   existence of weak lifts in the sense of `TauCeti.Langlands.LHom.IsWeakLift`.
 * `TauCeti.Langlands.LHom.glFunctorialityΓ_smul_iff`,
   `TauCeti.Langlands.LHom.glFunctorialityΓ_localEmbeddings_iff`,
-  `TauCeti.Langlands.LHom.glFunctorialityΓ_id`, `TauCeti.Langlands.LHom.GLFunctorialityΓ.comp`,
-  `TauCeti.Langlands.LHom.GLFunctorialityΓ.eventually_isSemisimple_mapConjClass` and
-  `TauCeti.Langlands.LHom.glFunctorialityΓ_iff_forall_exists_isWeakLift`: the same results for the
-  Galois form.
+  `TauCeti.Langlands.LHom.glFunctorialityΓ_id`, `TauCeti.Langlands.LHom.GLFunctorialityΓ.comp` and
+  `TauCeti.Langlands.LHom.glFunctorialityΓ_iff_forall_exists_isWeakLift`: the formal properties and
+  the comparison with weak lifts for the Galois form. Semisimplicity needs no functoriality here,
+  because every `φ` is admissible (`TauCeti.Langlands.LHom.isAdmissible_of_compactSpace`).
 
 ## References
 
@@ -266,15 +266,6 @@ theorem glFunctorialityΓ_id :
       hd hd j := by
   rw [glFunctorialityΓ_iff, id_comap]
   exact glFunctorialityW_id
-
-/-- **The image of a Satake class along a functorial L-homomorphism for the Galois form is
-semisimple** at almost all places. -/
-theorem GLFunctorialityΓ.eventually_isSemisimple_mapConjClass (h : φ.GLFunctorialityΓ hd hd' j)
-    {c : GLLocalClasses n j} (hc : c ∈ d.automorphicSatakeSystems hd j) :
-    ∀ᶠ v in cofinite, ∃ hσ hτ hφ, (c v hσ).Nonempty ∧
-      ∀ x ∈ c v hσ, ((atPlace hσ hτ (φ := φ.comap (globalWeilToAbsolute F)) hφ).mapConjClass
-        x).IsSemisimple :=
-  GLFunctorialityW.eventually_isSemisimple_mapConjClass (glFunctorialityΓ_iff.1 h) hc
 
 /-- **Functoriality for the Galois form is the existence of weak lifts** along `φ`, for the images
 in `Γ_F` of the arithmetic Frobenius elements of the local Weil groups, together with the condition
