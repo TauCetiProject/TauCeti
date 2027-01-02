@@ -378,15 +378,9 @@ omit [IsUltrametricDist K] in
 /-- At radius `0`, any series with constant coefficient `1` is its own normalised disc preparation
 in degree `0` with polynomial factor `1`. -/
 theorem isDiscPreparation_zero (hf0 : constantCoeff f = 1) :
-    IsDiscPreparation 0 0 f 1 f := by
-  have hf : f.IsRestricted 0 := by
-    rw [isRestricted_iff']
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_ge_atTop 1] with n hn
-    simp [zero_pow (by omega : n ≠ 0)]
-  refine ⟨⟨by simp [hf0], fun n hn ↦ by simp [zero_pow hn.ne', hf0]⟩,
-    Polynomial.natDegree_one, AddMonoidAlgebra.coeff_one_zero, hf, hf0,
-    by simp [hf0], by simp⟩
+    IsDiscPreparation 0 0 f 1 f :=
+  ⟨⟨by simp [hf0], fun n hn ↦ by simp [zero_pow hn.ne', hf0]⟩, Polynomial.natDegree_one,
+    AddMonoidAlgebra.coeff_one_zero, isRestricted_zero_radius f, hf0, by simp [hf0], by simp⟩
 
 variable {ι : Type*} {l : Filter ι} {ρ : ι → ℝ} {D : ι → ℕ}
   {p : ι → Polynomial K} {u : ι → PowerSeries K}

@@ -82,6 +82,9 @@ eigenvalues with their algebraic multiplicities.
   `PowerSeries.IsEntire.newtonSlopeMultiplicity_eq_card_filter_zeroMultiset_norm_eq`: in an
   algebraically closed complete extension, the multiplicity of the slope of a finite face counts
   the zeros on the corresponding sphere.
+* `TauCeti.PowerSeries.IsEntire.newtonSlopeMultiplicity_eq_ncard_norm_of_hasProd`: for a product
+  `W = ∏ (1 - αᵢ⁻¹ X)` converging unconditionally among the entire series, the multiplicity of slope
+  `σ` is `{i | ‖α i‖ = b ^ σ}.ncard`, also when some `α i` vanish.
 * `TauCeti.PowerSeries.IsEntire.newtonSlopeMultiplicity_tprod_polynomialHom_one_sub_C_inv_mul_X`:
   for a canonical product `∏' i, (1 - αᵢ⁻¹ X)` with `‖α i‖ → ∞` cofinitely, the multiplicity of
   slope `σ` is `{i | ‖α i‖ = b ^ σ}.ncard`.
@@ -298,6 +301,33 @@ private theorem newtonSlopeMultiplicity_tprod_of_ne_zero {ι : Type*} {α : ι �
   rw [hset, Set.ncard_coe_finset, Finset.card_def, Finset.filter_val]
   rfl
 
+/-- **Slope multiplicities of an entire Weierstrass product.** Let `K` be a complete ultrametric
+normed field whose norm comes from a real additive valuation `v` with base `b > 1`, and let the
+product of `1 - (α i)⁻¹ X` converge unconditionally to `W` in `PowerSeries.IsEntire.subring K`. For
+every real slope `σ`, the multiplicity of `σ` in the Newton polygon of `W` is the number of indices
+`i` with `‖α i‖ = b ^ σ`. Entries `α i = 0` are allowed: their factor is `1`. -/
+theorem newtonSlopeMultiplicity_eq_ncard_norm_of_hasProd {ι : Type*} {α : ι → K}
+    {W : _root_.PowerSeries.IsEntire.subring K}
+    (hW : HasProd (fun i ↦ _root_.PowerSeries.IsEntire.polynomialHom
+      (1 - Polynomial.C (α i)⁻¹ * Polynomial.X)) W) (σ : ℝ) :
+    (W : K⟦X⟧).newtonSlopeMultiplicity v σ = {i : ι | ‖α i‖ = b ^ σ}.ncard := by
+  -- The indices with `α i = 0` contribute the factor `1`, so restrict the product to the others.
+  let S : Set ι := {i : ι | α i ≠ 0}
+  have hsupp : Function.mulSupport (fun i ↦ _root_.PowerSeries.IsEntire.polynomialHom
+      (1 - Polynomial.C (α i)⁻¹ * Polynomial.X)) ⊆ S :=
+    fun i hi h ↦ hi (by simp [h])
+  have hW' := (hasProd_subtype_iff_of_mulSupport_subset hsupp).mpr hW
+  have hα := (multipliable_polynomialHom_one_sub_C_inv_mul_X_iff (α := fun i : S ↦ α i)
+    fun i ↦ i.property).mp hW'.multipliable
+  have himg : (Subtype.val : S → ι) '' {j : S | ‖α j.val‖ = b ^ σ} = {i : ι | ‖α i‖ = b ^ σ} := by
+    ext i
+    simp only [Set.mem_image, Set.mem_ofPred_eq, Subtype.exists]
+    refine ⟨fun ⟨_, _, h, heq⟩ ↦ heq ▸ h, fun h ↦ ⟨i, ?_, h, rfl⟩⟩
+    rintro h0
+    exact (Real.rpow_pos_of_pos (zero_lt_one.trans hb) σ).ne (by simpa [h0] using h)
+  rw [← himg, Set.ncard_image_of_injective _ Subtype.val_injective, ← hW'.tprod_eq]
+  exact newtonSlopeMultiplicity_tprod_of_ne_zero v hb hv hα (fun j : S ↦ j.property) σ
+
 /-- **Newton-polygon slope multiplicities of the canonical Weierstrass product.** Let `K` be a
 complete ultrametric normed field whose norm comes from a real additive valuation `v` with base
 `b > 1`, and let `α : ι → K` satisfy `‖α i‖ → ∞` cofinitely. For every real slope `σ`, the
@@ -308,25 +338,9 @@ theorem newtonSlopeMultiplicity_tprod_polynomialHom_one_sub_C_inv_mul_X {ι : Ty
     (((∏' i, _root_.PowerSeries.IsEntire.polynomialHom
       (1 - Polynomial.C (α i)⁻¹ * Polynomial.X) :
         _root_.PowerSeries.IsEntire.subring K) : K⟦X⟧)).newtonSlopeMultiplicity v σ =
-      {i : ι | ‖α i‖ = b ^ σ}.ncard := by
-  let S : Set ι := {i : ι | α i ≠ 0}
-  set φ : ι → _root_.PowerSeries.IsEntire.subring K := fun i ↦
-    _root_.PowerSeries.IsEntire.polynomialHom (1 - Polynomial.C (α i)⁻¹ * Polynomial.X)
-  have hsupp : Function.mulSupport φ ⊆ S := by
-    intro i hi
-    by_contra h0
-    have hα0 : α i = 0 := not_not.mp h0
-    exact hi (by simp [φ, hα0])
-  rw [← tprod_subtype_eq_of_mulSupport_subset hsupp,
-    newtonSlopeMultiplicity_tprod_of_ne_zero v hb hv
-      (hα.comp Subtype.val_injective.tendsto_cofinite) (fun j : S ↦ j.property) σ]
-  have himg : (Subtype.val : S → ι) '' {j : S | ‖α j.val‖ = b ^ σ} = {i : ι | ‖α i‖ = b ^ σ} := by
-    ext i
-    simp only [Set.mem_image, Set.mem_ofPred_eq, Subtype.exists]
-    refine ⟨fun ⟨_, _, h, heq⟩ ↦ heq ▸ h, fun h ↦ ⟨i, ?_, h, rfl⟩⟩
-    rintro h0
-    exact (Real.rpow_pos_of_pos (zero_lt_one.trans hb) σ).ne (by simpa [h0] using h)
-  rw [← himg, Set.ncard_image_of_injective _ Subtype.val_injective]
+      {i : ι | ‖α i‖ = b ^ σ}.ncard :=
+  newtonSlopeMultiplicity_eq_ncard_norm_of_hasProd v hb hv
+    (multipliable_polynomialHom_one_sub_C_inv_mul_X hα).hasProd σ
 
 end CanonicalProduct
 

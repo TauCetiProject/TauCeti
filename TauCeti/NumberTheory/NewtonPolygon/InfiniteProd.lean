@@ -38,7 +38,7 @@ factors are `1`.
   `TauCeti.PowerSeries.IsEntire.newtonSlopeMultiplicity_eq_ncard_addValuation_of_hasProd`: the
   finite faces and valuation-form slope multiplicities of an entire Weierstrass product, without
   assuming `K` to be algebraically closed. The norm form of the slope multiplicities is
-  `TauCeti.PowerSeries.IsEntire.newtonSlopeMultiplicity_tprod_polynomialHom_one_sub_C_inv_mul_X`.
+  `TauCeti.PowerSeries.IsEntire.newtonSlopeMultiplicity_eq_ncard_norm_of_hasProd`.
 
 ## References
 
@@ -49,8 +49,6 @@ factors are `1`.
 -/
 
 public section
-
-open Filter
 
 namespace TauCeti.PowerSeries.IsEntire
 
@@ -133,24 +131,8 @@ theorem newtonSlopeMultiplicity_eq_ncard_addValuation_of_hasProd {ι : Type*} {a
     (σ : ℝ) :
     (W : K⟦X⟧).newtonSlopeMultiplicity v σ =
       {i : ι | v (a i) = ((-σ : ℝ) : WithTop ℝ)}.ncard := by
-  -- The indices with `a i = 0` contribute the factor `1`, so restrict the product to the others.
-  have hsupp : Function.mulSupport (fun i ↦ IsEntire.polynomialHom
-      (1 - Polynomial.C (a i)⁻¹ * Polynomial.X)) ⊆ {i | a i ≠ 0} :=
-    fun i hi h ↦ hi (by simp [h])
-  have hW' := (hasProd_subtype_iff_of_mulSupport_subset hsupp).mpr hW
-  have ha := (multipliable_polynomialHom_one_sub_C_inv_mul_X_iff
-    (α := fun i : {i | a i ≠ 0} ↦ a i) fun i ↦ i.property).mp hW'.multipliable
-  have h := newtonSlopeMultiplicity_tprod_polynomialHom_one_sub_C_inv_mul_X v hb hv ha σ
-  rw [← hW'.tprod_eq]
-  refine h.trans ?_
-  rw [← Set.ncard_image_of_injective _ Subtype.val_injective]
-  congr 1
-  ext i
-  simp only [Set.mem_image, Set.mem_ofPred_eq, v.norm_eq_rpow_iff hb hv, Subtype.exists,
-    exists_and_right, exists_eq_right]
-  refine ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨fun h0 ↦ ?_, h⟩⟩
-  rw [h0, v.map_zero] at h
-  exact WithTop.top_ne_coe h
+  simpa only [v.norm_eq_rpow_iff hb hv] using
+    newtonSlopeMultiplicity_eq_ncard_norm_of_hasProd v hb hv hW σ
 
 end WeierstrassSlopes
 

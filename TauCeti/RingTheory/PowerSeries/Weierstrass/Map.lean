@@ -154,13 +154,9 @@ theorem IsDistinguished.exists_isUnit_isMonicOfDegree_mul_eq_map
   rcases hr.eq_or_lt with rfl | hr
   · -- At radius `0` every series is restricted, so the mapped series is itself a unit.
     obtain rfl := hd.eq_zero_of_radius_eq_zero
-    have h0 (g : PowerSeries L) : g.IsRestricted 0 := by
-      rw [_root_.PowerSeries.isRestricted_iff']
-      refine tendsto_const_nhds.congr' ?_
-      filter_upwards [Filter.eventually_ge_atTop 1] with n hn
-      simp [zero_pow (Nat.one_le_iff_ne_zero.mp hn)]
     set g := _root_.PowerSeries.map (algebraMap K L) f
-    refine ⟨⟨g, h0 g⟩, 1, IsUnit.of_mul_eq_one ⟨g⁻¹, h0 _⟩ (Subtype.ext
+    refine ⟨⟨g, _root_.PowerSeries.isRestricted_zero_radius g⟩, 1, IsUnit.of_mul_eq_one
+      ⟨g⁻¹, _root_.PowerSeries.isRestricted_zero_radius _⟩ (Subtype.ext
       (_root_.PowerSeries.mul_inv_cancel g hd'.constantCoeff_ne_zero_of_radius_eq_zero)),
       Polynomial.isMonicOfDegree_zero_iff.mpr rfl, by simp⟩
   -- `PowerSeries.map φ f` is definitionally `fun t ↦ φ (coeff t f)`, the series that
