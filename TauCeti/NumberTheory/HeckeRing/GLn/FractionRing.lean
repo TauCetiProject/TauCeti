@@ -297,10 +297,10 @@ theorem diagGL_zpow_inv_mul_map_mul_mem_integralGL {ϖ : R} {π : Kˣ} (hπ : al
       (by simp), hγc]
     simp
   · ext a b
-    rw [map_apply, of_apply, of_apply, TauCeti.diagGL_inv_mul_mul_apply,
-      GeneralLinearGroup.map_apply, hc, map_mul, map_mul,
-      TauCeti.map_pow_toNat_eq_val_zpow _ hπ (hδ a b), map_pow, hπ, _root_.zpow_add,
-      _root_.zpow_add, _root_.zpow_neg, zpow_natCast]
+    have hpow := TauCeti.map_pow_toNat_eq_val_zpow (algebraMap R K) hπ (hδ a b)
+    simp only [map_apply, of_apply, TauCeti.diagGL_inv_mul_mul_apply,
+      GeneralLinearGroup.map_apply, hc, map_mul, hpow]
+    simp only [map_pow, hπ, _root_.zpow_add, _root_.zpow_neg, zpow_natCast]
     push_cast
     ring
 

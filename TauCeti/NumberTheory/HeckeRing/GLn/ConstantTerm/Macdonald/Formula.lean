@@ -11,7 +11,6 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Diagon
 import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.HeckeFunction
 import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Macdonald.Average
 import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Summation
-import TauCeti.RingTheory.Localization.Defs
 import TauCeti.RingTheory.MvPolynomial.PermInvariant.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.HallLittlewood.Alternant
 import TauCeti.RingTheory.MvPolynomial.Symmetric.HallLittlewood.Triangular

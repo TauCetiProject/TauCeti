@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 import TauCeti.Data.Finset.Inversions
 import TauCeti.FieldTheory.Finite.Card
-import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.GroupTheory.Perm.AdjacentSwap.Sort
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence.PGroup
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Bruhat
