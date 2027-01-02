@@ -15,6 +15,7 @@ public import TauCeti.Topology.Algebra.MvPolynomial.HomogeneousSubmodule
 public import TauCeti.Topology.Algebra.Projectivization
 
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Update
+import TauCeti.Topology.Algebra.MvPolynomial.ZeroLocus
 
 /-!
 # Projective zero loci and their incidence variety are closed
@@ -95,17 +96,8 @@ variable {N : ℕ} {ι : Type*}
 
 /-- The common zero locus of any family of polynomials is closed in complex projective space. -/
 theorem isClosed_complexProjectiveZeroLocus (p : ι → MvPolynomial (Fin N) ℂ) :
-    IsClosed (complexProjectiveZeroLocus p) := by
-  rw [← Projectivization.isQuotientMap_mk'.isClosed_preimage]
-  have h : Projectivization.mk' ℂ ⁻¹' complexProjectiveZeroLocus p =
-      ⋂ i, ⋂ c : ℂ, {v : {v : Fin N → ℂ // v ≠ 0} | eval (c • v.val) (p i) = 0} := by
-    ext v
-    simp only [Set.mem_preimage, Projectivization.mk'_eq_mk,
-      complexProjectiveZeroLocus_mk_iff_forall_smul, Set.mem_iInter, Set.mem_ofPred_eq]
-  rw [h]
-  exact isClosed_iInter fun i ↦ isClosed_iInter fun c ↦ isClosed_eq
-    ((continuous_eval (p i)).comp ((continuous_const_smul c).comp continuous_subtypeVal))
-    continuous_const
+    IsClosed (complexProjectiveZeroLocus p) :=
+  projectiveZeroLocus_span_range_eq_complexProjectiveZeroLocus p ▸ isClosed_projectiveZeroLocus _
 
 /-- The common zero locus of any family of polynomials is compact. -/
 theorem isCompact_complexProjectiveZeroLocus (p : ι → MvPolynomial (Fin N) ℂ) :

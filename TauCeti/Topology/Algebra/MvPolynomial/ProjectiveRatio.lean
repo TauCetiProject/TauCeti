@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.Projectivization
 public import Mathlib.Topology.Perfect
 import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.Topology.Algebra.MvPolynomial.Nonvanishing
+import TauCeti.Topology.Algebra.MvPolynomial.ZeroLocus
 
 /-!
 # The topology of quotients of homogeneous polynomials on projective space
@@ -44,16 +45,8 @@ variable [IsTopologicalSemiring K]
 /-- The set of points of projective space at which a polynomial does not vanish is open. -/
 theorem isOpen_projectiveNonvanishingLocus [T1Space K] (Q : MvPolynomial σ K) :
     IsOpen Q.projectiveNonvanishingLocus := by
-  have h : Projectivization.mk' K ⁻¹' Q.projectiveNonvanishingLocus =
-      ⋃ a : K, {v : {v : σ → K // v ≠ 0} | eval (a • v.val) Q ≠ 0} := by
-    ext v
-    simp only [projectiveNonvanishingLocus_def, TauCeti.projectiveZeroLocus_span, mem_preimage,
-      mem_compl_iff, mem_ofPred_eq, mem_singleton_iff, forall_eq, Projectivization.mk'_eq_mk,
-      Projectivization.submodule_mk, Submodule.mem_span_singleton, forall_exists_index,
-      forall_apply_eq_imp_iff, not_forall, mem_iUnion, ne_eq]
-  rw [← Projectivization.isQuotientMap_mk'.isOpen_preimage, h]
-  exact isOpen_iUnion fun a ↦ isOpen_compl_singleton.preimage
-    (Q.continuous_eval.comp (continuous_subtypeVal.const_smul a))
+  rw [projectiveNonvanishingLocus_def]
+  exact (TauCeti.isClosed_projectiveZeroLocus _).isOpen_compl
 
 /-- The quotient `P / Q` of two homogeneous polynomials of the same degree is continuous on the set
 `{Q ≠ 0}`. -/
