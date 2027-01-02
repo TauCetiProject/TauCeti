@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Spectrum.Prime.Point
-import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
 import TauCeti.RingTheory.Ideal.Quotient.Radical
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
+import TauCeti.RingTheory.Spectrum.Prime.Homeomorph
 
 /-!
 # Subintegral ring maps
@@ -60,8 +60,8 @@ namespace IsSubintegral
 theorem of_surjective_of_ker_le_nilradical (hf : Function.Surjective f)
     (hker : RingHom.ker f ≤ nilradical R) : f.IsSubintegral where
   isIntegral := RingHom.isIntegral_of_surjective (f := f) hf
-  comap_bijective := (PrimeSpectrum.isHomeomorph_comap f
-    (fun x ↦ ⟨1, one_pos, RingHom.mem_range.mpr (hf (x ^ 1))⟩) hker).bijective
+  comap_bijective :=
+    (PrimeSpectrum.isHomeomorph_comap_of_surjective_of_ker_le_nilradical hf hker).bijective
   residueFieldMap_bijective q :=
     (RingHom.surjectiveOnStalks_of_surjective hf).residueFieldMap_bijective _ q.asIdeal rfl
 

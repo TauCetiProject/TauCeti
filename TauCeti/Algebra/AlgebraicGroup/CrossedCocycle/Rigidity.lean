@@ -8,10 +8,10 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
-import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Reduction
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CrossedCocycle.Orbit
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
+import TauCeti.RingTheory.Spectrum.Prime.Homeomorph
 import TauCeti.RingTheory.TensorProduct.Reduced
 
 /-!
@@ -83,9 +83,8 @@ theorem exists_forall_mul_mapValue_mul_inv_eq {k H R K : Type u} [Field k] [IsAl
       k (_root_.CommHopfAlgCat.of k (H ⧸ I.toIdeal))
   have : IsReduced (R ⧸ N) := inferInstance
   have : ConnectedSpace (PrimeSpectrum (R ⧸ N)) :=
-    (PrimeSpectrum.isHomeomorph_comap (Ideal.Quotient.mk N)
-      (fun x ↦ ⟨1, one_pos, by simpa [RingHom.mem_range] using Ideal.Quotient.mk_surjective x⟩)
-      (by simp [N])).homeomorph.connectedSpace_iff.mpr ‹_›
+    (PrimeSpectrum.isHomeomorph_comap_of_surjective_of_ker_le_nilradical
+      Ideal.Quotient.mk_surjective Ideal.mk_ker.le).homeomorph.connectedSpace_iff.mpr ‹_›
   let q : H →ₐc[k] H ⧸ I.toIdeal := (CommHopfAlgCat.mkQuotient H' I).hom
   let φ₀ : Γ →* WithConv (H ⧸ I.toIdeal →ₐ[k] R ⧸ N) :=
     (H'.reductionPointsMulEquiv (R ⧸ N)).symm.toMonoidHom.comp

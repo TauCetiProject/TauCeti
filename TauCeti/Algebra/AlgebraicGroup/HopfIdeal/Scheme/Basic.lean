@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.ClosedImmersion
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
+import TauCeti.RingTheory.Spectrum.Prime.Homeomorph
 
 /-!
 # Closed subgroup schemes from Hopf ideals
@@ -187,14 +188,9 @@ theorem surjective_quotientSpecMapOfLe_of_le_nilradical (H : _root_.CommHopfAlgC
     Surjective (quotientSpecMapOfLe H hIJ).hom.hom.left := by
   rw [quotientSpecMapOfLe_def, hopfSpec_map_hom_hom_left]
   refine ⟨fun x ↦ ?_⟩
-  have hx : x ∈ Set.range
-      (PrimeSpectrum.comap (quotientMapOfLe H hIJ).hom.toAlgHom.toRingHom) := by
-    rw [range_comap_of_surjective _ _ (quotientMapOfLe_surjective H hIJ),
-      quotientMapOfLe_ker H hIJ]
-    apply PrimeSpectrum.zeroLocus_anti_mono_ideal hJ
-    rw [PrimeSpectrum.zeroLocus_nilradical]
-    trivial
-  obtain ⟨y, hy⟩ := hx
+  -- The points of both group schemes are by definition those of the prime spectra.
+  obtain ⟨y, hy⟩ := (PrimeSpectrum.isHomeomorph_comap_of_surjective_of_ker_le_nilradical
+    (quotientMapOfLe_surjective H hIJ) ((quotientMapOfLe_ker H hIJ).trans_le hJ)).surjective x
   exact ⟨y, (Spec.map_apply (CommRingCat.ofHom _) y).trans hy⟩
 
 /-- The inclusion associated to `I ≤ J`, followed by the inclusion into the ambient group scheme,
