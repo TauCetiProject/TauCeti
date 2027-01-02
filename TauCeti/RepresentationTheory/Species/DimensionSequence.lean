@@ -56,6 +56,27 @@ theorem IsDimensionSequence.length_pos {w : List ℕ} (h : IsDimensionSequence w
     0 < w.length := by
   cases h <;> simp
 
+/-- A dimension sequence has at least two entries. -/
+theorem IsDimensionSequence.two_le_length {w : List ℕ} (h : IsDimensionSequence w) :
+    2 ≤ w.length := by
+  cases h with
+  | base => simp
+  | insert => simp only [List.length_append, List.length_cons]; omega
+
+/-- All entries of a dimension sequence other than `[0, 0]` are positive. -/
+theorem IsDimensionSequence.pos_of_mem {w : List ℕ} (h : IsDimensionSequence w)
+    (hne : w ≠ [0, 0]) {a : ℕ} (ha : a ∈ w) : 0 < a := by
+  induction h with
+  | base => exact absurd rfl hne
+  | insert l r c d _ ih =>
+    by_cases he : l ++ c :: d :: r = [0, 0]
+    · obtain ⟨rfl, rfl, rfl, rfl⟩ : l = [] ∧ c = 0 ∧ d = 0 ∧ r = [] := by
+        rcases l with _ | ⟨x, _ | ⟨y, l⟩⟩ <;> simp_all
+      simp_all
+    · have := ih he
+      simp only [List.mem_append, List.mem_cons] at this ha
+      grind
+
 /-- A step of the branch recurrence. -/
 def step (p q : ℤ × ℤ) (a : ℕ) : ℤ × ℤ :=
   (a * q.1 - p.1, a * q.2 - p.2)
