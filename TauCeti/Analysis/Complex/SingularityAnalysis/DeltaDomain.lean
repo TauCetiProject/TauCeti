@@ -243,6 +243,19 @@ theorem one_mem_closure_deltaDomain (hφ : φ < π) (hR : 1 ≤ R) :
     exact right_mem_Icc.mpr zero_le_one
   simpa using map_mem_closure continuous_ofReal h1 hseg
 
+/-- The vertex belongs to the closure exactly when the angle is less than `π` and the
+disc reaches the vertex. -/
+@[simp]
+theorem one_mem_closure_deltaDomain_iff :
+    (1 : ℂ) ∈ closure (deltaDomain φ R) ↔ φ < π ∧ 1 ≤ R := by
+  refine ⟨fun hcl ↦ ⟨?_, ?_⟩, fun h ↦ one_mem_closure_deltaDomain h.1 h.2⟩
+  · by_contra! h
+    simp [deltaDomain_eq_empty h] at hcl
+  · have hsub : deltaDomain φ R ⊆ closedBall (0 : ℂ) R := fun z hz ↦
+      mem_closedBall_zero_iff.2 (mem_deltaDomain.1 hz).1.le
+    simpa only [mem_closedBall_zero_iff, norm_one] using
+      closure_minimal hsub isClosed_closedBall hcl
+
 /-- The distance to the vertex tends to `0` in a Δ-domain: `‖1 - z‖⁻¹ → ∞` as `z → 1` in
 `Δ(φ, R)`. -/
 theorem tendsto_inv_norm_one_sub_nhdsWithin_deltaDomain_atTop (φ R : ℝ) :

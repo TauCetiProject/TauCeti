@@ -13,6 +13,9 @@ public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 For positive endpoints, the integral of a complex power with exponent `-s` is a
 difference of endpoint powers divided by `1 - s` when `s ≠ 1`.
 
+For `-1 < Re s` the reflected power `(b - t) ^ s`, singular at `t = b` when `Re s < 0`, integrates
+from `a` to `b` to `(b - a) ^ (s + 1) / (s + 1)`.
+
 For a complex base `a ≠ 1`, the integral of `w ↦ a ^ w` in the exponent, along the segment from
 `c` to `z`, is `(a ^ z - a ^ c) / log a`.
 
@@ -23,6 +26,7 @@ integrals of `t^(x-1) g(t)` over `[0, R]` as `R → ∞` to the limit `Re L` of 
 
 * `Complex.tendsto_integral_rpow_mul_of_cpow`: real limits from complex power integrals.
 * `TauCeti.integral_cpow_neg_of_pos`: the integral of `t ^ (-s)` between positive endpoints.
+* `TauCeti.integral_sub_ofReal_cpow`: the integral of `(b - t) ^ s` from `a` to `b`.
 * `Complex.integral_segment_const_cpow`: the integral of `w ↦ a ^ w` along a segment.
 -/
 
@@ -36,6 +40,20 @@ theorem integral_cpow_neg_of_pos {a b : ℝ} {s : ℂ} (ha : 0 < a) (hb : 0 < b)
       ((b : ℂ) ^ (1 - s) - (a : ℂ) ^ (1 - s)) / (1 - s) := by
   have h0 : (0 : ℝ) ∉ Set.uIcc a b := fun h ↦ (lt_min ha hb).not_ge h.1
   rw [integral_cpow (Or.inr ⟨neg_injective.ne hs, h0⟩), neg_add_eq_sub]
+
+/-- For `-1 < Re s` and real endpoints `a`, `b`, the integral of `(b - t) ^ s` from `a` to `b` is
+`(b - a) ^ (s + 1) / (s + 1)`. -/
+theorem integral_sub_ofReal_cpow {s : ℂ} (hs : -1 < s.re) (a b : ℝ) :
+    ∫ t in a..b, ((b : ℂ) - t) ^ s = ((b : ℂ) - a) ^ (s + 1) / (s + 1) := by
+  have hs1 : s + 1 ≠ 0 := fun h ↦ by
+    have := congrArg Complex.re h
+    simp only [Complex.add_re, Complex.one_re, Complex.zero_re] at this
+    linarith
+  have h := intervalIntegral.integral_comp_sub_left (a := a) (b := b)
+    (fun x : ℝ ↦ (x : ℂ) ^ s) b
+  rw [sub_self, integral_cpow (Or.inl hs), Complex.ofReal_zero, Complex.zero_cpow hs1,
+    sub_zero] at h
+  simpa only [Complex.ofReal_sub] using h
 
 end TauCeti
 
