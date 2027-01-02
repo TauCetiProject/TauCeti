@@ -61,8 +61,10 @@ square, so `{6}` is a nonzero class of `K_1ᴹ(ℚ) / 2` with `λ_5{6} = {1} = 0
 
 Three facts combine. Serre's map sends `K_nᴹ(F)` onto `L(k)_n` (`Valuation.serreMap_surjOn_degree`).
 Its kernel on `K_{n+1}ᴹ(F)` is `U¹ · K_nᴹ(F)` (`Valuation.serreMap_eq_zero_iff_of_mem_degree`),
-and it is injective on `K_0ᴹ(F) = ℤ`. By Hensel's lemma every principal unit is a `q`-th power
-(`ValuationSubring.exists_pow_eq_of_mem_principalUnitGroup`) of a principal unit, so
+and it is injective on `K_0ᴹ(F) = ℤ`
+(`ValuationSubring.mem_milnorPrincipalUnitIdeal_iff_of_mem_degree_zero`). By Hensel's lemma every
+principal unit is a `q`-th power (`ValuationSubring.exists_pow_eq_of_mem_principalUnitGroup`) of a
+principal unit, so
 `U¹ · K_nᴹ(F) ⊆ q (U¹ · K_nᴹ(F))` (`TauCeti.MilnorK.exists_mem_span_mul_nsmul_eq`).
 
 ## References
@@ -80,13 +82,6 @@ open scoped WithZero
 namespace Valuation
 
 variable {F : Type*} [Field F] (v : Valuation F ℤᵐ⁰) (t : Fˣ) (ht : v.ord (t : F) = 1)
-
-/-- Serre's map is injective on `K_0ᴹ(F)`. -/
-private theorem eq_zero_of_mem_degree_zero_of_serreMap_eq_zero {w : MilnorK F}
-    (hw : w ∈ degree F 0) (h : v.serreMap t ht w = 0) : w = 0 := by
-  obtain ⟨m, rfl⟩ : ∃ m : ℤ, (m : MilnorK F) = w :=
-    ⟨degreeZeroEquiv.symm ⟨w, hw⟩, by rw [← coe_degreeZeroEquiv, LinearEquiv.apply_symm_apply]⟩
-  simpa using congrArg SerreAlgebra.fst h
 
 /-- Serre's map on `K_nᴹ(F)`, reduced modulo `q`: the map `K_nᴹ(F) / q → L(k)_n / q`. -/
 private noncomputable def serreMapModN (q n : ℕ) :
@@ -127,8 +122,10 @@ theorem exists_nsmul_eq_serreMap_iff {n : ℕ} {x : MilnorK F} (hx : x ∈ degre
   obtain ⟨w, hw, hwx⟩ : ∃ w ∈ degree F n, q • w = x - q • y := by
     cases n with
     | zero =>
-      exact ⟨0, zero_mem _, by rw [smul_zero, v.eq_zero_of_mem_degree_zero_of_serreMap_eq_zero t
-        ht (sub_mem hx (nsmul_mem hy q)) h0]⟩
+      rw [serreMap_eq_zero_iff,
+        ValuationSubring.mem_milnorPrincipalUnitIdeal_iff_of_mem_degree_zero
+          (sub_mem hx (nsmul_mem hy q))] at h0
+      exact ⟨0, zero_mem _, by rw [smul_zero, h0]⟩
     | succ n =>
       obtain ⟨w, hw, -, hwx⟩ :=
         v.exists_nsmul_eq_of_serreMap_eq_zero t ht hq (sub_mem hx (nsmul_mem hy q)) h0
