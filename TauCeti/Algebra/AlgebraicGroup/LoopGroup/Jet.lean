@@ -463,6 +463,16 @@ of constant power series. -/
 noncomputable def constantPositiveLoop : WithConv (H →ₐ[k] R) →* WithConv (H →ₐ[k] R⟦X⟧) :=
   AlgHom.mapValue (IsScalarTower.toAlgHom k R R⟦X⟧)
 
+/-- Evaluation at `X = 0` composes a loop with the constant coefficient. -/
+theorem positiveLoopEvalZero_def :
+    positiveLoopEvalZero k H R = AlgHom.mapValue (PowerSeries.constantCoeffAlgHom k) :=
+  (rfl)
+
+/-- The constant loop at a point composes it with the inclusion of constant power series. -/
+theorem constantPositiveLoop_def :
+    constantPositiveLoop k H R = AlgHom.mapValue (IsScalarTower.toAlgHom k R R⟦X⟧) :=
+  (rfl)
+
 variable {k H R}
 
 /-- Evaluating a loop at `X = 0` takes the constant coefficient of each of its values. -/

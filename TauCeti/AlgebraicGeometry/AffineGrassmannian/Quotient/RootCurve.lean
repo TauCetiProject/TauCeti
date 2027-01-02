@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Orbit
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Tangent.Basic
+public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.RootGroups.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Points
 public import TauCeti.LinearAlgebra.RootSystem.SaturatedSet.CurveExponents
@@ -151,14 +152,6 @@ theorem mapValue_affineRootLoop (f : A →ₐ[k] B) (a : A) :
       D.affineRootLoop y i j (f a) := by
   rw [affineRootLoop_def, affineRootLoop_def, map_mul, mapValue_loopPoint, mapValue_rootPoints]
   simp
-
-/-- The torus acts on the root group: `t^y x_i(a) = x_i(t^⟨α_i, y⟩ a) t^y` for a Laurent series
-`a`. -/
-theorem loopPoint_mul_rootPoints (a : A⸨X⸩) :
-    loopPoint A (T.cocharacter P y) * D.rootPoints i (.ofAdd a) =
-      D.rootPoints i (.ofAdd (HahnSeries.single (P.toLinearMap (P.root i) y) 1 * a)) *
-        loopPoint A (T.cocharacter P y) := by
-  rw [loopPoint_def, pointsHom_cocharacter_mul_rootPoints, LaurentSeries.val_unitX_zpow]
 
 /-- The torus acts on the root group: `t^y x_i(t⁻ʲ a) = x_i(t^(⟨α_i, y⟩ - j) a) t^y`. -/
 theorem affineRootLoop_eq_rootPoints_mul (a : A) :
