@@ -67,6 +67,8 @@ position, centred with the identity as covariance operator, which again has a lo
 * `TauCeti.LogConcave.exists_le_mul_exp_neg_mul_norm`: an integrable log-concave function with
   nonzero integral is bounded by `A * exp (-(b * ‖x‖))` everywhere.
 * `TauCeti.LogConcave.iSup_ne_top`: such a function is bounded.
+* `TauCeti.LogConcave.continuousOn_interior_support`: a log-concave function is continuous on the
+  interior of its support.
 * `TauCeti.LogConcave.aemeasurable`: a log-concave function is almost everywhere measurable for
   every additive Haar measure.
 * `MeasureTheory.Measure.HasLogConcaveDensity.of_withDensity_addHaar`: every log-concave weight,
@@ -371,6 +373,24 @@ theorem exists_le_mul_exp_neg_mul_norm (hf : LogConcave f) (h0 : ∫⁻ x, f x �
     · linarith
     · nlinarith
 
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- A log-concave function on a finite-dimensional real normed space is continuous on the interior
+of its support, as a function with values in `[0, ∞]`. -/
+theorem continuousOn_interior_support (hf : LogConcave f) :
+    ContinuousOn f (interior (Function.support f)) := by
+  -- Either `f = ∞` on the whole interior, or `f` is finite there.
+  by_cases hinf : ∃ x ∈ interior (Function.support f), f x = ∞
+  · obtain ⟨x₀, -, hx₀⟩ := hinf
+    exact (continuousOn_const (c := ∞)).congr fun z hz ↦ hf.eq_top_of_mem_interior_support hx₀ hz
+  · push Not at hinf
+    -- `log f` is concave, hence continuous, so `f = ofReal (exp (log f))` is too.
+    have hlog := (hf.concaveOn_log_toReal hf.convex_support.interior
+      (fun _ hx ↦ interior_subset hx) hinf).continuousOn isOpen_interior
+    refine (ENNReal.continuous_ofReal.comp_continuousOn
+      (Real.continuous_exp.comp_continuousOn hlog)).congr fun x hx ↦ ?_
+    simp [Real.exp_log (ENNReal.toReal_pos (interior_subset hx) (hinf x hx)),
+      ENNReal.ofReal_toReal (hinf x hx)]
+
 /-- A log-concave function on a finite-dimensional real normed space is almost everywhere
 measurable for every additive Haar measure. -/
 theorem aemeasurable (hf : LogConcave f) : AEMeasurable f μ :=
@@ -481,25 +501,13 @@ theorem HasLogConcaveDensity.of_withDensity_addHaar {f : E → ℝ≥0∞} (hfc 
     (ρ.withDensity f).HasLogConcaveDensity ρ := by
   classical
   -- The density is the restriction of `f` to the interior `D` of its support. It is measurable
-  -- because `f` is continuous on the open set `D`: either `f = ∞` on all of `D`, or `f` is finite
-  -- there.
+  -- because `f` is continuous on the open set `D`.
   set D := interior (Function.support f)
   have hD : Convex ℝ D := hfc.convex_support.interior
-  have hcont : ContinuousOn f D := by
-    by_cases hinf : ∃ x ∈ D, f x = ∞
-    · obtain ⟨x₀, -, hx₀⟩ := hinf
-      exact (continuousOn_const (c := ∞)).congr fun z hz ↦ hfc.eq_top_of_mem_interior_support hx₀ hz
-    · push Not at hinf
-      -- `log f` is concave, hence continuous, on `D`, so `f = ofReal (exp (log f))` is too.
-      have hlog := (hfc.concaveOn_log_toReal hD (fun _ hx ↦ interior_subset hx)
-        hinf).continuousOn isOpen_interior
-      refine (ENNReal.continuous_ofReal.comp_continuousOn
-        (Real.continuous_exp.comp_continuousOn hlog)).congr fun x hx ↦ ?_
-      simp [Real.exp_log (ENNReal.toReal_pos (interior_subset hx) (hinf x hx)),
-        ENNReal.ofReal_toReal (hinf x hx)]
   refine ⟨D.indicator f, ?_, ?_, withDensity_congr_ae ?_⟩
   · rw [← piecewise_eq_indicator]
-    exact hcont.measurable_piecewise continuousOn_const isOpen_interior.measurableSet
+    exact hfc.continuousOn_interior_support.measurable_piecewise continuousOn_const
+      isOpen_interior.measurableSet
   · convert (hD.logConcave_indicator 1).mul hfc using 1
     ext x
     by_cases hx : x ∈ D <;> simp [hx]
