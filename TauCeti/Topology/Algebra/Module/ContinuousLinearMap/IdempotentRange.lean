@@ -96,16 +96,16 @@ theorem mul_eq_right_iff (hp : IsIdempotentElem p) (a : M →L[R] M) :
   rw [ContinuousLinearMap.mul_def]
   exact comp_eq_right_iff hp a
 
+/-- An idempotent continuous linear map fixes every vector of its range. -/
+@[simp]
+theorem apply_coe_range (hp : IsIdempotentElem p) (w : p.range) : p w = w := by
+  obtain ⟨x, hx⟩ := w.property
+  rw [← hx, coe_coe, ← comp_apply, comp_self hp]
+
 end Semiring
 
 variable {R M : Type*} [Ring R] [TopologicalSpace M] [AddCommGroup M] [Module R M]
   {p q : M →L[R] M}
-
-/-- An idempotent continuous linear map fixes every vector of its range. -/
-@[simp]
-theorem apply_coe_range (hp : IsIdempotentElem p) (w : p.range) : p w = w :=
-  (LinearMap.IsIdempotentElem.mem_range_iff
-    (ContinuousLinearMap.IsIdempotentElem.toLinearMap hp)).mp w.property
 
 variable [IsTopologicalAddGroup M]
 

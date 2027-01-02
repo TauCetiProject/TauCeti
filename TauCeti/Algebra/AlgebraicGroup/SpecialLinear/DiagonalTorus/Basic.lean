@@ -45,6 +45,8 @@ base ring; contravariantly, the torus is a closed subgroup of `SL_{r+1}`.
 * `TauCeti.SpecialLinear.diagonalTorusPoints` and
   `TauCeti.SpecialLinear.toGL_pointsMulEquiv_diagonalTorusPoints`: the resulting homomorphism of
   convolution groups of points, and its diagonal matrices.
+* `TauCeti.SpecialLinear.mapDomain_diagonalTorusCoordinateMap`: precomposition by the coordinate
+  map on points.
 * `TauCeti.SpecialLinear.diagonalTorusCoordinateMap_baseChange`: compatibility with scalar
   extension.
 
@@ -209,6 +211,16 @@ theorem diagonalTorusPoints_apply (A : Type w) [CommRing A] [Algebra R A]
       (CommHopfAlgCat.Hom.mapPointsFunctor (diagonalTorusCoordinateMap r R)).app
         (CommAlgCat.of R A) p :=
   (rfl)
+
+/-- Precomposition by the diagonal-torus coordinate map of `SL_{r+1}` sends a point of the split
+torus to the corresponding point of the diagonal torus. -/
+@[simp]
+theorem mapDomain_diagonalTorusCoordinateMap {A : Type w} [CommRing A] [Algebra R A] :
+    BialgHom.mapDomain (diagonalTorusCoordinateMap r R).hom = diagonalTorusPoints r R A := by
+  refine MonoidHom.ext fun t ↦ ?_
+  exact (CommHopfAlgCat.mapDomain_eq_pointsFunctor_map
+    (diagonalTorusCoordinateMap r R) (.of R A) t).trans
+      (diagonalTorusPoints_apply r R A t).symm
 
 /-- A point of the diagonal torus of `SL_{r+1}`, read as an invertible matrix, is the diagonal
 matrix of the standard weight characters. -/

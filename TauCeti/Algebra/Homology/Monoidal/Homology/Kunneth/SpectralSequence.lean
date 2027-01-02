@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.CartanEilenberg
 public import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.Flat
 public import TauCeti.Algebra.Homology.SpectralSequence.Bicomplex.FirstDifferential
 public import TauCeti.CategoryTheory.Monoidal.Tor.Basic
+import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 
 /-!
 # The Künneth spectral sequence
@@ -302,8 +303,9 @@ lemma homologyMap_ι_kunnethTorSumComplexHomologyIso_hom (q p i j : ℕ) (h : i 
       ((HomologicalComplex.homologyFunctor _ _ p).mapBiproduct _).hom =
         biproduct.ι ((HomologicalComplex.homologyFunctor _ _ p).obj ∘
           fun x : Finset.antidiagonal q ↦ kunnethTorComplex K L x.val.1 x.val.2)
-          ⟨(i, j), Finset.mem_antidiagonal.2 h⟩ := by
-    rw [← Iso.eq_comp_inv, Functor.mapBiproduct_inv, biproduct.ι_desc, homologyFunctor_map]
+          ⟨(i, j), Finset.mem_antidiagonal.2 h⟩ :=
+    (HomologicalComplex.homologyFunctor (ModuleCat.{u} R) (.down ℕ) p).map_ι_mapBiproduct_hom
+      (fun x : Finset.antidiagonal q ↦ kunnethTorComplex K L x.val.1 x.val.2) _
   simp only [kunnethTorSumComplexHomologyIso, Iso.trans_hom, Iso.symm_hom, biproduct.mapIso_hom,
     reassoc_of% hι, biproduct.ι_map_assoc]
   rw [GradedObject.ι_mapBifunctorMapObjIsoBiproduct_inv (Tor (ModuleCat.{u} R) p)
