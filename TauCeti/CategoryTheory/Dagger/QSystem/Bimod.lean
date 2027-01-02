@@ -44,6 +44,8 @@ Frobenius equations on each side are the daggers of one another, so the class
 
 * `TauCeti.DaggerFrobeniusBimod`: the Frobenius equations for the actions of a bimodule, satisfied
   by the regular bimodule of a dagger Frobenius object.
+* `Bimod.daggerFrobeniusBimod_of_jointlyMono`: the Frobenius equations follow from those of the
+  targets of a family of morphisms of bimodules, if the family stays jointly monic after tensoring.
 * `TauCeti.DaggerFrobeniusBimod.dagger_actLeft_comp_actLeft`,
   `TauCeti.DaggerFrobeniusBimod.dagger_actRight_comp_actRight`: the actions on a bimodule between
   Q-systems are coisometries.
@@ -104,6 +106,45 @@ class DaggerFrobeniusBimod (M : Bimod P Q) : Prop where
 
 attribute [reassoc] DaggerFrobeniusBimod.actLeft_comp_dagger_actLeft
   DaggerFrobeniusBimod.actRight_comp_dagger_actRight
+
+/-- **The Frobenius equations along a jointly monic family.** Let `p j : B ⟶ M j` be morphisms from
+a bimodule `B` to dagger Frobenius bimodules whose daggers underlie morphisms of bimodules
+`q j : M j ⟶ B`. If the morphisms `P ⊗ p j` are jointly monic, and so are the `p j ⊗ R`, then `B` is
+a dagger Frobenius bimodule. For one morphism, `p` is the inclusion of a splitting of a
+self-adjoint idempotent, and for a finite family the `p j` are the projections of an orthogonal
+sum. -/
+theorem _root_.Bimod.daggerFrobeniusBimod_of_jointlyMono {ι : Sort*} {B : Bimod P Q}
+    {M : ι → Bimod P Q} [∀ j, DaggerFrobeniusBimod (M j)] [(tensorLeft P.X).PreservesDagger]
+    [(tensorRight Q.X).PreservesDagger] (p : ∀ j, B ⟶ M j) (q : ∀ j, M j ⟶ B)
+    (hq : ∀ j, (q j).hom = dagger (p j).hom)
+    (hl : ∀ {Z : C} {f g : Z ⟶ P.X ⊗ B.X},
+      (∀ j, f ≫ P.X ◁ (p j).hom = g ≫ P.X ◁ (p j).hom) → f = g)
+    (hr : ∀ {Z : C} {f g : Z ⟶ B.X ⊗ Q.X},
+      (∀ j, f ≫ (p j).hom ▷ Q.X = g ≫ (p j).hom ▷ Q.X) → f = g) :
+    DaggerFrobeniusBimod B where
+  -- After `P ⊗ p j`, the map `λ†` becomes `λ_j†`, by the adjoint of the equivariance of `q j`.
+  actLeft_comp_dagger_actLeft := hl fun j ↦ by
+    have hp : dagger (P.X ◁ (q j).hom) = P.X ◁ (p j).hom := by
+      rw [hq, ← dagger_dagger (P.X ◁ (p j).hom)]
+      exact congrArg dagger ((tensorLeft P.X).map_dagger (p j).hom)
+    have h₁ := (p j).left_act_hom
+    have h₂ := congrArg dagger (q j).left_act_hom
+    rw [dagger_comp, dagger_comp, hp, hq, dagger_dagger] at h₂
+    simp only [Category.assoc]
+    rw [← h₂, reassoc_of% h₁, DaggerFrobeniusBimod.actLeft_comp_dagger_actLeft,
+      ← MonoidalCategory.whiskerLeft_comp, h₁, whisker_exchange_assoc,
+      MonoidalCategory.whiskerLeft_comp, associator_naturality_right_assoc]
+  actRight_comp_dagger_actRight := hr fun j ↦ by
+    have hp : dagger ((q j).hom ▷ Q.X) = (p j).hom ▷ Q.X := by
+      rw [hq, ← dagger_dagger ((p j).hom ▷ Q.X)]
+      exact congrArg dagger ((tensorRight Q.X).map_dagger (p j).hom)
+    have h₁ := (p j).right_act_hom
+    have h₂ := congrArg dagger (q j).right_act_hom
+    rw [dagger_comp, dagger_comp, hp, hq, dagger_dagger] at h₂
+    simp only [Category.assoc]
+    rw [← h₂, reassoc_of% h₁, DaggerFrobeniusBimod.actRight_comp_dagger_actRight,
+      ← comp_whiskerRight, h₁, ← whisker_exchange_assoc, comp_whiskerRight,
+      associator_inv_naturality_left_assoc]
 
 /-! ### The coaction `(1 ⊗ λ)(m†i ⊗ 1)` -/
 

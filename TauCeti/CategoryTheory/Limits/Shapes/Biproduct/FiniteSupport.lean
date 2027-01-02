@@ -18,6 +18,9 @@ Criteria for biproducts over an index type that may be infinite.
   the finite set are then zero objects (`CategoryTheory.Limits.Bicone.isZero_of_total_of_notMem`).
 * `CategoryTheory.Limits.hasBiproduct_of_finite_setOf_not_isZero`: in a category with zero morphisms
   and finite biproducts, a family with only finitely many nonzero members has a biproduct.
+
+In a preadditive category, a finite sum of composites with the inclusions of a bicone has the
+expected components (`CategoryTheory.Limits.Bicone.sum_comp_ι_comp_π`).
 -/
 
 public section
@@ -27,6 +30,15 @@ universe w v u
 namespace CategoryTheory.Limits
 
 variable {C : Type u} [Category.{v} C] {J : Type w} {f : J → C}
+
+/-- The sum of the composites `gᵢ ≫ ιᵢ` over a finite set `S` of indices has the component `gⱼ` for
+every `j` in `S`. The bicone need not be a biproduct. -/
+@[reassoc]
+theorem Bicone.sum_comp_ι_comp_π [Preadditive C] (b : Bicone f) {S : Finset J} {j : J} (hj : j ∈ S)
+    {X : C} (g : ∀ i, X ⟶ f i) : (∑ i ∈ S, g i ≫ b.ι i) ≫ b.π j = g j := by
+  rw [Preadditive.sum_comp, Finset.sum_eq_single_of_mem j hj fun i _ hij ↦ by
+    rw [Category.assoc, bicone_ι_π_ne b hij, comp_zero], Category.assoc, bicone_ι_π_self,
+    Category.comp_id]
 
 /-- If the sum of the idempotents `πⱼ ≫ ιⱼ` of a bicone over a finite set `S` of indices is the
 identity, then the members of the family outside `S` are zero objects. -/
@@ -52,12 +64,9 @@ def isBilimitOfTotalFinset [Preadditive C] (b : Bicone f) (S : Finset J)
       { lift := fun s ↦ ∑ j ∈ S, s.π.app ⟨j⟩ ≫ b.ι j
         fac := by
           rintro s ⟨j⟩
-          rw [Bicone.toCone_π_app, Preadditive.sum_comp, Finset.sum_eq_single j]
-          · rw [Category.assoc, bicone_ι_π_self b]
-            exact Category.comp_id _
-          · intro i _ hij
-            rw [Category.assoc, bicone_ι_π_ne b hij, comp_zero]
-          · exact fun hj ↦ (b.isZero_of_total_of_notMem total hj).eq_of_tgt _ _
+          by_cases hj : j ∈ S
+          · exact b.sum_comp_ι_comp_π hj fun i ↦ s.π.app ⟨i⟩
+          · exact (b.isZero_of_total_of_notMem total hj).eq_of_tgt _ _
         uniq := fun s m hm ↦ by
           have hm (j : J) : m ≫ b.π j = s.π.app ⟨j⟩ := by simpa using hm ⟨j⟩
           rw [← Category.comp_id m]
