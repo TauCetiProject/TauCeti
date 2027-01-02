@@ -11,16 +11,16 @@ import Mathlib.Tactic.Abel
 /-!
 # Algebraic 1-cocycles with commutative values, in additive form
 
-Let `G` be a group, let `D`, `Q`, `C` be commutative groups, with actions of `G` on `Q` and `C`, let
-`e : D →+ Q →+ C` be a biadditive pairing, and let `a : G → G → D` be a function. This file studies
-the pairs `(ν, c)` of an invariant element `ν` of `Q` and a function `c : G → C` with
+Let `G` be a monoid, let `D`, `Q`, `C` be commutative groups, with actions of `G` on `Q` and `C`,
+let `e : D →+ Q →+ C` be a biadditive pairing, and let `a : G → G → D` be a function. This file
+studies the pairs `(ν, c)` of an invariant element `ν` of `Q` and a function `c : G → C` with
 `c(σ) + σ c(τ) = e(a(σ, τ), ν) + c(σ τ)`, modulo the coboundaries of elements of `C`.
 
-These pairs describe algebraic 1-cocycles of an extension `W` of `G` by `D`. Suppose that `G` acts
-on `D` by conjugation in `W`, that `a` is the 2-cocycle of a section `s` of `W → G`, and that `e` is
-`G`-equivariant. Then `(ν, c)` corresponds to the 1-cocycle `d s(σ) ↦ e(d, ν) + c(σ)` of `W` in `C`,
-whose restriction to `D` is `d ↦ e(d, ν)`. The definitions and results of this file do not need
-these assumptions.
+These pairs describe algebraic 1-cocycles of an extension `W` of a group `G` by `D`. Suppose that
+`G` acts on `D` by conjugation in `W`, that `a` is the 2-cocycle of a section `s` of `W → G`, and
+that `e` is `G`-equivariant. Then `(ν, c)` corresponds to the 1-cocycle `d s(σ) ↦ e(d, ν) + c(σ)`
+of `W` in `C`, whose restriction to `D` is `d ↦ e(d, ν)`. The definitions and results of this file
+do not need these assumptions.
 
 The motivating case is a torus. Let `L/k` be a finite Galois extension with group `G`, let `X` be a
 `G`-module, the character group of the band, and let `M` be the cocharacter group of a torus `T`
@@ -55,7 +55,7 @@ open TauCeti.ContCohomology groupCohomology
 
 namespace TauCeti.AdditiveAlgebraicCocycle
 
-variable {G D Q C : Type*} [Group G] [AddCommGroup D] [AddCommGroup Q] [AddCommGroup C]
+variable {G D Q C : Type*} [Monoid G] [AddCommGroup D] [AddCommGroup Q] [AddCommGroup C]
   [DistribMulAction G Q] [DistribMulAction G C]
 
 /-- The algebraic 1-cocycles `(ν, c)` with commutative values: `ν` is invariant and the
@@ -131,7 +131,7 @@ theorem mk_coboundary (b : C) :
 
 section Lift
 
-variable {A : Type*} [AddCommGroup A]
+variable {A : Type*} [AddMonoid A]
 
 /-- The homomorphism on classes given by a homomorphism on algebraic 1-cocycles that vanishes on
 coboundaries. -/
