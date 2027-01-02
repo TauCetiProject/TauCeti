@@ -29,15 +29,15 @@ variable (k : Type w) [CommRing k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
 local notation "R" => algebra k Q 2
 local notation "K" => kernelObj (rightVertexAugmentation k 2 l)
 local notation "C" => Module.Basis.repr (arrowIdealQuotientBasis k Q 2)
-local notation "idx" => arrowIndex (Nat.lt_succ_self 1)
-local notation "vtx" => vertexIndex (Nat.zero_lt_succ 1)
+local notation "arrowIndex₂" => arrowIndex (Nat.lt_succ_self 1)
+local notation "vertexIndex₂" => vertexIndex (Nat.zero_lt_succ 1)
 local notation "I" => Limits.image (arrowMap k 2 b)
 local notation "q" => Limits.factorThruImage (arrowMap k 2 b)
 local notation "ι" => Limits.image.ι (arrowMap k 2 b)
 local notation "y" => GradedModuleCat.Hom.hom (q) (vertexGenerator k 2 j)
 
 /-- In the augmentation kernel the incoming arrows span already over the base ring. -/
-theorem unop_mem_span_arrowClass (x : K) :
+theorem unop_val_val_mem_span_arrowClass (x : K) :
     x.val.val.unop ∈ Submodule.span k (Set.range fun a : (i : Q) × (i ⟶ l) =>
       arrowClass k 2 a.2) := by
   let W := Submodule.span k (Set.range fun a : (i : Q) × (i ⟶ l) => arrowClass k 2 a.2)
@@ -66,22 +66,23 @@ theorem mem_kernelObj_rightVertexAugmentation_piece_one (x : K) :
   apply (InternalGrading.mem_ker_piece _ _).mpr
   apply (mem_ofIdeal_piece_iff (isHomogeneous_span_op_vertexClass k 2 l)).mpr
   rw [← op_unop x.val.val, InternalGrading.op_mem_opposite_piece_iff]
-  refine Submodule.span_le.2 ?_ (unop_mem_span_arrowClass k x)
+  refine Submodule.span_le.2 ?_ (unop_val_val_mem_span_arrowClass k x)
   rintro _ ⟨a, rfl⟩
   exact arrowClass_mem_piece_one k 2 a.2
 
 -- Right multiplication acts diagonally on the incoming arrows.
 private theorem repr_mul_arrowIndex (x : K) (z : R) :
-    C (x.val.val.unop * z) (idx b) = C x.val.val.unop (idx b) * C z (vtx j) := by
+    C (x.val.val.unop * z) (arrowIndex₂ b) =
+      C x.val.val.unop (arrowIndex₂ b) * C z (vertexIndex₂ j) := by
   classical
-  have hx := unop_mem_span_arrowClass k x
+  have hx := unop_val_val_mem_span_arrowClass k x
   generalize x.val.val.unop = t at hx ⊢
   induction hx using Submodule.span_induction with
   | mem t ht =>
     obtain ⟨⟨i, a⟩, rfl⟩ := ht
     rw [arrowClass_mul, map_smul, smul_apply, smul_eq_mul, mul_comm,
       repr_arrowClass k 2 (Nat.lt_succ_self 1)]
-    by_cases h : idx b = idx a
+    by_cases h : arrowIndex₂ b = arrowIndex₂ a
     · have hji : j = i := congrArg (fun p : ShortPath Q 2 => p.val.1) h
       subst i
       rfl
@@ -93,17 +94,17 @@ private theorem repr_mul_arrowIndex (x : K) (z : R) :
     rw [smul_mul_assoc, map_smul, smul_apply, ht, map_smul, smul_apply,
       smul_mul_assoc]
 
-private theorem smul_image_generator (r : Rᵐᵒᵖ) : r • y = C r.unop (vtx j) • y := by
+private theorem smul_image_generator (r : Rᵐᵒᵖ) : r • y = C r.unop (vertexIndex₂ j) • y := by
   apply (mono_iff_injective ι).mp inferInstance
   rw [map_smul, LinearMap.map_smul_of_tower, ← LinearMap.comp_apply, ← GradedModuleCat.hom_comp,
     Limits.image.fac]
   apply Subtype.ext
   apply unop_injective
   rw [Submodule.coe_smul, smul_eq_mul, unop_mul, Submodule.coe_smul_of_tower,
-    MulOpposite.unop_smul, val_unop_arrowMap_hom_vertexGenerator, arrowClass_mul]
+    MulOpposite.unop_smul, unop_val_arrowMap_hom_vertexGenerator, arrowClass_mul]
 
 private def arrowProjection : K →ₗ[Rᵐᵒᵖ] (I).carrier where
-  toFun x := C x.val.val.unop (idx b) • y
+  toFun x := C x.val.val.unop (arrowIndex₂ b) • y
   map_add' x x' := by
     rw [Submodule.coe_add, Submodule.coe_add, MulOpposite.unop_add, map_add, add_apply, add_smul]
   map_smul' r x := by
@@ -123,7 +124,7 @@ def arrowImageπ : K ⟶ I := by
       apply (mem_ofIdeal_piece_iff (isHomogeneous_span_op_vertexClass k 2 j)).mpr
       rw [vertexGenerator, coe_spanSingletonGenerator, InternalGrading.op_mem_opposite_piece_iff]
       exact vertexClass_mem_piece_zero k 2 j
-    exact Submodule.smul_mem _ (C x.val.val.unop (idx b)) hy
+    exact Submodule.smul_mem _ (C x.val.val.unop (arrowIndex₂ b)) hy
   · have hx₀ : x = 0 := by
       rw [← DirectSum.decompose_of_mem_same (K).grading.piece hx,
         DirectSum.decompose_of_mem_ne _ (mem_kernelObj_rightVertexAugmentation_piece_one k x)
@@ -133,7 +134,7 @@ def arrowImageπ : K ⟶ I := by
 
 /-- The arrow projection retains exactly the coordinate of the chosen arrow. -/
 theorem arrowImageπ_hom_apply (x : K) :
-    (arrowImageπ k b).hom x = C x.val.val.unop (idx b) • y := by
+    (arrowImageπ k b).hom x = C x.val.val.unop (arrowIndex₂ b) • y := by
   rw [arrowImageπ, hom_ofHom]
   rfl
 
@@ -156,8 +157,8 @@ theorem arrowImageι_π : arrowImageι k 2 b ≫ arrowImageπ k b = 𝟙 _ := by
   rw [← GradedModuleCat.hom_comp, Limits.image.fac]
   apply Subtype.ext
   apply unop_injective
-  rw [Submodule.coe_smul_of_tower, MulOpposite.unop_smul, val_unop_arrowMap_hom_vertexGenerator,
-    val_unop_arrowMap_hom_apply, arrowClass_mul, map_smul, smul_apply,
+  rw [Submodule.coe_smul_of_tower, MulOpposite.unop_smul, unop_val_arrowMap_hom_vertexGenerator,
+    unop_val_arrowMap_hom_apply, arrowClass_mul, map_smul, smul_apply,
     repr_arrowClass k 2 (Nat.lt_succ_self 1), Finsupp.single_eq_same, smul_eq_mul, mul_one]
 
 end TauCeti.PathAlgebra.Truncation.Two

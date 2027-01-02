@@ -79,17 +79,17 @@ private def shiftedAugmentationCokernel (j : Q) :
 
 /-- The image of any arrow is the shifted vertex augmentation module at its source.
 Both are cokernels of the inclusion of the kernel of the shifted augmentation. -/
-def imageArrowIso : Limits.image b₁ ≅ (S j).shiftObj 1 :=
+def arrowImageIso : Limits.image b₁ ≅ (S j).shiftObj 1 :=
   (imageCokernel k b).coconePointUniqueUpToIso (shiftedAugmentationCokernel k j)
 
 /-- Under the image identification the projection becomes the shifted augmentation. -/
 @[reassoc (attr := simp)]
-theorem imageArrowIso_fac : q ≫ (imageArrowIso k b).hom = (F).map (π j) := by
-  simpa only [imageArrowIso, Limits.CokernelCofork.ofπ, Limits.Cofork.ofπ_ι_app] using
+theorem factorThruImage_comp_arrowImageIso_hom : q ≫ (arrowImageIso k b).hom = (F).map (π j) := by
+  simpa only [arrowImageIso, Limits.CokernelCofork.ofπ, Limits.Cofork.ofπ_ι_app] using
     Limits.IsColimit.comp_coconePointUniqueUpToIso_hom
       (imageCokernel k b) (shiftedAugmentationCokernel k j) Limits.WalkingParallelPair.one
 
-private theorem val_unop_op_smul {s : Q}
+private theorem unop_val_op_smul {s : Q}
     (r : algebra k Q 2) (x : P s) :
     (op r • x).val.unop = x.val.unop * r := by
   rw [Submodule.coe_smul, smul_eq_mul, unop_mul, unop_op]
@@ -102,7 +102,7 @@ private theorem image_ι_no_retraction [Nontrivial k] (r : P l ⟶ Limits.image 
       op (arrowClass k 2 b) • vertexGenerator k 2 l := by
     apply Subtype.ext
     apply unop_injective
-    rw [val_unop_arrowMap_hom_vertexGenerator, val_unop_op_smul, val_unop_vertexGenerator,
+    rw [unop_val_arrowMap_hom_vertexGenerator, unop_val_op_smul, unop_val_vertexGenerator,
       vertexClass_mul_arrowClass]
   have hf : b₁ ≫ r = q := by
     refine (congrArg (· ≫ r) (Limits.image.fac b₁).symm).trans ?_
@@ -117,7 +117,7 @@ private theorem image_ι_no_retraction [Nontrivial k] (r : P l ⟶ Limits.image 
   simp only [← LinearMap.comp_apply] at h
   rw [← GradedModuleCat.hom_comp, Limits.image.fac] at h
   have hz := congrArg (fun y : P l => y.val.unop) h
-  rw [val_unop_op_smul, val_unop_arrowMap_hom_vertexGenerator, val_unop_arrowMap_hom_apply,
+  rw [unop_val_op_smul, unop_val_arrowMap_hom_vertexGenerator, unop_val_arrowMap_hom_apply,
     arrowClass_mul, smul_mul_assoc, arrowClass_mul_arrowClass, smul_zero] at hz
   exact arrowClass_ne_zero k 2 (Nat.lt_succ_self 1) b hz.symm
 
@@ -127,13 +127,13 @@ variable [HasExt.{w} (gradedRightModuleCat k Q 2)]
 obtained by projecting the full augmentation kernel onto the chosen arrow summand. -/
 def arrowExtClass : Ext.{w} (S l) ((S j).shiftObj 1) 1 :=
   (shortExact_vertexAugmentationSequence k 2 l).extClass.comp
-    (Ext.mk₀ (arrowImageπ k b ≫ (imageArrowIso k b).hom)) (add_zero 1)
+    (Ext.mk₀ (arrowImageπ k b ≫ (arrowImageIso k b).hom)) (add_zero 1)
 
 /-- The arrow class is the pushforward of the target presentation along the arrow projection
 followed by the identification of the arrow image with the shifted source module. -/
 theorem arrowExtClass_def :
     arrowExtClass k b = (shortExact_vertexAugmentationSequence k 2 l).extClass.comp
-      (Ext.mk₀ (arrowImageπ k b ≫ (imageArrowIso k b).hom)) (add_zero 1) :=
+      (Ext.mk₀ (arrowImageπ k b ≫ (arrowImageIso k b).hom)) (add_zero 1) :=
   (rfl)
 
 /-- Every arrow defines a nonzero extension over a nontrivial coefficient ring. -/
@@ -144,7 +144,7 @@ theorem arrowExtClass_ne_zero [Nontrivial k] : arrowExtClass k b ≠ 0 := by
   obtain ⟨r, hr⟩ := hz
   dsimp only [vertexAugmentationSequence] at hr
   -- Extending the projection over the projective would split the arrow inclusion.
-  apply image_ι_no_retraction k b (r ≫ (imageArrowIso k b).inv)
+  apply image_ι_no_retraction k b (r ≫ (arrowImageIso k b).inv)
   rw [← arrowImageι_kernelι k 2 b, Category.assoc, ← Category.assoc (kernelι _), hr,
     Category.assoc, Iso.hom_inv_id, Category.comp_id, arrowImageι_π]
 
@@ -154,13 +154,13 @@ arrow summand gives a left inverse to pullback along the projection. -/
 theorem precomp_arrowExtClass_injective (Y : gradedRightModuleCat k Q 2) (n : ℕ) :
     Function.Injective ((arrowExtClass k b).precomp Y (show 1 + (n + 1) = n + 2 by lia)) := by
   intro x y h
-  have he : (Ext.mk₀ (arrowImageπ k b ≫ (imageArrowIso k b).hom)).comp x (zero_add _) =
-      (Ext.mk₀ (arrowImageπ k b ≫ (imageArrowIso k b).hom)).comp y (zero_add _) := by
+  have he : (Ext.mk₀ (arrowImageπ k b ≫ (arrowImageIso k b).hom)).comp x (zero_add _) =
+      (Ext.mk₀ (arrowImageπ k b ≫ (arrowImageIso k b).hom)).comp y (zero_add _) := by
     apply (precomp_extClass_bijective (shortExact_vertexAugmentationSequence k 2 l) Y n).1
     simpa only [Ext.precomp, Ext.bilinearComp_apply_apply, arrowExtClass_def,
       Ext.comp_assoc_of_second_deg_zero] using h
-  let s := (imageArrowIso k b).inv ≫ arrowImageι k 2 b
-  have hs : s ≫ (arrowImageπ k b ≫ (imageArrowIso k b).hom) = 𝟙 _ := by
+  let s := (arrowImageIso k b).inv ≫ arrowImageι k 2 b
+  have hs : s ≫ (arrowImageπ k b ≫ (arrowImageIso k b).hom) = 𝟙 _ := by
     simp only [s, Category.assoc, arrowImageι_π_assoc, Iso.inv_hom_id]
   simpa only [Ext.mk₀_comp_mk₀_assoc, hs, Ext.mk₀_id_comp] using
     congrArg (fun z => (Ext.mk₀ s).comp z (zero_add (n + 1))) he

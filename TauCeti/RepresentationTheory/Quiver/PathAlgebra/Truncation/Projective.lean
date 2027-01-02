@@ -73,12 +73,12 @@ local notation "P" => rightProjective k n
 abbrev vertexGenerator (i : Q) : P i := spanSingletonGenerator (op (vertexClass k n i))
 
 /-- The underlying element of the projective generator is the vertex idempotent. -/
-theorem val_unop_vertexGenerator (i : Q) :
+theorem unop_val_vertexGenerator (i : Q) :
     (vertexGenerator k n i).val.unop = vertexClass k n i := by
   rw [vertexGenerator, coe_spanSingletonGenerator, unop_op]
 
 /-- Every element of the right projective is fixed on the left by its vertex idempotent. -/
-@[simp] theorem vertexClass_mul_val_unop (i : Q) (x : P i) :
+@[simp] theorem vertexClass_mul_unop_val (i : Q) (x : P i) :
     vertexClass k n i * x.val.unop = x.val.unop := by
   simpa only [unop_mul, unop_op] using congrArg unop
     ((mem_span_singleton_iff_mul_eq_self (isIdempotentElem_vertexClass k n i).op).1 x.prop)
@@ -105,15 +105,15 @@ def arrowMap {i j : Q} (arr : i ⟶ j) : (P i).shiftObj 1 ⟶ P j := by
 
 -- Keep the shifted domain of the linear map out of the simplifier's lookup key.
 /-- Evaluation on an underlying right ideal element is quotient multiplication. -/
-@[simp] theorem val_unop_arrowMap_hom_apply {i j : Q} (arr : i ⟶ j) (x : P i) :
+@[simp] theorem unop_val_arrowMap_hom_apply {i j : Q} (arr : i ⟶ j) (x : P i) :
     MulOpposite.unop ((no_index ((arrowMap k n arr).hom x)).val) =
       arrowClass k n arr * x.val.unop := by
   rw [arrowMap, hom_ofHom, coe_cornerToSpanSingletonHom_apply, unop_mul, unop_op]
 
 /-- Each arrow sends its source generator to its own class. -/
-theorem val_unop_arrowMap_hom_vertexGenerator {i j : Q} (arr : i ⟶ j) :
+theorem unop_val_arrowMap_hom_vertexGenerator {i j : Q} (arr : i ⟶ j) :
     ((arrowMap k n arr).hom (vertexGenerator k n i)).val.unop = arrowClass k n arr := by
-  rw [val_unop_arrowMap_hom_apply, val_unop_vertexGenerator, arrowClass_mul_vertexClass]
+  rw [unop_val_arrowMap_hom_apply, unop_val_vertexGenerator, arrowClass_mul_vertexClass]
 
 /-- An arrow map kills precisely the elements whose coordinates on paths short
 enough to survive appending the arrow all vanish. -/
@@ -124,15 +124,15 @@ theorem arrowMap_hom_apply_eq_zero_iff {i j : Q} (a : i ⟶ j) (x : P i) :
   constructor
   · intro hx p hp
     have hm : arrowClass k n a * x.val.unop = 0 := by
-      rw [← val_unop_arrowMap_hom_apply, hx, Submodule.coe_zero, unop_zero]
+      rw [← unop_val_arrowMap_hom_apply, hx, Submodule.coe_zero, unop_zero]
     classical
     by_cases ht : p.val.2.1 = i
     · exact (arrowClass_mul_eq_zero_iff k n a x.val.unop).mp hm p ht hp
-    · rw [← vertexClass_mul_val_unop k n i x, repr_vertexClass_mul, ite_eq_right ht]
+    · rw [← vertexClass_mul_unop_val k n i x, repr_vertexClass_mul, ite_eq_right ht]
   · intro hx
     apply Subtype.ext
     apply unop_injective
-    rw [val_unop_arrowMap_hom_apply, Submodule.coe_zero, unop_zero]
+    rw [unop_val_arrowMap_hom_apply, Submodule.coe_zero, unop_zero]
     exact (arrowClass_mul_eq_zero_iff k n a x.val.unop).2 fun p _ hp => hx p hp
 
 /-- An arrow starting at a vertex without incoming arrows gives a monomorphism
@@ -147,7 +147,7 @@ theorem mono_arrowMap_of_isEmpty (hn : 1 < n) {i j : Q} (a : i ⟶ j)
     (by simpa only [Quiver.Path.length_nil, Nat.zero_add] using hn)
   apply Subtype.ext
   apply unop_injective
-  rw [Submodule.coe_zero, unop_zero, ← vertexClass_mul_val_unop k n i x,
+  rw [Submodule.coe_zero, unop_zero, ← vertexClass_mul_unop_val k n i x,
     vertexClass_mul_of_isEmpty k n hn' i, hc, zero_smul]
 
 end TauCeti.PathAlgebra.Truncation

@@ -29,7 +29,7 @@ attribute [local instance] integerGradedAlgebra
 theorem isHomogeneous_arrowIdeal_pow (k : Type w) (Q : Type u) [CommSemiring k]
     [Quiver.{v} Q] [Finite Q] (n : ℕ) :
     (arrowIdeal k Q ^ n).IsHomogeneous (integerGrade k Q) :=
-  (isMonomialIdeal_arrowIdeal_pow k Q n).isHomogeneous
+  (isMonomialIdeal_arrowIdeal_pow k Q n).isHomogeneous_integerGrade
 
 variable (k : Type w) (Q : Type u) [CommRing k] [Quiver.{v} Q] [Finite Q]
 

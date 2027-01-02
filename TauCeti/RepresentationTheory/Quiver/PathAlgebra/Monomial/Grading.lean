@@ -52,7 +52,7 @@ theorem IsMonomialIdeal.isHomogeneous_gradeBy [AddCommMonoid M] [DecidableEq M]
 attribute [local instance] integerGradedAlgebra
 
 /-- A monomial ideal is homogeneous for the integer path-length grading. -/
-theorem IsMonomialIdeal.isHomogeneous (h : IsMonomialIdeal I) :
+theorem IsMonomialIdeal.isHomogeneous_integerGrade (h : IsMonomialIdeal I) :
     I.IsHomogeneous (integerGrade k Q) := by
   apply h.isHomogeneous_of_isHomogeneousElem_ofPath
   intro p _

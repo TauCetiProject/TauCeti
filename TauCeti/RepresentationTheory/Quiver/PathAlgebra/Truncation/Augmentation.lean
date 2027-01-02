@@ -109,16 +109,17 @@ theorem isIso_rightVertexAugmentation_of_isEmpty (i : Q) [IsEmpty ((s : Q) × (s
   exact Subtype.ext hx
 
 /-- At a source the projective is isomorphic to its augmentation module. -/
-def rightVertexAugmentationModuleIsoOfIsEmpty (i : Q) [IsEmpty ((s : Q) × (s ⟶ i))] :
+def rightProjectiveIsoRightVertexAugmentationModuleOfIsEmpty (i : Q) [IsEmpty ((s : Q) × (s ⟶ i))] :
     P i ≅ rightVertexAugmentationModule k n i :=
   have := isIso_rightVertexAugmentation_of_isEmpty k n i
   asIso (rightVertexAugmentation k n i)
 
 /-- The isomorphism at a source is the vertex augmentation. -/
-@[simp] theorem rightVertexAugmentationModuleIsoOfIsEmpty_hom (i : Q)
+@[simp] theorem rightProjectiveIsoRightVertexAugmentationModuleOfIsEmpty_hom (i : Q)
     [IsEmpty ((s : Q) × (s ⟶ i))] :
-    (rightVertexAugmentationModuleIsoOfIsEmpty k n i).hom = rightVertexAugmentation k n i := by
-  rw [rightVertexAugmentationModuleIsoOfIsEmpty, asIso_hom]
+    (rightProjectiveIsoRightVertexAugmentationModuleOfIsEmpty k n i).hom =
+      rightVertexAugmentation k n i := by
+  rw [rightProjectiveIsoRightVertexAugmentationModuleOfIsEmpty, asIso_hom]
 
 /-- The unique incoming arrow presents the augmentation module at its target. -/
 theorem exact_arrowMap_rightVertexAugmentation {i j : Q} (a : i ⟶ j)
@@ -136,11 +137,11 @@ theorem exact_arrowMap_rightVertexAugmentation {i j : Q} (a : i ⟶ j)
     apply Subtype.ext
     apply unop_injective
     rw [map_smul, Submodule.coe_smul, smul_eq_mul, unop_mul,
-      val_unop_arrowMap_hom_vertexGenerator]
+      unop_val_arrowMap_hom_vertexGenerator]
     simpa only [unop_mul, unop_op] using congrArg unop hz
   · rintro ⟨y, rfl⟩
     refine ⟨y.val, unop_injective ?_⟩
-    rw [unop_mul, unop_op, val_unop_arrowMap_hom_apply]
+    rw [unop_mul, unop_op, unop_val_arrowMap_hom_apply]
 
 variable (Q) in
 /-- The category of graded right modules over the truncation by the `n`th arrow-ideal power. -/
@@ -166,7 +167,7 @@ theorem arrowMap_comp_rightVertexAugmentation :
   rw [GradedModuleCat.hom_comp, GradedModuleCat.hom_zero]
   ext x
   rw [LinearMap.comp_apply, LinearMap.zero_apply, rightVertexAugmentation_hom_apply_eq_zero_iff,
-    ← op_unop ((arrowMap k n b).hom x).val, val_unop_arrowMap_hom_apply, op_mul]
+    ← op_unop ((arrowMap k n b).hom x).val, unop_val_arrowMap_hom_apply, op_mul]
   exact Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨⟨j, b⟩, rfl⟩)
 
 local notation "ι" => Limits.image.ι (arrowMap k n b)

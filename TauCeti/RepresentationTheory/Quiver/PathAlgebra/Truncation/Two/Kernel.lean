@@ -27,11 +27,11 @@ variable (k : Type w) [CommRing k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
 
 local notation "B" => arrowIdealQuotientBasis k Q 2
 local notation "P" => rightProjective k 2
-local notation "idx" => vertexIndex (Nat.zero_lt_succ 1)
+local notation "vertexIndex₂" => vertexIndex (Nat.zero_lt_succ 1)
 
 -- Once the stationary coefficient vanishes, only arrows into j survive the projection.
 private theorem op_vertexClass_mul_mem_span (j : Q) (z : algebra k Q 2)
-    (hz : (B).repr z (idx j) = 0) :
+    (hz : (B).repr z (vertexIndex₂ j) = 0) :
     op (vertexClass k 2 j * z) ∈
       Ideal.span (Set.range fun a : (i : Q) × (i ⟶ j) => op (arrowClass k 2 a.2)) := by
   classical
@@ -76,10 +76,10 @@ theorem arrowMap_hom_apply_eq_zero_iff {j l : Q} (b : j ⟶ l) (x : P j) :
   rw [rightVertexAugmentation_hom_apply_eq_zero_iff]
   constructor
   · intro hx
-    have hz := (Truncation.arrowMap_hom_apply_eq_zero_iff k 2 b x).mp hx (idx j)
+    have hz := (Truncation.arrowMap_hom_apply_eq_zero_iff k 2 b x).mp hx (vertexIndex₂ j)
       (by simpa only [Quiver.Path.length_nil, zero_add] using (show 1 < 2 by decide))
     have h := op_vertexClass_mul_mem_span k j x.val.unop hz
-    rwa [vertexClass_mul_val_unop, op_unop] at h
+    rwa [vertexClass_mul_unop_val, op_unop] at h
   · intro hx
     have hle : Ideal.span (Set.range fun a : (i : Q) × (i ⟶ j) => op (arrowClass k 2 a.2)) ≤
         LinearMap.ker (LinearMap.mulRight (algebra k Q 2)ᵐᵒᵖ (op (arrowClass k 2 b))) := by
@@ -91,7 +91,7 @@ theorem arrowMap_hom_apply_eq_zero_iff {j l : Q} (b : j ⟶ l) (x : P j) :
     rw [LinearMap.mem_ker, LinearMap.mulRight_apply] at h
     apply Subtype.ext
     apply unop_injective
-    rw [val_unop_arrowMap_hom_apply, Submodule.coe_zero, unop_zero]
+    rw [unop_val_arrowMap_hom_apply, Submodule.coe_zero, unop_zero]
     simpa only [unop_mul, unop_op, unop_zero] using congrArg unop h
 
 /-- If the middle vertex has a unique incoming arrow, its shifted image is the kernel
