@@ -634,20 +634,6 @@ section Naturality
 
 variable {𝔤' : Type*} [LieRing 𝔤'] [LieAlgebra K 𝔤'] [FiniteDimensional K 𝔤'] {h' e' f' : 𝔤'}
 
-/-- If the image of the gauge element of `a` has weight at least `2`, then the image of the normal
-form is the gauge transform of the image of `a` by the exponential of the image of the gauge
-element. -/
-private theorem extendScalars_map_normalForm_eq_expGauge (t : IsSl2Triple h e f)
-    (t' : IsSl2Triple h' e' f') (g : B →ₐ[K] B') (hg : ∀ b, δ' (g b) = g (δ b)) (φ : 𝔤 →ₗ⁅K⁆ 𝔤')
-    {a : B ⊗[K] 𝔤} (hx : ExtendScalars.map g φ (t.normalFormGauge δ a) ∈
-      ((LieFiltration.ofEigenspaceAd K h').layer 2).baseChange B') :
-    ExtendScalars.map g φ (t.normalForm δ a) =
-      (Lie.Derivation.ofDerivation 𝔤' δ').expGauge (ExtendScalars.map g φ (t.normalFormGauge δ a))
-        (ExtendScalars.map g φ a) :=
-  LieHom.map_expGauge _ (Lie.Derivation.ofDerivation_map g hg φ _)
-    (t.isNilpotent_ad_of_mem_baseChange_layer zero_lt_two (t.normalFormGauge_mem_layer_two δ a))
-    (t'.isNilpotent_ad_of_mem_baseChange_layer zero_lt_two hx) a
-
 /-- **Naturality of the gauge element** in the differential algebra and in the Lie algebra. Let
 `g : B → B'` be a map of differential algebras, and let `φ : 𝔤 → 𝔤'` be a homomorphism of Lie
 algebras which carries the `sl₂` triple `(h, e, f)` to the `sl₂` triple `(h', e', f')`. If `a - f`
@@ -670,7 +656,9 @@ theorem extendScalars_map_normalFormGauge (t : IsSl2Triple h e f) (t' : IsSl2Tri
     simpa using congrArg φ (LinearMap.mem_ker.1 hy)
   have hx := ExtendScalars.map_mem_baseChange g hlayer (t.normalFormGauge_mem_layer_two δ a)
   refine t'.eq_normalFormGauge δ' hx ?_
-  rw [← t.extendScalars_map_normalForm_eq_expGauge t' g hg φ hx]
+  rw [← LieHom.map_expGauge _ (Lie.Derivation.ofDerivation_map g hg φ _)
+    (t.isNilpotent_ad_of_mem_baseChange_layer zero_lt_two (t.normalFormGauge_mem_layer_two δ a))
+    (t'.isNilpotent_ad_of_mem_baseChange_layer zero_lt_two hx), ← normalForm_def]
   simpa only [map_sub, ExtendScalars.map_apply_tmul, map_one] using
     ExtendScalars.map_mem_baseChange g hker (t.normalForm_sub_mem_ker_ad_e δ ha)
 
@@ -685,8 +673,11 @@ theorem extendScalars_map_normalForm (t : IsSl2Triple h e f) (t' : IsSl2Triple h
     (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B) :
     ExtendScalars.map g φ (t.normalForm δ a) = t'.normalForm δ' (ExtendScalars.map g φ a) := by
   have hx := t.extendScalars_map_normalFormGauge t' g hg φ hφe hφf ha
-  rw [t.extendScalars_map_normalForm_eq_expGauge t' g hg φ
-    (hx ▸ t'.normalFormGauge_mem_layer_two δ' _), hx, normalForm_def]
+  rw [normalForm_def, normalForm_def, ← hx]
+  exact LieHom.map_expGauge _ (Lie.Derivation.ofDerivation_map g hg φ _)
+    (t.isNilpotent_ad_of_mem_baseChange_layer zero_lt_two (t.normalFormGauge_mem_layer_two δ a))
+    (t'.isNilpotent_ad_of_mem_baseChange_layer zero_lt_two
+      (hx ▸ t'.normalFormGauge_mem_layer_two δ' _)) a
 
 end Naturality
 

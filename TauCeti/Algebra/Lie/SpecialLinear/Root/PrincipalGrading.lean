@@ -234,7 +234,8 @@ theorem _root_.IsSl2Triple.coe_f_apply_succ_ne_zero {e f : sl (Fin (r + 1)) K}
   simp only [specialLinearSimpleRootIndex_def, coe_specialLinearRootIndex] at hx
   obtain ⟨c, hc⟩ := exists_smul_eq_of_finrank_eq_one
     (finrank_rootSpace_eq_one _ (specialLinearRoot_isNonZero _)) hy ⟨x, hx⟩
-  have hcx : c • single k.castSucc k.succ Fin.castSucc_lt_succ.ne 1 = x := congrArg Subtype.val hc
+  have hcx : c • single k.castSucc k.succ Fin.castSucc_lt_succ.ne 1 = x := by
+    simpa [y] using congrArg Subtype.val hc
   -- Compare the entries of `⁅x, f⁆ = αₖ^∨` in position `(k, k)`.
   have hl : (⁅single k.castSucc k.succ Fin.castSucc_lt_succ.ne (1 : K), f⁆ :
       sl (Fin (r + 1)) K).val k.castSucc k.castSucc = f.val k.succ k.castSucc := by

@@ -379,7 +379,7 @@ theorem miura_eq_miura_iff_prod_eq :
   have hinj : Function.Injective (ExtendScalars.map (AlgHom.id K B)
       (φ : sl (Fin (m + 1)) K →ₗ⁅K⁆ sl (Fin (m + 1)) K)) := fun x y h ↦ by
     simp only [LieHom.extendScalars_map_algHomId_eq_baseChange, ← LieHom.coe_baseChange,
-      ← LieEquiv.toLieHom_baseChange] at h
+      ← LieEquiv.toLieHom_baseChange, LieHom.coe_toLinearMap, LieEquiv.coe_toLieHom] at h
     exact (φ.baseChange B).injective h
   have hfix (v : B ⊗[K] specialLinearDiagonalCartan m K) :
       ExtendScalars.map (AlgHom.id K B) (φ : sl (Fin (m + 1)) K →ₗ⁅K⁆ sl (Fin (m + 1)) K)
@@ -387,12 +387,13 @@ theorem miura_eq_miura_iff_prod_eq :
           (specialLinearDiagonalCartan m K).incl.toLinearMap.baseChange B v := by
     have h : (φ : sl (Fin (m + 1)) K →ₗ⁅K⁆ _).toLinearMap ∘ₗ
         (specialLinearDiagonalCartan m K).incl.toLinearMap =
-          (specialLinearDiagonalCartan m K).incl.toLinearMap := LinearMap.ext hφ
+          (specialLinearDiagonalCartan m K).incl.toLinearMap :=
+      LinearMap.ext fun x ↦ by simpa using hφ x
     rw [LieHom.extendScalars_map_algHomId_eq_baseChange, ← LinearMap.comp_apply,
       ← LinearMap.baseChange_comp, h]
   have hmiura (v : B ⊗[K] specialLinearDiagonalCartan m K) :=
-    t.extendScalars_map_miura t' (AlgHom.id K B) (fun _ ↦ rfl) φ rfl rfl
-      (baseChange_incl_mem_ofEigenspaceAd_twoWeylVector_flip_layer_zero _ v) (δ := δ)
+    t.extendScalars_map_miura t' (δ := δ) (δ' := δ) (.id K B) (by simp) φ (by simp) (by simp)
+      (baseChange_incl_mem_ofEigenspaceAd_twoWeylVector_flip_layer_zero _ v)
   simp only [hfix] at hmiura
   rw [← t'.slScalarOperator_miura_eq_prod hφf, ← t'.miura_eq_iff_slScalarOperator_eq_prod hφf δ u'
     (t'.miura_mem_ker_ad_e δ
