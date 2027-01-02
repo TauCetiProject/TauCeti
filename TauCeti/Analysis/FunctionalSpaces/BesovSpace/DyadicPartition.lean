@@ -41,6 +41,8 @@ these sum to `u`. So `B^s_{p,q}` is a retract of `ℓ^q(ℕ, Lᵖ)` through any 
   from the blocks of any dyadic partition.
 * `TauCeti.BesovSpace.weightedDyadicBlocks`: the weighted blocks `(2^{js} ψⱼ(D) u)ⱼ` of a dyadic
   family as a continuous linear map `B^s_{p,q} → ℓ^q(ℕ, Lᵖ)`.
+* `TauCeti.BesovSpace.exists_norm_weightedDyadicBlocks_le`: its norm is bounded uniformly in `p` and
+  `q`.
 * `TauCeti.BesovSpace.exists_norm_weightedDyadicBlocks_le_and_norm_le`: the equivalence of norms.
 * `TauCeti.BesovSpace.exists_norm_weightedDyadicBlocks_apply_le`,
   `TauCeti.BesovSpace.tendsto_norm_weightedDyadicBlocks_of_tendsto` and
@@ -191,6 +193,19 @@ theorem weightedDyadicBlocks_inhomogeneousLittlewoodPaley (u : BesovSpace F φ s
       u.weightedBlocks :=
   (weightedDyadicBlocks_eq_iff _).2 (coe_weightedBlocks_apply' u)
 
+/-- **The blocks of a dyadic family are bounded on Besov spaces**, uniformly in the exponents: there
+is a constant `C`, depending on the dyadic family `ψ`, on `φ` and on `s` but not on
+`1 ≤ p, q ≤ ∞`, such that `‖(2^{js} ψⱼ(D) u)ⱼ‖ ≤ C ‖u‖` for all `u ∈ B^s_{p,q}`. -/
+theorem exists_norm_weightedDyadicBlocks_le (hψ : IsDyadicFamily ψ) (φ : ContDiffBump (0 : E))
+    (s : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (u : BesovSpace F φ s p q),
+      ‖weightedDyadicBlocks hψ u‖ ≤ C * ‖u‖ := by
+  obtain ⟨C, hC0, hC⟩ :=
+    φ.isDyadicPartition_inhomogeneousLittlewoodPaley.exists_lp_eq_smul_and_norm_le (F := F) hψ s
+  refine ⟨C, hC0, fun {p q} _ _ u ↦ ?_⟩
+  obtain ⟨v, hv, hvn⟩ := hC u.weightedBlocks (coe_weightedBlocks_apply' u)
+  rwa [(weightedDyadicBlocks_eq_iff _).2 hv, ← norm_weightedBlocks]
+
 /-- **Every smooth dyadic partition defines the Besov norm.** There is a constant `C`, depending on
 the dyadic partition `ψ`, on `φ` and on `s` but not on `1 ≤ p, q ≤ ∞`, such that
 `‖(2^{js} ψⱼ(D) u)ⱼ‖ ≤ C ‖u‖` and `‖u‖ ≤ C ‖(2^{js} ψⱼ(D) u)ⱼ‖` for all `u ∈ B^s_{p,q}`, where the
@@ -200,20 +215,16 @@ theorem exists_norm_weightedDyadicBlocks_le_and_norm_le (hψ : IsDyadicPartition
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (u : BesovSpace F φ s p q),
       ‖weightedDyadicBlocks hψ.toIsDyadicFamily u‖ ≤ C * ‖u‖ ∧
         ‖u‖ ≤ C * ‖weightedDyadicBlocks hψ.toIsDyadicFamily u‖ := by
-  obtain ⟨C₁, h₁, hC₁⟩ :=
-    φ.isDyadicPartition_inhomogeneousLittlewoodPaley.exists_lp_eq_smul_and_norm_le (F := F)
-      hψ.toIsDyadicFamily s
+  obtain ⟨C₁, h₁, hC₁⟩ := exists_norm_weightedDyadicBlocks_le (F := F) hψ.toIsDyadicFamily φ s
   obtain ⟨C₂, -, hC₂⟩ := hψ.exists_lp_eq_smul_and_norm_le (F := F)
     φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily s
-  refine ⟨max C₁ C₂, le_max_of_le_left h₁, fun {p q} _ _ u ↦ ⟨?_, ?_⟩⟩
-  · obtain ⟨v, hv, hvn⟩ := hC₁ u.weightedBlocks (coe_weightedBlocks_apply' u)
-    rw [(weightedDyadicBlocks_eq_iff _).2 hv, ← norm_weightedBlocks]
-    exact hvn.trans (by gcongr; exact le_max_left _ _)
-  · obtain ⟨v, hv, hvn⟩ :=
-      hC₂ (weightedDyadicBlocks hψ.toIsDyadicFamily u) (coe_weightedDyadicBlocks_apply _ u)
-    rw [← norm_weightedBlocks, ← weightedDyadicBlocks_inhomogeneousLittlewoodPaley,
-      (weightedDyadicBlocks_eq_iff _).2 hv]
-    exact hvn.trans (by gcongr; exact le_max_right _ _)
+  refine ⟨max C₁ C₂, le_max_of_le_left h₁, fun {p q} _ _ u ↦
+    ⟨(hC₁ u).trans (by gcongr; exact le_max_left _ _), ?_⟩⟩
+  obtain ⟨v, hv, hvn⟩ :=
+    hC₂ (weightedDyadicBlocks hψ.toIsDyadicFamily u) (coe_weightedDyadicBlocks_apply _ u)
+  rw [← norm_weightedBlocks, ← weightedDyadicBlocks_inhomogeneousLittlewoodPaley,
+    (weightedDyadicBlocks_eq_iff _).2 hv]
+  exact hvn.trans (by gcongr; exact le_max_right _ _)
 
 /-- **The blocks of a dyadic partition control those of a dyadic family, entry by entry.** The norm
 of the `j`-th weighted block of `u ∈ B^s_{p,q}` for `ψ'` is at most a constant times the sum of the

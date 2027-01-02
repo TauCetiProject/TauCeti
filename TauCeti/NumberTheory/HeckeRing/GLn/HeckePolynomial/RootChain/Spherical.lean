@@ -72,7 +72,7 @@ theorem map_eigenvalue_mul_eq_of_doubleCosetOperator {d : Fin (N + 1)} {t_d t_re
         integralGL R K (Fin N)).relIndex (integralGL R K (Fin N)) := by
     rw [minusculeDiag_def]
     exact relIndex_conjAct_inv_integralGL_eq _
-  have hadj := ρ.sesqForm_doubleCosetOperator_left_eq_right_inv hB hdeg hx hx
+  have hadj := Representation.pairing_doubleCosetOperator_left_eq_right_inv hB hdeg hx hx
   rw [ρ.doubleCosetOperator_inv_minusculeDiag_apply ϖ d hx,
     show N - (d : ℕ) = (d.rev : ℕ) by simp [Fin.val_rev], hd, hrev,
     ← hB (minusculeDiag ϖ N N) x, ρ.self_inv_apply] at hadj
