@@ -20,6 +20,7 @@ import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.ODE.Gronwall
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
+import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Moments.Variance
 
@@ -79,6 +80,8 @@ semigroup of a Markov kernel is the identity.
 * `ProbabilityTheory.Kernel.IsReversible.sum_measureReal_mul_heatSemigroup_div_sub_one_sq_eq`: for
   a reversible measure, the chi-squared distance from a row of `H_t` to `π` as a variance.
 * `ProbabilityTheory.Kernel.heatSemigroup_const`: the heat semigroup of the redrawing chain.
+* `ProbabilityTheory.Kernel.sum_abs_heatSemigroup_const_sub_div_two`: the redrawing chain started
+  at `x` is at total variation distance `e^(-t) (1 - π {x})` from `π`.
 
 ## References
 
@@ -375,5 +378,23 @@ theorem heatSemigroup_const [MeasurableSingletonClass S] (π : Measure S) [IsPro
   have he : Real.exp (-t) * Real.exp t = 1 := by rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
   rw [heatSemigroup_eq_smul_exp, hP, hexp]
   linear_combination (norm := module) he • π.stationaryMatrix
+
+/-- The continuous-time chain that redraws from a probability measure `π`, started at `x`, is at
+total variation distance `½ Σ_y |H_t(x, y) - π {y}| = e^(-t) (1 - π {x})` from `π` at every time
+`t`. -/
+theorem sum_abs_heatSemigroup_const_sub_div_two [MeasurableSingletonClass S] (π : Measure S)
+    [IsProbabilityMeasure π] (x : S) (t : ℝ) :
+    (∑ y, |(Kernel.const S π).heatSemigroup t x y - π.real {y}|) / 2 =
+      Real.exp (-t) * (1 - π.real {x}) := by
+  have h (y : S) : |(Kernel.const S π).heatSemigroup t x y - π.real {y}| =
+      Real.exp (-t) * |(Measure.dirac x).real {y} - π.real {y}| := by
+    have hsub : (Kernel.const S π).heatSemigroup t x y - π.real {y} =
+        Real.exp (-t) * ((Measure.dirac x).real {y} - π.real {y}) := by
+      rw [heatSemigroup_const, Measure.dirac_real_apply]
+      by_cases hxy : x = y <;> simp [hxy, Measure.stationaryMatrix_apply] <;> ring
+    rw [hsub, abs_mul, Real.abs_exp]
+  rw [Finset.sum_congr rfl fun y _ => h y, ← Finset.mul_sum, ← tsum_fintype (L := .unconditional _),
+    ← tvDist_eq_tsum_abs_singleton, tvDist_dirac_left]
+  ring
 
 end ProbabilityTheory.Kernel

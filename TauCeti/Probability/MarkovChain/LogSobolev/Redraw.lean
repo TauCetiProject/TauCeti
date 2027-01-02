@@ -32,6 +32,8 @@ arbitrary kernel with respect to `π`.
   at most the mass of every state of positive mass, then `c(p) Ent_π(f²) ≤ Var_π(f)`.
 * `ProbabilityTheory.Kernel.twoPointConstant_mul_spectralGap_le`: `c(π_min) γ ≤ α` for every kernel;
   `twoPointConstant_mul_spectralGap_le_of_forall_le` is `c(p) γ ≤ α` for `p` as above.
+* `ProbabilityTheory.Kernel.logSobolevConstant_bool_eq_twoPointConstant_mul_spectralGap`:
+  `α = c(π_min) γ` for every kernel on two states.
 * `ProbabilityTheory.Kernel.logSobolevConstant_const`: for a positive law the constant of the
   redrawing chain is `c(π_min)`; `logSobolevConstant_const_of_forall_le` allows states of mass zero.
 
@@ -247,6 +249,20 @@ theorem twoPointConstant_mul_spectralGap_le :
   κ.twoPointConstant_mul_spectralGap_le_of_forall_le π (Real.iInf_nonneg fun _ ↦ measureReal_nonneg)
     fun x _ ↦ ciInf_le (finite_range _).bddBelow x
 
+/-- On two states the comparison `c(π_min) γ ≤ α` of
+`ProbabilityTheory.Kernel.twoPointConstant_mul_spectralGap_le` is an equality, for every kernel and
+every probability measure. -/
+theorem logSobolevConstant_bool_eq_twoPointConstant_mul_spectralGap (κ : Kernel Bool Bool)
+    (π : Measure Bool) [IsProbabilityMeasure π] :
+    κ.logSobolevConstant π = Real.twoPointConstant (⨅ x, π.real {x}) * κ.spectralGap π := by
+  have hc : Real.twoPointConstant (⨅ x, π.real {x}) = Real.twoPointConstant (π.real {false}) := by
+    obtain ⟨x, hx⟩ := exists_eq_ciInf_of_finite (f := fun x ↦ π.real {x})
+    rw [← hx]
+    cases x
+    · rfl
+    · rw [probReal_singleton_true_eq_one_sub, Real.twoPointConstant_one_sub]
+  rw [hc, spectralGap_bool, logSobolevConstant_bool, mul_comm, mul_assoc 2]
+
 /-- For every state `x` of positive mass, the logarithmic Sobolev constant of the chain that redraws
 from the probability measure `π` is at most the two-point constant of `π {x}`. -/
 theorem logSobolevConstant_const_le {x : S} (hx : π.real {x} ≠ 0) :
@@ -300,16 +316,5 @@ theorem logSobolevConstant_const (hπ : ∀ x, 0 < π.real {x}) :
   rw [← hx]
   exact logSobolevConstant_const_of_forall_le π (hπ x).ne' fun y _ ↦
     hx.trans_le (ciInf_le (finite_range _).bddBelow y)
-
-/-- For the uniform law on three points, `α = c(1/3) = 1 / (3 log 2)` and `γ = 1`. -/
-example (π : Measure (Fin 3)) [IsProbabilityMeasure π] (hπ : ∀ x, π.real {x} = 1 / 3) :
-    (Kernel.const (Fin 3) π).logSobolevConstant π = 1 / (3 * Real.log 2) ∧
-      (Kernel.const (Fin 3) π).spectralGap π = 1 := by
-  refine ⟨?_, spectralGap_const π fun x ↦ by norm_num [hπ x]⟩
-  rw [logSobolevConstant_const π fun x ↦ by norm_num [hπ x]]
-  simp only [hπ, ciInf_const]
-  rw [Real.twoPointConstant_of_ne (by norm_num), show (1 - 1 / 3) / (1 / 3) = (2 : ℝ) by norm_num]
-  field_simp
-  norm_num
 
 end ProbabilityTheory.Kernel
