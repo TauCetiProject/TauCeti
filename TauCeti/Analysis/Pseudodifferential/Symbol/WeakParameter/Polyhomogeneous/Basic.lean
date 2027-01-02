@@ -33,6 +33,7 @@ The terms are required to be quasi-homogeneous above one radius common to all of
 ## Main declarations
 
 * `TauCeti.WeakParameterSymbol.IsPolyhomogeneous a μ`: `a` is weakly polyhomogeneous of degree `μ`.
+* `TauCeti.WeakParameterSymbol.polyhomogeneousSubmodule`: the space of these symbols.
 * `TauCeti.WeakParameterSymbol.IsAsymptoticSum.isPolyhomogeneous`: asymptotic sums of
   quasi-homogeneous symbols are weakly polyhomogeneous.
 * `TauCeti.WeakParameterSymbol.IsAsymptoticSum.isPolyhomogeneous_of_forall_isAsymptoticSum`: it is
@@ -143,11 +144,38 @@ theorem IsPolyhomogeneous.sum {ι : Type*} {s : Finset ι} {f : ι → WeakParam
   Finset.sum_induction f (fun a ↦ a.IsPolyhomogeneous μ) (fun _ _ ha hb ↦ ha.add hb)
     isPolyhomogeneous_zero hf
 
+variable (n R V W d m μ) in
+/-- The space of the weakly parameter-dependent symbols of frequency order `m` and anisotropy `d`
+which are weakly polyhomogeneous of degree `μ`. -/
+def polyhomogeneousSubmodule : Submodule ℂ (WeakParameterSymbol n R V W d m) where
+  carrier := {a | a.IsPolyhomogeneous μ}
+  zero_mem' := isPolyhomogeneous_zero
+  add_mem' ha hb := ha.add hb
+  smul_mem' z _ ha := ha.smul z
+
+@[simp]
+theorem mem_polyhomogeneousSubmodule_iff {a : WeakParameterSymbol n R V W d m} :
+    a ∈ polyhomogeneousSubmodule n R V W d m μ ↔ a.IsPolyhomogeneous μ :=
+  Iff.rfl
+
 /-- Raising the frequency order keeps weak polyhomogeneity and its degree. -/
 theorem IsPolyhomogeneous.inclusion {a : WeakParameterSymbol n R V W d m}
     (ha : a.IsPolyhomogeneous μ) (h : m ≤ m') : (inclusion h le_rfl a).IsPolyhomogeneous μ := by
   obtain ⟨ρ, t, ht, hat⟩ := ha
   exact hat.isPolyhomogeneous (fun k ↦ by linarith) ht (by simp)
+
+/-- Restricting the parameters to a smaller open set keeps weak polyhomogeneity and its degree. -/
+theorem IsPolyhomogeneous.restrict {R' : TopologicalSpace.Opens ℂ}
+    {a : WeakParameterSymbol n R V W d m} (ha : a.IsPolyhomogeneous μ) (h : R' ≤ R) :
+    (WeakParameterSymbol.restrict h a).IsPolyhomogeneous μ := by
+  obtain ⟨ρ, t, ht, hat⟩ := ha
+  refine ⟨ρ, fun k ↦ WeakParameterSymbol.restrict h (t k), fun k ↦ (ht k).restrict h,
+    isAsymptoticSum_iff.2 fun N ↦ ?_⟩
+  obtain ⟨c, hc⟩ := isAsymptoticSum_iff.1 hat N
+  refine ⟨WeakParameterSymbol.restrict h c, funext fun p ↦ funext fun r ↦ ?_⟩
+  by_cases hr : r ∈ R'
+  · simpa [hr] using congrFun (congrFun hc p) r
+  · simp [coefficient_of_notMem _ p r hr]
 
 /-- **Weak polyhomogeneity is a property of the symbol modulo symbols of order `-∞`.** If `b - a` is
 a weakly parameter-dependent symbol of every order and `a` is weakly polyhomogeneous, then so is

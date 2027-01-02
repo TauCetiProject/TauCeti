@@ -61,6 +61,7 @@ operator makes sense for symbols without compact spatial support
   pass to the chart quantization.
 * `TauCeti.patchedSymbolQuantization_add`, `TauCeti.patchedSymbolQuantization_smul`,
   `TauCeti.patchedSymbolQuantization_zero`: the patched quantization is linear in the symbols.
+* `TauCeti.patchedSymbolQuantization_congr`: it only depends on the coefficients of the symbols.
 -/
 
 public section
@@ -129,6 +130,16 @@ theorem patchedSymbolQuantization_apply {ι : Type*} [Fintype ι]
         (quantizeSchwartzValue (T i).coefficient ((e i).cutoffPushforwardSchwartz (he i) (φ i) u))
         (Symbol.contDiff_quantizeSchwartzValue _ _)) :=
   (rfl)
+
+/-- The patched quantization only depends on the coefficients of the symbols, and not on the orders
+in which they are considered. -/
+theorem patchedSymbolQuantization_congr {ι : Type*} [Fintype ι]
+    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (φ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) {m m' : ℝ} {T : ι → Symbol n ℂ ℂ m}
+    {T' : ι → Symbol n ℂ ℂ m'} (h : ∀ i, (T i).coefficient = (T' i).coefficient) :
+    patchedSymbolQuantization he φ θ T = patchedSymbolQuantization he φ θ T' :=
+  LinearMap.ext fun u ↦ by simp only [patchedSymbolQuantization_apply, h]
 
 /-- The patched quantization is additive in the symbols. -/
 @[simp]

@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.ChartQuantization.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.WeakParameter.Basic
-import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.CoordinateChange
-import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Restrict
+public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Polyhomogeneous.Basic
+import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Polyhomogeneous.Invariance
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 
 /-!
@@ -47,6 +47,9 @@ and the second has every frequency order by the first condition.
 
 ## Main results
 
+* `exists_quantizeSchwartzValue_eq_complexChartCompression_patchedSymbolQuantization` in the
+  namespace `TauCeti`: the symbols of the chart compressions of a patched quantization, which are
+  weakly polyhomogeneous if the given symbols are.
 * `TauCeti.patchedSymbolQuantization_mem_weakParameterPseudodifferentialOperators`: quantizations in
   finitely many charts of weakly parameter-dependent symbols are weakly parametric
   pseudodifferential operators.
@@ -83,13 +86,14 @@ variable {e : OpenPartialHomeomorph M (CoordinateSpace n)}
 
 /-- The compression to a chart `e'` of the local quantization
 `u ↦ (θ · Op(A(r)) (φ · (u ∘ e⁻¹))) ∘ e` of a weakly parameter-dependent symbol `A` is the
-quantization of the change of coordinates of `A` by the transition map `e ∘ e'⁻¹`. -/
+quantization of the change of coordinates of `A` by the transition map `e ∘ e'⁻¹`, which is weakly
+polyhomogeneous if `A` is. -/
 private theorem exists_quantizeSchwartzValue_eq_smul_complexCutoffPullback
     {e' : OpenPartialHomeomorph M (CoordinateSpace n)}
     (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     (φ θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (φ' ψ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ))
     (A : WeakParameterSymbol n R ℂ ℂ d m) :
-    ∃ b : WeakParameterSymbol n R ℂ ℂ d m,
+    ∃ b : WeakParameterSymbol n R ℂ ℂ d m, (∀ μ, A.IsPolyhomogeneous μ → b.IsPolyhomogeneous μ) ∧
       ∀ (r : R) (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n),
         quantizeSchwartzValue (b.toSymbol r.property).coefficient u x =
           φ' x • e.complexCutoffPullback he θ (ContMDiffMap.ofContDiff
@@ -104,7 +108,7 @@ private theorem exists_quantizeSchwartzValue_eq_smul_complexCutoffPullback
   obtain ⟨hΦ, hΦc, hΦs⟩ := OpenPartialHomeomorph.overlapCutoff_spec he he' φ' θ
   obtain ⟨hΨ, hΨc, hΨs⟩ := OpenPartialHomeomorph.overlapCutoff_spec he he' ψ' φ
   refine ⟨WeakParameterSymbol.coordinateChange hκ hκ' ⟨_, hΦ, hΦc, hΦs⟩ ⟨_, hΨ, hΨc, hΨs⟩ A,
-    fun r u x ↦ ?_⟩
+    fun μ hA ↦ hA.coordinateChange hκ hκ' _ _, fun r u x ↦ ?_⟩
   -- On the overlap the input of `Op(A(r))`, read through `κ`, is `ψ' · (φ ∘ κ) · u`, and off the
   -- overlap it vanishes.
   rw [← WeakParameterSymbol.eval_eq_toSymbol _ r.property,
@@ -157,6 +161,33 @@ theorem isUniformlyProperlySupported_patchedSymbolQuantization {κ : Type*}
         h0, quantizeSchwartzValue_zero_right, smul_zero]
     · exact (e i).complexCutoffPullback_apply_of_notMem (he i) _ _ hx
 
+/-- **The symbols of a patched quantization.** Let `Aᵢ` be weakly parameter-dependent symbols of
+frequency order `m` and anisotropy `d` on open sets `Rᵢ ⊇ R`, for finitely many charts `eᵢ` with
+cutoffs `φᵢ` and `θᵢ`. The compressions to a chart `e'` of the maximal atlas of the patched
+quantizations `u ↦ ∑ᵢ (θᵢ · Op(Aᵢ(r)) (φᵢ · (u ∘ eᵢ⁻¹))) ∘ eᵢ`, `r ∈ R`, are the quantizations of a
+weakly parameter-dependent symbol of the same orders. It can be chosen to be weakly polyhomogeneous
+of every degree `μ` of which all the `Aᵢ` are. -/
+theorem exists_quantizeSchwartzValue_eq_complexChartCompression_patchedSymbolQuantization
+    {R' : ι → Opens ℂ} (hR : ∀ i, R ≤ R' i) (A : ∀ i, WeakParameterSymbol n (R' i) ℂ ℂ d m)
+    {e' : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (φ' ψ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)) :
+    ∃ b : WeakParameterSymbol n R ℂ ℂ d m,
+      (∀ μ, (∀ i, (A i).IsPolyhomogeneous μ) → b.IsPolyhomogeneous μ) ∧
+      ∀ (r : R) (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n),
+        quantizeSchwartzValue (b.toSymbol r.property).coefficient u x =
+          e'.complexChartCompression he' φ' ψ'
+            (patchedSymbolQuantization he φ θ fun i ↦ (A i).toSymbol (hR i r.property))
+            (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x := by
+  choose b hbμ hb using fun i ↦ exists_quantizeSchwartzValue_eq_smul_complexCutoffPullback (he i)
+    he' (φ i) (θ i) φ' ψ' ((A i).restrict (hR i))
+  refine ⟨∑ i, b i, fun μ hA ↦ .sum fun i _ ↦ hbμ i μ ((hA i).restrict (hR i)), fun r u x ↦ ?_⟩
+  rw [WeakParameterSymbol.toSymbol_sum, Symbol.quantizeSchwartzValue_sum_left,
+    OpenPartialHomeomorph.complexChartCompression_apply, patchedSymbolQuantization_apply,
+    ContMDiffMap.coe_sum, Finset.sum_apply, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp only [hb, WeakParameterSymbol.toSymbol_restrict]
+
 /-- **Quantizations in charts are weakly parametric pseudodifferential operators.** Let `Aᵢ` be
 weakly parameter-dependent symbols of frequency order `m` and anisotropy `d` on open sets `Rᵢ`, for
 finitely many charts `eᵢ` with cutoffs `φᵢ` and `θᵢ`. On every open set `R` of parameters contained
@@ -166,17 +197,11 @@ of frequency order `m` and anisotropy `d`. -/
 theorem patchedSymbolQuantization_mem_weakParameterPseudodifferentialOperators
     {R' : ι → Opens ℂ} (hR : ∀ i, R ≤ R' i) (A : ∀ i, WeakParameterSymbol n (R' i) ℂ ℂ d m) :
     (fun r : R ↦ patchedSymbolQuantization he φ θ fun i ↦ (A i).toSymbol (hR i r.property)) ∈
-      weakParameterPseudodifferentialOperators R d m := by
-  refine mem_weakParameterPseudodifferentialOperators_iff.2
-    ⟨isUniformlyProperlySupported_patchedSymbolQuantization he φ θ _, fun e' he' φ' ψ' ↦ ?_⟩
-  choose b hb using fun i ↦ exists_quantizeSchwartzValue_eq_smul_complexCutoffPullback (he i) he'
-    (φ i) (θ i) φ' ψ' ((A i).restrict (hR i))
-  refine ⟨∑ i, b i, fun r u x ↦ ?_⟩
-  rw [WeakParameterSymbol.toSymbol_sum, Symbol.quantizeSchwartzValue_sum_left,
-    OpenPartialHomeomorph.complexChartCompression_apply, patchedSymbolQuantization_apply,
-    ContMDiffMap.coe_sum, Finset.sum_apply, Finset.smul_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [hb, WeakParameterSymbol.toSymbol_restrict]
+      weakParameterPseudodifferentialOperators R d m :=
+  mem_weakParameterPseudodifferentialOperators_iff.2
+    ⟨isUniformlyProperlySupported_patchedSymbolQuantization he φ θ _, fun _ he' φ' ψ' ↦
+      (exists_quantizeSchwartzValue_eq_complexChartCompression_patchedSymbolQuantization he φ θ hR A
+        he' φ' ψ').imp fun _ hb ↦ hb.2⟩
 
 end Patched
 

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.Elliptic.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.WeakParameter.Basic
 public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 public import TauCeti.Geometry.Manifold.Sobolev.Completion
+import TauCeti.Algebra.Ring.Basic
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.Pseudodifferential.Manifold.Elliptic.Estimate
 import TauCeti.Analysis.Pseudodifferential.Manifold.Positivity
@@ -319,10 +320,8 @@ private theorem mem_weakParameterPseudodifferentialOperators_of_eq_smul {δ m c 
   obtain ⟨D, hD⟩ := hE (t - ⌈t + s⌉₊)
   refine ⟨_, hw G hG hrG, C * |D|, fun r u ↦ ?_⟩
   have h : A 0 r u - (w r • G r) u = -A 0 r (G r u - (r : ℂ) • P (G r u) - u) := by
-    have h1 : Q r (G r u - (r : ℂ) • P (G r u)) = G r u := by
-      simpa only [mul_apply_eq_comp, LinearMap.sub_apply, LinearMap.smul_apply,
-        one_apply_eq_self] using congr($(hl r r.property) (G r u))
-    simp only [hA, LinearMap.smul_apply, map_sub _ _ u, h1, neg_sub]
+    simpa [hA, one_sub_mul, smul_sub] using
+      congr(w r • $(sub_eq_neg_mul_mul_sub_one_of_mul_eq_one (hl r r.property) (G r)) u)
   rw [h, map_neg, norm_neg, mul_assoc]
   refine (hC r r.property _).trans (mul_le_mul_of_nonneg_left ?_ hC0)
   have h2 := hD r u
@@ -356,9 +355,8 @@ private theorem isClassicalElliptic_and_uniformBdd_of_pos
     IsClassicalElliptic d P ∧ P ∈ classicalPseudodifferentialOperators d ∧
       UniformBdd R he ψ fun _ ↦ P := by
   have := compactSpace_of_forall_sum_cutoffPullback_eq_one he ψ hψ
-  have hPe : IsClassicalElliptic d P :=
-    isClassicalElliptic_iff.2 fun x ↦ isClassicalEllipticAt_iff.2 fun ξ hξ ↦ (hpos x ξ hξ).ne'
-  have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
+  have hPe := isClassicalElliptic_of_pos hpos
+  have hP := hPe.mem_of_compactSpace
   exact ⟨hPe, hP, uniformBdd_const_of_mem hψ hP⟩
 
 omit hψ [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] in
