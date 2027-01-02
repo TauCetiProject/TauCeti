@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 
 /-!
 # The gamma contribution to the first Riesz explicit formula
@@ -81,16 +82,28 @@ theorem summable_rieszGammaCorrection {a d y : ℝ} (ha : 0 < a) (hd : 0 < d) (h
     (((summable_gammaWeight ha hd).abs.mul_right (y ^ (-a))).of_norm_bounded
       (norm_gammaTerm_le (a := a) hd.le hy))
 
-/-- The gamma correction decays at least as fast as `y ^ (-a)` on `[1, ∞)`. -/
-theorem exists_norm_rieszGammaCorrection_le {a d : ℝ} (ha : 0 < a) (hd : 0 < d) :
-    ∃ C : ℝ, ∀ y ≥ 1, ‖rieszGammaCorrection a d y‖ ≤ C * y ^ (-a) := by
-  refine ⟨∑' n, |gammaWeight a d n|, fun y hy ↦ ?_⟩
+/-- The absolute sum at one is the norm of the correction there, since every
+pole contributes a negative real number. This gives the optimal uniform
+coefficient for decay on the closed ray starting at one. -/
+theorem norm_rieszGammaCorrection_le {a d y : ℝ} (ha : 0 < a) (hd : 0 < d) (hy : 1 ≤ y) :
+    ‖rieszGammaCorrection a d y‖ ≤ ‖rieszGammaCorrection a d 1‖ * y ^ (-a) := by
+  have he : rieszGammaCorrection a d 1 = -((∑' n, |gammaWeight a d n| : ℝ) : ℂ) := by
+    rw [rieszGammaCorrection_def, Complex.ofReal_tsum, ← tsum_neg]
+    refine tsum_congr fun n ↦ ?_
+    rw [abs_of_nonneg (by unfold gammaWeight; positivity : 0 ≤ gammaWeight a d n)]
+    simp [gammaWeight, neg_div]
+  rw [he, norm_neg, norm_real, Real.norm_eq_abs, abs_of_nonneg (tsum_nonneg fun _ ↦ abs_nonneg _)]
   rw [rieszGammaCorrection_def, ← tsum_mul_right]
   apply (norm_tsum_le_tsum_norm (summable_rieszGammaCorrection ha hd hy).norm).trans
   refine Summable.tsum_le_tsum ?_ (summable_rieszGammaCorrection ha hd hy).norm
     ((summable_gammaWeight ha hd).abs.mul_right _)
   intro n
   simpa [gammaWeight, div_eq_mul_inv, mul_comm] using norm_gammaTerm_le (a := a) hd.le hy n
+
+/-- The gamma correction decays at least as fast as `y ^ (-a)` on `[1, ∞)`. -/
+theorem exists_norm_rieszGammaCorrection_le {a d : ℝ} (ha : 0 < a) (hd : 0 < d) :
+    ∃ C : ℝ, ∀ y ≥ 1, ‖rieszGammaCorrection a d y‖ ≤ C * y ^ (-a) := by
+  exact ⟨‖rieszGammaCorrection a d 1‖, fun _ hy ↦ norm_rieszGammaCorrection_le ha hd hy⟩
 
 /-- The gamma correction is continuous up to the endpoint `y = 1`. -/
 theorem continuousOn_rieszGammaCorrection {a d : ℝ} (ha : 0 < a) (hd : 0 < d) :
@@ -250,5 +263,71 @@ theorem mul_integral_rieszGammaCorrection_eq_logDeriv_Gammaℂ {a : ℝ} {s : �
     mul_integral_rieszGammaCorrection ha zero_lt_one hs]
   simp only [ofReal_one, div_one]
   ring
+
+open Real in
+private theorem hasSum_even_pole_correction {u : ℝ} (hu : u ≠ 0) (h : |u| < 1) :
+    HasSum (fun n : ℕ ↦ -(u ^ (2 * (n + 1))) / ((2 + 2 * n) * (2 + 2 * n + 1)))
+      (((Real.log (1 + u) - Real.log (1 - u)) / u + Real.log (1 - u ^ 2)) / 2 - 1) := by
+  have hodd := (hasSum_nat_add_iff' 1).mpr
+    (Real.hasSum_log_sub_log_of_abs_lt_one h)
+  have heven := Real.hasSum_pow_div_log_of_abs_lt_one
+    (by rw [abs_pow]; exact pow_lt_one₀ (abs_nonneg _) h (by decide : 2 ≠ 0))
+  simp only [Finset.sum_range_one, Nat.cast_zero, mul_zero, zero_add, one_div, inv_one, mul_one,
+    pow_one] at hodd
+  convert ((hodd.div_const u).sub heven).div_const 2 using 1
+  · ext n
+    rw [pow_succ u (2 * (n + 1)), ← pow_mul]
+    push_cast
+    field_simp
+    ring
+  · field_simp
+    ring
+
+private theorem rieszGammaCorrection_two_of_one_lt {y : ℝ} (hy : 1 < y) :
+    rieszGammaCorrection 2 2 y =
+      ((((y + 1) * Real.log (y + 1) - (y - 1) * Real.log (y - 1)) / 2 -
+        Real.log y - 1 : ℝ) : ℂ) := by
+  have hy₀ := zero_lt_one.trans hy
+  have h := hasSum_even_pole_correction (inv_pos.mpr hy₀).ne'
+    ((abs_of_pos (inv_pos.mpr hy₀)).trans_lt (inv_lt_one_of_one_lt₀ hy))
+  have hlog : Real.log (1 - y⁻¹ ^ 2) =
+      Real.log (1 + y⁻¹) + Real.log (1 - y⁻¹) := by
+    rw [← Real.log_mul (by positivity) (sub_pos.mpr (inv_lt_one_of_one_lt₀ hy)).ne']
+    congr 1
+    ring
+  rw [hlog, show 1 + y⁻¹ = (y + 1) / y by field_simp,
+    show 1 - y⁻¹ = (y - 1) / y by field_simp,
+    Real.log_div (by positivity) hy₀.ne', Real.log_div (sub_pos.mpr hy).ne' hy₀.ne'] at h
+  rw [rieszGammaCorrection_def]
+  refine (tsum_congr ?_).trans ((Complex.hasSum_ofReal.mpr h).tsum_eq.trans ?_)
+  · intro n
+    have hp : (↑(2 + 2 * (n : ℝ)) : ℂ) = ↑(2 * (n + 1) : ℕ) := by
+      push_cast
+      ring
+    rw [hp, cpow_neg, cpow_natCast]
+    push_cast
+    rw [inv_pow]
+    ring
+  · congr 1
+    rw [div_inv_eq_mul]
+    ring
+
+/-- The contribution of the negative even poles in the Riemann zeta
+explicit formula. Continuity at one gives the value at the singular endpoint. -/
+theorem rieszGammaCorrection_two {y : ℝ} (hy : 1 ≤ y) :
+    rieszGammaCorrection 2 2 y =
+      ((((y + 1) * Real.log (y + 1) - (y - 1) * Real.log (y - 1)) / 2 -
+        Real.log y - 1 : ℝ) : ℂ) := by
+  have h : EqOn (rieszGammaCorrection 2 2) (fun t : ℝ ↦
+      ((((t + 1) * Real.log (t + 1) - (t - 1) * Real.log (t - 1)) / 2 -
+        Real.log t - 1 : ℝ) : ℂ)) (Ioi 1) :=
+    fun _ ht ↦ rieszGammaCorrection_two_of_one_lt ht
+  refine h.of_subset_closure (continuousOn_rieszGammaCorrection (by norm_num) (by norm_num))
+    ?_ Ioi_subset_Ici_self (by rw [closure_Ioi]) hy
+  have hp := Real.continuous_mul_log.comp (continuous_id'.add (continuous_const (y := (1 : ℝ))))
+  have hm := Real.continuous_mul_log.comp (continuous_id'.sub (continuous_const (y := (1 : ℝ))))
+  exact Complex.continuous_ofReal.comp_continuousOn
+    ((((hp.sub hm).div_const 2).continuousOn.sub
+      (Real.continuousOn_log.mono fun x hx ↦ (zero_lt_one.trans_le hx).ne')).sub continuousOn_const)
 
 end TauCeti
