@@ -66,8 +66,9 @@ def firstLetterMul (p : ℤ) : G.firstLetterStrand p →ₗ[k] G.piece (p + 1) :
       simpa only [add_comm 1 p] using SetLike.mul_mem_graded x.prop y.prop
     | ha x y hx hy => simpa only [map_add] using (G.piece (p + 1)).add_mem hx hy
 
+-- Simplify before the result degree p + 1 reduces at a concrete p.
 /-- The value of strand multiplication records the order of the two factors. -/
-@[simp] theorem firstLetterMul_tmul {p : ℤ} (x : G.piece 1) (y : G.piece p) :
+@[simp↓] theorem firstLetterMul_tmul {p : ℤ} (x : G.piece 1) (y : G.piece p) :
     ((G.firstLetterMul p (G.firstLetterTmul x y) : G.piece (p + 1)) : A) = x.val * y.val := by
   simp only [firstLetterMul, LinearMap.codRestrict_apply]
   exact BalancedTensorProduct.lift_tmul ..
@@ -161,8 +162,9 @@ theorem firstLetterStrandOppositeEquiv_apply (z : G.firstLetterStrand 1) :
     OppositeBimodule.of_carrierAddEquiv, OppositeBimodule.of_carrierAddEquiv,
     LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
 
+-- Match the reversed strand before reducing its result degree 1 + 1 to 2.
 /-- Reversal intertwines the two degree-two multiplication maps. -/
-theorem firstLetterMul_firstLetterStrandOppositeEquiv (z : G.firstLetterStrand 1) :
+@[simp↓] theorem firstLetterMul_firstLetterStrandOppositeEquiv (z : G.firstLetterStrand 1) :
     (G.opposite.firstLetterMul 1 (G.firstLetterStrandOppositeEquiv z)).val =
       op (G.firstLetterMul 1 z).val := by
   induction z using BalancedTensorProduct.induction_on with

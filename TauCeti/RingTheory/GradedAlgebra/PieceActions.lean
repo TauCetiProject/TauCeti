@@ -177,7 +177,7 @@ local notation "V" => G.piece p
 local notation "O" => OppositeBimodule k S₀
 
 /-- Compatibility with the left action of the opposite base. -/
-theorem oppositePieceEquiv_smul (s : S₀ᵐᵒᵖ) (x : O V) :
+@[simp] theorem oppositePieceEquiv_smul (s : S₀ᵐᵒᵖ) (x : O V) :
     G.oppositePieceEquiv p (s • x) = G.opGradeZeroRingEquiv s • G.oppositePieceEquiv p x := by
   obtain ⟨a, rfl⟩ := op_surjective s
   apply Subtype.ext
@@ -186,7 +186,7 @@ theorem oppositePieceEquiv_smul (s : S₀ᵐᵒᵖ) (x : O V) :
     unop_op, op_mul]
 
 /-- Compatibility with the right action of the opposite base. -/
-theorem oppositePieceEquiv_op_smul (s : S₀ᵐᵒᵖ) (x : O V) :
+@[simp] theorem oppositePieceEquiv_op_smul (s : S₀ᵐᵒᵖ) (x : O V) :
     G.oppositePieceEquiv p (op s • x) =
       op (G.opGradeZeroRingEquiv s) • G.oppositePieceEquiv p x := by
   apply Subtype.ext
