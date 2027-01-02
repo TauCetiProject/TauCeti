@@ -27,6 +27,11 @@ endomorphisms such as the Frobenius of a field `k` of characteristic `p`, where
   of representations.
 * `Representation.baseChangeAlongCompEquiv`: extension of scalars along `φ` and then along `ψ` is
   extension of scalars along `ψ ∘ φ`.
+* `Representation.baseChangeAlongIdEquiv`, `Representation.baseChangeAlongTrivialEquiv`,
+  `Representation.baseChangeAlongTprodEquiv`: extension of scalars along the identity, of the
+  trivial representation on `A`, and of a tensor product.
+* `Representation.IntertwiningMap.baseChangeAlong`: extension of scalars along `φ` transports an
+  intertwining map.
 
 ## Main results
 
@@ -34,6 +39,9 @@ endomorphisms such as the Frobenius of a field `k` of characteristic `p`, where
   `φ.toAlgebra`.
 * `Representation.baseChangeAlong_apply`, `Representation.baseChangeAlong_apply_tmul`: action of
   `g : G` on `ρ.baseChangeAlong φ`.
+* `Representation.IntertwiningMap.baseChangeAlong_surjective`,
+  `Representation.IntertwiningMap.baseChangeAlong_exact`: extension of scalars is right exact on
+  intertwining maps.
 * `Representation.character_baseChangeAlong`: the character of `ρ.baseChangeAlong φ` is `φ ∘ χ`.
 -/
 
@@ -126,6 +134,36 @@ theorem Equiv.baseChangeAlong_symm_tmul (e : ρ.Equiv σ) (b : B) (w : W) :
   rw [TensorAlong.tmul_def, TensorAlong.tmul_def]
   exact e.baseChange_symm_tmul B b w
 
+/-- **Extension of scalars of an intertwining map along a ring homomorphism**, by
+`Representation.IntertwiningMap.baseChange`. -/
+def IntertwiningMap.baseChangeAlong (f : ρ.IntertwiningMap σ) :
+    (ρ.baseChangeAlong φ).IntertwiningMap (σ.baseChangeAlong φ) :=
+  letI := φ.toAlgebra
+  f.baseChange B
+
+/-- The extension of an intertwining map acts on the second factor of a pure tensor. -/
+@[simp]
+theorem IntertwiningMap.baseChangeAlong_tmul (f : ρ.IntertwiningMap σ) (b : B) (v : V) :
+    f.baseChangeAlong φ (TensorAlong.tmul b v) = TensorAlong.tmul b (f v) := by
+  let := φ.toAlgebra
+  rw [TensorAlong.tmul_def, TensorAlong.tmul_def]
+  exact f.baseChange_tmul B b v
+
+/-- The linear map underlying the extension of scalars of an intertwining map is its extension of
+scalars as a linear map. -/
+@[simp]
+theorem IntertwiningMap.toLinearMap_baseChangeAlong (f : ρ.IntertwiningMap σ) :
+    (f.baseChangeAlong φ).toLinearMap = TensorAlong.map φ f.toLinearMap :=
+  TensorAlong.ext fun v ↦ by
+    rw [TensorAlong.map_tmul]
+    exact f.baseChangeAlong_tmul φ 1 v
+
+/-- Extension of scalars along a ring homomorphism preserves surjectivity of intertwining maps. -/
+theorem IntertwiningMap.baseChangeAlong_surjective {f : ρ.IntertwiningMap σ}
+    (hf : Function.Surjective f) : Function.Surjective (f.baseChangeAlong φ) :=
+  letI := φ.toAlgebra
+  f.baseChange_surjective hf B
+
 end Equiv
 
 section Comp
@@ -168,7 +206,111 @@ theorem baseChangeAlongCompEquiv_symm_tmul (c : C) (v : V) :
 
 end Comp
 
+/-- Extension of scalars along the identity does not change a representation. -/
+def baseChangeAlongIdEquiv (ρ : Representation A G V) :
+    (ρ.baseChangeAlong (RingHom.id A)).Equiv ρ :=
+  ρ.baseChangeEquivBaseChangeAlongAlgebraMap.symm.trans ρ.baseChangeSelfEquiv
+
+/-- The identification of the extension of scalars along the identity with the representation is
+the scalar multiplication on pure tensors. -/
+@[simp]
+theorem baseChangeAlongIdEquiv_tmul (ρ : Representation A G V) (a : A) (v : V) :
+    ρ.baseChangeAlongIdEquiv (TensorAlong.tmul a v) = a • v :=
+  (congrArg ρ.baseChangeSelfEquiv
+    (ρ.baseChangeEquivBaseChangeAlongAlgebraMap_symm_tmul a v)).trans
+      (ρ.baseChangeSelfEquiv_tmul a v)
+
+/-- The inverse of the identification `A ⊗[A, id] V ≃ V` sends `v` to `1 ⊗ v`. -/
+@[simp]
+theorem baseChangeAlongIdEquiv_symm_apply (ρ : Representation A G V) (v : V) :
+    ρ.baseChangeAlongIdEquiv.symm v = TensorAlong.tmul 1 v :=
+  (congrArg ρ.baseChangeEquivBaseChangeAlongAlgebraMap (ρ.baseChangeSelfEquiv_symm_apply v)).trans
+    (ρ.baseChangeEquivBaseChangeAlongAlgebraMap_tmul 1 v)
+
+/-- Extension of scalars along `φ` preserves trivial representations. -/
+instance IsTrivial.baseChangeAlong (ρ : Representation A G V) [ρ.IsTrivial] :
+    (ρ.baseChangeAlong φ).IsTrivial where
+  out g := by rw [baseChangeAlong_apply, isTrivial_def, TensorAlong.map_id]
+
+variable (G) in
+/-- The extension of scalars along `φ : A →+* B` of the trivial representation on `A` is the trivial
+representation on `B`. -/
+def baseChangeAlongTrivialEquiv :
+    ((trivial A G A).baseChangeAlong φ).Equiv (trivial B G B) :=
+  .mk (TensorAlong.rid φ) fun g ↦ by ext; simp
+
+/-- The identification `B ⊗[A, φ] A ≃ B` sends `b ⊗ a` to `b * φ a`. -/
+@[simp]
+theorem baseChangeAlongTrivialEquiv_tmul (b : B) (a : A) :
+    baseChangeAlongTrivialEquiv G φ (TensorAlong.tmul b a) = b * φ a :=
+  TensorAlong.rid_tmul b a
+
+/-- The inverse of the identification `B ⊗[A, φ] A ≃ B` sends `b` to `b ⊗ 1`. -/
+@[simp]
+theorem baseChangeAlongTrivialEquiv_symm_apply (b : B) :
+    (baseChangeAlongTrivialEquiv G φ).symm b = TensorAlong.tmul b 1 :=
+  TensorAlong.rid_symm_apply b
+
+section Tensor
+
+variable {W : Type*} [AddCommMonoid W] [Module A W]
+
+/-- **Extension of scalars along a ring homomorphism commutes with tensor products of
+representations**, by Mathlib's `TensorProduct.AlgebraTensorModule.distribBaseChange`. -/
+noncomputable def baseChangeAlongTprodEquiv (ρ : Representation A G V) (σ : Representation A G W) :
+    ((ρ.tprod σ).baseChangeAlong φ).Equiv ((ρ.baseChangeAlong φ).tprod (σ.baseChangeAlong φ)) :=
+  letI := φ.toAlgebra
+  .mk (TensorProduct.AlgebraTensorModule.distribBaseChange A B V W) fun g ↦
+    LinearMap.ext fun x ↦ by
+      have key (b : B) (v : V) (w : W) :
+          TensorProduct.AlgebraTensorModule.distribBaseChange A B V W
+              (TensorAlong.tmul b (v ⊗ₜ w)) =
+            (TensorAlong.tmul b v ⊗ₜ[B] TensorAlong.tmul 1 w :
+              TensorAlong φ V ⊗[B] TensorAlong φ W) := by
+        rw [TensorAlong.tmul_def, TensorAlong.tmul_def, TensorAlong.tmul_def]
+        exact TensorProduct.AlgebraTensorModule.distribBaseChange_tmul ..
+      induction x using TensorAlong.inductionOn with
+      | add x y hx hy => rw [map_add, hx, hy, map_add]
+      | tmul b t =>
+        induction t using TensorProduct.inductionOn with
+        | add s t hs ht => rw [TensorAlong.tmul_add, map_add, hs, ht, map_add]
+        | tmul v w => simp [key]
+
+/-- The identification `B ⊗ (V ⊗ W) ≃ (B ⊗ V) ⊗ (B ⊗ W)` sends `b ⊗ (v ⊗ w)` to
+`(b ⊗ v) ⊗ (1 ⊗ w)`. -/
+@[simp]
+theorem baseChangeAlongTprodEquiv_tmul_tmul (ρ : Representation A G V) (σ : Representation A G W)
+    (b : B) (v : V) (w : W) :
+    baseChangeAlongTprodEquiv φ ρ σ (TensorAlong.tmul b (v ⊗ₜ w)) =
+      TensorAlong.tmul b v ⊗ₜ TensorAlong.tmul 1 w := by
+  let := φ.toAlgebra
+  rw [TensorAlong.tmul_def, TensorAlong.tmul_def, TensorAlong.tmul_def]
+  exact TensorProduct.AlgebraTensorModule.distribBaseChange_tmul ..
+
+/-- The inverse of the identification `B ⊗ (V ⊗ W) ≃ (B ⊗ V) ⊗ (B ⊗ W)` multiplies the scalars. -/
+@[simp]
+theorem baseChangeAlongTprodEquiv_symm_tmul_tmul (ρ : Representation A G V)
+    (σ : Representation A G W) (b c : B) (v : V) (w : W) :
+    (baseChangeAlongTprodEquiv φ ρ σ).symm (TensorAlong.tmul b v ⊗ₜ TensorAlong.tmul c w) =
+      TensorAlong.tmul (b * c) (v ⊗ₜ w) := by
+  let := φ.toAlgebra
+  rw [TensorAlong.tmul_def, TensorAlong.tmul_def, TensorAlong.tmul_def]
+  exact TensorProduct.AlgebraTensorModule.distribBaseChange_symm_tmul ..
+
+end Tensor
+
 end Semiring
+
+/-- **Extension of scalars along a ring homomorphism is right exact on intertwining maps.** -/
+theorem IntertwiningMap.baseChangeAlong_exact {A B G V W U : Type*} [CommRing A] [CommRing B]
+    [Monoid G] [AddCommGroup V] [Module A V] [AddCommGroup W] [Module A W] [AddCommGroup U]
+    [Module A U] (φ : A →+* B)
+    {ρ : Representation A G V} {σ : Representation A G W} {τ : Representation A G U}
+    {f : ρ.IntertwiningMap σ} {g : σ.IntertwiningMap τ} (h : Function.Exact f g)
+    (hg : Function.Surjective g) :
+    Function.Exact (f.baseChangeAlong φ) (g.baseChangeAlong φ) :=
+  letI := φ.toAlgebra
+  IntertwiningMap.baseChange_exact h hg B
 
 /-- The character of the extension of scalars along a homomorphism of fields `φ` is the character
 followed by `φ`. -/

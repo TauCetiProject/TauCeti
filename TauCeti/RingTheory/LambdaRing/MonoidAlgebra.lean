@@ -101,32 +101,17 @@ private theorem coeff_lineMonomialTotal_single (n : ℕ) (m : M) (a : A) :
   rw [lineMonomialTotal_single]
   simp [coeff_rescale, of_apply, single_pow]
 
-private theorem constantCoeff_lineMonomialTotal (x : Multiplicative (MonoidAlgebra A M)) :
-    constantCoeff (lineMonomialTotal Λ M x) = 1 := by
-  induction x using Multiplicative.rec with | ofAdd x => ?_
-  induction x using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x y hx hy => rw [ofAdd_add, map_mul, map_mul, hx, hy, mul_one]
-  | single m a =>
-    rw [← coeff_zero_eq_constantCoeff_apply, coeff_lineMonomialTotal_single]
-    simp [one_def]
-
-private theorem coeff_one_lineMonomialTotal (x : Multiplicative (MonoidAlgebra A M)) :
-    coeff 1 (lineMonomialTotal Λ M x) = x.toAdd := by
-  induction x using Multiplicative.rec with | ofAdd x => ?_
-  induction x using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x y hx hy =>
-    rw [ofAdd_add, map_mul, coeff_one_mul, constantCoeff_lineMonomialTotal,
-      constantCoeff_lineMonomialTotal, hx, hy]
-    simp
-  | single m a => simp [coeff_lineMonomialTotal_single]
-
 /-- The line-monomial pre-λ structure on the monoid algebra `A[M]` of a commutative monoid over a
 ring with a pre-λ structure `Λ`: `λⁿ (a [m]) = λⁿ(a) [mⁿ]`, extended to sums by the sum law. -/
 def lineMonomial : PreLambdaStructure (MonoidAlgebra A M) :=
-  ofTotalHom (lineMonomialTotal Λ M) (constantCoeff_lineMonomialTotal Λ M)
-    (coeff_one_lineMonomialTotal Λ M)
+  ofTotalHomOfClosure (lineMonomialTotal Λ M) MonoidAlgebra.addSubgroupClosure_single
+    (by
+      rintro _ ⟨m, a, rfl⟩
+      rw [← coeff_zero_eq_constantCoeff_apply, coeff_lineMonomialTotal_single]
+      simp [one_def])
+    (by
+      rintro _ ⟨m, a, rfl⟩
+      simp [coeff_lineMonomialTotal_single])
 
 variable {Λ M}
 

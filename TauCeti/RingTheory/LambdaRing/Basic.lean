@@ -39,7 +39,8 @@ rather than a class.
 * `TauCeti.PreLambdaStructure.totalSeries`: the total operation `λ_t x`.
 * `TauCeti.PreLambdaStructure.totalHom`: the total operation as a monoid homomorphism
   `Multiplicative R →* R⟦X⟧`, and `TauCeti.PreLambdaStructure.ofTotalHom`, its inverse
-  construction; `TauCeti.PreLambdaStructure.equivTotalHom` identifies the two descriptions.
+  construction (`TauCeti.PreLambdaStructure.ofTotalHomOfClosure` when its conditions are known on
+  additive generators); `TauCeti.PreLambdaStructure.equivTotalHom` identifies the two descriptions.
 * `TauCeti.PreLambdaStructure.IsLine`: line elements, those with `λ_t l = 1 + l t`.
 * `TauCeti.PreLambdaHom`: ring homomorphisms commuting with every `λⁿ`.
 * `TauCeti.PreLambdaStructure.map`: the structure transported along a ring isomorphism, and
@@ -207,6 +208,27 @@ def ofTotalHom (f : Multiplicative R →* R⟦X⟧) (h₀ : ∀ x, constantCoeff
 theorem ofTotalHom_lambda (f : Multiplicative R →* R⟦X⟧) (h₀ : ∀ x, constantCoeff (f x) = 1)
     (h₁ : ∀ x, coeff 1 (f x) = x.toAdd) (n : ℕ) (x : R) :
     (ofTotalHom f h₀ h₁).lambda n x = coeff n (f (Multiplicative.ofAdd x)) :=
+  (rfl)
+
+/-- The pre-λ structure with a prescribed total operation, when the conditions on the constant and
+linear coefficients are known only on a set of additive generators. -/
+def ofTotalHomOfClosure (f : Multiplicative R →* R⟦X⟧) {s : Set R} (hs : AddSubgroup.closure s = ⊤)
+    (h₀ : ∀ x ∈ s, constantCoeff (f (.ofAdd x)) = 1) (h₁ : ∀ x ∈ s, coeff 1 (f (.ofAdd x)) = x) :
+    PreLambdaStructure R :=
+  have h₀' (x : Multiplicative R) : constantCoeff (f x) = 1 :=
+    congr(Additive.toMul ($(AddMonoidHom.eq_of_eqOn_dense hs
+      (f := (constantCoeff.toMonoidHom.comp f).toAdditiveRight) (g := 0) h₀) x.toAdd))
+  ofTotalHom f h₀' fun x ↦
+    -- The linear coefficient is additive, since the constant coefficients are `1`.
+    DFunLike.congr_fun (AddMonoidHom.eq_of_eqOn_dense hs (g := .id R)
+      (f := .mk' (fun x ↦ coeff 1 (f (.ofAdd x))) fun a b ↦ by
+        rw [ofAdd_add, map_mul, coeff_one_mul, h₀', h₀', mul_one, mul_one, add_comm]) h₁) x.toAdd
+
+@[simp]
+theorem ofTotalHomOfClosure_lambda (f : Multiplicative R →* R⟦X⟧) {s : Set R}
+    (hs : AddSubgroup.closure s = ⊤) (h₀ : ∀ x ∈ s, constantCoeff (f (.ofAdd x)) = 1)
+    (h₁ : ∀ x ∈ s, coeff 1 (f (.ofAdd x)) = x) (n : ℕ) (x : R) :
+    (ofTotalHomOfClosure f hs h₀ h₁).lambda n x = coeff n (f (.ofAdd x)) :=
   (rfl)
 
 @[simp]
