@@ -445,9 +445,8 @@ theorem mapDomain_baseChangeTowerIso_hom_baseChangePointsMulEquiv
       AlgHom.baseChangePointsMulEquiv (K := K) (AlgHom.baseChangePointsMulEquiv (K := E) x) := by
   have h := baseChangePointsMulEquiv_symm_mapDomain_baseChangeTowerIso (E := E) (𝟙 H)
     (AlgHom.baseChangePointsMulEquiv (K := K) x)
-  rwa [baseChangeMap_id, MulEquiv.symm_apply_eq, hom_id_eq_bialgHom_id, hom_id_eq_bialgHom_id,
-    BialgHom.mapDomain_id, BialgHom.mapDomain_id, MonoidHom.id_apply, MonoidHom.id_apply,
-    MulEquiv.symm_apply_apply] at h
+  simpa only [baseChangeMap_id, MulEquiv.symm_apply_eq, hom_id_eq_bialgHom_id,
+    BialgHom.mapDomain_id, MonoidHom.id_apply, MulEquiv.symm_apply_apply] using h
 
 end Tower
 

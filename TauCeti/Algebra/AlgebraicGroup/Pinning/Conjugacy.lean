@@ -157,7 +157,7 @@ theorem comapOfIso_innerConjugationIso_eq_reindex_iff {R : Type u} [CommRing R] 
 section BaseChange
 
 variable {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)] {H : CommHopfAlgCat.{u} R}
-  [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ}
+  [Algebra.Smooth R H] {r : ℕ}
 
 /-- **Transport by inner automorphisms is compatible with change of the value algebra.** Let the
 inner automorphism of a point `g` of `G` over `S` transport `P` to the reindexing of `Q` by `φ`,

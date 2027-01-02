@@ -512,9 +512,8 @@ theorem pinnedBaseChangeMulEquiv_trans (A : Type*) [CommRing A] [Algebra R A] [A
   rw [MulEquiv.trans_apply, pinnedBaseChangeMulEquiv_left, pinnedBaseChangeMulEquiv_left,
     pinnedBaseChangeMulEquiv_left, BialgHom.baseChangePointsMulEquiv_mapDomain,
     ← mapDomain_baseChangeTowerIso_hom_baseChangePointsMulEquiv]
-  rw [Iso.trans_inv, Iso.trans_inv, Iso.symm_inv, Functor.mapIso_inv, baseChangeFunctor_map,
-    _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_comp, hom_baseChangeMap,
-    BialgHom.mapDomain_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply, MonoidHom.comp_apply]
+  simp only [Iso.trans_inv, Iso.symm_inv, Functor.mapIso_inv, _root_.CommHopfAlgCat.hom_comp,
+    hom_baseChangeMap, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
 
 /-- **Extensions of coefficients compose along a tower `R → S → S'`.** -/
 theorem pinnedBaseChange_comp :
