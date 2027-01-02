@@ -25,6 +25,10 @@ at each label depends only on which labels coincide
 collision relation gives eventually constant multiplicities, without any continuity or
 splitting assumptions on the polynomial family.
 
+Multiplicities multiply under composition (`Polynomial.rootMultiplicity_comp`). For an earlier
+formalization see B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>),
+`POLY/Composition/FibreProduct.lean`. Here we specialize Mathlib's `multiplicity_map_eq_mul`.
+
 We also count the root zero: it occurs in `f.roots` with multiplicity the order of vanishing
 `f.natTrailingDegree`, so the roots satisfying a predicate that holds at zero number
 `f.natTrailingDegree` plus the nonzero roots satisfying it. Over any ring, zero is a simple
@@ -266,6 +270,27 @@ theorem map_ne_zero_iff_of_eq_C_mul_multiset_prod {A K : Type*} [CommSemiring A]
 section NoZeroDivisors
 
 variable {R : Type*} [CommRing R] [NoZeroDivisors R]
+
+/-- **Multiplicities multiply under composition.** Over a commutative ring without zero divisors,
+the multiplicity of `x` as a root of `p ∘ q` is the multiplicity of `q(x)` as a root of `p` times
+the multiplicity of `x` as a root of `q - q(x)`. If `p = 0` or `q` is constant, both sides are
+`0`. -/
+theorem rootMultiplicity_comp (p q : R[X]) (x : R) :
+    (p.comp q).rootMultiplicity x =
+      p.rootMultiplicity (q.eval x) * (q - C (q.eval x)).rootMultiplicity x := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp
+  classical
+  let := Nontrivial.of_polynomial_ne hp
+  let := NoZeroDivisors.to_isDomain R
+  have hr (f : R[X]) (a : R) : f.rootMultiplicity a = multiplicity (X - C a) f := by
+    rw [rootMultiplicity_eq_multiplicity]
+    split
+    · subst f; simp
+    · rfl
+  have h := multiplicity_map_eq_mul (prime_X_sub_C x) (finiteMultiplicity_X_sub_C (q.eval x) hp)
+    (compRingHom q : R[X] →* R[X]) (by simp [dvd_iff_isRoot])
+  simpa [hr, mul_comm] using h
 
 /-- Over a commutative ring without zero divisors, the sum of root multiplicities of a polynomial
 `f` across any finite set of points is at most `f.natDegree` (also when `f = 0`, where every

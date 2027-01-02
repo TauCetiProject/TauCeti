@@ -54,6 +54,10 @@ by `g`.
   are the images of its roots in `A` under any algebra homomorphism `A →ₐ B`.
 * `Polynomial.Splits.eq_of_roots_eq_of_leadingCoeff_eq`: split polynomials over a domain with the
   same roots and leading coefficient are equal.
+* `Polynomial.Splits.exists_eq_C_leadingCoeff_mul_pow_of_dvd_rootMultiplicity`: divisibility of
+  all root multiplicities by `n` gives a monic `n`th power up to the leading coefficient.
+* `Polynomial.Splits.eq_C_leadingCoeff_mul_X_sub_C_pow_of_forall_mem_roots`: a split polynomial
+  whose roots are all `a` is its leading coefficient times a power of `X - a`.
 * `Polynomial.Splits.eq_X_sub_C_pow_of_forall_mem_roots`: a split monic polynomial over a domain
   whose roots are all `a` is `(X - a) ^ natDegree`.
 * `Polynomial.Splits.card_aroots_eq_natDegree_of_leadingCoeff_ne_zero`,
@@ -250,13 +254,33 @@ theorem Splits.eq_of_roots_eq_of_leadingCoeff_eq {R : Type*} [CommRing R] [IsDom
     (hl : f.leadingCoeff = g.leadingCoeff) : f = g := by
   rw [hf.eq_prod_roots, hg.eq_prod_roots, hr, hl]
 
+/-- Over a domain, if `n` divides the multiplicity of every root of a polynomial `p` that splits,
+then `p` is its leading coefficient times the `n`th power of a monic polynomial. -/
+theorem Splits.exists_eq_C_leadingCoeff_mul_pow_of_dvd_rootMultiplicity {R : Type*}
+    [CommRing R] [IsDomain R] {p : R[X]} (hp : p.Splits) {n : ℕ}
+    (h : ∀ x, n ∣ p.rootMultiplicity x) :
+    ∃ q : R[X], q.Monic ∧ p = C p.leadingCoeff * q ^ n := by
+  classical
+  obtain ⟨s, hs⟩ := Multiset.exists_smul_of_dvd_count p.roots (k := n) fun x _ ↦ by
+    rw [count_roots]
+    exact h x
+  refine ⟨(s.map (X - C ·)).prod, monic_multiset_prod_of_monic _ _ fun a _ ↦ monic_X_sub_C a, ?_⟩
+  conv_lhs => rw [hp.eq_prod_roots, hs, Multiset.map_nsmul, Multiset.prod_nsmul]
+
+/-- A split polynomial whose roots are all `a` is its leading coefficient times a power of
+`X - C a`. -/
+theorem Splits.eq_C_leadingCoeff_mul_X_sub_C_pow_of_forall_mem_roots {R : Type*}
+    [CommRing R] [IsDomain R] {f : R[X]} (hf : f.Splits) {a : R} (h : ∀ x ∈ f.roots, x = a) :
+    f = C f.leadingCoeff * (X - C a) ^ f.natDegree := by
+  conv_lhs => rw [hf.eq_prod_roots, Multiset.eq_replicate_card.2 h,
+    Multiset.map_replicate, Multiset.prod_replicate, ← hf.natDegree_eq_card_roots]
+
 /-- **A split monic polynomial with a single root**: if every root of `f` is `a`, then `f` is
 `(X - a) ^ f.natDegree`. -/
 theorem Splits.eq_X_sub_C_pow_of_forall_mem_roots {R : Type*} [CommRing R] [IsDomain R]
     {f : R[X]} (hf : f.Splits) (hm : f.Monic) {a : R} (h : ∀ x ∈ f.roots, x = a) :
     f = (X - C a) ^ f.natDegree := by
-  conv_lhs => rw [hf.eq_prod_roots_of_monic hm, Multiset.eq_replicate_card.2 h,
-    Multiset.map_replicate, Multiset.prod_replicate, ← hf.natDegree_eq_card_roots]
+  simpa [hm.leadingCoeff] using hf.eq_C_leadingCoeff_mul_X_sub_C_pow_of_forall_mem_roots h
 
 /-- If `f` splits over a domain `A` in which its leading coefficient does not vanish, then `f` has
 `f.natDegree` roots in `A`, counted with multiplicity. -/
