@@ -57,7 +57,8 @@ theorem hasWeakIntervalIntegral_of_hasDeriv_right (hcont : ContinuousOn γ [[a, 
     HasWeakIntervalIntegral 𝕜 γ' a b (γ b - γ a) := hasWeakIntervalIntegral_iff.2 fun φ ↦ by
   rw [map_sub]
   exact (intervalIntegral.integral_eq_sub_of_hasDeriv_right (φ.continuous.comp_continuousOn hcont)
-    (fun t ht ↦ ((φ : E →+ 𝕜).toRealLinearMap φ.continuous).comp_hasDerivWithinAt (hderiv t ht)) (hint φ)).symm
+    (fun t ht ↦ ((φ : E →+ 𝕜).toRealLinearMap φ.continuous).comp_hasDerivWithinAt (hderiv t ht))
+    (hint φ)).symm
 
 /-- **Fundamental theorem of calculus** for weak integrals. If the curve `γ` has derivative `γ' t`
 within `[[a, b]]` at every `t` in `[[a, b]]` and `γ'` is continuous there, then `γ b - γ a` is the
