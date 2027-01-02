@@ -30,6 +30,9 @@ survives this process indefinitely.
 ## Main declarations
 
 * `MvPolynomial.Anisotropic`: there is no nontrivial zero.
+* `MvPolynomial.Anisotropic.aeval_extend`: substituting, into disjoint blocks of variables of an
+  anisotropic polynomial, copies of a system of polynomials whose only common zero is the origin
+  gives an anisotropic polynomial.
 * `AlgEquiv.anisotropic_map_algebraMap_iff`: anisotropy over isomorphic algebras agrees.
 * `MvPolynomial.Anisotropic.finite_of_constantCoeff_eq_zero`: over a nontrivial semiring, an
   anisotropic polynomial without constant term, such as a form of positive degree, has only finitely
@@ -86,6 +89,22 @@ theorem _root_.Equiv.anisotropic_rename_iff (e : σ ≃ τ) {f : MvPolynomial σ
     exact _root_.funext fun i ↦ by simpa using congrFun this (e i)
   · rw [eval_rename] at hx
     exact _root_.funext fun i ↦ by simpa using congrFun (h _ hx) (e.symm i)
+
+/-- **Substituting a system without common zero into an anisotropic polynomial.** Let `φ` be
+anisotropic in the variables `τ`, and let `f j`, for `j : ι`, be polynomials in the variables `σ`
+whose only common zero is the origin. For an injective `g : β × ι → τ`, substitute into the variable
+`g (b, j)` of `φ` the polynomial `f j`, written in its own copy `{b} × σ` of the variables, and
+substitute `0` into the variables of `φ` outside the range of `g`. The result is anisotropic in the
+variables `β × σ`. -/
+theorem Anisotropic.aeval_extend {φ : MvPolynomial τ R} (hφ : φ.Anisotropic) {β ι : Type*}
+    {g : β × ι → τ} (hg : g.Injective) {f : ι → MvPolynomial σ R}
+    (hf : ∀ x : σ → R, (∀ j, eval x (f j) = 0) → x = 0) :
+    (aeval (Function.extend g (fun p ↦ rename (Prod.mk p.1) (f p.2)) 0) φ).Anisotropic := by
+  intro x hx
+  rw [← aeval_eq_eval, comp_aeval_apply, aeval_eq_eval] at hx
+  have hb (b : β) : (fun s ↦ x (b, s)) = 0 := hf _ fun j ↦ by
+    simpa [hg.extend_apply, eval_rename, Function.comp_def] using congrFun (hφ _ hx) (g (b, j))
+  exact _root_.funext fun p ↦ congrFun (hb p.1) p.2
 
 /-- Anisotropy over an `R`-algebra depends only on the algebra up to isomorphism. -/
 theorem _root_.AlgEquiv.anisotropic_map_algebraMap_iff {A B : Type*} [CommSemiring A]

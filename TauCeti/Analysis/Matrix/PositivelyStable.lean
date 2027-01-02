@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Matrix.Accretive
+import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.OfReal
 
 /-!
@@ -53,6 +54,8 @@ approximation.
   when they are negative. `Matrix.isPositivelyStable_fin_one_iff` and
   `Matrix.isHurwitz_fin_one_iff` are the `1 × 1` cases: `[a]` is positively stable exactly when
   `a > 0`, and Hurwitz exactly when `a < 0`.
+* `Matrix.isHurwitz_sub_smul_one_iff`: `A - s • 1` is Hurwitz exactly when every eigenvalue of `A`
+  has real part less than `s`.
 * `Matrix.isHurwitz_iff_of_charpoly_eq`: Hurwitz stability depends only on the characteristic
   polynomial.
 * `Matrix.isHurwitz_iff_isPositivelyStable_neg`, `Matrix.isHurwitz_neg_iff`: `A` is Hurwitz iff
@@ -124,6 +127,14 @@ theorem isHurwitz_fin_one_iff {a : ℝ} :
     (!![a] : Matrix (Fin 1) (Fin 1) ℝ).IsHurwitz ↔ a < 0 := by
   rw [← diagonal_vec1, isHurwitz_diagonal_iff, Fin.forall_fin_one]
   simp
+
+/-- The shifted matrix `A - s • 1` is Hurwitz exactly when every complex eigenvalue of `A` has real
+part less than `s`. -/
+theorem isHurwitz_sub_smul_one_iff {s : ℝ} :
+    (A - s • 1).IsHurwitz ↔ ∀ μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ)), μ.re < s := by
+  rw [isHurwitz_iff, map_sub_smul_one, ← Algebra.algebraMap_eq_smul_one,
+    ← spectrum.sub_singleton_eq, Set.sub_singleton, Set.forall_mem_image]
+  simp [sub_neg]
 
 /-- Hurwitz stability depends only on the characteristic polynomial; in particular it is
 invariant under similarity and reindexing. -/

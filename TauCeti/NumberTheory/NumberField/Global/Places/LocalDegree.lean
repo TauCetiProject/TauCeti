@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Action.Sum
 public import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
 public import TauCeti.NumberTheory.NumberField.Global.Places.Basic
+public import TauCeti.NumberTheory.NumberField.Global.Places.Under
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Tower
 public import TauCeti.NumberTheory.NumberField.PlacesOver.Ramification
 public import TauCeti.Order.Filter.TendstoCofinite
@@ -18,10 +19,14 @@ import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 # Restriction and local degrees of places
 
 For the weighted pullback of a divisor, each place upstairs contributes its local degree
-to the coefficient above the place below it. Restriction commutes with the Galois action
-and the weight is constant on orbits, including at the infinite places.
+to the coefficient above the place below it, `TauCeti.GlobalNumberFields.Place.under`.
+Restriction commutes with the Galois action
+and the weight is positive (`localDegree_pos`) and constant on orbits,
+including at the infinite places.
 The fibres of restriction are finite and the local degrees above each place sum to the
-extension degree (`mapDomain_localDegree`).
+extension degree (`mapDomain_localDegree`). In a Galois extension, the number of places above a
+place times the local degree at one of them is the extension degree
+(`ncard_preimage_mul_localDegree`).
 
 In a tower of fields, restriction is transitive (`under_under`). For number fields at the
 top and middle, local degrees multiply (`localDegree_tower`). At an infinite place,
@@ -37,21 +42,6 @@ namespace TauCeti.GlobalNumberFields.Place
 
 variable {F K L : Type*} [Field F] [Field K] [Field L]
   [Algebra K L]
-
-variable (K) in
-/-- The place of the subfield below a given place. -/
-noncomputable def under : Place L → Place K :=
-  Sum.map (fun p ↦ p.under (𝓞 K)) (fun w ↦ w.comap (algebraMap K L))
-
-variable (K) in
-/-- Restriction of a finite place is the prime below it. -/
-@[simp] theorem under_inl (p : HeightOneSpectrum (𝓞 L)) :
-    under K (.inl p) = .inl (p.under (𝓞 K)) := (rfl)
-
-variable (K) in
-/-- Restriction of an infinite place is composition with the field map. -/
-@[simp] theorem under_inr (w : InfinitePlace L) :
-    under K (.inr w) = .inr (w.comap (algebraMap K L)) := (rfl)
 
 variable (L) in
 /-- The fibre over an infinite place consists of the infinite places lying over it. -/
@@ -103,6 +93,20 @@ theorem mult_mul_localDegree_inr (w : InfinitePlace L) :
     (w.comap (algebraMap K L)).mult * localDegree K (.inr w) = w.mult := by
   let := AbsoluteValue.Completion.algebraOfLiesOver (w.comap (algebraMap K L)).val w.val
   rw [localDegree_inr, InfinitePlace.inertiaDeg_eq_finrank, InfinitePlace.mult_mul_finrank]
+
+variable (K) in
+/-- The local degree over the place below is positive at every place. -/
+theorem localDegree_pos (v : Place L) : 0 < localDegree K v := by
+  cases v with
+  | inl p =>
+    have : CharZero K := (algebraMap K L).charZero
+    have : NumberField K := NumberField.of_tower ℚ L K
+    rw [localDegree_inl]
+    exact FinitePlace.localDegree_pos (K := K) _
+  | inr w =>
+    exact Nat.pos_of_ne_zero (right_ne_zero_of_mul (by
+      rw [mult_mul_localDegree_inr]
+      exact InfinitePlace.mult_pos.ne'))
 
 section Fibres
 
@@ -222,5 +226,33 @@ variable (K) in
   | inr w =>
     rw [Sum.smul_inr, localDegree_inr, localDegree_inr, ← AlgEquiv.restrictNormal_smul_comap,
       AlgEquiv.infinitePlace_inertiaDeg_smul]
+
+section Galois
+
+open Filter.TendstoCofinite Module
+
+/-- In a Galois extension, the number of places over `v` times the local degree at one of them is
+the global degree. -/
+theorem ncard_preimage_mul_localDegree [IsGalois K L] (w : Place L) :
+    (under K ⁻¹' {under K w} : Set (Place L)).ncard * localDegree K w = finrank K L := by
+  classical
+  rw [← mapDomain_localDegree K L (under K w), mapDomain_apply,
+    Set.ncard_eq_toFinset_card _ (finite_preimage_singleton (under K) (under K w)),
+    Finset.sum_const_nat]
+  intro v hv
+  obtain ⟨σ, rfl⟩ := exists_smul_eq_of_under_eq (K := K) (v := w) (w := v)
+    (by simpa [eq_comm] using hv)
+  exact localDegree_smul K σ w
+
+/-- In a Galois extension, `[L : K] / [L_w : K_v]` is the number of places over `v`. -/
+theorem finrank_div_localDegree [IsGalois K L] (w : Place L) :
+    finrank K L / localDegree K w = (under K ⁻¹' {under K w} : Set (Place L)).ncard := by
+  have : CharZero K := (algebraMap K L).charZero
+  have : NumberField K := .of_tower ℚ L K
+  have h := ncard_preimage_mul_localDegree (K := K) w
+  refine Nat.div_eq_of_eq_mul_left (Nat.pos_of_ne_zero fun h0 ↦ ?_) h.symm
+  exact (finrank_pos (R := K) (M := L)).ne (by rw [← h, h0, mul_zero])
+
+end Galois
 
 end TauCeti.GlobalNumberFields.Place

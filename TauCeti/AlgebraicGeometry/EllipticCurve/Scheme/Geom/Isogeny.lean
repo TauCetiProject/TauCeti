@@ -154,9 +154,7 @@ theorem isogenyOfDegree_factorisationDual (f : E.toCommGrp ⟶ E'.toCommGrp) {n 
     GroupScheme.IsogenyOfDegree (GroupScheme.factorisationDual f hf).hom n := by
   have hn : (n : ℤ) ≠ 0 := Int.natCast_ne_zero.mpr (NeZero.ne n)
   have hA := E.isogenyOfDegree_intCast hn
-  have hB := (E'.isIsogeny_intCast hn).isIsogeny.isFinite
   rw [Int.cast_natCast, Int.natAbs_natCast, sq] at hA
-  rw [Int.cast_natCast] at hB
   exact GroupScheme.isogenyOfDegree_factorisationDual f hf hA
 
 end EllipticCurveGeom

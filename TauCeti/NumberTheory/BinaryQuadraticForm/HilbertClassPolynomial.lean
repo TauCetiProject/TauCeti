@@ -303,7 +303,7 @@ Hilbert class polynomial of discriminant `-n` has absolute value at most
 theorem norm_coeff_hilbertClassPolynomial_le (k : ℕ) :
     ‖(hilbertClassPolynomial n).coeff k‖ ≤ ∏ f : primitiveReducedForms n,
       (1 + (Real.exp (π * √n / (f : BinaryQuadraticForm ℤ).a) + 2114567 / 1000)) := by
-  refine Polynomial.norm_coeff_prod_X_sub_C_le _ _ (fun f _ ↦ ?_) k
+  refine Finset.norm_coeff_prod_X_sub_C_le _ _ (fun f _ ↦ ?_) k
   rw [singularModulus_mk]
   exact norm_j_root_le _ ((mem_primitiveReducedForms (NeZero.ne n)).1 f.property).2.1
 
