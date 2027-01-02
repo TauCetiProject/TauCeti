@@ -298,23 +298,12 @@ theorem kummerTensorBaseChange_eq_zero_iff_res_eq_zero {h q : ℕ}
   refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
   · rw [← resMap_kummerTensorBaseChange, hx]
     exact map_zero _
-  let τ : SeparableClosure K →ₐ[K] SeparableClosure L := separableClosureAlgEquiv K L σ
-  -- the map `G_L → G_K` along `τ` is injective with image `Gal(Kˢ/σ(L))`
-  have hτ := absoluteGaloisGroupMap_separableClosureAlgEquiv K L σ
-  have hinj : Function.Injective (absoluteGaloisGroupMap τ) := by
-    rw [hτ]
-    exact Subtype.val_injective.comp (absoluteGaloisGroupEquivFixingSubgroup K L σ).injective
-  have hrange : (absoluteGaloisGroupMap τ : AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K).range =
-      σ.fieldRange.fixingSubgroup := by
-    rw [hτ]
-    ext g
-    refine ⟨?_, fun hg ↦ ⟨(absoluteGaloisGroupEquivFixingSubgroup K L σ).symm ⟨g, hg⟩, by simp⟩⟩
-    rintro ⟨k, rfl⟩
-    exact (absoluteGaloisGroupEquivFixingSubgroup K L σ k).property
-  rw [kummerTensorBaseChange_eq_resMap n h q τ, DiagonalTensorPower.resMap_def]
+  rw [kummerTensorBaseChange_eq_resMap n h q (separableClosureAlgEquiv K L σ),
+    DiagonalTensorPower.resMap_def]
   refine ContinuousCohomology.resMap_hom_eq_zero _ _ q
-    ((ContinuousCohomology.resMap_eq_zero_iff_res_range_eq_zero hinj).2 ?_)
-  rw [hrange]
+    ((ContinuousCohomology.resMap_eq_zero_iff_res_range_eq_zero
+      (absoluteGaloisGroupMap_separableClosureAlgEquiv_injective K L σ)).2 ?_)
+  rw [range_absoluteGaloisGroupMap_separableClosureAlgEquiv]
   exact hx
 
 omit L [Field L] [Algebra K L] σ in

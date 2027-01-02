@@ -58,6 +58,9 @@ cohomological operations along `L/K` are indexed by.
 * `TauCeti.absoluteGaloisGroupMap_separableClosureAlgEquiv`: along the embedding
   `separableClosureAlgEquiv K L σ`, the map `G_L → G_K` of `TauCeti.absoluteGaloisGroupMap` is the
   isomorphism onto `σ.fieldRange.fixingSubgroup` followed by the inclusion.
+  `TauCeti.absoluteGaloisGroupMap_separableClosureAlgEquiv_injective` and
+  `TauCeti.range_absoluteGaloisGroupMap_separableClosureAlgEquiv`: it is injective with range
+  `σ.fieldRange.fixingSubgroup`.
 * `TauCeti.exists_mem_fixingSubgroup_absoluteGaloisGroupEquivFixingSubgroup_eq_conj`: if a ring
   isomorphism `e : Lᵃˡᵍ ≃+* Kᵃˡᵍ` extends `σ`, conjugation by `e` agrees with the fixing-subgroup
   model up to conjugation by an element of `G_K` fixing `σ(L)`.
@@ -420,6 +423,35 @@ theorem absoluteGaloisGroupMap_separableClosureAlgEquiv :
       (ContinuousMonoidHom.subgroupSubtype σ.fieldRange.fixingSubgroup).comp
         (absoluteGaloisGroupEquivFixingSubgroup K L σ).toContinuousMonoidHom :=
   ContinuousMonoidHom.ext fun g ↦ (absoluteGaloisGroupMap_eq_iff _).2 fun y ↦ by simp
+
+/-- Along `separableClosureAlgEquiv K L σ`, the map `G_L → G_K` takes the values of
+`absoluteGaloisGroupEquivFixingSubgroup K L σ`. -/
+theorem absoluteGaloisGroupMap_separableClosureAlgEquiv_apply (g : AbsoluteGaloisGroup L) :
+    absoluteGaloisGroupMap
+        (separableClosureAlgEquiv K L σ : SeparableClosure K →ₐ[K] SeparableClosure L) g =
+      (absoluteGaloisGroupEquivFixingSubgroup K L σ g : AbsoluteGaloisGroup K) :=
+  (absoluteGaloisGroupMap_eq_iff _).2 fun y ↦ by simp
+
+/-- Along `separableClosureAlgEquiv K L σ`, the map `G_L → G_K` is injective. -/
+theorem absoluteGaloisGroupMap_separableClosureAlgEquiv_injective :
+    Function.Injective (absoluteGaloisGroupMap
+      (separableClosureAlgEquiv K L σ : SeparableClosure K →ₐ[K] SeparableClosure L)) := by
+  intro g g' h
+  simpa only [absoluteGaloisGroupMap_separableClosureAlgEquiv_apply, Subtype.coe_inj,
+    EmbeddingLike.apply_eq_iff_eq] using h
+
+/-- Along `separableClosureAlgEquiv K L σ`, the range of the map `G_L → G_K` is the subgroup
+fixing `σ(L)`. -/
+theorem range_absoluteGaloisGroupMap_separableClosureAlgEquiv :
+    (absoluteGaloisGroupMap
+        (separableClosureAlgEquiv K L σ : SeparableClosure K →ₐ[K] SeparableClosure L) :
+      AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K).range = σ.fieldRange.fixingSubgroup := by
+  ext g
+  simp only [MonoidHom.mem_range, MonoidHom.coe_ofClass,
+    absoluteGaloisGroupMap_separableClosureAlgEquiv_apply]
+  refine ⟨?_, fun hg ↦ ⟨(absoluteGaloisGroupEquivFixingSubgroup K L σ).symm ⟨g, hg⟩, by simp⟩⟩
+  rintro ⟨k, rfl⟩
+  exact (absoluteGaloisGroupEquivFixingSubgroup K L σ k).property
 
 variable {K}
 
