@@ -71,6 +71,15 @@ theorem IsSemilinearHorizontal.contract (hf : c.IsSemilinearHorizontal c' φ f) 
   rw [contract_apply, contract_apply, (isSemilinearHorizontal_iff c c' φ f).mp hf m,
     LinearMap.tensorComponent_map_of_eq_mul hψ]
 
+/-- Let `f : M → Q` be horizontal along `φ : Ω → Ω'`, and let the linear forms `ψ` on `Ω` and `ψ'`
+on `Ω'` satisfy `ψ' (φ ω) = g (ψ ω)`. Then `f` intertwines the iterated contractions. -/
+theorem IsSemilinearHorizontal.contract_pow (hf : c.IsSemilinearHorizontal c' φ f)
+    {ψ' : Ω' →ₗ[B] B} (hψ : ∀ ω, ψ' (φ ω) = g (ψ ω)) (k : ℕ) (m : M) :
+    (c'.contract ψ' ^ k) (f m) = f ((c.contract ψ ^ k) m) := by
+  have h : Function.Semiconj f (c.contract ψ) (c'.contract ψ') := fun x ↦ by
+    simpa using (hf.contract (u := 1) (by simpa using hψ) x).symm
+  simpa only [pow_apply_eq_iterate] using (h.iterate_right k m).symm
+
 /-- **Horizontality in rank one.** Let `ψ' : Ω' ≃ B` be an isomorphism, and let `ψ` be a linear form
 on `Ω` with `ψ' (φ ω) = u * g (ψ ω)`. Then `f : M → Q` is horizontal along `φ` if and only if the
 contracted connections satisfy `∇'_ψ' (f m) = u • f (∇_ψ m)`. -/
@@ -121,9 +130,7 @@ theorem IsHorizontal.contract {c : ModuleConnection d M} {c' : ModuleConnection 
 theorem IsHorizontal.contract_pow {c : ModuleConnection d M} {c' : ModuleConnection d N}
     {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f) (φ : Ω →ₗ[A] A) (k : ℕ) (m : M) :
     (c'.contract φ ^ k) (f m) = f ((c.contract φ ^ k) m) := by
-  have h : (c'.contract φ).comp (f.restrictScalars R) =
-      (f.restrictScalars R).comp (c.contract φ) := LinearMap.ext (hf.contract φ)
-  simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply] using
-    LinearMap.congr_fun (Module.End.commute_pow_left_of_commute h k) m
+  simpa using ((isSemilinearHorizontal_id_iff c c' f).mpr hf).contract_pow (ψ := φ) (ψ' := φ)
+    (by simp) k m
 
 end TauCeti.ModuleConnection
