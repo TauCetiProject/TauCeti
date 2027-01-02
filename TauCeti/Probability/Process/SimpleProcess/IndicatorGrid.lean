@@ -8,9 +8,7 @@ module
 public import TauCeti.Probability.Process.SimpleProcess.ElementaryPredictableSet
 public import TauCeti.Probability.Process.SimpleProcess.NormalForm
 import TauCeti.MeasureTheory.Integral.Bochner.LevelSet
-import TauCeti.Order.Interval.Finite
 import TauCeti.Order.Interval.Set.Subdivision
-import TauCeti.Order.Monotone.Basic
 
 /-!
 # Elementary predictable sets on a grid
@@ -198,30 +196,25 @@ theorem exists_monotone_integral_indicator_apply_eq_sum (S : ElementaryPredictab
         (S.indicator e ●[B] X) t ω = ∑ k ∈ range n,
           (A k).indicator (fun ω ↦ B e (X (s (k + 1)) ω - X (s k) ω)) ω := by
   classical
-  obtain ⟨n, τ, hτ, hτ0, hτn, havoid⟩ := (S.I.image Prod.fst ∪ S.I.image Prod.snd
-    ).exists_strictMonoOn_Iic_forall_notMem_Ioo (bot_le (a := t))
-  have hmeas (k : ℕ) (hk : k < n) :
-      MeasurableSet[𝓕 (τ k)] {ω | (τ (k + 1), ω) ∈ (S : Set (ι × Ω))} := by
-    have h := ((S.indicator (1 : ℝ)).stronglyMeasurable_apply_of_notMem_Ioo fun x hx ↦
-      havoid k hk x (S.endpoints_indicator_subset (1 : ℝ) hx)).measurable
-        (measurableSet_singleton 1)
-    refine (congrArg _ (Set.ext fun ω ↦ ?_)).mp h
-    by_cases hω : (τ (k + 1), ω) ∈ (S : Set (ι × Ω)) <;> simp [hω]
-  have hmin (k : ℕ) (hk : k ≤ n) : min k n = k := min_eq_left hk
-  have hmeas' (k : ℕ) : MeasurableSet[𝓕 (τ (min k n))]
-      (if k < n then {ω | (τ (k + 1), ω) ∈ (S : Set (ι × Ω))} else ∅) := by
+  obtain ⟨τ, n, hτ, -, hτ0, hτn, hmeas, hsum⟩ :=
+    (S.indicator (1 : ℝ)).exists_monotone_integral_apply_eq_sum (F := F) (G := G) t
+  -- the events are those on which the indicator of `S` equals `1`
+  let A (k : ℕ) : Set Ω := if k < n then {ω | (τ (k + 1), ω) ∈ (S : Set (ι × Ω))} else ∅
+  have hA (k : ℕ) : MeasurableSet[𝓕 (τ k)] (A k) := by
+    simp only [A]
     split_ifs with hk
-    · rw [hmin k hk.le]
-      exact hmeas k hk
+    · refine (congrArg _ (Set.ext fun ω ↦ ?_)).mp
+        ((hmeas k hk).measurable (measurableSet_singleton 1))
+      by_cases hω : (τ (k + 1), ω) ∈ (S : Set (ι × Ω)) <;> simp [hω]
     · exact @MeasurableSet.empty _ (𝓕 _)
-  refine ⟨n, fun k ↦ τ (min k n), fun k ↦ if k < n then {ω | (τ (k + 1), ω) ∈ (S : Set (ι × Ω))}
-    else ∅, hτ.monotoneOn.comp_inf_right, by simp [hτ0], by simp [hτn], hmeas',
-    fun e B X ω ↦ ?_⟩
-  rw [← hτn, SimpleProcess.integral_apply_eq_sum _ X hτ.monotoneOn hτ0 fun k hk x hx ↦
-    havoid k hk x (S.endpoints_indicator_subset e hx)]
+  refine ⟨n, τ, A, hτ, hτ0, hτn, hA, fun e B X ω ↦ ?_⟩
+  -- the integral of `1_S e` for `B` is that of `1_S` for the pairing `r ↦ r • B e`
+  have hSe : (S.indicator e ●[B] X) t ω =
+      (S.indicator (1 : ℝ) ●[(ContinuousLinearMap.id ℝ ℝ).smulRight (B e)] X) t ω := by
+    simp [integral_indicator_apply]
+  rw [hSe, hsum]
   refine sum_congr rfl fun k hk ↦ ?_
-  have hk := mem_range.1 hk
-  simp only [hk, ite_true, hmin k hk.le, hmin (k + 1) hk, S.indicator_apply]
+  simp only [A, mem_range.1 hk, ite_true, S.indicator_apply]
   by_cases hω : (τ (k + 1), ω) ∈ (S : Set (ι × Ω)) <;> simp [hω]
 
 /-- The expected elementary integrals at time `t` of the indicators of all elementary predictable
@@ -265,47 +258,44 @@ theorem integral_integral_le_two_mul_sub (hX : ∀ s ≤ t, Integrable (X s) P)
     (hC : ∀ S : ElementaryPredictableSet 𝓕, ∫ ω, (S.indicator (1 : ℝ) ● X) t ω ∂P ≤ C)
     (V : SimpleProcess ℝ 𝓕) (hV : ∀ s ∈ Set.Ioc ⊥ t, ∀ᵐ ω ∂P, |V s ω| ≤ 1) :
     ∫ ω, (V ● X) t ω ∂P ≤ 2 * C - (∫ ω, X t ω ∂P - ∫ ω, X ⊥ ω ∂P) := by
-  obtain ⟨n, τ, hτ, hτ0, rfl, havoid⟩ :=
-    V.endpoints.exists_strictMonoOn_Iic_forall_notMem_Ioo (bot_le (a := t))
-  -- freeze the grid after `n`
-  set s : ℕ → ι := fun k ↦ τ (min k n)
-  have hsk (k : ℕ) (hk : k ≤ n) : s k = τ k := by simp only [s, min_eq_left hk]
-  have hs : Monotone s := hτ.monotoneOn.comp_inf_right
-  have hsn (k : ℕ) : s k ≤ τ n := (hs (le_max_left k n)).trans_eq (by simp [s])
+  obtain ⟨s, n, hs, hstrict, hs0, hsn, hmeas, hsum⟩ :=
+    V.exists_monotone_integral_apply_eq_sum (F := ℝ) (G := ℝ) t
+  -- the right endpoints of the sampling grid lie in `(⊥, t]`
+  have hsmem (k : ℕ) (hk : k < n) : s (k + 1) ∈ Set.Ioc ⊥ t :=
+    ⟨hs0 ▸ hstrict (Set.mem_Iic.2 n.zero_le) (Set.mem_Iic.2 hk) k.succ_pos, hsn ▸ hs hk⟩
   let Z (k : ℕ) (ω : Ω) : ℝ := X (s (k + 1)) ω - X (s k) ω
-  have hZ (k : ℕ) : Integrable (Z k) P := (hX _ (hsn _)).sub (hX _ (hsn _))
-  let w (k : ℕ) (ω : Ω) : ℝ := (V (τ (k + 1)) ω + 1) / 2
-  have hw (k : ℕ) (hk : k < n) : Measurable[𝓕 (s k)] (w k) := by
-    rw [hsk k hk.le]
-    exact ((V.stronglyMeasurable_apply_of_notMem_Ioo (havoid k hk)).measurable.add_const 1
-      ).div_const 2
+  have hZ (k : ℕ) (hk : k ∈ range n) : Integrable (Z k) P :=
+    have hk := mem_range.1 hk
+    (hX _ (hsmem k hk).2).sub (hX _ ((hs k.le_succ).trans (hsmem k hk).2))
+  let w (k : ℕ) (ω : Ω) : ℝ := (V (s (k + 1)) ω + 1) / 2
+  have hw (k : ℕ) (hk : k < n) : Measurable[𝓕 (s k)] (w k) :=
+    ((hmeas k hk).measurable.add_const 1).div_const 2
   have hw1 (k : ℕ) (hk : k < n) : ∀ᵐ ω ∂P, 0 ≤ w k ω ∧ w k ω ≤ 1 := by
-    filter_upwards [hV _ ⟨hτ0 ▸ hτ n.zero_le hk k.succ_pos,
-      hτ.monotoneOn hk Set.self_mem_Iic hk⟩] with ω hω
+    filter_upwards [hV _ (hsmem k hk)] with ω hω
     constructor <;> simp only [w] <;> linarith [abs_le.1 hω]
   have hwZ (k : ℕ) (hk : k ∈ range n) : Integrable (fun ω ↦ w k ω * Z k ω) P :=
-    (hZ k).bdd_mul (c := 1) ((hw k (mem_range.1 hk)).mono (𝓕.le _) le_rfl).aestronglyMeasurable
+    (hZ k hk).bdd_mul (c := 1)
+      ((hw k (mem_range.1 hk)).mono (𝓕.le _) le_rfl).aestronglyMeasurable
       ((hw1 k (mem_range.1 hk)).mono fun ω h ↦ abs_le.2 ⟨by linarith [h.1], h.2⟩)
   have hle : ∑ k ∈ range n, ∫ ω, w k ω * Z k ω ∂P ≤ C := by
     refine sum_integral_mul_le_of_forall_sum_setIntegral_le (fun k _ ↦ 𝓕.le (s k))
-      (fun k _ ↦ hZ k) (fun A hA ↦ ?_) (fun k hk ↦ hw k (mem_range.1 hk))
+      hZ (fun A hA ↦ ?_) (fun k hk ↦ hw k (mem_range.1 hk))
       (fun k hk ↦ (hw1 k (mem_range.1 hk)).mono fun _ h ↦ h.1)
       fun k hk ↦ (hw1 k (mem_range.1 hk)).mono fun _ h ↦ h.2
     have h := ElementaryPredictableSet.forall_integral_integral_indicator_le_iff.1 hC n s A hs
-      (hsn n) hA
-    rw [integral_finsetSum _ fun k _ ↦ (hZ k).indicator (𝓕.le _ _ (hA k))] at h
+      hsn.le hA
+    rw [integral_finsetSum _ fun k hk ↦ (hZ k hk).indicator (𝓕.le _ _ (hA k))] at h
     simpa only [integral_indicator (𝓕.le _ _ (hA _))] using h
   -- `V = 2 w - 1` on the grid, and the increments of `X` add up to `X t - X ⊥`
-  have hVX (ω : Ω) : (V ● X) (τ n) ω =
-      2 * ∑ k ∈ range n, w k ω * Z k ω - (X (τ n) ω - X ⊥ ω) := by
+  have hVX (ω : Ω) : (V ● X) t ω =
+      2 * ∑ k ∈ range n, w k ω * Z k ω - (X t ω - X ⊥ ω) := by
     have htel := sum_range_sub (fun k ↦ X (s k) ω) n
-    rw [hsk n le_rfl, hsk 0 n.zero_le, hτ0] at htel
-    rw [V.integral_apply_eq_sum X hτ.monotoneOn hτ0 havoid, ← htel, mul_sum, ← sum_sub_distrib]
-    refine sum_congr rfl fun k hk ↦ ?_
-    have hk := mem_range.1 hk
-    simp only [Z, w, hsk k hk.le, hsk (k + 1) hk, ContinuousLinearMap.mul_apply']
+    rw [hsn, hs0] at htel
+    rw [hsum, ← htel, mul_sum, ← sum_sub_distrib]
+    refine sum_congr rfl fun k _ ↦ ?_
+    simp only [Z, w, ContinuousLinearMap.mul_apply']
     ring
-  have hXX : Integrable (fun ω ↦ X (τ n) ω - X ⊥ ω) P := (hX _ le_rfl).sub (hX _ bot_le)
+  have hXX : Integrable (fun ω ↦ X t ω - X ⊥ ω) P := (hX _ le_rfl).sub (hX _ bot_le)
   simp only [hVX]
   rw [integral_sub ((integrable_finsetSum _ hwZ).const_mul 2) hXX,
     integral_const_mul, integral_finsetSum _ hwZ, integral_sub (hX _ le_rfl) (hX _ bot_le)]

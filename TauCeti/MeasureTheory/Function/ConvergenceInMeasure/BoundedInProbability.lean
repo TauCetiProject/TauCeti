@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
+public import TauCeti.MeasureTheory.Function.Lorentz
 import Mathlib.MeasureTheory.Function.AlmostCompactRange
 import Mathlib.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
 
@@ -18,6 +19,12 @@ measure spaces, eventual boundedness in probability already gives this uniform b
 Consequently, a sequence converging in measure to a random vector is uniformly bounded in
 probability. A uniform positive finite moment bound gives the same conclusion by Markov's
 inequality, without requiring the measures to be finite.
+
+More generally, a family is bounded in probability if, for every `δ > 0`, its tails
+`μ {R < ‖X‖}` are at most `δ + D / R ^ p` for a fixed `p > 0` and a finite `D` depending on `δ`
+(`TauCeti.isBoundedInProbabilityAlong_of_forall_measure_le`). In particular, a uniform bound on a
+weak `Lᵖ` quasinorm, with `0 < p < ∞`, suffices
+(`TauCeti.isBoundedInProbabilityAlong_of_eLorentzNorm_top_le`).
 
 These criteria apply in particular to partial sums of random series. They impose neither
 independence nor symmetry, and the targets may be incomplete seminormed groups.
@@ -135,6 +142,51 @@ theorem isBoundedInProbabilityAlong_of_eLpNorm_le {ι : Type*} {Ω : ι → Type
       rw [mul_comm]
       gcongr
     _ ≤ ENNReal.ofReal ε := hsmall
+
+/-- A family is bounded in probability if, for every `δ > 0`, there is a finite `D` such that
+its tails satisfy `μ {R < ‖X‖} ≤ δ + D / R ^ p` for every `R > 0`, eventually along the filter,
+where `p > 0` is fixed. Neither measurability assumptions nor finiteness of the measures are
+needed. -/
+theorem isBoundedInProbabilityAlong_of_forall_measure_le {ι : Type*} {Ω : ι → Type*}
+    [∀ i, MeasurableSpace (Ω i)] {μ : ∀ i, Measure (Ω i)} {E : Type*}
+    [SeminormedAddCommGroup E] {X : ∀ i, Ω i → E} {l : Filter ι} {p : ℝ} (hp : 0 < p)
+    (h : ∀ δ : ℝ, 0 < δ → ∃ D : ℝ≥0∞, D ≠ ∞ ∧ ∀ R : ℝ, 0 < R →
+      ∀ᶠ i in l, μ i {ω | R < ‖X i ω‖} ≤ ENNReal.ofReal δ + D / ENNReal.ofReal R ^ p) :
+    IsBoundedInProbabilityAlong μ X l := by
+  refine isBoundedInProbabilityAlong_iff.2 fun ε hε ↦ ?_
+  obtain ⟨D, hD, htail⟩ := h (ε / 2) (half_pos hε)
+  have hpow : Tendsto (fun R : ℝ ↦ ENNReal.ofReal R ^ p) atTop (𝓝 ∞) :=
+    (ENNReal.tendsto_rpow_at_top hp).comp ENNReal.tendsto_ofReal_atTop
+  have hlim : Tendsto (fun R : ℝ ↦ D / ENNReal.ofReal R ^ p) atTop (𝓝 0) := by
+    simpa only [ENNReal.div_top] using ENNReal.Tendsto.const_div hpow (.inr hD)
+  obtain ⟨R, hsmall, hR⟩ :=
+    ((hlim.eventually_le_const (ENNReal.ofReal_pos.2 (half_pos hε))).and
+      (eventually_gt_atTop 0)).exists
+  refine ⟨R, hR, (htail R hR).mono fun i hi ↦ ENNReal.toReal_le_of_le_ofReal hε.le ?_⟩
+  refine (hi.trans (add_le_add_right hsmall _)).trans_eq ?_
+  rw [← ENNReal.ofReal_add (half_pos hε).le (half_pos hε).le, add_halves]
+
+/-- An eventual bound on a weak `Lᵖ` quasinorm, with `0 < p < ∞`, bounds a family in probability.
+Neither measurability assumptions nor finiteness of the measures are needed. -/
+theorem isBoundedInProbabilityAlong_of_eLorentzNorm_top_le {ι : Type*} {Ω : ι → Type*}
+    [∀ i, MeasurableSpace (Ω i)] {μ : ∀ i, Measure (Ω i)} {E : Type*}
+    [SeminormedAddCommGroup E] {X : ∀ i, Ω i → E} {l : Filter ι} {p C : ℝ≥0∞}
+    (hp : p ≠ 0) (hp' : p ≠ ∞) (hC : C ≠ ∞)
+    (h : ∀ᶠ i in l, eLorentzNorm (X i) p ∞ (μ i) ≤ C) :
+    IsBoundedInProbabilityAlong μ X l := by
+  have hr : 0 < p.toReal := ENNReal.toReal_pos hp hp'
+  refine isBoundedInProbabilityAlong_of_forall_measure_le hr fun _ _ ↦
+    ⟨C ^ p.toReal, by finiteness, fun R hR ↦ h.mono fun i hi ↦ le_add_left ?_⟩
+  calc μ i {ω | R < ‖X i ω‖}
+      ≤ μ i {ω | ENNReal.ofReal R < ‖X i ω‖ₑ} := measure_mono fun ω hω ↦ by
+        simpa only [Set.mem_ofPred_eq, ← ofReal_norm] using
+          (ENNReal.ofReal_lt_ofReal_iff (hR.trans hω)).2 hω
+    _ ≤ (eLorentzNorm (X i) p ∞ (μ i) / ENNReal.ofReal R) ^ p.toReal :=
+        measure_gt_le_eLorentzNorm_top_div_rpow hp hp' (ENNReal.ofReal_pos.2 hR).ne'
+          ENNReal.ofReal_ne_top
+    _ ≤ C ^ p.toReal / ENNReal.ofReal R ^ p.toReal := by
+        rw [← ENNReal.div_rpow_of_nonneg _ _ hr.le]
+        gcongr
 
 section BoundedInProbability
 

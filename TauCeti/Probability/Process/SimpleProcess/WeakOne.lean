@@ -18,9 +18,10 @@ import TauCeti.Probability.Process.SimpleProcess.NormalForm
 /-!
 # The weak `L¹` bound for elementary integrals against martingales
 
-Let `M` be a martingale with values in a Hilbert space, `B` a continuous bilinear map into an inner
-product space and `V` a simple process with `‖V‖ ≤ c` on `(⊥, t]`. This file proves Burkholder's
-weak-type `(1, 1)` inequality for the elementary integral:
+Let `M` be a martingale with values in a Hilbert space, on a filtration with σ-finite levels, `B` a
+continuous bilinear map into an inner product space and `V` a simple process with `‖V‖ ≤ c` on
+`(⊥, t]`. This file proves Burkholder's weak-type `(1, 1)` inequality for the elementary
+integral:
 
 `‖(V ●[B] M) t‖_{1, ∞} ≤ 26 ‖B‖ c ‖M t - M ⊥‖₁`.
 
@@ -62,8 +63,9 @@ variable {ι Ω E F G : Type*} [LinearOrder ι] [OrderBot ι] {mΩ : MeasurableS
   {B : E →L[ℝ] F →L[ℝ] G} {M : ι → Ω → F}
 
 /-- **Burkholder's weak-type `(1, 1)` inequality for elementary integrals.** Let `M` be a
-martingale with values in a Hilbert space, `t` a time and `V` a simple process with `‖V s‖ ≤ c`
-almost surely for every `s` in `(⊥, t]`. Then `‖(V ●[B] M) t‖_{1, ∞} ≤ 26 ‖B‖ c ‖M t - M ⊥‖₁`. -/
+martingale with values in a Hilbert space, on a filtration with σ-finite levels, `t` a time and `V`
+a simple process with `‖V s‖ ≤ c` almost surely for every `s` in `(⊥, t]`. Then
+`‖(V ●[B] M) t‖_{1, ∞} ≤ 26 ‖B‖ c ‖M t - M ⊥‖₁`. -/
 theorem eLorentzNorm_integral_apply_le [SigmaFiniteFiltration P 𝓕] (V : SimpleProcess E 𝓕)
     (hM : Martingale M 𝓕 P) {c : ℝ≥0} (t : ι) (hV : ∀ s ∈ Set.Ioc ⊥ t, ∀ᵐ ω ∂P, ‖V s ω‖ ≤ c) :
     eLorentzNorm ((V ●[B] M) t) 1 ∞ P ≤ 26 * ‖B‖ₑ * c * eLpNorm (M t - M ⊥) 1 P := by

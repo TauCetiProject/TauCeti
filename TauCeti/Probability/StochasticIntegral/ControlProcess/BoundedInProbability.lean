@@ -123,43 +123,29 @@ theorem isBoundedInProbabilityAlong_integral [IsFiniteMeasure P]
     (hA : B.IsControlProcess X A 𝓕 P) (hX : ∀ t, AEStronglyMeasurable (X t) P) (c : ℝ) (t : ι) :
     IsBoundedInProbabilityAlong (fun _ : {V : SimpleProcess E 𝓕 // ∀ s ω, ‖V s ω‖ ≤ c} ↦ P)
       (fun V ↦ (V.val ●[B] X) t) ⊤ := by
-  refine isBoundedInProbabilityAlong_iff.2 fun ε hε ↦ ?_
-  -- choose a level `k` which `A t` exceeds with probability at most `ε / 2`
+  refine isBoundedInProbabilityAlong_of_forall_measure_le two_pos fun δ hδ ↦ ?_
+  -- choose a level `k` which `A t` exceeds with probability at most `δ`
   obtain ⟨k, -, hk⟩ := isBoundedInProbabilityAlong_iff.1
     (((hA.adapted t).mono (𝓕.le t) le_rfl).aestronglyMeasurable.isBoundedInProbabilityAlong_const
-      (μ := P) (⊤ : Filter Unit)) (ε / 2) (half_pos hε)
-  have hk' : P {ω | k + 1 ≤ A t ω} ≤ ENNReal.ofReal (ε / 2) := by
+      (μ := P) (⊤ : Filter Unit)) δ hδ
+  have hk' : P {ω | k + 1 ≤ A t ω} ≤ ENNReal.ofReal δ := by
     refine (measure_mono fun ω hω ↦ ?_).trans
-      ((ENNReal.le_ofReal_iff_toReal_le (by finiteness) (half_pos hε).le).2
-        (eventually_top.1 hk ()))
+      ((ENNReal.le_ofReal_iff_toReal_le (by finiteness) hδ.le).2 (eventually_top.1 hk ()))
     exact (lt_add_one k).trans_le (le_trans hω (Real.le_norm_self _))
-  -- the bound `D` in `L²` before that level, and a threshold `R` with `D / R ^ 2 ≤ ε / 2`
-  set D : ℝ≥0∞ := ENNReal.ofReal c ^ 2 * ENNReal.ofReal (k + 1) ^ 2 * P univ
-  have hD_top : D ≠ ∞ := by finiteness
-  set R : ℝ := 1 + D.toReal / (ε / 2)
-  have hR : 1 ≤ R := le_add_of_nonneg_right (by positivity)
-  have hDR : D / ENNReal.ofReal R ^ 2 ≤ ENNReal.ofReal (ε / 2) := by
-    refine ENNReal.div_le_of_le_mul ?_
-    rw [← ENNReal.ofReal_toReal hD_top, ← ENNReal.ofReal_pow (by positivity),
-      ← ENNReal.ofReal_mul (by positivity)]
-    refine ENNReal.ofReal_le_ofReal ?_
-    calc D.toReal = ε / 2 * (D.toReal / (ε / 2)) := by field_simp
-      _ ≤ ε / 2 * R ^ 2 := by
-        gcongr
-        exact (le_add_of_nonneg_left zero_le_one).trans (le_self_pow₀ hR two_ne_zero)
-  refine ⟨R, zero_lt_one.trans_le hR, eventually_top.2 fun V ↦ ?_⟩
-  refine ENNReal.toReal_le_of_le_ofReal hε.le ?_
+  -- the bound in `L²` before that level gives the tail estimate by Markov's inequality
+  refine ⟨ENNReal.ofReal c ^ 2 * ENNReal.ofReal (k + 1) ^ 2 * P univ, by finiteness,
+    fun R hR ↦ eventually_top.2 fun V ↦ ?_⟩
+  rw [ENNReal.rpow_two]
   calc P {ω | R < ‖(V.val ●[B] X) t ω‖}
       ≤ P {ω | ENNReal.ofReal R ≤ ‖(V.val ●[B] X) t ω‖ₑ} := measure_mono fun ω hω ↦ by
         simpa only [mem_ofPred_eq, ofReal_norm] using ENNReal.ofReal_le_ofReal (le_of_lt hω)
-    _ ≤ P {ω | k + 1 ≤ A t ω} + D / ENNReal.ofReal R ^ 2 :=
+    _ ≤ P {ω | k + 1 ≤ A t ω} +
+          ENNReal.ofReal c ^ 2 * ENNReal.ofReal (k + 1) ^ 2 * P univ / ENNReal.ofReal R ^ 2 :=
         hA.measure_le_eNorm_integral_le hX V.val
           (ae_of_all _ fun ω s ↦ (ofReal_norm _).symm.trans_le
             (ENNReal.ofReal_le_ofReal (V.property s ω)))
-          t (k + 1) (ENNReal.ofReal_pos.2 (zero_lt_one.trans_le hR)).ne'
-    _ ≤ ENNReal.ofReal (ε / 2) + ENNReal.ofReal (ε / 2) := add_le_add hk' hDR
-    _ = ENNReal.ofReal ε := by
-        rw [← ENNReal.ofReal_add (half_pos hε).le (half_pos hε).le, add_halves]
+          t (k + 1) (ENNReal.ofReal_pos.2 hR).ne'
+    _ ≤ _ := by gcongr
 
 end IsControlProcess
 
