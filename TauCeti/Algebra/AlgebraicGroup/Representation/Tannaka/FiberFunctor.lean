@@ -22,7 +22,7 @@ describe the tensor automorphisms of the finite `H`-comodules:
   `A ⊗[R] M` of finite comodules with values in semimodules.
 
 This file identifies them. Both take values in `GrpCat.{max (u + 1) v}` for `R : Type u` and
-`H : Type v`, so no universe lift is needed. When `H` is a commutative Hopf algebra over a field,
+`H : Type v`, so no universe lift is needed. When `H` is a flat Hopf algebra over a noetherian ring,
 the known reconstruction of `H` from its finite comodules
 (`TauCeti.Tannaka.pointsFunctorIsoTensorAutFunctor`) then shows that `H` represents the tensor
 automorphisms of the fibre functor. The first functor is invariant under monoidal equivalences of
@@ -38,7 +38,7 @@ finite comodules of `H` and a monoidal isomorphism between the fibre functor and
 * `TauCeti.Tannaka.extendScalarsAlgebraMapIso_conj_fiberFunctorTensorAutEquiv_symm_apply`: the
   components of the automorphism of the fibre functor attached to a point of a Hopf algebra.
 * `TauCeti.Tannaka.pointsFunctorIsoFiberFunctorTensorAutFunctor`: the functor of points of a
-  commutative Hopf algebra over a field is the tensor-automorphism functor of its fibre functor.
+  flat Hopf algebra over a noetherian ring is the tensor-automorphism functor of its fibre functor.
 
 ## References
 
@@ -197,6 +197,26 @@ theorem fiberFunctorTensorAutFunctorIso_inv_app (A : CommAlgCat.{u} R) :
   simp only [fiberFunctorTensorAutFunctorIso, NatIso.ofComponents_inv_app, Iso.trans_inv,
     eqToIso.inv]
 
+/-- On elements, the components of `fiberFunctorTensorAutFunctorIso` are the isomorphisms
+`fiberFunctorTensorAutEquiv`. -/
+theorem fiberFunctorTensorAutFunctorIso_hom_app_apply (A : CommAlgCat.{u} R)
+    (η : Aut (LaxMonoidalFunctor.of ((FGComoduleCat.moduleFiberFunctor R H).scalarExtension A))) :
+    eqToHom (tensorAutFunctor_obj R H A) ((fiberFunctorTensorAutFunctorIso R H).hom.app A η) =
+      fiberFunctorTensorAutEquiv R H A η := by
+  rw [fiberFunctorTensorAutFunctorIso_hom_app]
+  -- The object transports are reflexive by definition.
+  rfl
+
+/-- On elements, the components of the inverse of `fiberFunctorTensorAutFunctorIso` are the inverses
+of the isomorphisms `fiberFunctorTensorAutEquiv`. -/
+theorem fiberFunctorTensorAutFunctorIso_inv_app_apply (A : CommAlgCat.{u} R)
+    (η : (tensorAutFunctor R H).obj A) :
+    (fiberFunctorTensorAutFunctorIso R H).inv.app A η =
+      (fiberFunctorTensorAutEquiv R H A).symm (eqToHom (tensorAutFunctor_obj R H A) η) := by
+  rw [fiberFunctorTensorAutFunctorIso_inv_app]
+  -- The object transport is reflexive by definition.
+  rfl
+
 end Bialgebra
 
 section HopfAlgebra
@@ -226,9 +246,10 @@ end HopfAlgebra
 
 section Reconstruction
 
-variable (k H : Type u) [Field k] [CommRing H] [HopfAlgebra k H]
+variable (k H : Type u) [CommRing k] [IsNoetherianRing k] [Semiring H] [HopfAlgebra k H]
+  [Module.Flat k H]
 
-/-- A commutative Hopf algebra `H` over a field represents the tensor automorphisms of the fibre
+/-- A flat Hopf algebra `H` over a noetherian ring represents the tensor automorphisms of the fibre
 functor of its finite comodules: the functor of points of `H`, after the universe lift that
 `pointsFunctorIsoTensorAutFunctor` needs, is the tensor-automorphism functor of the fibre
 functor. -/

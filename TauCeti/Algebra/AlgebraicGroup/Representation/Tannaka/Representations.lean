@@ -18,8 +18,9 @@ automorphisms. Thus Tannakian reconstruction may be used with natural actions on
 algebra-valued point group, rather than with a chosen coordinate coaction.
 
 The comparison uses `TauCeti.fgPointRepresentationCategoryEquivalence` and the existing
-`TauCeti.Tannaka.fgPointTensorIsoEquiv`. No finite-type, smoothness or reducedness hypothesis
-on the affine group is needed.
+`TauCeti.Tannaka.fgPointTensorIsoEquiv`. The base is a noetherian
+ring and the affine group is flat over it; no finite-type, smoothness or reducedness hypothesis is
+needed.
 
 ## References
 
@@ -40,7 +41,7 @@ namespace Tannaka
 section Comparison
 
 variable (R : Type u) [CommRing R] (H : Type v) [CommRing H] [HopfAlgebra R H]
-variable (A : Type u) [CommRing A] [Algebra R A]
+variable (A : Type u) [CommSemiring A] [Algebra R A]
 
 /-- Tensor automorphisms on finite comodules are exactly tensor automorphisms on finite
 natural point representations, by precomposition with their monoidal equivalence. -/
@@ -82,7 +83,7 @@ theorem tensorAutEquivPointRepresentation_symm_hom_app
 /-- Base change of tensor automorphisms of finite point-representation scalar extension.
 It is the base change of comodule components, transported through the monoidal dictionary. -/
 noncomputable def pointRepresentationTensorAutMapValueHom (B : Type u)
-    [CommRing B] [Algebra R B] (f : A →ₐ[R] B) :
+    [CommSemiring B] [Algebra R B] (f : A →ₐ[R] B) :
     Aut (FGPointRepresentationCat.scalarExtensionMonoidalFunctor R H A) →*
       Aut (FGPointRepresentationCat.scalarExtensionMonoidalFunctor R H B) :=
   (tensorAutEquivPointRepresentation R H B).toMonoidHom.comp
@@ -93,7 +94,7 @@ noncomputable def pointRepresentationTensorAutMapValueHom (B : Type u)
 back to point representations. -/
 @[simp]
 theorem pointRepresentationTensorAutMapValueHom_apply (B : Type u)
-    [CommRing B] [Algebra R B] (f : A →ₐ[R] B)
+    [CommSemiring B] [Algebra R B] (f : A →ₐ[R] B)
     (η : Aut (FGPointRepresentationCat.scalarExtensionMonoidalFunctor R H A)) :
     pointRepresentationTensorAutMapValueHom R H A B f η =
       tensorAutEquivPointRepresentation R H B
@@ -215,12 +216,24 @@ theorem tensorAutFunctorIsoPointRepresentationTensorAutFunctor_hom_app_apply
   -- composition is exactly the underlying group equivalence.
   rfl
 
+/-- Evaluation of the inverse of the tensor-automorphism dictionary after identifying its functor
+objects. -/
+theorem tensorAutFunctorIsoPointRepresentationTensorAutFunctor_inv_app_apply
+    (B : CommAlgCat.{u} R) (η : (pointRepresentationTensorAutFunctor R H).obj B) :
+    eqToHom (tensorAutFunctor_obj R H B)
+        ((tensorAutFunctorIsoPointRepresentationTensorAutFunctor R H).inv.app B η) =
+      (tensorAutEquivPointRepresentation R H B).symm
+        (eqToHom (pointRepresentationTensorAutFunctor_obj R H B) η) := by
+  rw [tensorAutFunctorIsoPointRepresentationTensorAutFunctor_inv_app]
+  -- As for the forward map, the object transports are reflexive by construction.
+  rfl
+
 end FunctorComparison
 
 section Reconstruction
 
-variable (k H A : Type u) [Field k] [CommRing H] [HopfAlgebra k H]
-  [CommRing A] [Algebra k A]
+variable (k H A : Type u) [CommRing k] [IsNoetherianRing k] [CommRing H] [HopfAlgebra k H]
+  [Module.Flat k H] [CommSemiring A] [Algebra k A]
 
 /-- Tannakian reconstruction on the category of finite natural point representations. -/
 noncomputable def pointRepresentationTensorIsoEquiv :

@@ -147,6 +147,13 @@ theorem reconstructionCorestrictIso_hom_app_toLinearMap (X : C) :
   exact corestrictIsoOfIso_hom_app_toLinearMap ω.reconstructionEquivalence.functor
     ω.reconstructionFiberIso F ι X
 
+/-- On elements, the components of the comparison with the reconstruction equivalence are the given
+fibre comparisons. Not a `simp` lemma: `simp` rewrites the source of the component. -/
+theorem reconstructionCorestrictIso_hom_app_apply (X : C) (x : ω.toReconstructionComodule.obj X) :
+    ((ω.reconstructionCorestrictIso F ι).hom.app X).hom x =
+      (ι.inv.app X).hom ((ω.reconstructionFiberIso.hom.app X).hom x) :=
+  LinearMap.congr_fun (ω.reconstructionCorestrictIso_hom_app_toLinearMap F ι X) x
+
 /-- The components of the inverse of the comparison with the reconstruction equivalence are the
 given fibre comparisons in the other direction. -/
 @[simp]
@@ -158,6 +165,14 @@ theorem reconstructionCorestrictIso_inv_app_toLinearMap (X : C) :
   -- (`reconstructionEquivalence_functor`).
   exact corestrictIsoOfIso_inv_app_toLinearMap ω.reconstructionEquivalence.functor
     ω.reconstructionFiberIso F ι X
+
+/-- On elements, the components of the inverse of the comparison with the reconstruction equivalence
+are the given fibre comparisons in the other direction. Not a `simp` lemma: `simp` rewrites the
+target of the component. -/
+theorem reconstructionCorestrictIso_inv_app_apply (X : C) (y : F.obj X) :
+    ((ω.reconstructionCorestrictIso F ι).inv.app X).hom y =
+      (ω.reconstructionFiberIso.inv.app X).hom ((ι.hom.app X).hom y) :=
+  LinearMap.congr_fun (ω.reconstructionCorestrictIso_inv_app_toLinearMap F ι X) y
 
 /-- The isomorphism `reconstructionBialgEquiv ω F ι` sends the matrix coefficient of `φ` and `x` in
 the reconstructed comodule `ω X` to the coefficient of the corresponding functional and vector in

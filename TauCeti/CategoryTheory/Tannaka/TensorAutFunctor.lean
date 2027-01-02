@@ -322,6 +322,26 @@ theorem tensorAutFunctorIsoOfIso_inv_app (R : CommAlgCat.{u} K) :
     (tensorAutFunctorIsoOfIso F ι).inv.app R = (tensorAutEquivOfIso F ι R).toGrpIso.inv := by
   simp only [tensorAutFunctorIsoOfIso, NatIso.ofComponents_inv_app]
 
+/-- On elements, the components of `tensorAutFunctorIsoOfIso` are the transports
+`tensorAutEquivOfIso`. -/
+theorem tensorAutFunctorIsoOfIso_hom_app_apply (R : CommAlgCat.{u} K)
+    (η : Aut (LaxMonoidalFunctor.of (ω'.scalarExtension R))) :
+    (tensorAutFunctorIsoOfIso F ι).hom.app R η = tensorAutEquivOfIso F ι R η := by
+  rw [tensorAutFunctorIsoOfIso_hom_app]
+  -- `η` lies in the value at `R` of `ω'.tensorAutFunctor` by definition (`tensorAutFunctor_obj`).
+  exact ConcreteCategory.congr_hom (MulEquiv.toGrpIso_hom (X := GrpCat.of _) (Y := GrpCat.of _)
+    (tensorAutEquivOfIso F ι R)) η
+
+/-- On elements, the components of the inverse of `tensorAutFunctorIsoOfIso` are the inverses of the
+transports `tensorAutEquivOfIso`. -/
+theorem tensorAutFunctorIsoOfIso_inv_app_apply (R : CommAlgCat.{u} K)
+    (η : Aut (LaxMonoidalFunctor.of (ω.scalarExtension R))) :
+    (tensorAutFunctorIsoOfIso F ι).inv.app R η = (tensorAutEquivOfIso F ι R).symm η := by
+  rw [tensorAutFunctorIsoOfIso_inv_app]
+  -- `η` lies in the value at `R` of `ω.tensorAutFunctor` by definition (`tensorAutFunctor_obj`).
+  exact ConcreteCategory.congr_hom (MulEquiv.toGrpIso_inv (X := GrpCat.of _) (Y := GrpCat.of _)
+    (tensorAutEquivOfIso F ι R)) η
+
 end TransportFunctor
 
 end CategoryTheory.Functor

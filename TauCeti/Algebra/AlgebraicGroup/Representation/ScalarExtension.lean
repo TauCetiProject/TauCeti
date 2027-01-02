@@ -125,6 +125,32 @@ theorem pointNatIso_inv_app (g : WithConv (H →ₐ[R] A))
   simp only [pointNatIso, NatIso.ofComponents_inv_app, pointIso, Iso.trans_inv, eqToIso.inv,
     Category.assoc]
 
+/-- On elements, the component of the point natural automorphism is the point action. -/
+theorem pointNatIso_hom_app_apply (g : WithConv (H →ₐ[R] A)) (M : ComoduleCat.{u, v, w} R H)
+    (z : (ComoduleCat.scalarExtensionFunctor R H A).obj M) :
+    eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M) ((pointNatIso R H A g).hom.app M z) =
+      Comodule.pointsAction M g (eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M) z) := by
+  have h : (pointNatIso R H A g).hom.app M ≫
+      eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M) =
+      eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M) ≫
+        (Comodule.pointsAction M g).toModuleIsoₛ.hom := by
+    simp
+  exact ConcreteCategory.congr_hom h z
+
+/-- On elements, the inverse component of the point natural automorphism is the inverse of the point
+action. -/
+theorem pointNatIso_inv_app_apply (g : WithConv (H →ₐ[R] A)) (M : ComoduleCat.{u, v, w} R H)
+    (z : (ComoduleCat.scalarExtensionFunctor R H A).obj M) :
+    eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M) ((pointNatIso R H A g).inv.app M z) =
+      (Comodule.pointsAction M g).symm
+        (eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M) z) := by
+  have h : (pointNatIso R H A g).inv.app M ≫
+      eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M) =
+      eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M) ≫
+        (Comodule.pointsAction M g).toModuleIsoₛ.inv := by
+    simp
+  exact ConcreteCategory.congr_hom h z
+
 /-- Algebra-valued points act on the scalar-extension functor by natural automorphisms. -/
 noncomputable def pointNatIsoHom :
     WithConv (H →ₐ[R] A) →* Aut (ComoduleCat.scalarExtensionFunctor R H A) where
@@ -210,6 +236,36 @@ theorem fgPointNatIsoHom_inv_app (g : WithConv (H →ₐ[R] A))
           eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A M).symm := by
   simp [fgPointNatIsoHom_apply]
 
+/-- On elements, the component of the finite-comodule point automorphism is the point action. -/
+theorem fgPointNatIsoHom_hom_app_apply (g : WithConv (H →ₐ[R] A))
+    (M : FGComoduleCat.{u, v, w} R H)
+    (z : (FGComoduleCat.scalarExtensionFunctor R H A).obj M) :
+    eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A M)
+        ((fgPointNatIsoHom R H A g).asIso.hom.app M z) =
+      Comodule.pointsAction M g (eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A M) z) := by
+  have h : (fgPointNatIsoHom R H A g).asIso.hom.app M ≫
+      eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A M) =
+      eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A M) ≫
+        (Comodule.pointsAction M g).toModuleIsoₛ.hom := by
+    simp
+  exact ConcreteCategory.congr_hom h z
+
+/-- On elements, the inverse component of the finite-comodule point automorphism is the inverse of
+the point action. -/
+theorem fgPointNatIsoHom_inv_app_apply (g : WithConv (H →ₐ[R] A))
+    (M : FGComoduleCat.{u, v, w} R H)
+    (z : (FGComoduleCat.scalarExtensionFunctor R H A).obj M) :
+    eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A M)
+        ((fgPointNatIsoHom R H A g).asIso.inv.app M z) =
+      (Comodule.pointsAction M g).symm
+        (eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A M) z) := by
+  have h : (fgPointNatIsoHom R H A g).asIso.inv.app M ≫
+      eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A M) =
+      eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A M) ≫
+        (Comodule.pointsAction M g).toModuleIsoₛ.inv := by
+    simp
+  exact ConcreteCategory.congr_hom h z
+
 end TauCeti.Tannaka
 
 namespace TauCeti
@@ -219,7 +275,7 @@ universe u v
 namespace FGPointRepresentationCat
 
 variable (R : Type u) [CommRing R] (H : Type v) [CommRing H] [HopfAlgebra R H]
-variable (A : Type u) [CommRing A] [Algebra R A]
+variable (A : Type u) [CommSemiring A] [Algebra R A]
 
 /-- Scalar extension of finite natural point representations, with its tensor structure
 inherited from the representation--comodule equivalence. Its tensor and unit comparisons are given

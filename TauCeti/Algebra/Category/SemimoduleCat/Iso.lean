@@ -15,7 +15,8 @@ import TauCeti.LinearAlgebra.TensorProduct.Tower
 An isomorphism in `SemimoduleCat R` whose forward map is a given linear equivalence has the
 inverse of that equivalence as its inverse map. This reads the inverse of an isomorphism off a
 computation of its forward map, through `CategoryTheory.Iso.toLinearEquivₛ`, whose value at an
-element is given by `CategoryTheory.Iso.toLinearEquivₛ_apply`. The linear maps of this equivalence
+element is given by `CategoryTheory.Iso.toLinearEquivₛ_apply`, and the value of its inverse by
+`CategoryTheory.Iso.toLinearEquivₛ_symm_apply`. The linear maps of this equivalence
 and of its inverse are those of the two directions of the isomorphism
 (`CategoryTheory.Iso.toLinearMap_toLinearEquivₛ` and
 `CategoryTheory.Iso.toLinearMap_symm_toLinearEquivₛ`).
@@ -62,6 +63,13 @@ inverse map. -/
 theorem toLinearMap_symm_toLinearEquivₛ {R : Type*} [Semiring R] {M N : SemimoduleCat R}
     (e : M ≅ N) : e.toLinearEquivₛ.symm.toLinearMap = e.inv.hom :=
   (SemimoduleCat.inv_hom_eq_symm_toLinearMap e e.toLinearMap_toLinearEquivₛ.symm).symm
+
+/-- The inverse of the linear equivalence of an isomorphism of semimodules is its inverse map on
+elements. -/
+@[simp]
+theorem toLinearEquivₛ_symm_apply {R : Type*} [Semiring R] {M N : SemimoduleCat R} (e : M ≅ N)
+    (y : N) : e.toLinearEquivₛ.symm y = e.inv y :=
+  LinearMap.congr_fun e.toLinearMap_symm_toLinearEquivₛ y
 
 variable {R : Type*} [CommSemiring R] {M N : SemimoduleCat R} (e : M ≅ N)
   (A : Type*) [Semiring A] [Algebra R A]

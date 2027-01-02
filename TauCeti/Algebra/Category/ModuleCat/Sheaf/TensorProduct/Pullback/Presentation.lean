@@ -106,6 +106,13 @@ theorem pullbackTensorIso_hom :
     (P.pullbackTensorIso φ N).hom = Functor.OplaxMonoidal.δ (pullback φ) M N := by
   rw [pullbackTensorIso, asIso_hom]
 
+/-- The inverse map for a presented left factor is the inverse of the canonical oplax comparison. -/
+@[simp]
+theorem pullbackTensorIso_inv :
+    (P.pullbackTensorIso φ N).inv =
+      (haveI := P.isIso_pullback_δ φ N; inv (Functor.OplaxMonoidal.δ (pullback φ) M N)) := by
+  rw [pullbackTensorIso, asIso_inv]
+
 end Left
 
 section Right
@@ -134,6 +141,14 @@ def pullbackTensorIsoRight :
 theorem pullbackTensorIsoRight_hom :
     (P.pullbackTensorIsoRight φ M).hom = Functor.OplaxMonoidal.δ (pullback φ) M N := by
   rw [pullbackTensorIsoRight, asIso_hom]
+
+/-- The inverse map for a presented right factor is the inverse of the canonical oplax
+comparison. -/
+@[simp]
+theorem pullbackTensorIsoRight_inv :
+    (P.pullbackTensorIsoRight φ M).inv =
+      (haveI := P.isIso_pullback_δ_right φ M; inv (Functor.OplaxMonoidal.δ (pullback φ) M N)) := by
+  rw [pullbackTensorIsoRight, asIso_inv]
 
 end Right
 

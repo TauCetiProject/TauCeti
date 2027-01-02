@@ -17,18 +17,19 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
 /-!
 # Points and uniqueness of marked functors to comodules
 
-Let `K` be a field, `C` a monoidal category with a lax monoidal functor `ω : C ⥤ ModuleCat K`,
-and `H` a commutative Hopf algebra over `K` with a lax monoidal functor `F : C ⥤ FGComoduleCat K H`
-and a monoidal isomorphism `ι` between the forgetful functor of `FGComoduleCat K H` after `F` and
-`ω`, read in `SemimoduleCat K`. Suppose that precomposition with `F` is fully faithful on lax
+Let `K` be a noetherian commutative ring, `C` a monoidal category with a lax monoidal functor
+`ω : C ⥤ ModuleCat K`, and `H` a flat Hopf algebra over `K`, for instance any Hopf algebra over a
+field, with a lax monoidal functor `F : C ⥤ FGComoduleCat K H` and a monoidal isomorphism `ι`
+between the forgetful functor of `FGComoduleCat K H` after `F` and `ω`, read in `SemimoduleCat K`.
+Suppose that precomposition with `F` is fully faithful on lax
 monoidal functors to `ModuleCat R` for every commutative `K`-algebra `R`. The main case is
 `F = E.functor` for a monoidal equivalence `E : C ≌ FGComoduleCat K H`. This file shows that `H`
 represents the group functor `R ↦ Aut^⊗(ω_R)` of monoidal automorphisms of the scalar extensions
-of `ω` to the commutative `K`-algebras `R`. The resulting Hopf algebra isomorphism between two
-such realizations respects the functors and is unique among maps preserving the two
-identifications of points.
+of `ω` to the commutative `K`-algebras `R`. If `H` is commutative, it is determined by this functor:
+the resulting Hopf algebra isomorphism between two such realizations respects the functors and is
+unique among maps preserving the two identifications of points.
 
-The points are transported from finite comodules. For a commutative Hopf algebra over a field,
+The points are transported from finite comodules. For a flat Hopf algebra over a noetherian ring,
 Tannakian reconstruction identifies the points of `H` with the tensor automorphisms of the fibre
 functor of `FGComoduleCat K H` (`TauCeti.Tannaka.fgPointTensorIsoEquiv` and
 `TauCeti.Tannaka.fiberFunctorTensorAutEquiv`), and the functor `F` with `ι`
@@ -39,9 +40,9 @@ bundles into the natural isomorphism
 of `H`, lifted to the universe of `C`, and
 `CategoryTheory.Functor.tensorAutFunctor ω`.
 
-Two such Hopf algebras `H₁` and `H₂` with `(F₁, ι₁)` and `(F₂, ι₂)` therefore have isomorphic
-functors of points, and the functor of points of commutative Hopf algebras is fully faithful
-(`TauCeti.CommHopfAlgCat.pointsFunctor`), which gives the isomorphism of Hopf algebras
+Two such commutative Hopf algebras `H₁` and `H₂` with `(F₁, ι₁)` and `(F₂, ι₂)` therefore have
+isomorphic functors of points, and the functor of points of commutative Hopf algebras is fully
+faithful (`TauCeti.CommHopfAlgCat.pointsFunctor`), which gives the isomorphism of Hopf algebras
 `CategoryTheory.Functor.bialgEquivOfIso`. It is the unique bialgebra map along which the two
 identifications of points agree (`CategoryTheory.Functor.eq_bialgEquivOfIso_iff`), and it is
 compatible with the two functors: the fibre comparisons `ι₂⁻¹ ∘ ι₁` are comodule maps once the
@@ -57,8 +58,9 @@ comparisons are monoidal, so the natural isomorphism is monoidal as well.
   of `H` with values in `R` and the monoidal automorphisms of the scalar extension of `ω` to `R`.
 * `CategoryTheory.Functor.pointsFunctorIsoTensorAutFunctorOfIso`: the same, as a natural
   isomorphism of group functors on `CommAlgCat K`.
-* `CategoryTheory.Functor.bialgEquivOfIso`: the isomorphism of Hopf algebras between two Hopf
-  algebras whose finite comodules receive such a functor from `C` compatibly with `ω`.
+* `CategoryTheory.Functor.bialgEquivOfIso`: the isomorphism of Hopf algebras between two
+  commutative Hopf algebras whose finite comodules receive such a functor from `C` compatibly with
+  `ω`.
 * `CategoryTheory.Functor.corestrictIsoOfIso`: its compatibility with the two functors.
 
 ## Main results
@@ -96,9 +98,9 @@ namespace CategoryTheory.Functor
 
 section Points
 
-variable {K : Type u} [Field K] {C : Type v} [Category.{w} C] [MonoidalCategory C]
+variable {K : Type u} [CommRing K] {C : Type v} [Category.{w} C] [MonoidalCategory C]
   {ω : C ⥤ ModuleCat.{u} K} [ω.LaxMonoidal]
-  {H : Type u} [CommRing H] [HopfAlgebra K H]
+  {H : Type u} [Semiring H] [HopfAlgebra K H]
   (F : C ⥤ FGComoduleCat.{u, u, u} K H) [F.LaxMonoidal]
   (ι : F ⋙ forget₂ (FGComoduleCat.{u, u, u} K H) (SemimoduleCat.{u} K) ≅
     ω ⋙ ModuleCat.equivalenceSemimoduleCat.functor) [hι : NatTrans.IsMonoidal ι.hom]
@@ -127,6 +129,9 @@ private theorem moduleFiberIso_inv_app_hom (X : C) :
 private instance moduleFiberIso_isMonoidal : NatTrans.IsMonoidal (moduleFiberIso F ι).hom :=
   Iso.preimageEquivalenceSemimoduleCat_isMonoidal
     (F := F ⋙ FGComoduleCat.moduleFiberFunctor K H) ι (hι := hι)
+
+-- The reconstruction theorem for finite comodules needs these two conditions.
+variable [IsNoetherianRing K] [Module.Flat K H]
 
 /-- **The points of `H` are the tensor automorphisms of `ω`.** Let precomposition with `F` be fully
 faithful on lax monoidal functors to `ModuleCat R`, as it is for a monoidal equivalence. For a
@@ -314,9 +319,11 @@ end Points
 
 section Uniqueness
 
-variable {K : Type u} [Field K] {C : Type v} [Category.{w} C] [MonoidalCategory C]
+variable {K : Type u} [CommRing K] [IsNoetherianRing K]
+  {C : Type v} [Category.{w} C] [MonoidalCategory C]
   {ω : C ⥤ ModuleCat.{u} K} [ω.LaxMonoidal]
-  {H₁ : Type u} [CommRing H₁] [HopfAlgebra K H₁] {H₂ : Type u} [CommRing H₂] [HopfAlgebra K H₂]
+  {H₁ : Type u} [CommRing H₁] [HopfAlgebra K H₁] [Module.Flat K H₁]
+  {H₂ : Type u} [CommRing H₂] [HopfAlgebra K H₂] [Module.Flat K H₂]
   (F₁ : C ⥤ FGComoduleCat.{u, u, u} K H₁) [F₁.LaxMonoidal]
   (ι₁ : F₁ ⋙ forget₂ (FGComoduleCat.{u, u, u} K H₁) (SemimoduleCat.{u} K) ≅
     ω ⋙ ModuleCat.equivalenceSemimoduleCat.functor) [NatTrans.IsMonoidal ι₁.hom]
@@ -355,7 +362,7 @@ private theorem pointsFunctorIsoOfIso_hom_app_apply (R : CommAlgCat.{u} K)
       (pointsFunctorIsoTensorAutFunctorOfIso_hom_app_apply F₂ ι₂ R (ULift.up g))).trans <|
     congrArg ULift.down (pointsFunctorIsoTensorAutFunctorOfIso_inv_app_apply F₁ ι₁ R _)
 
-/-- **Uniqueness of the Hopf algebra.** Let `H₁` and `H₂` be commutative Hopf algebras with lax
+/-- **Uniqueness of the Hopf algebra.** Let `H₁` and `H₂` be flat commutative Hopf algebras with lax
 monoidal functors `F₁` and `F₂` from `C` to their finite comodules, compatible with `ω`, whose
 precomposition is fully faithful on lax monoidal functors to `ModuleCat R` for every `R`. Then `H₁`
 and `H₂` are isomorphic. This applies to monoidal equivalences `F₁` and `F₂`. The isomorphism is
@@ -450,7 +457,7 @@ theorem bialgEquivOfIso_symm :
 
 /-- The comparisons of three realizations compose. -/
 @[simp]
-theorem bialgEquivOfIso_trans {H₃ : Type u} [CommRing H₃] [HopfAlgebra K H₃]
+theorem bialgEquivOfIso_trans {H₃ : Type u} [CommRing H₃] [HopfAlgebra K H₃] [Module.Flat K H₃]
     (F₃ : C ⥤ FGComoduleCat.{u, u, u} K H₃) [F₃.LaxMonoidal]
     (ι₃ : F₃ ⋙ forget₂ (FGComoduleCat.{u, u, u} K H₃) (SemimoduleCat.{u} K) ≅
       ω ⋙ ModuleCat.equivalenceSemimoduleCat.functor) [NatTrans.IsMonoidal ι₃.hom]
@@ -575,6 +582,13 @@ theorem corestrictIsoOfIso_hom_app_toLinearMap (X : C) :
   -- by definition. The same holds for the inverse.
   exact corestrictObjIsoOfIso_hom_toLinearMap F₁ ι₁ F₂ ι₂ X
 
+/-- On elements, the components of `corestrictIsoOfIso` are the fibre comparisons `ι₂⁻¹ ∘ ι₁`. Not a
+`simp` lemma: `simp` rewrites the source of the component. -/
+theorem corestrictIsoOfIso_hom_app_apply (X : C) (x : F₁.obj X) :
+    ((corestrictIsoOfIso F₁ ι₁ F₂ ι₂).hom.app X).hom x =
+      (ι₂.inv.app X).hom ((ι₁.hom.app X).hom x) :=
+  LinearMap.congr_fun (corestrictIsoOfIso_hom_app_toLinearMap F₁ ι₁ F₂ ι₂ X) x
+
 /-- The components of the inverse of `corestrictIsoOfIso` are the fibre comparisons
 `ι₁⁻¹ ∘ ι₂`. -/
 @[simp]
@@ -583,6 +597,13 @@ theorem corestrictIsoOfIso_inv_app_toLinearMap (X : C) :
       (ι₁.inv.app X).hom ∘ₗ (ι₂.hom.app X).hom := by
   simp only [corestrictIsoOfIso, NatIso.ofComponents_inv_app]
   exact corestrictObjIsoOfIso_inv_toLinearMap F₁ ι₁ F₂ ι₂ X
+
+/-- On elements, the components of the inverse of `corestrictIsoOfIso` are the fibre comparisons
+`ι₁⁻¹ ∘ ι₂`. Not a `simp` lemma: `simp` rewrites the target of the component. -/
+theorem corestrictIsoOfIso_inv_app_apply (X : C) (y : F₂.obj X) :
+    ((corestrictIsoOfIso F₁ ι₁ F₂ ι₂).inv.app X).hom y =
+      (ι₁.inv.app X).hom ((ι₂.hom.app X).hom y) :=
+  LinearMap.congr_fun (corestrictIsoOfIso_inv_app_toLinearMap F₁ ι₁ F₂ ι₂ X) y
 
 /-- **`bialgEquivOfIso` on matrix coefficients.** The coefficient of `φ` and `x` in the
 `H₁`-comodule `F₁ X` is sent to the coefficient of the corresponding functional and vector in the
