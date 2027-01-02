@@ -57,8 +57,10 @@ that is `ind x = indQ (e x) + c`, then `M ⊗ ⟨P⟩ ≅ (M ⊗ ⟨Q⟩)[c]`, `
 degree `k`, naturally in `M`
 (`TauCeti.TwistingCocycle.twistedCochainComplexFunctorReindexIso`). This is the relabelling
 `TauCeti.TwistingCocycle.twistedCochainComplexIsoOfEquiv` by a bijection preserving the grading,
-followed by the regrading isomorphism. It applies when one set of generators carries two gradings
-which differ by a constant.
+followed by the regrading isomorphism. It applies when two sets of generators correspond under a
+bijection that matches the cocycles and moves the grading by a constant, for example the
+contractible one-periodic orbits of a small autonomous Hamiltonian and the critical points of a
+Morse function.
 
 On cohomology the first two give `Hᵏ(M[n] ⊗ ⟨P⟩) ≅ Hᵏ⁺ⁿ(M ⊗ ⟨P⟩)`
 (`TauCeti.TwistingCocycle.twistedHomologyShiftIso`,
