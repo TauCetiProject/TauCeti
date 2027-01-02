@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Percolation.BallUnion.Cluster
-import Mathlib.Analysis.Normed.Module.RCLike.Real
 
 /-!
 # Worked example: a large cluster which does not cross an annulus
