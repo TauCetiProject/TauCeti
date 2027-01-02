@@ -44,6 +44,9 @@ class `[eRⁿ]` of the image of an idempotent matrix `e` goes to the class `[f(e
 * `TauCeti.KZero.map_kZeroEquiv_of_mk`: `[eRⁿ] ↦ [f(e)Sⁿ]` for an idempotent matrix `e`.
 * `TauCeti.KZero.map_toKZero`: `K₀(f)` is induced by the map `V(f) : V(R) → V(S)` of idempotent
   monoids.
+* `TauCeti.KZero.map_comp_kZeroEquiv`, `TauCeti.KZero.map_injective_iff`,
+  `TauCeti.KZero.map_surjective_iff`: `K₀(f)` is the group completion of `V(f)`, and is injective or
+  surjective exactly when that is.
 
 ## References
 
@@ -199,6 +202,32 @@ theorem map_toKZero (f : R →+* S) (x : IdempotentMonoid R) :
     map f (IdempotentMonoid.toKZero R x) =
       IdempotentMonoid.toKZero S (IdempotentMonoid.map f.toNonUnitalRingHom x) := by
   rw [map_eq_splitK0Map, IdempotentMonoid.map_toKZero]
+
+/-- In the description of `K₀` as the group completion of the monoid `V` of idempotent matrices,
+`K₀(f)` is the group completion of `V(f)`. -/
+theorem map_comp_kZeroEquiv (f : R →+* S) :
+    (map f).comp (IdempotentMonoid.kZeroEquiv R).toAddMonoidHom =
+      (IdempotentMonoid.kZeroEquiv S).toAddMonoidHom.comp
+        (GrothendieckAddGroup.map (IdempotentMonoid.map f.toNonUnitalRingHom)) := by
+  rw [map_eq_splitK0Map, IdempotentMonoid.map_comp_kZeroEquiv]
+
+/-- `K₀(R) → K₀(S)` is injective exactly when the homomorphism of group completions of `V(R)` and
+`V(S)` is. -/
+theorem map_injective_iff (f : R →+* S) :
+    Function.Injective (map f) ↔ Function.Injective
+      (GrothendieckAddGroup.map (IdempotentMonoid.map f.toNonUnitalRingHom)) := by
+  have h := congrArg DFunLike.coe (map_comp_kZeroEquiv f)
+  simp only [AddMonoidHom.coe_comp, AddEquiv.coe_toAddMonoidHom] at h
+  rw [← EquivLike.injective_comp (IdempotentMonoid.kZeroEquiv R), h, EquivLike.comp_injective]
+
+/-- `K₀(R) → K₀(S)` is surjective exactly when the homomorphism of group completions of `V(R)` and
+`V(S)` is. -/
+theorem map_surjective_iff (f : R →+* S) :
+    Function.Surjective (map f) ↔ Function.Surjective
+      (GrothendieckAddGroup.map (IdempotentMonoid.map f.toNonUnitalRingHom)) := by
+  have h := congrArg DFunLike.coe (map_comp_kZeroEquiv f)
+  simp only [AddMonoidHom.coe_comp, AddEquiv.coe_toAddMonoidHom] at h
+  rw [← EquivLike.surjective_comp (IdempotentMonoid.kZeroEquiv R), h, EquivLike.comp_surjective]
 
 end KZero
 

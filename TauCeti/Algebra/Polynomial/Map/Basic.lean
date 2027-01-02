@@ -15,6 +15,7 @@ import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.RingTheory.Localization.Integral
 import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # Polynomial coefficient maps
@@ -43,6 +44,9 @@ have coprime images exactly when they satisfy a Bézout relation modulo `m`
 
 For a surjective coefficient map `f` with kernel `I`, the image of `a` divides the image of `b`
 exactly when `b` lies in the ideal `(a, I)` (`Polynomial.map_dvd_map_iff_mem_span_sup`).
+
+If the kernel of a coefficient map is a nilpotent ideal, then so is the kernel of the induced map of
+polynomials (`Polynomial.isNilpotent_ker_mapRingHom`).
 -/
 
 public section
@@ -70,6 +74,16 @@ theorem map_eq_C_iff_of_injective {R S : Type*} [Semiring R] [Semiring S] {f : R
     (hf : Function.Injective f) {p : R[X]} {a : R} :
     p.map f = C (f a) ↔ p = C a := by
   rw [← map_C, (map_injective f hf).eq_iff]
+
+/-- If the kernel of a homomorphism of coefficient semirings is nilpotent, then so is the kernel of
+the induced homomorphism of polynomials. -/
+theorem isNilpotent_ker_mapRingHom {R S : Type*} [Semiring R] [Semiring S] {f : R →+* S}
+    (hf : IsNilpotent (RingHom.ker f)) : IsNilpotent (RingHom.ker (mapRingHom f)) := by
+  have h : mapRingHom f = AddMonoidAlgebra.mapRingHom ℕ f :=
+    RingHom.ext fun p ↦ AddMonoidAlgebra.ext <| Finsupp.ext fun n ↦ by
+      rw [coe_mapRingHom, coeff_map, AddMonoidAlgebra.coeff_mapRingHom]
+  rw [h]
+  exact AddMonoidAlgebra.isNilpotent_ker_mapRingHom hf
 
 section Multiplicity
 
