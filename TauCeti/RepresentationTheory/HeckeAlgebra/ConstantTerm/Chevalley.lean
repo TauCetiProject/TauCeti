@@ -200,7 +200,9 @@ theorem constantTermDominantEquiv_apply (hp : Irreducible p) (hπ : (π : K) = a
     D.constantTermDominantEquiv hp hπ f l =
       constantTerm (D.positivePoints K) f
         (D.torusPoints K fun i ↦ π ^ (l : Fin t.rank → ℤ) i)⁻¹ := by
-  simp [constantTermDominantEquiv, -SetLike.coe_sort_coe]
+  rw [constantTermDominantEquiv, LinearEquiv.trans_apply, Finsupp.domLCongr_apply,
+    Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply, IsTriangularFamily.constantTermEquiv_apply,
+    Equiv.subtypeEquivRight_symm_apply_coe]
 
 end Ring
 

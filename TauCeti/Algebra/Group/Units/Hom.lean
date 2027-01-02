@@ -89,8 +89,8 @@ theorem le_of_val_zpow_mul_map_eq {f : F} {a : M} {v : Nˣ} (hv : f a = v)
   refine hv' ⟨a ^ (n - m - 1).toNat * b * ↑u⁻¹, Units.eq_inv_of_mul_eq_one_left ?_⟩
   rw [map_mul, ← mul_assoc, ← hfu, ← map_mul, u.mul_inv, map_one]
 
-/-- Let `v` be a unit in the range of a monoid homomorphism `f` whose inverse is not in the range. An
-integer power of `v` is the image of a unit only if the exponent is zero. -/
+/-- Let `v` be a unit in the range of a monoid homomorphism `f` whose inverse is not in the range.
+An integer power of `v` is the image of a unit only if the exponent is zero. -/
 theorem eq_zero_of_map_eq_val_zpow {f : F} {a : M} {v : Nˣ} (hv : f a = v)
     (hv' : (↑v⁻¹ : N) ∉ Set.range f) {b : M} (hb : IsUnit b) {n : ℤ} (h : f b = ↑(v ^ n)) :
     n = 0 := by

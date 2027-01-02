@@ -190,7 +190,10 @@ theorem constantTermMonotoneEquiv_apply [Ring.HasFiniteQuotients R]
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (f : (integralGL R K (Fin n)).HeckeFunctionAlgebra A) (a : {a : Fin n → ℤ // Monotone a}) :
     constantTermMonotoneEquiv hϖ hπ f a = constantTerm π f a := by
-  simp [constantTermMonotoneEquiv, constantTerm_eq_constantTerm_diagonal]
+  rw [constantTermMonotoneEquiv, LinearEquiv.trans_apply, Finsupp.domLCongr_apply,
+    Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply,
+    Subgroup.IsTriangularFamily.constantTermEquiv_apply, Equiv.subtypeEquivRight_symm_apply_coe,
+    constantTerm_eq_constantTerm_diagonal]
 
 end Equiv
 
