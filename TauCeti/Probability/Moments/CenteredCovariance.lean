@@ -48,7 +48,7 @@ The covariance identity, positivity, compactness, diagonal sum and trace norm ne
   matrix in an orthonormal basis.
 * `TauCeti.centeredCovariance_add_const`, `TauCeti.centeredCovariance_const_smul`: invariance under
   translation, and scaling by `a²`.
-* `MeasureTheory.Measure.centeredCovariance_map_id`: `C` depends only on the law of `X`.
+* `TauCeti.centeredCovariance_map`: the covariance of `X` under the law of `Y` is that of `X ∘ Y`.
 * `MeasureTheory.Measure.centeredCovariance_clm_comp`: for a finite measure and `MemLp X 2 μ`, the
   image `B X` under a continuous linear map has centered covariance `B C B†`. For a continuous
   linear equivalence `B` this needs no moment assumption
@@ -99,6 +99,19 @@ theorem centeredCovariance_def (X : Ω → H) :
 without any moment assumption. -/
 theorem isPositive_centeredCovariance (X : Ω → H) : (centeredCovariance μ X).IsPositive :=
   isPositive_covarianceOperator
+
+/-- The centered covariance operator of `X` under the law of `Y` is that of `X ∘ Y`. In particular
+the covariance of a random element is that of its law:
+`centeredCovariance (μ.map Y) id = centeredCovariance μ Y`. -/
+theorem centeredCovariance_map {Ω' : Type*} [MeasurableSpace Ω'] {Y : Ω → Ω'} {X : Ω' → H}
+    (hX : AEMeasurable X (μ.map Y)) (hY : AEMeasurable Y μ) :
+    centeredCovariance (μ.map Y) X = centeredCovariance μ (X ∘ Y) := by
+  have hmean : ∫ y, X y ∂μ.map Y = ∫ ω, (X ∘ Y) ω ∂μ :=
+    (IdentDistrib.mk hX (hX.comp_aemeasurable hY)
+      (AEMeasurable.map_map_of_aemeasurable hX hY)).integral_eq
+  rw [centeredCovariance_def, centeredCovariance_def, hmean,
+    AEMeasurable.map_map_of_aemeasurable (hX.sub_const _) hY, Function.comp_def]
+  simp only [Function.comp_apply]
 
 variable [TopologicalSpace.SeparableSpace H]
 
@@ -154,17 +167,6 @@ theorem centeredCovariance_trace (X : Ω → H) (hX : AEStronglyMeasurable X μ)
   ⟨isCompactOperator_centeredCovariance μ X, hasSum_inner_centeredCovariance μ hX b⟩
 
 omit [TopologicalSpace.SeparableSpace H] in
-/-- The centered covariance operator depends only on the law: that of `X` under `μ` is that of the
-identity under `μ.map X`. -/
-theorem _root_.MeasureTheory.Measure.centeredCovariance_map_id {X : Ω → H} (hX : AEMeasurable X μ) :
-    centeredCovariance (μ.map X) id = centeredCovariance μ X := by
-  have hmean : ∫ y, id y ∂μ.map X = ∫ ω, X ω ∂μ :=
-    (IdentDistrib.mk aemeasurable_id hX Measure.map_id).integral_eq
-  rw [centeredCovariance_def, centeredCovariance_def, hmean,
-    AEMeasurable.map_map_of_aemeasurable (measurable_id.sub_const _).aemeasurable hX]
-  simp only [Function.comp_def, id_eq]
-
-omit [TopologicalSpace.SeparableSpace H] in
 /-- The bilinear form of the centered covariance operator of a measure `ν` on `H` is Mathlib's
 centered covariance form `ProbabilityTheory.covarianceBilin ν`. -/
 theorem inner_centeredCovariance_id_eq_covarianceBilin (ν : Measure H) (x y : H) :
@@ -178,7 +180,8 @@ omit [TopologicalSpace.SeparableSpace H] in
 infinite. -/
 theorem inner_centeredCovariance_eq_covarianceBilin {X : Ω → H} (hXm : AEMeasurable X μ)
     (x y : H) : ⟪centeredCovariance μ X x, y⟫ = covarianceBilin (μ.map X) x y := by
-  rw [← μ.centeredCovariance_map_id hXm, inner_centeredCovariance_id_eq_covarianceBilin]
+  rw [← inner_centeredCovariance_id_eq_covarianceBilin,
+    centeredCovariance_map μ aemeasurable_id hXm, Function.id_comp]
 
 omit [TopologicalSpace.SeparableSpace H] in
 /-- In an orthonormal basis `b`, the determinant of the centered covariance operator of a measure
@@ -373,7 +376,8 @@ theorem _root_.MeasureTheory.Measure.centeredCovariance_map_affineEquiv {H' : Ty
   let A : H ≃L[ℝ] H' := T.linear.toContinuousLinearEquiv
   have hA : ((A : H →L[ℝ] H') : H →ₗ[ℝ] H') = T.linear.toLinearMap := by ext; simp [A]
   have hT : ⇑T = fun x ↦ A (id x) + T 0 := funext fun x ↦ by simpa [A] using T.map_vadd 0 x
-  rw [ν.centeredCovariance_map_id T.continuous_of_finiteDimensional.aemeasurable, hT,
+  rw [centeredCovariance_map ν aemeasurable_id T.continuous_of_finiteDimensional.aemeasurable,
+    Function.id_comp, hT,
     centeredCovariance_add_const, ν.centeredCovariance_cle_comp aemeasurable_id A,
     ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.toLinearMap_comp,
     ← ContinuousLinearMap.adjoint_toLinearMap, hA]

@@ -12,6 +12,7 @@ import Mathlib.Algebra.BigOperators.Sym
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Data.Fintype.BigOperators
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Data.Finset.Sym
 
 /-!
 # Sums over unordered pairs by their increasing representatives
@@ -34,6 +35,11 @@ written over unordered pairs, such as the Hamiltonian of a lattice spin system, 
 their ordered-pair form through these lemmas. In particular the square of a sum is the sum of the
 squares plus twice the sum of the products over the non-diagonal unordered pairs
 (`Finset.sq_sum_eq_sum_sq_add_two_mul_sum_sym2`).
+
+The unordered pairs from `s` that contain a given element `a` of `s` are the pairs `s(a, b)`, one
+for each `b` in `s`, so a sum or a product over them is a sum or a product over `s`
+(`Finset.sum_sym2_filter_mem`, `Finset.prod_sym2_filter_mem`). For a function on unordered pairs,
+read as a symmetric matrix, this is the sum of a row.
 -/
 
 public section
@@ -82,6 +88,16 @@ end Finset
 namespace Finset
 
 variable {α : Type*} [DecidableEq α]
+
+/-- The product over the unordered pairs from `s` that contain an element `a` of `s` is the product
+over the pairs `s(a, b)` for `b` in `s`. -/
+@[to_additive
+/-- The sum over the unordered pairs from `s` that contain an element `a` of `s` is the sum over the
+pairs `s(a, b)` for `b` in `s`. -/]
+theorem prod_sym2_filter_mem {M : Type*} [CommMonoid M] {s : Finset α} {a : α} (ha : a ∈ s)
+    (f : Sym2 α → M) : ∏ z ∈ s.sym2 with a ∈ z, f z = ∏ b ∈ s, f s(a, b) := by
+  rw [filter_sym2_mem ha, prod_map]
+  simp only [Sym2.mkEmbedding_apply]
 
 omit [DecidableEq α] in
 /-- A double sum over the ordered pairs of `s` is a sum over the unordered pairs `s.sym2`, in which

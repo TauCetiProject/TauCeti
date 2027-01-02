@@ -294,40 +294,23 @@ theorem scalarExtensionMonoidalFunctor_map
 open MonoidalCategory Functor.LaxMonoidal
 
 /-- The tensorator is comodule scalar extension's tensorator followed by base change of
-the representation--comodule tensor comparison, with the composite's object transports. -/
+the representation--comodule tensor comparison. -/
 theorem scalarExtensionMonoidalFunctor_μ
     (V W : FGPointRepresentationCat.{u, v, u} R H) :
-    let h (X : FGPointRepresentationCat.{u, v, u} R H) :
-        (scalarExtensionMonoidalFunctor R H A).obj X =
-          (FGComoduleCat.scalarExtensionFunctor R H A).obj ((toComodule R H).obj X) :=
-      (congrArg (fun F ↦ F.obj X) (scalarExtensionMonoidalFunctor_toFunctor R H A)).trans
-        (Functor.comp_obj (toComodule R H) (FGComoduleCat.scalarExtensionFunctor R H A) X)
     μ (scalarExtensionMonoidalFunctor R H A).toFunctor V W =
-      eqToHom (congrArg₂ (fun M N : SemimoduleCat.{u} A ↦ M ⊗ N) (h V) (h W)) ≫
-        (μ (FGComoduleCat.scalarExtensionFunctor R H A)
+      μ (FGComoduleCat.scalarExtensionFunctor R H A)
           ((toComodule R H).obj V) ((toComodule R H).obj W) ≫
-          (FGComoduleCat.scalarExtensionFunctor R H A).map (μ (toComodule R H) V W)) ≫
-        eqToHom (h (V ⊗ W)).symm := by
-  apply (conj_eqToHom_iff_heq _ _ _
-    ((congrArg (fun F ↦ F.obj (V ⊗ W))
-      (scalarExtensionMonoidalFunctor_toFunctor R H A)).trans (Functor.comp_obj (toComodule R H)
-        (FGComoduleCat.scalarExtensionFunctor R H A) (V ⊗ W)))).2
-  exact Functor.precomposeLaxMonoidal_obj_μ
+        (FGComoduleCat.scalarExtensionFunctor R H A).map (μ (toComodule R H) V W) :=
+  Functor.precomposeLaxMonoidal_obj_μ
     (toComodule R H) (FGComoduleCat.scalarExtensionMonoidalFunctor R H A) V W
 
 /-- The unit comparison is comodule scalar extension's unit comparison followed by base
-change of the representation--comodule unit comparison, with the composite's object transport. -/
+change of the representation--comodule unit comparison. -/
 theorem scalarExtensionMonoidalFunctor_ε :
     ε (scalarExtensionMonoidalFunctor R H A).toFunctor =
-      (ε (FGComoduleCat.scalarExtensionFunctor R H A) ≫
-        (FGComoduleCat.scalarExtensionFunctor R H A).map (ε (toComodule R H))) ≫
-        eqToHom ((congrArg (fun F ↦ F.obj (𝟙_ (FGPointRepresentationCat.{u, v, u} R H)))
-          (scalarExtensionMonoidalFunctor_toFunctor R H A)).trans
-            (Functor.comp_obj (toComodule R H) (FGComoduleCat.scalarExtensionFunctor R H A)
-              (𝟙_ (FGPointRepresentationCat.{u, v, u} R H)))).symm := by
-  apply eq_of_heq
-  rw [heq_comp_eqToHom_iff]
-  exact Functor.precomposeLaxMonoidal_obj_ε
+      ε (FGComoduleCat.scalarExtensionFunctor R H A) ≫
+        (FGComoduleCat.scalarExtensionFunctor R H A).map (ε (toComodule R H)) :=
+  Functor.precomposeLaxMonoidal_obj_ε
     (toComodule R H) (FGComoduleCat.scalarExtensionMonoidalFunctor R H A)
 
 end FGPointRepresentationCat

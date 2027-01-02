@@ -16,7 +16,8 @@ on `G` pushes forward to the Haar measure `K ↦ μ(e⁻¹(K))` on `H`
 (`TauCeti.HaarMeasureWithValues.pushforward`), integrals and convolutions are compatible with the
 pullback `f ↦ f ∘ e` of test functions, and `f ↦ f ∘ e⁻¹` is an isomorphism between the Hecke
 algebras of `μ` and of its pushforward (`TauCeti.HeckeAlgebra.congr`), which matches the idempotents
-of corresponding compact open subgroups.
+of corresponding compact open subgroups. Every Haar measure is invariant under the involutive
+automorphisms of `G`.
 
 This transports statements between two descriptions of the same group, for instance the points of an
 affine group over the finite adeles and the restricted product of its local points.
@@ -28,6 +29,8 @@ affine group over the finite adeles and the restricted product of its local poin
 
 ## Main results
 
+* `TauCeti.HaarMeasureWithValues.pushforward_eq_self_of_involutive`: `e_* μ = μ` for an involutive
+  automorphism `e` of `G`.
 * `TauCeti.HaarMeasureWithValues.integral_pushforward`: `∫ f d(e_* μ) = ∫ (f ∘ e) dμ`.
 * `TauCeti.HaarMeasureWithValues.comapₗ_convolution_pushforward`: pullback along `e` is
   multiplicative for convolution.
@@ -86,6 +89,17 @@ theorem pushforward_apply_toCompactOpens (μ : HaarMeasureWithValues A G) {V : O
   exact h x
 
 end AddCommMonoid
+
+/-- Every Haar measure on `G` is invariant under the involutive automorphisms of `G`, because such
+an automorphism preserves arbitrarily small compact open subgroups. -/
+theorem pushforward_eq_self_of_involutive [IsTopologicalGroup G] [T2Space G] [AddCommMonoid A]
+    {e : G ≃ₜ* G} (he : Function.Involutive e) (μ : HaarMeasureWithValues A G) :
+    μ.pushforward e = μ :=
+  ext_of_forall_exists_le fun W hW ↦
+    let U : OpenSubgroup G := W ⊓ W.comap (e : G →* G) e.continuous
+    have hU : IsCompact (U : Set G) := hW.inter_right (OpenSubgroup.isClosed _)
+    ⟨U, hU, inf_le_left, pushforward_apply_toCompactOpens e μ hU hU fun x ↦ by
+      simp [U, he x, and_comm]⟩
 
 variable [CommSemiring A]
 
