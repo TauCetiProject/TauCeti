@@ -98,7 +98,8 @@ private theorem natCast_constantTermNat {A : Type*} [CommSemiring A] (a : Fin n 
       constantTerm π (indicatorDoubleCoset (integralGL R K (Fin n)) A
         (GeneralLinearGroup.diagonal fun i ↦ π ^ lam i)) a := by
   rw [constantTermNat_def]
-  exact RingHom.map_constantTerm_indicatorDoubleCoset (Nat.castRingHom A) π _ a
+  simpa only [Nat.coe_castRingHom] using
+    RingHom.map_constantTerm_indicatorDoubleCoset (Nat.castRingHom A) π _ a
 
 /-- Let `Ψ` be left invariant under the upper unitriangular matrices and right invariant under
 `GL_n(R)`. By the Iwasawa decomposition its sum over the left cosets of `GL_n(R)` in
@@ -267,8 +268,8 @@ private theorem exists_eq_C_mul_hallLittlewood [Finite (ResidueField R)] (hϖ : 
     (fun i j h ↦ Nat.cast_le.2 (hlam h)) ht hx
   rw [finsum_mul_hallLittlewoodAlternant_eq (fun i ↦ Nat.cast_nonneg _) hϖ hπ
       (isSymmetric_of_coeff_eq hϖ hπ ht hP) hP, hallLittlewoodAlternant_natCast x hlam,
-    hallLittlewoodAlternant_natCast x (lam := 0) antitone_const, hallLittlewood_zero, map_one,
-    nsmul_eq_mul] at h
+    hallLittlewoodAlternant_natCast x (lam := 0) (fun _ _ _ ↦ by simp), hallLittlewood_zero,
+    map_one, nsmul_eq_mul] at h
   have halt : MvPolynomial.aeval x (alternant (Fin n) ℚ fun i ↦ (Fin.rev i).val) ≠ 0 :=
     (map_ne_zero_iff _ hinj).2 isRegular_alternant_rev_fin_val.ne_zero
   set v := ∏ b ∈ univ.image lam, qFactorial t #{i | lam i = b}

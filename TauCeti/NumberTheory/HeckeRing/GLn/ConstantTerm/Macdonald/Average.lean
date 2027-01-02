@@ -156,19 +156,17 @@ theorem finsum_mem_apply_out_eq_card_nsmul [Field V] (hq : (Nat.card (ResidueFie
   have hfu : ∀ u ∈ upperUnitriangularGroup (Fin n) R, ∀ x, f (u • x) = f x := fun u hu x ↦ by
     rw [hf, hN _ (UpperUnitriangularGroup.coe_map (algebraMap R K) ⟨u, hu⟩ ▸ Subtype.property _)]
   let y₀ : MulAction.orbit (GL (Fin n) R) x₀ := ⟨x₀, MulAction.mem_orbit_self x₀⟩
-  have hfix (l : GL (Fin n) R)
-      (hl : D⁻¹ * GeneralLinearGroup.map (algebraMap R K) l * D ∈ integralGL R K (Fin n)) :
-      l • y₀ = y₀ := by
+  have hfix (l : GL (Fin n) R) (hl : l ∈ diagonalLatticeStabilizer lam ϖ) : l • y₀ = y₀ := by
     refine Subtype.ext ?_
-    rwa [MulAction.orbit.coe_smul, hsmul, eq_comm, QuotientGroup.eq, ← mul_assoc]
+    rw [MulAction.orbit.coe_smul, hsmul, eq_comm, QuotientGroup.eq, ← mul_assoc]
+    exact diagGL_zpow_inv_mul_map_mul_mem_integralGL hπ hl
   have hlow (l : GL (Fin n) R) (hl : (l : Matrix (Fin n) (Fin n) R).IsLowerTriangular) :
       l • y₀ = y₀ :=
-    hfix l (diagGL_zpow_inv_mul_map_mul_mem_integralGL_of_isLowerTriangular hπ hlam hl)
-  obtain ⟨N, hker⟩ :=
-    exists_forall_mem_ker_diagGL_zpow_inv_mul_map_mul_mem_integralGL (ι := Fin n) hπ lam
+    hfix l (mem_diagonalLatticeStabilizer_of_isLowerTriangular hlam hl)
+  obtain ⟨N, hker⟩ := exists_ker_map_quotientMk_le_diagonalLatticeStabilizer lam ϖ
   have hcard := (isUnit_natCast_card_map_toPermHom_iwahoriOne hq.isUnit
     (by rw [hϖ.maximalIdeal_eq]; exact fun a ha ↦ ⟨N, Ideal.pow_mem_pow ha N⟩)
-      fun g hg ↦ hfix g (hker g hg)).ne_zero
+      fun g hg ↦ hfix g (hker hg)).ne_zero
   rw [← finsum_set_coe_eq_finsum_mem, finsum_eq_sum_of_fintype, Nat.card_eq_fintype_card, ← hmk D]
   refine (iwahoriOne (Fin n) R).sum_eq_card_nsmul_of_actionSum_eq (f := f) (x₀ := y₀)
     (isRegular_natCast.1 (.of_ne_zero hcard)) (fun x ↦ ?_) fun g hg ↦ ?_

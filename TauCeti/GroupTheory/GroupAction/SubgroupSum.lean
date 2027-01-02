@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Perm.Finite
-import TauCeti.GroupTheory.QuotientGroup.Basic
+import TauCeti.GroupTheory.Coset.Sum
 import TauCeti.RepresentationTheory.FunLeft
 
 /-!
@@ -161,20 +161,6 @@ theorem actionSum_smul_eq_actionSum_comp_smul {H : Subgroup G} [Finite (H.map (t
     (by simp)).symm
 
 section RelIndex
-
-attribute [local instance] Subgroup.fintypeOfFinite Subgroup.fintypeQuotientOfFiniteIndex
-
-/-- Let `A ≤ B` be finite subgroups and let `F` have the same sum over `b A` as over `A` for every
-`b` in `B`. Then its sum over `B` is the index of `A` times its sum over `A`. -/
-private theorem sum_eq_relIndex_nsmul {P : Type*} [Group P] {A B : Subgroup P} [Fintype A]
-    [Fintype B] (hAB : A ≤ B) {F : P → V}
-    (hF : ∀ b ∈ B, ∑ a : A, F (b * a) = ∑ a : A, F a) :
-    ∑ b : B, F b = A.relIndex B • ∑ a : A, F a := by
-  rw [relIndex, index, Nat.card_eq_fintype_card, ← Finset.card_univ,
-    (A.subgroupOf B).sum_eq_sum_leftCosets fun b : B ↦ F b]
-  refine sum_eq_card_nsmul fun q _ ↦ ?_
-  rw [← hF q.out q.out.property]
-  exact Fintype.sum_equiv (subgroupOfEquivOfLe hAB).toEquiv _ _ fun a ↦ by simp
 
 variable {H P : Subgroup G} [Finite (H.map (toPermHom G X))] [Finite (P.map (toPermHom G X))]
 

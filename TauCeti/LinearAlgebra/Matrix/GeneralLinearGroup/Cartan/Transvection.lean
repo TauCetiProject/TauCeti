@@ -137,13 +137,13 @@ theorem diagGL_zpow_mul_transvectionUnit_mem_doubleCoset_sub (hπ : algebraMap R
   -- the weight `a - n(eⱼ - eᵢ)` is `a - m(eᵢ - eⱼ)` with its `i`-th and `j`-th entries exchanged
   have hswap : a + (-n : ℤ) • (Pi.single j 1 - Pi.single i 1) =
       (a - m • (Pi.single i 1 - Pi.single j 1)) ∘ Equiv.swap i j := by
-    have h := sub_comp_swap (a - m • (Pi.single i 1 - Pi.single j 1)) i j
-    have hb : (a - m • (Pi.single i 1 - Pi.single j 1) : ι → ℤ) i -
-        (a - m • (Pi.single i 1 - Pi.single j 1) : ι → ℤ) j = -n - m := by
-      simp [hij, hij.symm]
+    set b : ι → ℤ := a - m • (Pi.single i 1 - Pi.single j 1) with hb
+    have hbij : b i - b j = -n - m := by
+      simp [hb, hij, hij.symm]
       omega
-    rw [hb] at h
-    rw [← sub_sub_cancel (a - m • (Pi.single i 1 - Pi.single j 1)) (_ ∘ Equiv.swap i j), h]
+    have hs : b ∘ Equiv.swap i j = b - (b i - b j) • (Pi.single i 1 - Pi.single j 1) := by
+      rw [← sub_comp_swap, sub_sub_cancel]
+    rw [hs, hbij, hb]
     module
   rw [← doubleCoset_diagGL_comp_perm (algebraMap R K) _ (Equiv.swap i j)]
   refine mem_doubleCoset.mpr ⟨GeneralLinearGroup.map (algebraMap R K)

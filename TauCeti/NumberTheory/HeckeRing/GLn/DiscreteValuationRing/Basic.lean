@@ -15,7 +15,6 @@ import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
 import TauCeti.NumberTheory.HeckeRing.GLn.UnitriangularCosets
-import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
 # Integral points of `GL_ι` over a discrete valuation ring and diagonal matrices
@@ -71,10 +70,10 @@ theorem diagGL_inv_mul_map_mul_mem_integralGL {K : Type*} [CommRing K] [Algebra 
         GeneralLinearGroup.map (algebraMap R K) γ *
           GeneralLinearGroup.diagonal (fun a ↦ if p a then π else 1) ∈ integralGL R K ι := by
   have key := diagGL_zpow_inv_mul_map_mul_mem_integralGL (lam := fun a ↦ if p a then 1 else 0)
-    (γ := γ) hπ fun a b _ ↦ by
-      by_cases ha : p a <;> by_cases hb : p b <;> simp only [ha, hb, ite_true, ite_false]
-      case neg => simpa [hϖ.maximalIdeal_eq, Ideal.mem_span_singleton] using h a b ha hb
-      all_goals simp
+    (γ := γ) hπ <| mem_diagonalLatticeStabilizer.2 <|
+      mem_diagonalLatticeSubalgebra_iff_forall_lt.2 fun a b hab ↦ by
+        obtain ⟨ha, hb⟩ : p a ∧ ¬ p b := by grind
+        simpa [ha, hb, hϖ.maximalIdeal_eq, Ideal.mem_span_singleton] using h a b ha hb
   have hlam (a : ι) : π ^ (if p a then 1 else 0 : ℤ) = if p a then π else 1 := by split <;> simp
   simpa only [hlam] using key
 

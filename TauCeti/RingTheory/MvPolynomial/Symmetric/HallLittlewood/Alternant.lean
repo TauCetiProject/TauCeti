@@ -193,9 +193,9 @@ theorem sum_range_pow_mul_sub_eq_zero_of_eq_zpow_mul_hallLittlewoodAlternant {t 
       have hbij : b i - b j = m - k := by
         simp [hb, hne, hne.symm, hd]
         ring
-      have hs := sub_comp_swap b i j
-      rw [hbij] at hs
-      rw [← sub_sub_cancel b (b ∘ swap i j), hs, hb]
+      have hs : b ∘ swap i j = b - (b i - b j) • (Pi.single i 1 - Pi.single j 1) := by
+        rw [← sub_comp_swap, sub_sub_cancel]
+      rw [hs, hbij, hb]
       module
     constructor
     · have h := mul_hallLittlewoodAlternant_add_eq (t := t) hx hij b

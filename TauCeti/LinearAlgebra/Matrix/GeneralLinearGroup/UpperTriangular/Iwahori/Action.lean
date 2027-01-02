@@ -102,8 +102,8 @@ theorem isPGroup_map_toPermHom_iwahoriOne [IsPretransitive (GL m R) X] {p : ℕ}
   obtain ⟨h, rfl⟩ := exists_smul_eq (GL m R) x₀ x
   have key := hx₀ _ ((MonoidHom.normal_ker _).conj_mem _ hker h⁻¹)
   rw [inv_inv, mul_smul, mul_smul, inv_smul_eq_iff] at key
-  rw [Subgroup.coe_pow, ← map_pow, toPermHom_apply, toPerm_apply, OneMemClass.coe_one,
-    Equiv.Perm.one_apply, key]
+  rw [Subgroup.coe_pow, ← map_pow]
+  simpa using key
 
 /-- In the situation of `TauCeti.isPGroup_map_toPermHom_iwahoriOne`, if the permutations which come
 from the pro-`p` Iwahori subgroup are finitely many, then their number is a unit in every semiring
@@ -193,8 +193,8 @@ theorem actionSum_iwahoriOne_smul_eq
     group
   rw [hg', mul_smul, Subgroup.actionSum_smul _ _ hh, mul_smul, hx₀, hperm]
   refine isLowerTriangular_iff.2 fun k l hkl ↦ ?_
-  rw [permutationGL_mul_mul_inv, Equiv.coe_reindexGL, submatrix_apply, Fin.revPerm_symm,
-    Fin.revPerm_apply, Fin.revPerm_apply]
+  simp only [permutationGL_mul_mul_inv, Equiv.coe_reindexGL, submatrix_apply, Fin.revPerm_symm,
+    Fin.revPerm_apply]
   exact (UpperTriangularGroup.mem_iff.1 hb) (Fin.rev_lt_rev.2 hkl)
 
 end Fin

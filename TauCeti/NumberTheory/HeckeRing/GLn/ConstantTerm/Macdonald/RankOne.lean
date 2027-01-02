@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Transvection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Transvection
 import TauCeti.LinearAlgebra.Pi.Swap
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.RelativeIwasawa
 import TauCeti.RingTheory.DiscreteValuationRing.Sphere
@@ -171,9 +170,9 @@ private theorem apply_swap_mul_transvectionUnit_eq_add_sum [AddCommGroup V]
   · rw [apply_swap_mul_transvectionUnit_of_dvd hπ hK hij.ne hd.le hc,
       hsum d (fun k hk ↦ iff_of_true ((pow_dvd_pow ϖ hk).trans hc) hk) le_rfl]
     have hs : μ ∘ Equiv.swap i j = μ + (d : ℤ) • (Pi.single j 1 - Pi.single i 1) := by
-      have hs := sub_comp_swap μ i j
-      rw [hd, add_sub_cancel_left] at hs
-      rw [← sub_sub_cancel μ (μ ∘ Equiv.swap i j), hs]
+      have hs : μ ∘ Equiv.swap i j = μ - (μ i - μ j) • (Pi.single i 1 - Pi.single j 1) := by
+        rw [← sub_comp_swap, sub_sub_cancel]
+      rw [hs, hd, add_sub_cancel_left]
       module
     simp only [G, ← hs, Function.comp_def]
   · have hc0 : c ≠ 0 := fun h ↦ hc (h ▸ dvd_zero _)
@@ -278,13 +277,6 @@ private theorem apply_transvectionUnit_symm_mul_diagonal
   rw [← permutationGL_swap_mul_transvectionUnit_mul_permutationGL_swap hij, mul_assoc,
     swap_mul_diagonal, ← mul_assoc, hK _ _ (permutationGL_mem_integralGL _)]
 
-/-- `1 + ϖ x` is a unit. -/
-private theorem exists_units_eq_one_add_mul (hϖ : Irreducible ϖ) (x : R) :
-    ∃ γ : Rˣ, (γ : R) = 1 + ϖ * x := by
-  obtain ⟨γ, hγ⟩ := isUnit_one_sub_self_of_mem_nonunits (ϖ * -x) fun h ↦
-    hϖ.not_isUnit (isUnit_of_mul_isUnit_left h)
-  exact ⟨γ, by rw [hγ]; ring⟩
-
 section Opposite
 
 variable [AddCommGroup V]
@@ -297,9 +289,10 @@ private theorem apply_transvectionUnit_symm_mul_transvectionUnit (hϖ : Irreduci
     Ψ (transvectionUnit hij.ne' (algebraMap R K (ϖ * e)) *
         (transvectionUnit hij.ne (algebraMap R K c) * 𝐃(μ))) =
       Ψ (𝐬 * transvectionUnit hij.ne (algebraMap R K (ϖ * e)) * 𝐃(μ ∘ Equiv.swap i j)) := by
-  obtain ⟨γ, hγ⟩ := exists_units_eq_one_add_mul hϖ (e * c)
+  obtain ⟨γ, hγ⟩ := Ring.mem_jacobson_iff.1
+    ((ringJacobson_eq_maximalIdeal R).ge ((mem_maximalIdeal ϖ).2 hϖ.not_isUnit)) (e * c)
   obtain ⟨κ, hκ, h⟩ := exists_transvectionUnit_mul_opposite_mul_diagonal (π := π) (K := K)
-    hij.ne' (γ := γ) (a := ϖ * e) (b := c) (by rw [hγ, mul_assoc])
+    hij.ne' (γ := γ) (a := ϖ * e) (b := c) (by rw [hγ]; ring)
   rw [h, hK _ _ hκ, hN _ (transvectionUnit_mem_upperUnitriangularGroup hij _),
     apply_transvectionUnit_symm_mul_diagonal hK hij.ne,
     apply_swap_mul_transvectionUnit_units_mul hϖ hπ hN hK hij]
@@ -312,7 +305,8 @@ private theorem apply_swap_mul_transvectionUnit_mul_transvectionUnit_symm (hϖ :
     Ψ (𝐬 * transvectionUnit hij.ne (algebraMap R K e) *
         (transvectionUnit hij.ne' (algebraMap R K (ϖ * c)) * 𝐃(μ))) =
       Ψ (𝐬 * transvectionUnit hij.ne (algebraMap R K e) * 𝐃(μ)) := by
-  obtain ⟨γ, hγ⟩ := exists_units_eq_one_add_mul hϖ (e * c)
+  obtain ⟨γ, hγ⟩ := Ring.mem_jacobson_iff.1
+    ((ringJacobson_eq_maximalIdeal R).ge ((mem_maximalIdeal ϖ).2 hϖ.not_isUnit)) (e * c)
   obtain ⟨κ, hκ, h⟩ := exists_transvectionUnit_mul_opposite_mul_diagonal (π := π) (K := K)
     hij.ne (γ := γ) (a := e) (b := ϖ * c) (by rw [hγ]; ring)
   rw [mul_assoc, h, ← mul_assoc, hK _ _ hκ,
@@ -353,18 +347,13 @@ theorem exists_forall_finsum_apply_swap_mul_eq [IsFractionRing R K] [Finite (Res
     rcases hy with rfl | rfl
     exacts [⟨_, .inl rfl, rfl⟩, ⟨_, .inr rfl, rfl⟩]
   -- the factors `n` and `κ` can be dropped on both sides
+  have hκ' (g : GL m K) : Ψ (g * (n * z * κ)) = Ψ (g * (n * z)) := by rw [← mul_assoc, hK _ κ hκ]
   have hl (e : R) : Ψ (𝐬 * (transvectionUnit hlt.ne (algebraMap R K e) * (n * z * κ))) =
-      Ψ (𝐬 * transvectionUnit hlt.ne (algebraMap R K e) * z) :=
-    calc _ = Ψ (𝐬 * transvectionUnit hlt.ne (algebraMap R K e) * (n * z) * κ) := by
-          simp only [mul_assoc]
-      _ = Ψ (𝐬 * transvectionUnit hlt.ne (algebraMap R K e) * (n * z)) := hK _ κ hκ
-      _ = _ := apply_swap_mul_transvectionUnit_mul_mul hij hN hn hn0 _ z
+      Ψ (𝐬 * transvectionUnit hlt.ne (algebraMap R K e) * z) := by
+    rw [← mul_assoc 𝐬, hκ', apply_swap_mul_transvectionUnit_mul_mul hij hN hn hn0]
   have hr (e : R) : Ψ (transvectionUnit hlt.ne' (algebraMap R K (ϖ * e)) * (n * z * κ)) =
-      Ψ (transvectionUnit hlt.ne' (algebraMap R K (ϖ * e)) * z) :=
-    calc _ = Ψ (transvectionUnit hlt.ne' (algebraMap R K (ϖ * e)) * (n * z) * κ) := by
-          simp only [mul_assoc]
-      _ = Ψ (transvectionUnit hlt.ne' (algebraMap R K (ϖ * e)) * (n * z)) := hK _ κ hκ
-      _ = _ := apply_transvectionUnit_symm_mul_mul hij hN hn hn0 _ z
+      Ψ (transvectionUnit hlt.ne' (algebraMap R K (ϖ * e)) * z) := by
+    rw [hκ', apply_transvectionUnit_symm_mul_mul hij hN hn hn0]
   refine ⟨(μ i - μ j).natAbs + 1, fun M hM ↦ ?_⟩
   have := Fintype.ofFinite (R ⧸ maximalIdeal R ^ M)
   simp only [finsum_eq_sum_of_fintype, hl, hr]

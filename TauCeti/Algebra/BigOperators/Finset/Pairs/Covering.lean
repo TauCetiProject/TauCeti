@@ -13,8 +13,8 @@ import Mathlib.Tactic.Abel
 
 Let `ι` be a finite linear order. In the sum of `a p.1` over the pairs `p : ι × ι` with
 `p.1 < p.2`, the value `a i` is counted once for each index above `i`. For a covering pair `i ⋖ j`
-this number is one larger for `i` than for `j`, so adding a multiple of `e_j - e_i` to `a` changes
-the sum by this multiple.
+this number is one larger for `i` than for `j`, so adding `k (e_j - e_i)` to `a` lowers the sum by
+`k`.
 
 ## Main result
 
