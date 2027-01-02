@@ -72,12 +72,9 @@ private theorem normalized_relation (S : StandardSubspace H) (y X : Op) (z : ℂ
       smul_apply, LinearIsometryEquiv.conjOperator_apply,
       S.modularConjugation_symm, S.modularConjugation_projectionSubModulus_apply,
       S.projectionSubModulus_modularConjugation_apply] using e v
-  have hp : P = (2 : ℝ)⁻¹ • R := by
-    unfold R
-    rw [K.projectionSum_def, inv_smul_smul₀ two_ne_zero]
-  have hq : (1 : Op) - P = (2 : ℝ)⁻¹ • ((2 : Op) - R) := by
-    rw [hp, smul_sub, (one_add_one_eq_two (R := Op)).symm, ← two_smul ℝ,
-      inv_smul_smul₀ two_ne_zero]
+  have hp : P = (2 : ℝ)⁻¹ • R := K.complexLinearPart_starProjection_eq_inv_two_smul
+  have hq : (1 : Op) - P = (2 : ℝ)⁻¹ • ((2 : Op) - R) :=
+    K.one_sub_complexLinearPart_starProjection_eq
   dsimp only [T, K] at rel
   rw [hq, hp]
   simp only [V, smul_mul_assoc, mul_smul_comm, rel, smul_add, smul_comm ((2 : ℝ)⁻¹) z,

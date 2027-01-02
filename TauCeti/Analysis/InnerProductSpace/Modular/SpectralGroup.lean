@@ -6,6 +6,7 @@ Authors: Bora Basa
 module
 
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.Analysis.InnerProductSpace.Gram.Factor
 public import TauCeti.Analysis.InnerProductSpace.Modular.BorelPhase
 
 /-!
@@ -102,6 +103,52 @@ public theorem eq_borelCalculus_of_denseRange (hd : DenseRange ⇑(P * (1 - P)))
     (U t).toContinuousLinearEquiv.toContinuousLinearMap = P.borelCalculus f := by
   refine P.eq_borelCalculus_of_regularized ?_ _ t (h.regularized t) f hf
   simpa only [FunLike.coe_mul_eq_comp, Function.comp_def, sub_apply, one_apply_eq_self] using hd
+
+/-- The phase group fixes the kernel of the regularizer pointwise. -/
+public theorem apply_eq_self_of_regularizer_eq_zero {x : H} (hx : P (x - P x) = 0) (t : ℝ) :
+    U t x = x := by
+  -- Split `x` into eigenvectors for the eigenvalues one and zero.
+  have h1 : P (P x) = (1 : ℂ) • P x := by
+    rw [one_smul]
+    exact (sub_eq_zero.mp ((map_sub P x (P x)).symm.trans hx)).symm
+  have h0 : P (x - P x) = (0 : ℂ) • (x - P x) := by rw [hx, zero_smul]
+  have e1 : U t (P x) = P x := by simpa using h.apply_of_apply_eq_smul h1 t
+  have e0 : U t (x - P x) = x - P x := by simpa using h.apply_of_apply_eq_smul h0 t
+  rw [← add_sub_cancel (P x) x, map_add, e1, e0]
+
+/-- An operator satisfying the regularized identity and fixing the kernel of the regularizer
+pointwise is the phase unitary. Unlike `eq_borelCalculus_of_denseRange`, this needs no
+dense-range assumption. -/
+public theorem apply_eq_of_regularized (V : H →L[ℂ] H) (t : ℝ)
+    (hr : let : CStarAlgebra (H →L[ℂ] H) := CStarAlgebra.mk
+      ∀ v, V (P (v - P v)) = cfc (regularizedMultiplier t) P v)
+    (hk : ∀ v, P (v - P v) = 0 → V v = v) (x : H) : V x = U t x := by
+  let _ : CStarAlgebra (H →L[ℂ] H) := CStarAlgebra.mk
+  let A : H →L[ℂ] H := P * (1 - P)
+  have hA (v : H) : A v = P (v - P v) := by
+    rw [mul_apply_eq_comp, sub_apply, one_apply_eq_self]
+  have hn : IsStarNormal A := by
+    have e : A = cfc (fun z : ℂ => z * (1 - z)) P := by
+      rw [cfc_mul (fun z : ℂ => z) (fun z => 1 - z) P, cfc_sub (fun _ => (1 : ℂ)) (fun z => z) P,
+        cfc_const_one ℂ P, cfc_id' ℂ P]
+    rw [e]
+    infer_instance
+  let W : H →L[ℂ] H := U t
+  -- The two operators agree on the range and on the kernel of `A`.
+  have hR : (V - W) ∘L A = 0 := by
+    ext v
+    rw [comp_apply, sub_apply, hA, hr, ← h.regularized t v, LinearIsometryEquiv.coe_coe'',
+      sub_self, zero_apply]
+  have hK : ∀ y ∈ A.rangeᗮ, (V - W) y = 0 := by
+    rw [ContinuousLinearMap.IsStarNormal.orthogonal_range hn]
+    intro y hy
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hA] at hy
+    rw [sub_apply, hk y hy, LinearIsometryEquiv.coe_coe'',
+      h.apply_eq_self_of_regularizer_eq_zero hy t, sub_self]
+  -- So their difference is the factor of zero through `A`, which is zero.
+  have hVW : V - W = 0 :=
+    (eq_factorThru hR hK).trans (eq_factorThru (zero_comp A) fun _ _ => rfl).symm
+  exact DFunLike.congr_fun (sub_eq_zero.mp hVW) x
 
 end HasBorelPhase
 
