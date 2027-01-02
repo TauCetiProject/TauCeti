@@ -18,6 +18,7 @@ import TauCeti.Analysis.Normed.Ring.IsBounded
 import TauCeti.Analysis.Normed.Ring.IteratedPower
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.Exp.Disc
+import TauCeti.RingTheory.Adjoin.Pow
 import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Topology.Algebra.Algebra.Subalgebra
@@ -224,7 +225,7 @@ private theorem isKummerGenerator_root {ζ : C} (hζ : IsPrimitiveRoot ζ p) {k 
     {B : Subalgebra C (Branched p C A)} (hB : IsStage hζ.pow_eq_one k B) {f : Branched p C A}
     (hf : f ∈ B) (hf₁ : ‖f - 1‖ < 1) :
     IsKummerGenerator ζ p (shift hζ.pow_eq_one k) B (root k f) where
-  ne_zero := (Fact.out : p.Prime).ne_zero
+  degree_ne_zero := (Fact.out : p.Prime).ne_zero
   isPrimitiveRoot := hζ
   norm_map_le := norm_shift_le _ k
   map_of_mem := hB.shift_eq k le_rfl
@@ -247,17 +248,20 @@ private theorem IsStage.step {ζ : C} (hζ : IsPrimitiveRoot ζ p) {k : ℕ}
     IsStage hζ.pow_eq_one (k + 1) (step k B f) := by
   have := hB.connectedSpace
   have : CompleteSpace B := hB.isClosed.completeSpace_coe
+  have : SeparableSpace B := hB.isSeparable.separableSpace
   rw [SympatheticAlgebra.step]
   split_ifs with h
   · obtain ⟨hf, hf₁, hroot⟩ := h
     have hy := isKummerGenerator_root hζ hB hf hf₁
-    refine ⟨hy.isClosed_adjoin hB.isClosed, hy.isSeparable_adjoin hB.isSeparable,
+    refine ⟨hy.isClosed_adjoin hB.isClosed, (Set.finite_singleton _).isSeparable.adjoin,
       hy.connectedSpace_primeSpectrum_adjoin Fact.out fun w hw ↦ by
         rw [root_pow]; exact hroot w hw, fun j hj g hg ↦ ?_⟩
-    obtain ⟨a, rfl⟩ := hy.mem_adjoin_iff.mp hg
+    obtain ⟨a, rfl⟩ := (Algebra.mem_adjoin_singleton_iff_of_pow_eq_algebraMap hy.degree_ne_zero
+      (u := ⟨root k f ^ p, hy.pow_mem⟩) rfl).mp hg
     rw [map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [map_mul, map_pow, hB.shift_eq j (by omega) _ (a i).property,
+    rw [Subalgebra.smul_def, smul_eq_mul, map_mul, map_pow,
+      hB.shift_eq j (by omega) _ (a i).property,
       shift_root_of_ne _ (by omega) (hB.shift_eq j (by omega) f hf)]
   · exact ⟨hB.isClosed, hB.isSeparable, hB.connectedSpace,
       fun j hj ↦ hB.shift_eq j (by omega)⟩
@@ -390,21 +394,11 @@ section Base
 
 variable [NormedAlgebra ℚ_[p] C]
 
-/-- A continuous homomorphism to an algebra with power-multiplicative norm is contractive. -/
-private theorem norm_apply_le (p : ℕ) [Fact p.Prime] {C : Type u} [NormedField C]
-    [NormedAlgebra ℚ_[p] C] {A : Type v} [NormedCommRing A] [NormedAlgebra C A] {E : Type w}
-    [NormedCommRing E] [NormedAlgebra C E] (hE : IsPowMul (norm : E → ℝ)) (φ : A →A[C] E)
-    (a : A) : ‖φ a‖ ≤ ‖a‖ :=
-  let : NormedAlgebra ℚ_[p] A := .restrictScalars ℚ_[p] C A
-  have : IsScalarTower ℚ_[p] C A := .of_algebraMap_eq fun _ ↦ rfl
-  let : NormedAlgebra ℚ_[p] E := .restrictScalars ℚ_[p] C E
-  have : IsScalarTower ℚ_[p] C E := .of_algebraMap_eq fun _ ↦ rfl
-  (φ.restrictScalars ℚ_[p]).norm_apply_le_of_isPowMul hE a
-
+/-- The points of `A` are contractive. -/
 private theorem norm_point_le (p : ℕ) [Fact p.Prime] {C : Type u} [NormedField C]
     [NormedAlgebra ℚ_[p] C] {A : Type v} [NormedCommRing A] [NormedAlgebra C A] (φ : A →A[C] C)
     (a : A) : ‖φ a‖ ≤ ‖a‖ :=
-  norm_apply_le p (fun x n _ ↦ norm_pow x n) φ a
+  φ.norm_apply_le_of_isPowMul_of_normedAlgebra ℚ_[p] (fun x n _ ↦ norm_pow x n) a
 
 variable (p C A) in
 /-- An element of `A` as a function on the points of `A` with chosen branches. -/
@@ -634,11 +628,27 @@ noncomputable def toSympatheticClosure (hA : ∀ a : A, ‖a‖ = ⨆ φ : A →
 
 variable (hA : ∀ a : A, ‖a‖ = ⨆ φ : A →A[C] C, ‖φ a‖)
 
+variable (p) in
+/-- The sympathetic closure of `A`, as the limit of the tower of subalgebras of `Branched p C A`.
+The two are equal by definition; the proofs below pass from one to the other through this
+isomorphism and the two lemmas after it. -/
+private noncomputable def equivLimit :
+    sympatheticClosure p hA ≃A[C] limit (toBranched p C A).range :=
+  .refl C (limit (toBranched p C A).range)
+
+private theorem norm_coe_equivLimit (x : sympatheticClosure p hA) :
+    ‖(equivLimit p hA x : Branched p C A)‖ = ‖x‖ :=
+  rfl
+
+private theorem coe_equivLimit_toSympatheticClosure (a : A) :
+    (equivLimit p hA (toSympatheticClosure p hA a) : Branched p C A) = toBranched p C A a :=
+  rfl
+
 /-- The map from `A` to its sympathetic closure is isometric. -/
 theorem isometry_toSympatheticClosure : Isometry (toSympatheticClosure p hA) :=
-  -- The norm of `sympatheticClosure p hA` is by definition that of a subalgebra of
-  -- `Branched p C A`.
-  Isometry.of_dist_eq fun a b ↦ (isometry_toBranched (p := p) hA).dist_eq a b
+  AddMonoidHomClass.isometry_of_norm _ fun a ↦ by
+    rw [← norm_coe_equivLimit, coe_equivLimit_toSympatheticClosure,
+      (isometry_toBranched hA).norm_map_of_map_zero (map_zero _)]
 
 /-- The norm of the sympathetic closure of `A` is again the supremum norm over the `C`-valued
 points. -/
@@ -647,8 +657,10 @@ theorem norm_sympatheticClosure_eq_iSup (x : sympatheticClosure p hA) :
   have hbdd : BddAbove (Set.range fun φ : sympatheticClosure p hA →A[C] C ↦ ‖φ x‖) :=
     ⟨‖x‖, by rintro _ ⟨φ, rfl⟩; exact norm_point_le p φ x⟩
   refine le_antisymm ?_ (Real.iSup_le (fun φ ↦ norm_point_le p φ x) (norm_nonneg x))
+  rw [← norm_coe_equivLimit]
   refine lp.norm_le_of_forall_le (Real.iSup_nonneg fun _ ↦ norm_nonneg _) fun y ↦ ?_
-  exact (congrArg norm (limitEval_apply _ y x)).symm.trans_le (le_ciSup hbdd (limitEval _ y))
+  rw [← limitEval_apply]
+  exact le_ciSup hbdd ((limitEval _ y).comp (equivLimit p hA).toContinuousAlgHom)
 
 /-- **Extension of homomorphisms to the sympathetic closure**: every continuous `C`-algebra
 homomorphism from `A` to a sympathetic algebra `E` extends to the sympathetic closure of `A`. For
@@ -666,9 +678,15 @@ theorem exists_comp_toSympatheticClosure_eq (E : SympatheticAlgebra.{u, w} p C) 
     (isStage_range_toBranched hA hζ.pow_eq_one) (φ.toAlgHom.comp e.symm.toAlgHom) fun b ↦ by
       obtain ⟨a, rfl⟩ := e.surjective b
       refine (congrArg (fun a ↦ ‖φ a‖) (e.symm_apply_apply a)).trans_le ?_
-      exact (norm_apply_le p E.isSympathetic.isPowMul_norm φ a).trans_eq
-        (hi.norm_map_of_map_zero (map_zero _) a).symm
-  exact ⟨ψ, ContinuousAlgHom.ext fun a ↦ (hψ (e a) _).trans (congrArg φ (e.symm_apply_apply a))⟩
+      rw [AlgEquiv.ofInjective_apply, hi.norm_map_of_map_zero (map_zero _)]
+      exact φ.norm_apply_le_of_isPowMul_of_normedAlgebra ℚ_[p] E.isSympathetic.isPowMul_norm a
+  refine ⟨ψ.comp (equivLimit p hA).toContinuousAlgHom, ContinuousAlgHom.ext fun a ↦ ?_⟩
+  have ha : equivLimit p hA (toSympatheticClosure p hA a) =
+      ⟨e a, tower_le_limit _ 0 (by rw [tower]; exact (e a).property)⟩ :=
+    Subtype.ext ((coe_equivLimit_toSympatheticClosure hA a).trans
+      (AlgEquiv.ofInjective_apply _ hi.injective a).symm)
+  rw [ContinuousAlgHom.comp_apply, ContinuousAlgHom.comp_apply, ContinuousAlgEquiv.coe_coe, ha, hψ]
+  exact congrArg φ (e.symm_apply_apply a)
 
 /-- **The sympathetic closure is topologically generated by `p`-th roots**: a closed subalgebra of
 the sympathetic closure of `A` which contains the image of `A`, and contains every `x` such that
@@ -679,17 +697,18 @@ theorem eq_top_of_forall_pow_mem_sympatheticClosure
     (hAS : ∀ a, toSympatheticClosure p hA a ∈ S)
     (hpow : ∀ x : sympatheticClosure p hA, ‖x ^ p - 1‖ < 1 → x ^ p ∈ S → x ∈ S) : S = ⊤ := by
   let B := (toBranched p C A).range
-  let T : Subalgebra C (Branched p C A) := S.map (limit B).val
-  have hT (f : Branched p C A) (hf : f ∈ limit B) : f ∈ T ↔ (⟨f, hf⟩ : limit B) ∈ S := by
-    refine ⟨?_, fun h ↦ ⟨_, h, rfl⟩⟩
-    rintro ⟨g, hg, rfl⟩
-    exact hg
+  let e : sympatheticClosure p hA ≃A[C] limit B := equivLimit p hA
+  -- The image of `S` in `Branched p C A`.
+  let T : Subalgebra C (Branched p C A) := S.map ((limit B).val.comp e.toAlgEquiv.toAlgHom)
+  have hT (x : sympatheticClosure p hA) : (e x : Branched p C A) ∈ T ↔ x ∈ S :=
+    Subalgebra.mem_map.trans ⟨fun ⟨y, hy, hyx⟩ ↦ e.injective (Subtype.ext hyx) ▸ hy,
+      fun h ↦ ⟨x, h, rfl⟩⟩
   have htower (k : ℕ) : tower B k ≤ T := by
     induction k with
     | zero =>
       rw [tower]
       rintro _ ⟨a, rfl⟩
-      exact ⟨_, hAS a, rfl⟩
+      exact coe_equivLimit_toSympatheticClosure (p := p) hA a ▸ (hT _).mpr (hAS a)
     | succ k ih =>
       have hk := tower_le_limit B (k + 1)
       rw [tower, step] at hk ⊢
@@ -697,14 +716,24 @@ theorem eq_top_of_forall_pow_mem_sympatheticClosure
       · rw [ite_eq_left h, Algebra.restrictScalars_adjoin] at hk
         rw [Algebra.restrictScalars_adjoin]
         refine Algebra.adjoin_le (Set.union_subset ih (Set.singleton_subset_iff.mpr ?_))
-        have hr := hk (Algebra.subset_adjoin (.inr rfl))
-        have hf := tower_le_limit B k h.1
-        have hrf : (⟨_, hr⟩ : limit B) ^ p = ⟨_, hf⟩ := Subtype.ext (root_pow k _)
-        refine (hT _ hr).mpr (hpow ⟨_, hr⟩ ?_ (hrf ▸ (hT _ hf).mp (ih h.1)))
-        exact (congrArg (fun g : limit B ↦ ‖g - 1‖) hrf).trans_lt h.2.1
+        -- The root which is adjoined, as an element `x` of the sympathetic closure.
+        obtain ⟨x, hx⟩ : ∃ x, (e x : Branched p C A) =
+            root k (list (tower B k.unpair.1) k.unpair.2) :=
+          (e.surjective ⟨_, hk (Algebra.subset_adjoin (.inr rfl))⟩).imp fun _ ↦
+            congrArg Subtype.val
+        have hxp : (e (x ^ p) : Branched p C A) = list (tower B k.unpair.1) k.unpair.2 := by
+          rw [map_pow, SubmonoidClass.coe_pow, hx, root_pow]
+        have hxS : x ∈ S := by
+          refine hpow x ?_ ((hT _).mp (hxp ▸ ih h.1))
+          rw [← norm_coe_equivLimit, map_sub, map_one, AddSubgroupClass.coe_sub,
+            OneMemClass.coe_one]
+          exact hxp ▸ h.2.1
+        rw [SetLike.mem_coe, ← hx]
+        exact (hT x).mpr hxS
       · exact ih
   have hlim : limit B ≤ T := Subalgebra.topologicalClosure_minimal (iSup_le htower)
-    ((Subalgebra.isClosed_topologicalClosure _).isClosedEmbedding_subtypeVal.isClosedMap _ hS)
-  exact eq_top_iff.mpr fun x _ ↦ (hT x.val x.property).mp (hlim x.property)
+    (((Subalgebra.isClosed_topologicalClosure _).isClosedEmbedding_subtypeVal.comp
+      e.toHomeomorph.isClosedEmbedding).isClosedMap _ hS)
+  exact eq_top_iff.mpr fun x _ ↦ (hT x).mp (hlim (e x).property)
 
 end TauCeti

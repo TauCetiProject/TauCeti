@@ -192,6 +192,12 @@ instance [CompleteSpace R] : CompleteSpace (PowerSeries.IsRestricted.subring (R 
   inferInstanceAs (CompleteSpace
     (MvPowerSeries.IsRestricted.subring (R := R) (fun _ : Unit ↦ c)))
 
+omit hc in
+/-- The restricted series over a normed domain, commutative or not, form a domain. -/
+instance instIsDomainIsRestrictedSubring [IsDomain R] :
+    IsDomain (PowerSeries.IsRestricted.subring (R := R) c) :=
+  inferInstanceAs (IsDomain (MvPowerSeries.IsRestricted.subring (R := R) (fun _ : Unit ↦ c)))
+
 end NormedRing
 
 section Radius
@@ -275,12 +281,6 @@ variable {c} in
 theorem norm_algebraMap (a : R) :
     ‖algebraMap R (PowerSeries.IsRestricted.subring (R := R) c) a‖ = ‖a‖ :=
   MvPowerSeries.norm_algebraMap_isRestrictedSubring (c := fun _ : Unit ↦ c) a
-
-omit [Fact (0 < c)] in
-/-- The restricted series over a domain form a domain. -/
-instance instIsDomainIsRestrictedSubring [IsDomain R] :
-    IsDomain (PowerSeries.IsRestricted.subring (R := R) c) :=
-  inferInstanceAs (IsDomain (MvPowerSeries.IsRestricted.subring (R := R) (fun _ : Unit ↦ c)))
 
 /-- Coefficients act boundedly on the restricted algebra with its Gauss norm. -/
 instance : IsBoundedSMul R (PowerSeries.IsRestricted.subring (R := R) c) :=

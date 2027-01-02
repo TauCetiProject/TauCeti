@@ -67,13 +67,9 @@ theorem exists_pow_eq_of_pow_eq_of_isIdempotentElem [ConnectedSpace (PrimeSpectr
   have hdu : IsUnit (LinearMap.projectiveDet f) :=
     (isUnit_pow_iff hℓ.ne_zero).mp (hd ▸ u.isUnit.pow r)
   -- As `r` is prime to `ℓ`, this makes `u` an `ℓ`-th power.
-  have hmem : u ^ r ∈ (powMonoidHom ℓ : Rˣ →* Rˣ).range := ⟨hdu.unit, Units.ext (by simpa using hd)⟩
-  have huℓ : u ^ ℓ ∈ (powMonoidHom ℓ : Rˣ →* Rˣ).range := ⟨u, rfl⟩
-  have hcop : IsCoprime (r : ℤ) ℓ :=
-    Nat.isCoprime_iff_coprime.mpr (Nat.coprime_of_lt_prime hr₀.ne' hrℓ hℓ).symm
-  obtain ⟨v, hv⟩ := hcop.mem_of_zpow_mem (H := (powMonoidHom ℓ : Rˣ →* Rˣ).range) (x := u)
-    (by rwa [zpow_natCast]) (by rwa [zpow_natCast])
-  exact ⟨v, by simpa using congrArg Units.val hv⟩
+  obtain ⟨v, hv, -⟩ := (pow_eq_pow_iff_of_coprime' (Nat.coprime_of_lt_prime hr₀.ne' hrℓ hℓ).symm).mp
+    (show u ^ r = hdu.unit ^ ℓ from Units.ext (by simpa using hd.symm))
+  exact ⟨v, by simpa using congrArg Units.val hv.symm⟩
 
 /-- **Extracting a root of prime order from a connected ring gives a connected ring, unless the root
 was already there.** Let `R` have connected spectrum and let `B` be an `R`-algebra which is finite

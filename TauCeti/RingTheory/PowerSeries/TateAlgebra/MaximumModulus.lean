@@ -13,7 +13,6 @@ public import TauCeti.RingTheory.PowerSeries.EvalAt
 public import TauCeti.RingTheory.PowerSeries.TateAlgebra
 import TauCeti.Analysis.Normed.Ring.IsBounded
 import TauCeti.RingTheory.PowerSeries.Restricted.EvalAt
-import TauCeti.RingTheory.PowerSeries.TateAlgebra.EvalAt
 import TauCeti.RingTheory.Robba.Evaluation
 import TauCeti.RingTheory.Robba.OpenDisc
 
