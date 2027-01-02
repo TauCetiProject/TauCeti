@@ -46,12 +46,13 @@ theorem isZero_nilPart_const :
 
 /-- For a constant functor, `LF = 0`. -/
 theorem isZero_contraction_const :
-    IsZero ((contraction A).obj ((Functor.const RingCat.{u}).obj X)) := by
-  have h : ((Functor.const RingCat.{u}).obj X).polynomialToLaurent = 𝟙 _ := by
-    ext
-    simp
-  exact IsZero.of_epi_eq_zero (contractionπ _) <| by
-    simpa [h] using polynomialToLaurent_contractionπ (F := (Functor.const RingCat.{u}).obj X)
+    IsZero ((contraction A).obj ((Functor.const RingCat.{u}).obj X)) :=
+  Functor.isZero _ fun R ↦
+    have : Epi (((Functor.const RingCat.{u}).obj X).polynomialToLaurent.app R) := by
+      simp only [Functor.whiskerRight_app, Functor.const_obj_map, Functor.comp_obj,
+        Functor.const_obj_obj]
+      infer_instance
+    isZero_contraction_obj_of_epi _ R
 
 /-- A constant functor is contracted. -/
 def contractionDataConst : ContractionData ((Functor.const RingCat.{u}).obj X) :=

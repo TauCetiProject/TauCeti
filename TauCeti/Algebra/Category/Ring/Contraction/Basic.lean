@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.Ab
 public import Mathlib.CategoryTheory.Abelian.CommSq
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import TauCeti.Algebra.Category.Ring.AddMonoidAlgebra
+import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
 import TauCeti.CategoryTheory.Preadditive.FunctorCategory
@@ -52,6 +53,9 @@ hence at each ring.
   zero.
 * `CategoryTheory.Functor.exact_contractionπ_app`: exactness of
   `F(R[X]) ⊞ F(R[X]) → F(R[T;T⁻¹]) → LF(R)` at each ring `R`.
+* `CategoryTheory.Functor.isZero_nilPart_obj_iff`,
+  `CategoryTheory.Functor.isZero_contraction_obj_of_epi`: vanishing of `NF(R)` and `LF(R)` at a
+  ring `R`.
 * `CategoryTheory.Functor.nilPartπ_app_eq_zero_iff`,
   `CategoryTheory.Functor.contractionπ_app_eq_zero_iff`: for functors to abelian groups, the
   elements that vanish in `NF(R)` and in `LF(R)`.
@@ -320,6 +324,16 @@ theorem nilPartKernelSplitting_s : (nilPartKernelSplitting F).s = F.toPolynomial
 theorem isZero_nilPart_iff : IsZero ((nilPart A).obj F) ↔ IsIso F.toPolynomial :=
   (nilPartSplitting F).shortExact.isIso_f_iff.symm
 
+/-- At a ring `R`, `NF(R)` is zero exactly when `F(R) → F(R[X])` is an epimorphism. -/
+theorem isZero_nilPart_obj_iff (R : RingCat.{u}) :
+    IsZero (((nilPart A).obj F).obj R) ↔ Epi (F.toPolynomial.app R) := by
+  refine ⟨fun h ↦ ?_, fun _ ↦ .of_epi_eq_zero ((nilPartπ F).app R) ?_⟩
+  · have h' := congr_app (nilPartπ_nilPartι F) R
+    rw [NatTrans.comp_app, h.eq_of_tgt ((nilPartπ F).app R) 0, zero_comp, NatTrans.app_sub,
+      eq_comm, sub_eq_zero, NatTrans.comp_app] at h'
+    exact epi_of_epi_fac h'.symm
+  · rw [← cancel_epi (F.toPolynomial.app R), toPolynomial_app_nilPartπ_app, comp_zero]
+
 end NilPart
 
 /-! ### The contraction `LF` -/
@@ -491,6 +505,14 @@ theorem isZero_contraction_iff : IsZero ((contraction A).obj F) ↔ Epi (laurent
   -- By definition, `(contraction A).obj F` is the cokernel of this map.
   (Preadditive.epi_iff_isZero_cokernel (laurentSequence F).g).symm
 
+/-- At a ring `R`, `LF(R)` is zero if the chart `X ↦ T` already induces an epimorphism
+`F(R[X]) → F(R[T;T⁻¹])`. -/
+theorem isZero_contraction_obj_of_epi (R : RingCat.{u}) [Epi (F.polynomialToLaurent.app R)] :
+    IsZero (((contraction A).obj F).obj R) :=
+  .of_epi_eq_zero ((contractionπ F).app R) <| by
+    rw [← cancel_epi (F.polynomialToLaurent.app R), ← NatTrans.comp_app,
+      polynomialToLaurent_contractionπ, NatTrans.app_zero, comp_zero]
+
 end Contraction
 
 end CategoryTheory.Functor
@@ -554,10 +576,8 @@ theorem nilPartπ_app_eq_zero_iff (x : F.obj (polynomialFunctor.obj R)) :
 /-- `NF(R)` is zero exactly when `F(R) → F(R[X])` is surjective. -/
 theorem subsingleton_nilPart_obj_iff : Subsingleton (((nilPart _).obj F).obj R) ↔
     Function.Surjective (F.toPolynomial.app R) := by
-  simp only [Function.Surjective, ← nilPartπ_app_eq_zero_iff]
-  refine ⟨fun _ _ ↦ Subsingleton.elim _ _, fun h ↦ subsingleton_of_forall_eq 0 fun x ↦ ?_⟩
-  obtain ⟨y, rfl⟩ := F.nilPartπ_app_surjective R x
-  exact h y
+  rw [← AddCommGrpCat.isZero_iff_subsingleton, isZero_nilPart_obj_iff,
+    AddCommGrpCat.epi_iff_surjective]
 
 /-- The inclusion of `NF(R)` in `F(R[X])` is injective. -/
 theorem nilPartι_app_injective : Function.Injective ((nilPartι F).app R) :=
@@ -609,10 +629,8 @@ zero. -/
 theorem subsingleton_contraction_obj_of_surjective
     (h : Function.Surjective (F.polynomialToLaurent.app R)) :
     Subsingleton (((contraction _).obj F).obj R) := by
-  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
-  obtain ⟨y, rfl⟩ := F.contractionπ_app_surjective R x
-  obtain ⟨z, rfl⟩ := h y
-  exact (F.contractionπ_app_eq_zero_iff R _).2 ⟨z, 0, by rw [map_zero, sub_zero]⟩
+  have := (AddCommGrpCat.epi_iff_surjective _).2 h
+  exact AddCommGrpCat.isZero_iff_subsingleton.1 (F.isZero_contraction_obj_of_epi R)
 
 end AddCommGrpCat
 
