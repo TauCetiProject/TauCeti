@@ -31,8 +31,8 @@ of the compensator of its variation process.
 
 ## Main statement
 
-* `TauCeti.HasRNPWith.exists_setIntegral_eq_integral_preimage_prodMk_right`: existence of the
-  density. For a space with the Radon–Nikodým property, `TauCeti.HasRNP.hasRNPWith` gives the
+* `TauCeti.HasRNPWith.exists_setIntegral_eq_integral_preimage_prodMk_right_inter`: existence of
+  the density. For a space with the Radon–Nikodým property, `TauCeti.HasRNP.hasRNPWith` gives the
   assumption.
 
 ## References
@@ -65,7 +65,7 @@ on `R`, such that `∫⁻ ω, κ ω {x | (x, ω) ∈ S ∩ R} ∂P ≤ ρ (S ∩
 the Radon–Nikodým property with respect to the restriction to `m` of `ρ.restrict R`, then there is
 an `m`-measurable function `g` with `‖g‖ ≤ 1` such that
 `∫ p in S ∩ R, g p ∂ρ = ∫ ω, μ ω {x | (x, ω) ∈ S ∩ R} ∂P` for every `S` in `m`. -/
-theorem HasRNPWith.exists_setIntegral_eq_integral_preimage_prodMk_right {P : Measure Ω}
+theorem HasRNPWith.exists_setIntegral_eq_integral_preimage_prodMk_right_inter {P : Measure Ω}
     {μ : Ω → VectorMeasure X F}
     (hμ : ∀ s, MeasurableSet s → StronglyMeasurable fun ω ↦ μ ω s)
     {κ : Kernel Ω X} [IsSFiniteKernel κ]

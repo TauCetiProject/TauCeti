@@ -123,8 +123,9 @@ private lemma exists_predictable_density_average [SFinite P]
         ∫ p in S, g p.1 p.2 ∂P.doleansMeasureOfMono W
           = ∫ ω, ν ω ((fun t ↦ (t, ω)) ⁻¹' S) ∂P := by
   have hV_meas := hA_var.measurable_stieltjesMeasureOfMono_variationProcess hA ⊥
-  obtain ⟨g, hg, hg_le, hgν⟩ := HasRNPWith.exists_setIntegral_eq_integral_preimage_prodMk_right
-    (P := P) hν_meas (κ := stieltjesKernelOfMono (variationProcess A ⊥))
+  obtain ⟨g, hg, hg_le, hgν⟩ :=
+    HasRNPWith.exists_setIntegral_eq_integral_preimage_prodMk_right_inter (P := P) hν_meas
+    (κ := stieltjesKernelOfMono (variationProcess A ⊥))
     (ae_of_all P fun ω s _ ↦ by
       rw [stieltjesKernelOfMono_apply hV_meas]
       exact hν_le ω s)

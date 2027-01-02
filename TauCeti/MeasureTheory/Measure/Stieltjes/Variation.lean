@@ -42,7 +42,7 @@ general function of bounded variation.
   a real function is at most its total variation.
 * `Monotone.stieltjesMeasureOfMono_univ_eq_eVariationOn`: the total mass of the Stieltjes measure of
   a monotone right-continuous function is its total variation, finite or not.
-* `TauCeti.setLIntegral_enorm_stieltjesMeasureOfMono_le`: the integral of `‖g‖` over a set is at
+* `TauCeti.setLIntegral_eNorm_stieltjesMeasureOfMono_le`: the integral of `‖g‖` over a set is at
   most `C` times the total variation of `f`, if `‖g‖ ≤ C` almost everywhere on the set.
 * `TauCeti.eVariationOn_integral_Ioc_stieltjesMeasureOfMono_le`: the total variation of
   `t ↦ ∫ s in Ioc a t, g s ∂df` is at most `C` times that of `f`, if `g` is a.e. strongly measurable
@@ -81,7 +81,7 @@ theorem stieltjesMeasureOfMono_univ_le_eVariationOn (f : R → ℝ) :
 /-- If a function `g` is bounded by `C` almost everywhere on a set `s` for the Stieltjes measure of
 a function `f`, then the integral of `‖g‖` over `s` is at most `C` times the total variation
 of `f`. -/
-theorem setLIntegral_enorm_stieltjesMeasureOfMono_le {E : Type*} [SeminormedAddGroup E] (f : R → ℝ)
+theorem setLIntegral_eNorm_stieltjesMeasureOfMono_le {E : Type*} [SeminormedAddGroup E] (f : R → ℝ)
     {g : R → E} {s : Set R} {C : ℝ≥0}
     (hg_le : ∀ᵐ x ∂(stieltjesMeasureOfMono f).restrict s, ‖g x‖ ≤ C) :
     ∫⁻ x in s, ‖g x‖ₑ ∂stieltjesMeasureOfMono f ≤ C * eVariationOn f univ := by
@@ -104,7 +104,7 @@ theorem eVariationOn_integral_Ioc_stieltjesMeasureOfMono_le {E : Type*} [NormedA
     eVariationOn (fun t ↦ ∫ s in Ioc a t, g s ∂stieltjesMeasureOfMono f) univ
       ≤ C * eVariationOn f univ :=
   (eVariationOn_integral_Ioc_le_lintegral fun _ ↦ hg.mono_set Ioc_subset_Ioi_self).trans
-    (setLIntegral_enorm_stieltjesMeasureOfMono_le f hg_le)
+    (setLIntegral_eNorm_stieltjesMeasureOfMono_le f hg_le)
 
 end TauCeti
 
