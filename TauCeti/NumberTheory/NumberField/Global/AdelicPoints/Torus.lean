@@ -12,11 +12,10 @@ public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
 import TauCeti.NumberTheory.LocalField.MultiplicativeType
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.CompactLevel
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.MaximalCompact
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Unramified.Breve
 import TauCeti.RingTheory.DedekindDomain.SInteger.Breve
 import TauCeti.RingTheory.DedekindDomain.SInteger.FiniteSupport
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
-import TauCeti.Topology.Algebra.PointTopology.Separation
 
 /-!
 # Integral points of tori at almost all places
@@ -181,11 +180,9 @@ theorem isGreatest_productLevel_generatedByCompactSubgroups :
 /-- The greatest compact subgroup of `T(𝔸_{K,f})` is open. -/
 theorem isOpen_productLevel_generatedByCompactSubgroups :
     IsOpen (productLevel fun v ↦ generatedByCompactSubgroups (LocalPoints (𝓞 K) K T v) :
-      Set (FiniteAdelicPoints (𝓞 K) K T)) := by
-  obtain ⟨M⟩ := SIntegerModel.nonempty (R := 𝓞 K) (K := K) (H := T) ∅
-  refine M.isOpen_productLevel (fun v ↦ isOpen_generatedByCompactSubgroups) ?_
-  filter_upwards [hT.eventually_localPoints_eq_generatedByCompactSubgroups M] with v h
-  rw [M.level_of_notMem (Set.notMem_empty v), h]
+      Set (FiniteAdelicPoints (𝓞 K) K T)) :=
+  isOpen_of_maximal_isCompact_finiteAdelicPoints
+    hT.isGreatest_productLevel_generatedByCompactSubgroups.maximal
 
 /-- The compact elements of `T(𝔸_{K,f})` are the points all of whose components are compact
 elements. -/
