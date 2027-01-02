@@ -12,6 +12,8 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.WeierstrassCoordina
 public import TauCeti.FieldTheory.FunctionField.Elliptic.Weierstrass.Different
 -- Proof-only: a geometrically irreducible morphism is geometrically connected.
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
+-- Proof-only: an elliptic curve in `IsCharNeTwoNF` normal form is not in characteristic two.
+import TauCeti.AlgebraicGeometry.EllipticCurve.MordellWeil.XSubT
 
 /-!
 # The sheaf of differentials of an elliptic curve
@@ -135,11 +137,7 @@ theorem exists_nonvanishingLocus_eq_top_and_rationalDifferential_eq_inv_smul_D [
           KaehlerDifferential.D k W.projModel.functionField
             (W.projModelFunctionFieldBaseAlgEquiv.symm W.toAffine.genericX) := by
   have h := W.isWeierstrassCoordinates_projModel
-  -- An elliptic curve in the normal form `a₁ = a₃ = 0` does not live in characteristic two, where
-  -- `2y + a₁x + a₃` would vanish.
-  have h2 : (2 : k) ≠ 0 := fun h2 ↦ h.two_mul_add_ne_zero <| by
-    rw [W.a₁_of_isCharNeTwoNF, W.a₃_of_isCharNeTwoNF, ← map_ofNat (algebraMap k _) 2, h2]
-    simp
+  have h2 : (2 : k) ≠ 0 := Ring.two_ne_zero W.toAffine.ringChar_ne_two
   obtain ⟨s, hs, hsω⟩ := W.exists_nonvanishingLocus_eq_top_and_rationalDifferential_eq_of_principal
     (Units.mk0 _ h.y_ne_zero) fun hF _ ↦
       (h.weilDifferentialDivisor_weilDifferentialOfSeparating hF W.degree_map_infinity).trans

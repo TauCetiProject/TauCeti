@@ -336,9 +336,15 @@ lemma rationalDifferential_relativeDifferentialsIsoUnitOfPrincipal_inv_app (U : 
   have h : (SchemeWeilDivisor.sheafι _).app U
       ((SchemeWeilDivisor.sheafPrincipalDivisorIsoUnit hdim (Additive.ofMul g)).inv.app U a) =
         (Scheme.rationalFunctionsMul X ((g⁻¹ : X.functionFieldˣ) : X.functionField)).app U
-          ((Scheme.toRationalFunctions X).app U a) :=
-    ConcreteCategory.congr_hom (congrArg (Scheme.Modules.Hom.app · U)
-      (SchemeWeilDivisor.sheafPrincipalDivisorIsoUnit_inv_sheafι hdim (Additive.ofMul g))) a
+          ((Scheme.toRationalFunctions X).app U a) := by
+    have he := congrArg (fun φ ↦ φ.app U a)
+      (SchemeWeilDivisor.sheafPrincipalDivisorIsoUnit_inv_sheafι hdim (Additive.ofMul g))
+    simp only [toMul_neg, toMul_ofMul] at he
+    -- A composite of module morphisms evaluated on a section is the iterated application, by
+    -- definition. `Scheme.Modules.Hom.comp_app_apply` cannot state this here, because it is
+    -- stated for objects of `X.Modules`, whereas `SheafOfModules.unit X.ringCatSheaf` has type
+    -- `SheafOfModules X.ringCatSheaf`, so neither rewriting nor `simp` with it applies.
+    exact he
   -- The inverse of a composite isomorphism is the composite of the inverses, by definition.
   have hinv : (relativeDifferentialsIsoUnitOfPrincipal ht hF hk hdim g hg).inv.app U a =
       (relativeDifferentialsIsoDivisorSheaf ht hF hk hdim _ hg).inv.app U
@@ -357,13 +363,10 @@ lemma germToFunctionField_relativeDifferentialsIsoUnitOfPrincipal_hom_app (U : X
         ((relativeDifferentialsIsoUnitOfPrincipal ht hF hk hdim g hg).hom.app U s) =
       (g : X.functionField) *
         (kaehlerBasisOfSeparating ht).coord () (rationalDifferential k U s) := by
-  have hs : (relativeDifferentialsIsoUnitOfPrincipal ht hF hk hdim g hg).inv.app U
-      ((relativeDifferentialsIsoUnitOfPrincipal ht hF hk hdim g hg).hom.app U s) = s :=
-    congr($((relativeDifferentialsIsoUnitOfPrincipal ht hF hk hdim g hg).hom_inv_id).val.app
-      (op U) s)
   have hinv := rationalDifferential_relativeDifferentialsIsoUnitOfPrincipal_inv_app ht hF hk hdim g
     hg U ((relativeDifferentialsIsoUnitOfPrincipal ht hF hk hdim g hg).hom.app U s)
-  rw [hs] at hinv
+  rw [(relativeDifferentialsIsoUnitOfPrincipal ht hF hk hdim g hg).modules_hom_inv_id_app_apply U
+    s] at hinv
   -- The coordinate of `f • dt` in the basis `dt` is `f`.
   rw [hinv, map_smul, Module.Basis.coord_apply, kaehlerBasisOfSeparating_repr_D,
     derivativeOfSeparating_self, smul_eq_mul, mul_one]
