@@ -8,9 +8,6 @@ module
 public import TauCeti.Algebra.Lie.Derivation.Basic
 public import TauCeti.Algebra.DualNumber.Basic
 public import TauCeti.Algebra.DualNumber.Map
-public import TauCeti.Algebra.DualNumber.TensorProduct
-public import TauCeti.RingTheory.Derivation.BaseChange
-public import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # Infinitesimal automorphisms and derivations
@@ -39,7 +36,8 @@ with the subgroup `TauCeti.infinitesimalDualNumberAut`; its inverse reads off th
 A derivation `d` of a commutative algebra `A` also acts on `A[ε]` coefficientwise,
 `a + b ε ↦ d a + (d b) ε` (`Derivation.mapCoeffsToDualNumber`). This is the derivation used to
 differentiate along `d` with first-order infinitesimal coefficients, for instance to compute the
-infinitesimal gauge action of an affine group on connections.
+infinitesimal gauge action of an affine group on connections. The assignment
+`d ↦ d.mapCoeffsToDualNumber` is an injective map of Lie algebras over `R`.
 
 ## References
 
@@ -50,7 +48,6 @@ infinitesimal gauge action of an affine group on connections.
 public section
 
 open TrivSqZeroExt DualNumber
-open scoped TensorProduct
 
 namespace TauCeti.derivationLieAlgebra
 
@@ -252,22 +249,6 @@ theorem sndHom_comp_mapCoeffsToDualNumber_comp {M : Type*} [AddCommMonoid M] [Mo
   ext a
   simp
 
-/-- The coefficientwise derivation is scalar extension along `R → R[ε]`, transported
-through the tensor-dual-number equivalence. -/
-theorem mapCoeffsToDualNumber_eq_baseChange (d : Derivation R A A) :
-    d.mapCoeffsToDualNumber =
-      ((d.baseChange R[ε]).restrictScalars R).conjAlgEquiv
-        (TauCeti.tensorDualNumberAlgEquiv (R := R) (A := A)) := by
-  let e : R[ε] ⊗[R] A ≃ₐ[R] A[ε] := TauCeti.tensorDualNumberAlgEquiv
-  apply Derivation.ext
-  intro z
-  obtain ⟨x, rfl⟩ := e.surjective z
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul z a =>
-    simp only [conjAlgEquiv_apply, coe_restrictScalars]
-    ext <;> simp [e, Derivation.leibniz]
-
 /-- The zero derivation induces the zero coefficientwise derivation on `A[ε]`. -/
 @[simp]
 theorem mapCoeffsToDualNumber_zero :
@@ -284,6 +265,12 @@ theorem mapCoeffsToDualNumber_add (d e : Derivation R A A) :
 @[simp]
 theorem mapCoeffsToDualNumber_smul (a : A) (d : Derivation R A A) :
     (a • d).mapCoeffsToDualNumber = (inl a : A[ε]) • d.mapCoeffsToDualNumber := by
+  ext z <;> simp
+
+/-- `mapCoeffsToDualNumber` is `R`-linear: it commutes with scalars from the base ring. -/
+@[simp]
+theorem mapCoeffsToDualNumber_base_smul (r : R) (d : Derivation R A A) :
+    (r • d).mapCoeffsToDualNumber = r • d.mapCoeffsToDualNumber := by
   ext z <;> simp
 
 /-- `mapCoeffsToDualNumber` is injective. -/
@@ -312,6 +299,17 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
 theorem mapCoeffsToDualNumber_neg (d : Derivation R A A) :
     (-d).mapCoeffsToDualNumber = -d.mapCoeffsToDualNumber := by
   ext z <;> simp
+
+/-- `mapCoeffsToDualNumber` preserves subtraction of derivations. -/
+@[simp]
+theorem mapCoeffsToDualNumber_sub (d e : Derivation R A A) :
+    (d - e).mapCoeffsToDualNumber = d.mapCoeffsToDualNumber - e.mapCoeffsToDualNumber := by
+  ext z <;> simp
+
+/-- `mapCoeffsToDualNumber` preserves the Lie bracket of derivations. -/
+theorem mapCoeffsToDualNumber_lie (d e : Derivation R A A) :
+    ⁅d, e⁆.mapCoeffsToDualNumber = ⁅d.mapCoeffsToDualNumber, e.mapCoeffsToDualNumber⁆ := by
+  ext z <;> simp [commutator_apply]
 
 end Derivation
 
