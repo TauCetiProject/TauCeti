@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import TauCeti.Analysis.InnerProductSpace.Category.Rigid
-public import TauCeti.CategoryTheory.Dagger.UnitaryDual
-public import TauCeti.CategoryTheory.Monoidal.Pivotal.Spherical.Basic
+public import TauCeti.Analysis.InnerProductSpace.Category.Symmetric
+public import TauCeti.CategoryTheory.Dagger.UnitaryDual.Symmetric
 import TauCeti.Analysis.InnerProductSpace.Dual
 
 /-!
@@ -24,8 +24,17 @@ evaluation, `x ↦ (φ ↦ φ x)`. The left and the right trace of an endomorphi
 trace, so the structure is spherical, and the left and the right dimension of `X` are its Hilbert
 dimension.
 
-The pivotal structure is not a global instance, as for `TauCeti.pivotalCategoryOfUnitaryDual`. To
-use the statements about it, make `TauCeti.pivotalCategoryOfUnitaryDual` a local instance.
+The dagger of the cup of `X` is the flip followed by the cap of `X`, so the finite-dimensional
+Hilbert spaces are a *dagger compact closed category* in the sense of Selinger. Hence the induced
+pivotal structure equals the canonical one of a symmetric rigid category, given by the Drinfeld
+isomorphisms.
+
+The pivotal structure of the unitary dual functor is not a global instance, as for
+`TauCeti.pivotalCategoryOfUnitaryDual`. To use the statements about it, make
+`TauCeti.pivotalCategoryOfUnitaryDual` a local instance. The global instance is
+`TauCeti.symmetricPivotalCategory`, and
+`TauCeti.FDHilbertCat.pivotalCategoryOfUnitaryDual_eq_symmetricPivotalCategory` rewrites one into
+the other.
 
 ## Main declarations
 
@@ -33,16 +42,28 @@ use the statements about it, make `TauCeti.pivotalCategoryOfUnitaryDual` a local
 * `TauCeti.FDHilbertCat.daggerPivotalIsoApp_hom_hom`: the isomorphism `X ≅ X**` is evaluation.
 * `StrongDual.apply_daggerPivotalIsoApp_inv_hom`: its inverse sends `Φ` to the vector at which every
   functional `φ` has the value `Φ φ`.
+* `TauCeti.FDHilbertCat.dagger_coevaluation_eq_braiding`,
+  `TauCeti.FDHilbertCat.dagger_evaluation_eq_braiding`: the dagger of the cup is the braided cap,
+  and the dagger of the cap is the braided cup.
+* `TauCeti.FDHilbertCat.pivotalCategoryOfUnitaryDual_eq_symmetricPivotalCategory`: the induced
+  pivotal structure is the canonical one of a symmetric rigid category.
 * `TauCeti.FDHilbertCat.leftTrace_eq_trace_smul_id`,
   `TauCeti.FDHilbertCat.rightTrace_eq_trace_smul_id`: both traces are the linear trace.
 * `TauCeti.FDHilbertCat.leftDim_eq_finrank_smul_id`,
   `TauCeti.FDHilbertCat.rightDim_eq_finrank_smul_id`: both dimensions are the Hilbert dimension.
 * `TauCeti.FDHilbertCat.sphericalCategory`: the induced pivotal structure is spherical.
+* `TauCeti.FDHilbertCat.trace_eq_trace_smul_id`,
+  `TauCeti.FDHilbertCat.quantumDim_eq_finrank_smul_id`: the trace and the quantum dimension in the
+  canonical structure of a symmetric rigid category.
 
 ## References
 
 * D. Penneys, *Unitary dual functors for unitary multitensor categories*, arXiv:1808.00323,
   Definition 3.11 (unitary dual functors).
+* P. Selinger, *Dagger compact closed categories and completely positive maps*, Electron. Notes
+  Theor. Comput. Sci. **170** (2007), 139–163. Dagger compact closed categories are
+  Definition 2.6 and finite-dimensional Hilbert spaces are Example 2.16 in the QPL 2005 preliminary
+  version.
 -/
 
 public section
@@ -121,6 +142,41 @@ functional `φ` has the value `Φ φ`. -/
     exact Iso.inv_hom_id_apply (daggerPivotalIsoApp X) Φ
   rw [← NormedSpace.dual_def, h]
 
+/-- The dagger of the cup of `X` is the flip followed by the cap of `X`: both send `x ⊗ φ` to
+`φ x`. This is the dagger compact closed condition.
+
+It is not a simp lemma, because the formulas for the dagger of the cup on vectors and for the
+closures of endomorphisms are stated with the dagger. -/
+theorem dagger_coevaluation_eq_braiding (X : FDHilbertCat.{u, u} 𝕜) :
+    dagger (η_ X (dual X)) = (β_ X (dual X)).hom ≫ ε_ X (dual X) := by
+  ext1
+  rw [ObjectProperty.FullSubcategory.comp_hom, HilbertCat.comp_eq_comp]
+  refine ContinuousLinearMap.coe_injective (TensorProduct.ext' fun x φ ↦ ?_)
+  -- The braiding swaps the factors before the cap is applied.
+  have h : ((ε_ X (dual X)).hom : StrongDual 𝕜 X ⊗[𝕜] X →L[𝕜] 𝕜)
+      (((β_ X (dual X)).hom.hom : X ⊗[𝕜] StrongDual 𝕜 X →L[𝕜] StrongDual 𝕜 X ⊗[𝕜] X)
+        (x ⊗ₜ φ)) = φ x :=
+    (congrArg _ (braiding_hom_hom_tmul (Y := dual X) x φ)).trans
+      (StrongDual.evaluation_hom_tmul φ x)
+  -- By definition of composition, the left side of `h` is the right side of the goal. `rw` does not
+  -- apply, because the carrier of `X ⊗ dual X` is a tensor product only after unfolding.
+  exact (dagger_coevaluation_hom_tmul x φ).trans h.symm
+
+/-- The dagger of the cap of `X` is the cup of `X` followed by the flip. It is not a simp lemma, for
+the same reason as `dagger_coevaluation_eq_braiding`. -/
+theorem dagger_evaluation_eq_braiding (X : FDHilbertCat.{u, u} 𝕜) :
+    dagger (ε_ X (dual X)) = η_ X (dual X) ≫ (β_ X (dual X)).hom := by
+  rw [SymmetricCategory.braiding_swap_eq_inv_braiding]
+  exact (dagger_evaluation_eq_braiding_iff X (dual X)).2 (dagger_coevaluation_eq_braiding X)
+
+/-- The pivotal structure induced by the unitary dual functor of finite-dimensional Hilbert spaces
+is the canonical one of a symmetric rigid category, given by the Drinfeld isomorphisms. -/
+theorem pivotalCategoryOfUnitaryDual_eq_symmetricPivotalCategory :
+    pivotalCategoryOfUnitaryDual (FDHilbertCat.{u, u} 𝕜) = symmetricPivotalCategory :=
+  pivotalCategoryOfUnitaryDual_eq_symmetricPivotalCategory_iff.2 dagger_coevaluation_eq_braiding
+
+section UnitaryDualTraces
+
 attribute [local instance] pivotalCategoryOfUnitaryDual
 
 /-- The left trace of an endomorphism is its linear trace. -/
@@ -154,5 +210,25 @@ variable (X)
 @[simp] theorem rightDim_eq_finrank_smul_id :
     rightDim X = (finrank 𝕜 X : 𝕜) • 𝟙 (𝟙_ (FDHilbertCat.{u, u} 𝕜)) := by
   rw [← leftDim_eq_rightDim, leftDim_eq_finrank_smul_id]
+
+end UnitaryDualTraces
+
+/-! ### The canonical symmetric pivotal structure -/
+
+/-- In the canonical spherical structure of the symmetric category of finite-dimensional Hilbert
+spaces, the trace of an endomorphism is its linear trace. -/
+@[simp] theorem trace_eq_trace_smul_id (f : X ⟶ X) :
+    trace f =
+      LinearMap.trace 𝕜 X (f.hom : X →L[𝕜] X).toLinearMap • 𝟙 (𝟙_ (FDHilbertCat.{u, u} 𝕜)) := by
+  have h := leftTrace_eq_trace_smul_id f
+  rw [pivotalCategoryOfUnitaryDual_eq_symmetricPivotalCategory] at h
+  exact (trace_eq_leftTrace f).trans h
+
+/-- In the canonical spherical structure of the symmetric category of finite-dimensional Hilbert
+spaces, the quantum dimension of `X` is its Hilbert dimension. -/
+@[simp] theorem quantumDim_eq_finrank_smul_id (X : FDHilbertCat.{u, u} 𝕜) :
+    quantumDim X = (finrank 𝕜 X : 𝕜) • 𝟙 (𝟙_ (FDHilbertCat.{u, u} 𝕜)) := by
+  rw [← trace_id, trace_eq_trace_smul_id, ObjectProperty.FullSubcategory.id_hom,
+    HilbertCat.id_eq_id, ContinuousLinearMap.coe_id, LinearMap.trace_id]
 
 end TauCeti.FDHilbertCat
