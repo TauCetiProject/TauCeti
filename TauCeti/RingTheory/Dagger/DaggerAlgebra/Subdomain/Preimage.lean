@@ -65,6 +65,15 @@ namespace TauCeti.Dagger.IsDaggerSubdomainMap
 
 universe u v
 
+/-- For the `A`-algebra structure on `B` induced by an `R`-algebra map `f : A → B`, the structure
+map `A → B` is `f`. -/
+private theorem toAlgHom_toAlgebra {R A B : Type*} [CommSemiring R] [CommSemiring A]
+    [CommSemiring B] [Algebra R A] [Algebra R B] (f : A →ₐ[R] B) :
+    letI := f.toAlgebra
+    haveI := IsScalarTower.of_algHom f
+    IsScalarTower.toAlgHom R A B = f :=
+  AlgHom.ext fun a ↦ by rw [IsScalarTower.toAlgHom_apply, AlgHom.algebraMap_toAlgebra_apply]
+
 section Pushout
 
 variable {K : Type v} [NontriviallyNormedField K] [IsUltrametricDist K] [CompleteSpace K]
@@ -131,14 +140,16 @@ dagger algebra represents it, namely `C → B ⊗†_A C` (`IsDaggerSubdomainMap
 theorem exists_preimage (h : IsDaggerSubdomainMap φ U) (ψ : A →ₐ[K] C) :
     ∃ (D : Type u) (_ : CommRing D) (_ : Algebra K D) (_ : IsDaggerAlgebra K D) (θ : C →ₐ[K] D),
       IsDaggerSubdomainMap θ (ψ.maximalSpectrumComap ⁻¹' U) := by
-  -- Make `B` and `C` into `A`-algebras through `φ` and `ψ`; the structure map of `B` is `φ`.
+  -- Make `B` and `C` into `A`-algebras through `φ` and `ψ`; their structure maps are `φ`, `ψ`.
   let _ := φ.toAlgebra
   let _ := ψ.toAlgebra
   have := IsScalarTower.of_algHom φ
   have := IsScalarTower.of_algHom ψ
-  have hφ : IsScalarTower.toAlgHom K A B = φ := AlgHom.ext fun a ↦ by
-    rw [IsScalarTower.toAlgHom_apply, AlgHom.algebraMap_toAlgebra_apply]
-  exact ⟨_, _, _, _, _, preimage_inr (C := C) (hφ ▸ h)⟩
+  have hφ : IsScalarTower.toAlgHom K A B = φ := toAlgHom_toAlgebra φ
+  have hψ : IsScalarTower.toAlgHom K A C = ψ := toAlgHom_toAlgebra ψ
+  have := preimage_inr (C := C) (hφ ▸ h)
+  rw [hψ] at this
+  exact ⟨_, _, _, _, _, this⟩
 
 /-- **Intersections of affinoid subdomains.** If `φ : A → B` represents `U ⊆ Sp A` and
 `φ' : A → C` represents `V ⊆ Sp A` as affinoid subdomains of the dagger algebra `A`, then `U ∩ V`
@@ -153,10 +164,8 @@ theorem exists_inter [IsDaggerAlgebra K A] (h : IsDaggerSubdomainMap φ U) {φ' 
   let _ := φ'.toAlgebra
   have := IsScalarTower.of_algHom φ
   have := IsScalarTower.of_algHom φ'
-  have hφ : IsScalarTower.toAlgHom K A B = φ := AlgHom.ext fun a ↦ by
-    rw [IsScalarTower.toAlgHom_apply, AlgHom.algebraMap_toAlgebra_apply]
-  have hφ' : IsScalarTower.toAlgHom K A C = φ' := AlgHom.ext fun a ↦ by
-    rw [IsScalarTower.toAlgHom_apply, AlgHom.algebraMap_toAlgebra_apply]
+  have hφ : IsScalarTower.toAlgHom K A B = φ := toAlgHom_toAlgebra φ
+  have hφ' : IsScalarTower.toAlgHom K A C = φ' := toAlgHom_toAlgebra φ'
   exact ⟨_, _, _, _, _, inter (hφ ▸ h) (hφ' ▸ h')⟩
 
 end TauCeti.Dagger.IsDaggerSubdomainMap
