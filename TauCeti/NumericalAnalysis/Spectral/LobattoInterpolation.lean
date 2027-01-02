@@ -10,16 +10,17 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import TauCeti.NumericalAnalysis.Spectral.LegendreGalerkin
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Topology.Algebra.Polynomial
-import TauCeti.Analysis.MeanInequalities.Pow
+import TauCeti.Algebra.Polynomial.XPow.SubOne
 import TauCeti.Analysis.OrthogonalPolynomials.Jacobi
 import TauCeti.Analysis.OrthogonalPolynomials.MarkovStieltjes
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Sturm
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Zeros
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.HalfAngle
 import TauCeti.Analysis.Sobolev.Trace.Interval
 import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
+import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 
 /-!
 # Stability and quasi-optimality of Legendre–Gauss–Lobatto interpolation
@@ -40,7 +41,7 @@ reduces error bounds for `I_N` to the approximation by any suitable polynomial.
 * `TauCeti.arccos_lglNodes_castSucc_sub_arccos_lglNodes_succ_le`: consecutive nodes `cos θ` and
   `cos θ'` satisfy `|θ - θ'| ≤ 3 π / (N + 1 / 2)`.
 * `TauCeti.exists_lglInterpolant_stability`: the stability of the interpolation.
-* `TauCeti.exists_lglInterpolant_sub_le_eval_sub`: the quasi-optimality of the interpolation error.
+* `TauCeti.exists_lglInterpolant_quasi_optimal`: the quasi-optimality of the interpolation error.
 
 ## Proof outline
 
@@ -89,8 +90,7 @@ private theorem sq_div_two_le_of_one_div_le_sin {n : ℕ} {θ : ℝ}
   have hs0 : 0 < sin θ := (one_div_pos.2 hM).trans_le hs
   have h2 : sin θ = 2 * sin (θ / 2) * cos (θ / 2) := by
     rw [← sin_two_mul, mul_div_cancel₀ _ two_ne_zero]
-  have hS : sin (θ / 2) ≠ 0 := fun h ↦ by simp [h2, h] at hs0
-  have hC : cos (θ / 2) ≠ 0 := fun h ↦ by simp [h2, h] at hs0
+  obtain ⟨hS, hC⟩ := sin_ne_zero_iff_sin_half_ne_zero_and_cos_half_ne_zero.1 hs0.ne'
   have hQ : ((n : ℝ) + (1 + 1 + 1) / 2) ^ 2 + (1 / 4 - 1 ^ 2) / (4 * sin (θ / 2) ^ 2) +
       (1 / 4 - 1 ^ 2) / (4 * cos (θ / 2) ^ 2) = (n + 3 / 2) ^ 2 - 3 / 4 * (1 / sin θ) ^ 2 := by
     rw [h2]
@@ -188,9 +188,7 @@ private theorem node_lt_node {n k l : ℕ} (hkl : k < l) (hl : l ≤ n + 1) : no
 private theorem four_div_sq_le_one_sub_zeros_sq (n : ℕ) (j : Fin n) :
     4 / ((n : ℝ) + 3 / 2) ^ 2 ≤ 1 - zeros (jacobiMeasure 1 1) n j ^ 2 := by
   set x := zeros (jacobiMeasure 1 1) n j with hx
-  have hmem : x ∈ Ioo (-1 : ℝ) 1 := by
-    rw [hx, ← node_add_one, ← node_zero n, ← node_last n]
-    exact ⟨node_lt_node (by omega) (by omega), node_lt_node (by omega) le_rfl⟩
+  have hmem : x ∈ Ioo (-1 : ℝ) 1 := zeros_jacobiMeasure_mem_Ioo 1 1 n j
   have h1 : 0 < 1 - x := by linarith [hmem.2]
   have h2 : 0 < 1 + x := by linarith [hmem.1]
   have hl := inv_one_sub_zeros_jacobiMeasure_le (α := 1) (β := 1) (by norm_num) (by norm_num) n j
@@ -444,92 +442,6 @@ private theorem ofReal_sum_christoffelNumber_mul_sq_le (n : ℕ) {v : ℝ → �
 
 /-! ### Stability and quasi-optimality -/
 
-/-- A polynomial that vanishes at `±1` is a multiple of `1 - X²`. -/
-private theorem exists_eq_one_sub_X_sq_mul {p : ℝ[X]} (h1 : p.eval 1 = 0) (h2 : p.eval (-1) = 0) :
-    ∃ q, p = (1 - X ^ 2) * q := by
-  obtain ⟨r, rfl⟩ := dvd_iff_isRoot.2 h1
-  rw [eval_mul, mul_eq_zero, or_iff_right (by norm_num)] at h2
-  obtain ⟨q, rfl⟩ := dvd_iff_isRoot.2 h2
-  exact ⟨-q, by simp only [C_neg, C_1]; ring⟩
-
-/-- For `p = (1 - X²) q` the weighted norm `∫ p² / (1 - x²)` is `∫ q² (1 - x²)`. -/
-private theorem lintegral_enorm_sq_one_sub_X_sq_mul (q : ℝ[X]) :
-    ∫⁻ x, ‖((1 - X ^ 2) * q).eval x‖ₑ ^ 2 ∂jacobiMeasure (-1) (-1) =
-      ENNReal.ofReal (pairing (jacobiMeasure 1 1) q q) := by
-  have hμ := isOrthogonalityMeasure_jacobiMeasure (α := 1) (β := 1) (by norm_num) (by norm_num)
-  rw [pairing_def, ofReal_integral_eq_lintegral_ofReal (hμ.integrable_eval_mul_eval q q)
-    (ae_of_all _ fun _ ↦ mul_self_nonneg _), lintegral_jacobiMeasure, lintegral_jacobiMeasure]
-  refine setLIntegral_congr_fun measurableSet_Ioo fun x hx ↦ ?_
-  have h1 : 0 < 1 - x := by linarith [hx.2]
-  have h2 : 0 < 1 + x := by linarith [hx.1]
-  simp only [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), rpow_neg_one, rpow_one]
-  rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity), Real.norm_eq_abs,
-    sq_abs]
-  congr 1
-  simp only [eval_mul, eval_sub, eval_one, eval_pow, eval_X]
-  field_simp
-  ring
-
-/-- A function `v` that is continuous on `[-1, 1]` is at least `|v c| / 2` in absolute value on an
-interval that contains the point `c`. -/
-private theorem exists_Icc_forall_half_abs_le {v : ℝ → ℝ} (hv : ContinuousOn v (Icc (-1) 1)) {c : ℝ}
-    (hc : c ∈ Icc (-1 : ℝ) 1) :
-    ∃ a b, a < b ∧ c ∈ Icc a b ∧ Icc a b ⊆ Icc (-1) 1 ∧ ∀ x ∈ Icc a b, |v c| / 2 ≤ |v x| := by
-  rcases eq_or_ne (v c) 0 with h0 | h0
-  · exact ⟨-1, 1, by norm_num, hc, subset_rfl, fun x _ ↦ by simp [h0]⟩
-  obtain ⟨ε, hε, h⟩ := Metric.continuousWithinAt_iff.1 (hv c hc) (|v c| / 2) (by positivity)
-  have hlow {x : ℝ} (hx : x ∈ Icc (-1 : ℝ) 1) (hxc : |x - c| < ε) : |v c| / 2 ≤ |v x| := by
-    have h1 := h hx (by rwa [Real.dist_eq])
-    rw [Real.dist_eq] at h1
-    linarith [abs_sub_abs_le_abs_sub (v c) (v x), abs_sub_comm (v c) (v x)]
-  have hm : 0 < min (ε / 2) 1 := by positivity
-  have hm1 := min_le_left (ε / 2) 1
-  have hm2 := min_le_right (ε / 2) 1
-  rcases le_total c 0 with hc0 | hc0
-  · exact ⟨c, c + min (ε / 2) 1, by linarith, ⟨le_rfl, by linarith⟩,
-      Icc_subset_Icc hc.1 (by linarith), fun x hx ↦ hlow ⟨by linarith [hc.1, hx.1],
-        by linarith [hx.2]⟩ (abs_lt.2 ⟨by linarith [hx.1], by linarith [hx.2]⟩)⟩
-  · exact ⟨c - min (ε / 2) 1, c, by linarith, ⟨by linarith, le_rfl⟩,
-      Icc_subset_Icc (by linarith) hc.2, fun x hx ↦ hlow ⟨by linarith [hx.1],
-        by linarith [hc.2, hx.2]⟩ (abs_lt.2 ⟨by linarith [hx.1], by linarith [hx.2]⟩)⟩
-
-/-- `∫ v² / (1 - x²) = ∞` for a function that is continuous on `[-1, 1]` and does not vanish at one
-of the end points. -/
-private theorem lintegral_enorm_sq_eq_top {v : ℝ → ℝ} (hv : ContinuousOn v (Icc (-1) 1)) {c : ℝ}
-    (hc : c = -1 ∨ c = 1) (hvc : v c ≠ 0) :
-    ∫⁻ x, ‖v x‖ₑ ^ 2 ∂jacobiMeasure (-1) (-1) = ∞ := by
-  by_contra htop
-  have hpos : 0 < |v c| / 2 := by positivity
-  obtain ⟨a, b, hab, hcab, hsub, hlow⟩ := exists_Icc_forall_half_abs_le hv (c := c)
-    (by rcases hc with rfl | rfl <;> norm_num)
-  -- If the integral were finite, `1 / (x - c)` would be integrable on `[a, b]`.
-  have hnot : ¬IntervalIntegrable (fun x ↦ (x - c)⁻¹) volume a b := by
-    rw [intervalIntegrable_sub_inv_iff, uIcc_of_le hab.le]
-    exact not_or.2 ⟨hab.ne, not_not.2 hcab⟩
-  refine hnot ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab.le).2
-    ⟨by fun_prop, lt_of_le_of_lt ?_ (ENNReal.mul_lt_top (ENNReal.ofReal_lt_top
-      (r := 2 / (|v c| / 2) ^ 2)) (lt_top_iff_ne_top.2 htop))⟩)
-  rw [lintegral_jacobiMeasure, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  refine (setLIntegral_mono' measurableSet_Ioo fun x hx ↦ ?_).trans
-    (lintegral_mono_set (Ioo_subset_Ioo (hsub (left_mem_Icc.2 hab.le)).1
-      (hsub (right_mem_Icc.2 hab.le)).2))
-  have h1 : 0 < 1 - x := by linarith [hx.2, (hsub (right_mem_Icc.2 hab.le)).2]
-  have h2 : 0 < 1 + x := by linarith [hx.1, (hsub (left_mem_Icc.2 hab.le)).1]
-  rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-  refine ENNReal.ofReal_le_ofReal ?_
-  have h3 : (|v c| / 2) ^ 2 ≤ |v x| ^ 2 := by gcongr; exact hlow x (Ioo_subset_Icc_self hx)
-  have h4 : ‖(x - c)⁻¹‖ ≤ 2 * ((1 - x)⁻¹ * (1 + x)⁻¹) := by
-    rcases hc with rfl | rfl
-    · rw [Real.norm_eq_abs, abs_inv, sub_neg_eq_add, add_comm x 1, abs_of_pos h2]
-      field_simp; linarith
-    · rw [Real.norm_eq_abs, abs_inv, abs_sub_comm, abs_of_pos h1]
-      field_simp; linarith
-  rw [rpow_neg_one, rpow_neg_one, Real.norm_eq_abs (v x)]
-  calc _ ≤ 2 * ((1 - x)⁻¹ * (1 + x)⁻¹) := h4
-    _ = 2 / (|v c| / 2) ^ 2 * ((1 - x)⁻¹ * (1 + x)⁻¹ * (|v c| / 2) ^ 2) := by field_simp
-    _ ≤ _ := by gcongr
-
 /-- The Gauss rule is exact for `q²`, where `(1 - X²) q` is the interpolant of `v`, and it evaluates
 `q` at the interior nodes. -/
 private theorem pairing_self_eq_sum_of_lglInterpolant_eq {n : ℕ} {v : ℝ → ℝ} {q : ℝ[X]}
@@ -572,12 +484,12 @@ private theorem energy_one_sub_X_sq_mul_le {n : ℕ} {q : ℝ[X]}
   have hder : ∫⁻ x in Ioo (-1) 1, ‖(derivative ((1 - X ^ 2) * q)).eval x‖ₑ ^ 2 =
       ENNReal.ofReal (pairing (jacobiMeasure 0 0) (derivative ((1 - X ^ 2) * q))
         (derivative ((1 - X ^ 2) * q))) := by
-    rw [pairing_def, ofReal_integral_eq_lintegral_ofReal ((isOrthogonalityMeasure_jacobiMeasure
-      (by norm_num) (by norm_num)).integrable_eval_mul_eval _ _)
-      (ae_of_all _ fun _ ↦ mul_self_nonneg _), jacobiMeasure_zero_zero]
-    simp_rw [← sq, ← sq_abs (eval _ _), ← Real.norm_eq_abs, ENNReal.ofReal_pow (norm_nonneg _),
-      ofReal_norm]
-  rw [hder, lintegral_enorm_sq_one_sub_X_sq_mul, ← ENNReal.ofReal_mul (by positivity),
+    rw [← lintegral_enorm_eval_sq (isOrthogonalityMeasure_jacobiMeasure (by norm_num)
+      (by norm_num)).integrable_pow, jacobiMeasure_zero_zero]
+  have hval := lintegral_enorm_sq_one_sub_X_sq_mul_jacobiMeasure (α := -1) (β := -1) (by norm_num)
+    (by norm_num) q
+  rw [show (-1 : ℝ) + 2 = 1 by norm_num] at hval
+  rw [hder, hval, ← ENNReal.ofReal_mul (by positivity),
     ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_add (pairing_self_nonneg _ _)
       (by positivity)]
   refine ENNReal.ofReal_le_ofReal ?_
@@ -594,14 +506,20 @@ private theorem lglInterpolant_stability (n : ℕ) {v : ℝ → ℝ}
   by_cases h : v 1 = 0 ∧ v (-1) = 0
   swap
   · -- If `v` does not vanish at one of the end points, its weighted norm is infinite.
+    have hv2 : ContinuousOn (fun x ↦ ‖v x‖ₑ ^ 2) (Icc (-1) 1) :=
+      (ENNReal.continuous_pow 2).comp_continuousOn hv.eNorm
     have htop : ∫⁻ x, ‖v x‖ₑ ^ 2 ∂jacobiMeasure (-1) (-1) = ∞ := by
       rcases not_and_or.1 h with h | h
-      · exact lintegral_enorm_sq_eq_top hv (Or.inr rfl) h
-      · exact lintegral_enorm_sq_eq_top hv (Or.inl rfl) h
+      · exact lintegral_jacobiMeasure_eq_top_of_ne_zero_one le_rfl _
+          ((hv2 1 (by norm_num)).mono_of_mem_nhdsWithin (Icc_mem_nhdsLT (by norm_num))) (by simpa)
+      · exact lintegral_jacobiMeasure_eq_top_of_ne_zero_neg_one _ le_rfl
+          ((hv2 (-1) (by norm_num)).mono_of_mem_nhdsWithin (Icc_mem_nhdsGT (by norm_num)))
+          (by simpa)
     rw [htop, ENNReal.mul_top (by positivity), add_top, ENNReal.mul_top (by simp)]
     exact le_top
-  obtain ⟨q, hq⟩ := exists_eq_one_sub_X_sq_mul (p := lglInterpolant n v) (by simpa using h.1)
-    (by simpa using h.2)
+  obtain ⟨q, hq⟩ : 1 - X ^ 2 ∣ lglInterpolant n v := by
+    rw [← neg_sub, neg_dvd, X_sq_sub_one_dvd_iff (IsRegular.of_ne_zero two_ne_zero).left]
+    simpa using h
   have hdeg := natDegree_lglInterpolant_le n v
   have hG := ofReal_sum_christoffelNumber_mul_sq_le n hv hd
   rw [← pairing_self_eq_sum_of_lglInterpolant_eq hq] at hG
@@ -640,31 +558,12 @@ theorem exists_lglInterpolant_stability :
             ((n : ℝ≥0∞) + 1) ^ 2 * ∫⁻ x, ‖v x‖ₑ ^ 2 ∂jacobiMeasure (-1) (-1)) :=
   ⟨Real.toNNReal 4000000, fun n _ hv hd ↦ lglInterpolant_stability n hv hd⟩
 
-/-- The interpolation operator is linear and reproduces polynomials of degree at most `n + 1`. -/
-private theorem lglInterpolant_eq_sub_lglInterpolant_sub {n : ℕ} {p : ℝ[X]}
-    (hp : p.natDegree ≤ n + 1) (u : ℝ → ℝ) :
-    lglInterpolant n u = p - lglInterpolant n fun x ↦ p.eval x - u x := by
-  rw [eq_comm, eq_lglInterpolant_iff]
-  refine ⟨(natDegree_sub_le_of_le hp (natDegree_lglInterpolant_le n _)).trans_eq (max_self _),
-    fun i ↦ ?_⟩
-  rw [eval_sub, eval_lglInterpolant_lglNodes, sub_sub_cancel]
-
-/-- `∫ |f + g|² ≤ 2 ∫ |f|² + 2 ∫ |g|²`, where only `g` has to be measurable. -/
-private theorem lintegral_enorm_add_sq_le {μ : Measure ℝ} {f g : ℝ → ℝ}
-    (hg : AEStronglyMeasurable g μ) :
-    ∫⁻ x, ‖f x + g x‖ₑ ^ 2 ∂μ ≤ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2 ∂μ + 2 * ∫⁻ x, ‖g x‖ₑ ^ 2 ∂μ := by
-  rw [← lintegral_const_mul' _ _ ENNReal.ofNat_ne_top, ← lintegral_const_mul' _ _
-    ENNReal.ofNat_ne_top, ← lintegral_add_right' _ ((hg.eNorm.pow_const 2).const_mul 2)]
-  refine lintegral_mono fun x ↦ ?_
-  rw [← mul_add]
-  exact (pow_le_pow_left (eNorm_add_le _ _) 2).trans (ENNReal.add_sq_le _ _)
-
 /-- **Quasi-optimality of Legendre–Gauss–Lobatto interpolation.** There is a constant `C` such that
 for every `N = n + 1`, every function `u` that is continuous on `[-1, 1]` and differentiable on
 `(-1, 1)`, and every polynomial `p` of degree at most `N`,
 `∫ |(I_N u - u)'|² + N² ∫ |I_N u - u|² / (1 - x²) ≤ C (∫ |(p - u)'|² + N² ∫ |p - u|² / (1 - x²))`.
 The right side is infinite unless `p` agrees with `u` at `±1`. -/
-theorem exists_lglInterpolant_sub_le_eval_sub :
+theorem exists_lglInterpolant_quasi_optimal :
     ∃ C : ℝ≥0, ∀ (n : ℕ) (u : ℝ → ℝ) (p : ℝ[X]), ContinuousOn u (Icc (-1) 1) →
       DifferentiableOn ℝ u (Ioo (-1) 1) → p.natDegree ≤ n + 1 →
         (∫⁻ x in Ioo (-1) 1, ‖(derivative (lglInterpolant n u)).eval x - deriv u x‖ₑ ^ 2) +
@@ -675,33 +574,32 @@ theorem exists_lglInterpolant_sub_le_eval_sub :
               ∫⁻ x, ‖p.eval x - u x‖ₑ ^ 2 ∂jacobiMeasure (-1) (-1)) := by
   obtain ⟨C, hC⟩ := exists_lglInterpolant_stability
   refine ⟨2 * C + 2, fun n u p hu hd hp ↦ ?_⟩
-  -- With `v = p - u` the error `I u - u` is `v - I v`, as `I p = p`.
+  -- With `v = p - u` the interpolant satisfies `I u - p = -I v`, as `I p = p`.
   set v : ℝ → ℝ := fun x ↦ p.eval x - u x with hv
   have hvc : ContinuousOn v (Icc (-1) 1) := p.continuousOn.sub hu
   have hvd : DifferentiableOn ℝ v (Ioo (-1) 1) := p.differentiableOn.sub hd
   have hderiv {x : ℝ} (hx : x ∈ Ioo (-1 : ℝ) 1) : deriv v x = (derivative p).eval x - deriv u x :=
     ((Polynomial.hasDerivAt p x).sub
       (hd.differentiableAt (Ioo_mem_nhds hx.1 hx.2)).hasDerivAt).deriv
-  have hI : lglInterpolant n u = p - lglInterpolant n v :=
-    lglInterpolant_eq_sub_lglInterpolant_sub hp u
+  have hI : lglInterpolant n v = p - lglInterpolant n u := by
+    have h := lglInterpolant_sub n (fun x ↦ p.eval x) u
+    rwa [lglInterpolant_eval_of_natDegree_le hp] at h
   have h1 : ∫⁻ x in Ioo (-1) 1, ‖(derivative (lglInterpolant n u)).eval x - deriv u x‖ₑ ^ 2 ≤
-      2 * (∫⁻ x in Ioo (-1) 1, ‖deriv v x‖ₑ ^ 2) +
-        2 * ∫⁻ x in Ioo (-1) 1, ‖(derivative (lglInterpolant n v)).eval x‖ₑ ^ 2 := by
-    refine (setLIntegral_congr_fun measurableSet_Ioo fun x hx ↦ ?_).trans_le
-      ((lintegral_enorm_add_sq_le (f := deriv v)
-        (g := fun x ↦ -(derivative (lglInterpolant n v)).eval x)
-        (derivative (lglInterpolant n v)).continuous.neg.aestronglyMeasurable).trans_eq
-          (by simp only [eNorm_neg]))
-    simp only [hderiv hx, hI, derivative_sub, eval_sub]
-    ring_nf
+      2 * ((∫⁻ x in Ioo (-1) 1, ‖(derivative (lglInterpolant n v)).eval x‖ₑ ^ 2) +
+        ∫⁻ x in Ioo (-1) 1, ‖deriv v x‖ₑ ^ 2) := by
+    refine (lintegral_enorm_sub_sq_le_two_mul (h := fun x ↦ (derivative p).eval x)
+      (by fun_prop)).trans_eq ?_
+    congr 2
+    · simp only [hI, derivative_sub, eval_sub, eNorm_sub_rev]
+    · exact setLIntegral_congr_fun measurableSet_Ioo fun x hx ↦ by
+        simp only [hderiv hx, eNorm_sub_rev]
   have h2 : ∫⁻ x, ‖(lglInterpolant n u).eval x - u x‖ₑ ^ 2 ∂jacobiMeasure (-1) (-1) ≤
-      2 * (∫⁻ x, ‖v x‖ₑ ^ 2 ∂jacobiMeasure (-1) (-1)) +
-        2 * ∫⁻ x, ‖(lglInterpolant n v).eval x‖ₑ ^ 2 ∂jacobiMeasure (-1) (-1) := by
-    refine (lintegral_congr fun x ↦ ?_).trans_le ((lintegral_enorm_add_sq_le (f := v)
-      (g := fun x ↦ -(lglInterpolant n v).eval x)
-      (lglInterpolant n v).continuous.neg.aestronglyMeasurable).trans_eq (by simp only [eNorm_neg]))
-    rw [hI, eval_sub, hv]
-    ring_nf
+      2 * ((∫⁻ x, ‖(lglInterpolant n v).eval x‖ₑ ^ 2 ∂jacobiMeasure (-1) (-1)) +
+        ∫⁻ x, ‖v x‖ₑ ^ 2 ∂jacobiMeasure (-1) (-1)) := by
+    refine (lintegral_enorm_sub_sq_le_two_mul (h := fun x ↦ p.eval x) (by fun_prop)).trans_eq ?_
+    congr 2
+    · simp only [hI, eval_sub, eNorm_sub_rev]
+    · simp only [hv, eNorm_sub_rev]
   have h3 : ∫⁻ x in Ioo (-1) 1, ‖(derivative p).eval x - deriv u x‖ₑ ^ 2 =
       ∫⁻ x in Ioo (-1) 1, ‖deriv v x‖ₑ ^ 2 :=
     setLIntegral_congr_fun measurableSet_Ioo fun x hx ↦ by simp only [hderiv hx]

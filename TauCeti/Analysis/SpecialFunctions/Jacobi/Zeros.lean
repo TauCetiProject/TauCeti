@@ -82,8 +82,7 @@ theorem roots_jacobi {α β : ℝ} (hα : -1 < α) (hβ : -1 < β) (n : ℕ) :
   rw [heq, roots_C_mul _ hc]
   refine ⟨hμ.nodup_roots_monic n, hμ.card_roots_monic n, fun x hx ↦ ?_⟩
   obtain ⟨i, rfl⟩ := hμ.mem_roots_monic_iff.mp hx
-  exact hμ.zeros_mem_Ioo ((ae_mem_Ioo_jacobiMeasure α β).mono fun _ hx ↦
-    Set.Ioo_subset_Icc_self hx) n i
+  exact zeros_jacobiMeasure_mem_Ioo α β n i
 
 /-- The diagonal coefficients `a_k` of the monic recurrence of `Pₙ^{(α,β)}` in
 `Polynomial.jacobi_eq_C_mul_monicThreeTerm` tend to `0`: for `k ≥ 1`, `a_k` is `g (1 / k)` for
@@ -171,14 +170,6 @@ variable {α β : ℝ}
 
 /-! ### The distance of the zeros from the end points -/
 
-/-- For `α, β > -1` the zeros of the orthogonal polynomials of the Jacobi measure lie in
-`(-1, 1)`. -/
-private theorem zeros_jacobiMeasure_mem_Ioo (hα : -1 < α) (hβ : -1 < β) (n : ℕ) (i : Fin n) :
-    zeros (jacobiMeasure α β) n i ∈ Set.Ioo (-1 : ℝ) 1 := by
-  refine (roots_jacobi hα hβ n).2.2 _ ?_
-  rw [(isOrthogonal_jacobi hα hβ).roots_eq_map_zeros (isOrthogonalityMeasure_jacobiMeasure hα hβ)]
-  exact Multiset.mem_map_of_mem _ (Finset.mem_univ i)
-
 /-- Outside `(-1, 1)` the Jacobi polynomial `Pₙ^{(α,β)}` does not vanish, and its logarithmic
 derivative is `∑ 1 / (x - xᵢ)`, where the `xᵢ` are its zeros. -/
 private theorem eval_jacobi_ne_zero_and_eval_derivative_jacobi (hα : -1 < α) (hβ : -1 < β) (n : ℕ)
@@ -228,7 +219,7 @@ theorem sum_inv_one_add_zeros_jacobiMeasure (hα : -1 < α) (hβ : -1 < β) (n :
 theorem inv_one_sub_zeros_jacobiMeasure_le (hα : -1 < α) (hβ : -1 < β) (n : ℕ) (i : Fin n) :
     (1 - zeros (jacobiMeasure α β) n i)⁻¹ ≤ n * (n + α + β + 1) / (2 * (α + 1)) :=
   (Finset.single_le_sum (f := fun i ↦ (1 - zeros (jacobiMeasure α β) n i)⁻¹)
-    (fun j _ ↦ inv_nonneg.2 (sub_pos.2 (zeros_jacobiMeasure_mem_Ioo hα hβ n j).2).le)
+    (fun j _ ↦ inv_nonneg.2 (sub_pos.2 (zeros_jacobiMeasure_mem_Ioo α β n j).2).le)
     (Finset.mem_univ i)).trans_eq (sum_inv_one_sub_zeros_jacobiMeasure hα hβ n)
 
 /-- For `α, β > -1` every zero of `Pₙ^{(α,β)}` has distance at least
@@ -236,7 +227,7 @@ theorem inv_one_sub_zeros_jacobiMeasure_le (hα : -1 < α) (hβ : -1 < β) (n : 
 theorem inv_one_add_zeros_jacobiMeasure_le (hα : -1 < α) (hβ : -1 < β) (n : ℕ) (i : Fin n) :
     (1 + zeros (jacobiMeasure α β) n i)⁻¹ ≤ n * (n + α + β + 1) / (2 * (β + 1)) :=
   (Finset.single_le_sum (f := fun i ↦ (1 + zeros (jacobiMeasure α β) n i)⁻¹)
-    (fun j _ ↦ inv_nonneg.2 (by linarith [(zeros_jacobiMeasure_mem_Ioo hα hβ n j).1]))
+    (fun j _ ↦ inv_nonneg.2 (by linarith [(zeros_jacobiMeasure_mem_Ioo α β n j).1]))
     (Finset.mem_univ i)).trans_eq (sum_inv_one_add_zeros_jacobiMeasure hα hβ n)
 
 end TauCeti.OrthogonalPolynomials

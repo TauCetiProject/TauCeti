@@ -20,6 +20,8 @@ substitution that turns integrals over a half-line into integrals over `(0, π)`
 
 * `TauCeti.cos_half_sq`, `TauCeti.sin_half_sq`: the half-angle identities
   `cos² (θ/2) = (1 + cos θ)/2` and `sin² (θ/2) = (1 - cos θ)/2`.
+* `TauCeti.sin_ne_zero_iff_sin_half_ne_zero_and_cos_half_ne_zero`: `sin θ ≠ 0` exactly when
+  neither `sin (θ/2)` nor `cos (θ/2)` vanishes.
 * `TauCeti.sqrt_two_sub_two_mul_cos`: for `θ ∈ [0, 2π]`, the unit circle chord has length
   `√(2 - 2 cos θ) = 2 sin (θ/2)`.
 * `TauCeti.one_sub_cos_pos`, `TauCeti.one_add_cos_pos`: positivity of `1 ∓ cos θ`.
@@ -45,6 +47,12 @@ theorem cos_half_sq (θ : ℝ) : cos (θ / 2) ^ 2 = (1 + cos θ) / 2 := by
 theorem sin_half_sq (θ : ℝ) : sin (θ / 2) ^ 2 = (1 - cos θ) / 2 := by
   rw [sin_sq, cos_half_sq]
   ring
+
+/-- The sine vanishes exactly where the sine or the cosine of the half angle does. -/
+theorem sin_ne_zero_iff_sin_half_ne_zero_and_cos_half_ne_zero {θ : ℝ} :
+    sin θ ≠ 0 ↔ sin (θ / 2) ≠ 0 ∧ cos (θ / 2) ≠ 0 := by
+  rw [show θ = 2 * (θ / 2) by ring, sin_two_mul, mul_div_cancel_left₀ _ two_ne_zero]
+  simp
 
 /-- The chord of the unit circle over the angle `θ ∈ [0, 2π]` has length
 `√(2 - 2 cos θ) = 2 sin (θ/2)`. -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.OrthogonalPolynomials.System
+public import TauCeti.Analysis.OrthogonalPolynomials.Zeros
 public import TauCeti.Analysis.SpecialFunctions.Jacobi.Orthogonality
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
@@ -26,6 +26,8 @@ Christoffel–Darboux identity `TauCeti.OrthogonalPolynomials.cdKernel_eq` appli
 
 * `TauCeti.OrthogonalPolynomials.isOrthogonalityMeasure_jacobiMeasure`: the Jacobi measure is
   an orthogonality measure.
+* `TauCeti.OrthogonalPolynomials.zeros_jacobiMeasure_mem_Ioo`: the zeros of its monic orthogonal
+  polynomials lie in `(-1, 1)`.
 * `TauCeti.OrthogonalPolynomials.isOrthogonal_jacobi`: the Jacobi polynomials are an orthogonal
   system for it.
 * `TauCeti.OrthogonalPolynomials.normSq_jacobi`: their squared norms are
@@ -37,6 +39,11 @@ Christoffel–Darboux identity `TauCeti.OrthogonalPolynomials.cdKernel_eq` appli
   `Pₙ^{(α,β)}`.
 * `TauCeti.OrthogonalPolynomials.pairing_jacobiMeasure_zero_zero`: for `α = β = 0` the pairing is
   `∫ p q` over `[-1, 1]`.
+* `TauCeti.OrthogonalPolynomials.pairing_jacobiMeasure_add_one_add_one`: raising `α` and `β` by one
+  puts the factor `1 - x²` into the pairing.
+* `TauCeti.OrthogonalPolynomials.lintegral_enorm_sq_one_sub_X_sq_mul_jacobiMeasure`:
+  `∫ ((1 - x²) q)² dμ^{α,β} = ∫ q² dμ^{α+2,β+2}` with `μ^{α,β} = jacobiMeasure α β`, for
+  `α, β > -3`.
 * `TauCeti.OrthogonalPolynomials.derivative_monic_jacobiMeasure`:
   `(pₙ₊₁^{α,β})' = (n + 1) pₙ^{α+1,β+1}`.
 * `TauCeti.OrthogonalPolynomials.pairing_derivative_monic_jacobiMeasure`: the norms of the
@@ -83,6 +90,29 @@ theorem isOrthogonalityMeasure_jacobiMeasure (hα : -1 < α) (hβ : -1 < β) :
   refine isOrthogonalityMeasure_withDensity (hmass ▸ jacobiNormSq_pos hα hβ 0) fun k ↦ ?_
   have h := integrable_jacobiMeasure_iff.mp (integrable_eval_jacobiMeasure hα hβ (X ^ k)).abs
   simpa [abs_pow, mul_comm] using h
+
+/-- Outside the range `-1 < α`, `-1 < β` no monomial is integrable for the Jacobi measure. -/
+private theorem not_integrable_pow_jacobiMeasure (h : ¬(-1 < α ∧ -1 < β)) (k : ℕ) :
+    ¬Integrable (fun x : ℝ ↦ x ^ k) (jacobiMeasure α β) := by
+  refine fun hk ↦ hk.2.ne ?_
+  have hc : Continuous fun x : ℝ ↦ ‖x ^ k‖ₑ := by fun_prop
+  rcases not_and_or.1 h with h | h
+  · exact lintegral_jacobiMeasure_eq_top_of_ne_zero_one (not_lt.1 h) β hc.continuousWithinAt
+      (by simp)
+  · exact lintegral_jacobiMeasure_eq_top_of_ne_zero_neg_one α (not_lt.1 h) hc.continuousWithinAt
+      (by simp)
+
+/-- The zeros of the orthogonal polynomials of the Jacobi measure, for `-1 < α` and `-1 < β` the
+zeros of the Jacobi polynomials, lie in `(-1, 1)`. For the other parameters the orthogonal
+polynomials are the junk values `Xⁿ`, and their zeros are `0`. -/
+theorem zeros_jacobiMeasure_mem_Ioo (α β : ℝ) (n : ℕ) (i : Fin n) :
+    zeros (jacobiMeasure α β) n i ∈ Ioo (-1 : ℝ) 1 := by
+  by_cases h : -1 < α ∧ -1 < β
+  · exact (isOrthogonalityMeasure_jacobiMeasure h.1 h.2).zeros_mem_Ioo
+      ((ae_mem_Ioo_jacobiMeasure α β).mono fun _ hx ↦ Ioo_subset_Icc_self hx) n i
+  · rw [zeros_eq_of_monotone (v := fun _ ↦ 0) monotone_const
+      (by simp [monic_eq_X_pow fun k _ ↦ not_integrable_pow_jacobiMeasure h (2 * k)])]
+    norm_num
 
 /-- For `-1 < α` and `-1 < β` the Jacobi polynomials `Pₙ^{(α,β)}` are an orthogonal system for the
 Jacobi measure. -/
@@ -177,14 +207,6 @@ theorem pairing_derivative_monic_jacobiMeasure (hα : -1 < α) (hβ : -1 < β) (
   field_simp
   linear_combination ((m : ℝ) + α + β + 2) * hN
 
-/-- Pythagoras' theorem for the pairing. -/
-private theorem pairing_add_C_mul_self {μ : Measure ℝ}
-    (hμ : ∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) μ) {f g : ℝ[X]} (h : pairing μ g f = 0) (c : ℝ) :
-    pairing μ (f + C c * g) (f + C c * g) = pairing μ f f + c ^ 2 * pairing μ g g := by
-  rw [pairing_add_left hμ, pairing_add_right hμ, pairing_add_right hμ]
-  simp only [pairing_C_mul_left, pairing_C_mul_right, h, pairing_comm μ f g]
-  ring
-
 /-- **The inverse inequality for the derivative.** For `-1 < α`, `-1 < β` and a polynomial `q` of
 degree at most `n`, `∫ q'² dμ^{α+1,β+1} ≤ n (n + α + β + 1) ∫ q² dμ^{α,β}`, where
 `μ^{α,β} = jacobiMeasure α β`. Equality holds for the orthogonal polynomial of degree `n`
@@ -212,18 +234,24 @@ theorem pairing_derivative_self_jacobiMeasure_le (hα : -1 < α) (hβ : -1 < β)
         rw [hr, coeff_sub, coeff_C_mul, hp1, mul_one, sub_self]
       · rw [hr, coeff_sub, coeff_C_mul, coeff_eq_zero_of_natDegree_lt (hq.trans_lt hk),
           coeff_eq_zero_of_natDegree_lt ((natDegree_monic _ _).trans_lt hk), mul_zero, sub_zero]
-    have hpr : pairing (jacobiMeasure α β) p r = 0 :=
-      pairing_monic_eq_zero hμ (Nat.lt_succ_of_le hrd)
-    have hpr' : pairing (jacobiMeasure (α + 1) (β + 1)) (derivative p) (derivative r) = 0 := by
+    have hpr : pairing (jacobiMeasure α β) r (C c * p) = 0 := by
+      rw [pairing_C_mul_right, pairing_comm, pairing_monic_eq_zero hμ (Nat.lt_succ_of_le hrd),
+        mul_zero]
+    have hpr' : pairing (jacobiMeasure (α + 1) (β + 1)) (derivative r)
+        (C c * derivative p) = 0 := by
       rcases Nat.eq_zero_or_pos n with rfl | hn
       · simp [derivative_of_natDegree_zero (Nat.le_zero.1 hrd)]
-      · rw [derivative_monic_jacobiMeasure hα hβ, pairing_C_mul_left,
-          pairing_monic_eq_zero hν ((natDegree_derivative_le r).trans_lt (by omega)), mul_zero]
+      · rw [pairing_C_mul_right, pairing_comm, derivative_monic_jacobiMeasure hα hβ,
+          pairing_C_mul_left,
+          pairing_monic_eq_zero hν ((natDegree_derivative_le r).trans_lt (by omega)), mul_zero,
+          mul_zero]
     have hqe : q = r + C c * p := by rw [hr]; ring
     have hr0 := pairing_self_nonneg (jacobiMeasure α β) r
     have : (0 : ℝ) ≤ n := n.cast_nonneg
-    rw [hqe, derivative_add, derivative_C_mul, pairing_add_C_mul_self hν hpr',
-      pairing_add_C_mul_self hμ hpr, pairing_derivative_monic_jacobiMeasure hα hβ]
+    rw [hqe, derivative_add, derivative_C_mul,
+      pairing_add_self_of_pairing_eq_zero hν hpr', pairing_add_self_of_pairing_eq_zero hμ hpr]
+    simp only [pairing_C_mul_left, pairing_C_mul_right]
+    rw [pairing_derivative_monic_jacobiMeasure hα hβ]
     push_cast
     nlinarith [ih hrd, mul_nonneg (by linarith : 0 ≤ 2 * (n : ℝ) + α + β + 2) hr0]
 
@@ -234,13 +262,34 @@ theorem pairing_jacobiMeasure_zero_zero (p q : ℝ[X]) :
   rw [pairing_def, jacobiMeasure_zero_zero, intervalIntegral.integral_of_le (by norm_num),
     integral_Ioc_eq_integral_Ioo]
 
-/-- The pairing of the Jacobi measure with `α = β = 1` is the pairing for `α = β = 0` with the
-additional factor `1 - x²`. -/
-theorem pairing_jacobiMeasure_one_one (p q : ℝ[X]) :
-    pairing (jacobiMeasure 1 1) p q = pairing (jacobiMeasure 0 0) ((1 - X ^ 2) * p) q := by
-  rw [pairing_def, pairing_def, integral_jacobiMeasure, jacobiMeasure_zero_zero]
-  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-  simp only [rpow_one, smul_eq_mul, eval_mul, eval_sub, eval_one, eval_pow, eval_X]
+/-- Raising both parameters of the Jacobi measure by one multiplies the integrand of the pairing by
+`1 - x²`. This holds for all real parameters. -/
+theorem pairing_jacobiMeasure_add_one_add_one (α β : ℝ) (p q : ℝ[X]) :
+    pairing (jacobiMeasure (α + 1) (β + 1)) p q =
+      pairing (jacobiMeasure α β) ((1 - X ^ 2) * p) q := by
+  rw [pairing_def, pairing_def, integral_jacobiMeasure, integral_jacobiMeasure]
+  refine setIntegral_congr_fun measurableSet_Ioo fun x hx ↦ ?_
+  simp only [rpow_add_one (by linarith [hx.2] : 1 - x ≠ 0),
+    rpow_add_one (by linarith [hx.1] : 1 + x ≠ 0), smul_eq_mul, eval_mul, eval_sub, eval_one,
+    eval_pow, eval_X]
+  ring
+
+/-- The square norm of `(1 - X²) q` for the Jacobi measure with parameters `α, β > -3` is that of
+`q` for the parameters `α + 2` and `β + 2`. The left side is a lower integral because the Jacobi
+measure is infinite for `α ≤ -1`. For `q = 1` and `α ≤ -3` the left side is infinite. -/
+theorem lintegral_enorm_sq_one_sub_X_sq_mul_jacobiMeasure (hα : -3 < α) (hβ : -3 < β) (q : ℝ[X]) :
+    ∫⁻ x, ‖((1 - X ^ 2) * q).eval x‖ₑ ^ 2 ∂jacobiMeasure α β =
+      ENNReal.ofReal (pairing (jacobiMeasure (α + 2) (β + 2)) q q) := by
+  rw [← lintegral_enorm_eval_sq (isOrthogonalityMeasure_jacobiMeasure (by linarith)
+    (by linarith)).integrable_pow, lintegral_jacobiMeasure, lintegral_jacobiMeasure]
+  refine setLIntegral_congr_fun measurableSet_Ioo fun x hx ↦ ?_
+  have h1 : 0 < 1 - x := by linarith [hx.2]
+  have h2 : 0 < 1 + x := by linarith [hx.1]
+  simp only [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
+  rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity), Real.norm_eq_abs,
+    Real.norm_eq_abs, sq_abs, sq_abs, rpow_add h1, rpow_add h2, rpow_two, rpow_two]
+  congr 1
+  simp only [eval_mul, eval_sub, eval_one, eval_pow, eval_X]
   ring
 
 /-- **The inverse inequality for polynomials that vanish at `±1`.** For `p = (1 - X²) q` of degree
@@ -256,7 +305,9 @@ theorem pairing_derivative_one_sub_X_sq_mul_le {q : ℝ[X]} {n : ℕ}
   -- Integrate by parts: `∫ p'² = -∫ p p''`, and `p` contains the weight `1 - x²`.
   have hparts : pairing (jacobiMeasure 0 0) (derivative p) (derivative p) =
       -pairing (jacobiMeasure 1 1) q (derivative (derivative p)) := by
-    rw [pairing_jacobiMeasure_one_one, ← hp, pairing_jacobiMeasure_zero_zero,
+    have hshift := pairing_jacobiMeasure_add_one_add_one 0 0 q (derivative (derivative p))
+    rw [zero_add] at hshift
+    rw [hshift, ← hp, pairing_jacobiMeasure_zero_zero,
       pairing_jacobiMeasure_zero_zero, intervalIntegral.integral_mul_deriv_eq_deriv_mul
         (fun x _ ↦ Polynomial.hasDerivAt p x) (fun x _ ↦ Polynomial.hasDerivAt (derivative p) x)
         ((Polynomial.continuous (derivative p)).intervalIntegrable _ _)

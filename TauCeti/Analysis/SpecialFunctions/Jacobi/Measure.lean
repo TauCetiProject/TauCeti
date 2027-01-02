@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Beta
+import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.BoundedSupportExponential
@@ -54,6 +55,11 @@ polynomials in `L²(jacobiMeasure α β)`. At `α = β = 0` the measure is Lebes
 * `Polynomial.integral_one_sub_rpow_mul_one_add_rpow_jacobiMeasure`: the mixed moments.
 * `Polynomial.jacobiMeasure_univ`: the total mass is `2 ^ (α + β + 1) B(α + 1, β + 1)`.
 * `Polynomial.isFiniteMeasure_jacobiMeasure_iff`: the measure is finite iff `-1 < α` and `-1 < β`.
+* `Polynomial.jacobiMeasure_Ioo_one_eq_top`, `Polynomial.jacobiMeasure_Ioo_neg_one_eq_top`: for
+  `α ≤ -1` every interval `(a, 1)`, and for `β ≤ -1` every interval `(-1, b)`, has infinite mass.
+* `Polynomial.lintegral_jacobiMeasure_eq_top_of_ne_zero_one`,
+  `Polynomial.lintegral_jacobiMeasure_eq_top_of_ne_zero_neg_one`: for `α ≤ -1` the integral of a
+  function that is continuous and nonzero at `1` is infinite, and for `β ≤ -1` the same at `-1`.
 * `Polynomial.integrable_exp_mul_abs_jacobiMeasure`: the finite exponential moments.
 * `Polynomial.integrable_eval_jacobiMeasure`: polynomials are integrable.
 * `Polynomial.jacobiMeasure_zero_zero`: at `α = β = 0` the measure is Lebesgue measure on
@@ -274,6 +280,88 @@ theorem jacobiMeasure_univ (hα : -1 < α) (hβ : -1 < β) :
     jacobiMeasure α β univ = ENNReal.ofReal (2 ^ (α + β + 1) * beta (α + 1) (β + 1)) := by
   have := isFiniteMeasure_jacobiMeasure hα hβ
   rw [← jacobiMeasure_real_univ hα hβ, ofReal_measureReal (measure_ne_top _ _)]
+
+/-! ### Infinite mass at the end points -/
+
+/-- The reflection `x ↦ -x` exchanges the parameters of the Jacobi measure. -/
+theorem lintegral_comp_neg_jacobiMeasure (α β : ℝ) (f : ℝ → ℝ≥0∞) :
+    ∫⁻ x, f (-x) ∂jacobiMeasure α β = ∫⁻ x, f x ∂jacobiMeasure β α := by
+  rw [lintegral_jacobiMeasure, lintegral_jacobiMeasure,
+    ← (Measure.measurePreserving_neg (volume : Measure ℝ)).setLIntegral_comp_preimage_emb
+      (MeasurableEquiv.neg ℝ).measurableEmbedding _ (Ioo (-1) 1)]
+  simp only [Set.neg_preimage, Set.neg_Ioo, neg_neg, sub_neg_eq_add, ← sub_eq_add_neg, mul_comm]
+
+/-- **Infinite mass at `1`.** For `α ≤ -1` the Jacobi measure of every interval `(a, 1)` with
+`a < 1` is infinite. -/
+theorem jacobiMeasure_Ioo_one_eq_top (hα : α ≤ -1) (β : ℝ) {a : ℝ} (ha : a < 1) :
+    jacobiMeasure α β (Ioo a 1) = ∞ := by
+  by_contra htop
+  -- Otherwise `1 / (x - 1)` would be integrable on `(b, 1)`, where `b = max a 0`.
+  have hb : max a 0 < 1 := max_lt ha one_pos
+  have hnot : ¬IntervalIntegrable (fun x : ℝ ↦ (x - 1)⁻¹) volume (max a 0) 1 := by
+    rw [intervalIntegrable_sub_inv_iff]
+    exact not_or.2 ⟨hb.ne, not_not.2 right_mem_uIcc⟩
+  refine hnot ((intervalIntegrable_iff_integrableOn_Ioo_of_le hb.le).2
+    ⟨by fun_prop, lt_of_le_of_lt ?_ (ENNReal.mul_lt_top (ENNReal.ofReal_lt_top
+      (r := 2 ^ |β|)) (lt_top_iff_ne_top.2 htop))⟩)
+  rw [← lintegral_indicator_one measurableSet_Ioo, lintegral_jacobiMeasure,
+    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine (setLIntegral_mono' measurableSet_Ioo fun x hx ↦ ?_).trans
+    (lintegral_mono_set (Ioo_subset_Ioo_left (by linarith [le_max_right a 0])))
+  have hx0 : 0 < x := (le_max_right a 0).trans_lt hx.1
+  have h1 : 0 < 1 - x := sub_pos.2 hx.2
+  have h2 : 0 < 1 + x := by linarith
+  have hxa : x ∈ Ioo a 1 := ⟨(le_max_left a 0).trans_lt hx.1, hx.2⟩
+  rw [indicator_of_mem hxa, Pi.one_apply, mul_one, ← ofReal_norm,
+    ← ENNReal.ofReal_mul (by positivity)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have h3 : (1 - x)⁻¹ ≤ (1 - x) ^ α := by
+    rw [← rpow_neg_one]
+    exact rpow_le_rpow_of_exponent_ge h1 (by linarith) hα
+  have h4 : 1 ≤ 2 ^ |β| * (1 + x) ^ β := by
+    calc (1 : ℝ) = (1 + x) ^ (-β) * (1 + x) ^ β := by rw [← rpow_add h2, neg_add_cancel, rpow_zero]
+      _ ≤ (1 + x) ^ |β| * (1 + x) ^ β := by
+        gcongr
+        · linarith
+        · exact neg_le_abs β
+      _ ≤ 2 ^ |β| * (1 + x) ^ β := by gcongr; linarith [hx.2]
+  calc ‖(x - 1)⁻¹‖ = (1 - x)⁻¹ * 1 := by
+        rw [Real.norm_eq_abs, abs_inv, abs_sub_comm, abs_of_pos h1, mul_one]
+    _ ≤ (1 - x) ^ α * (2 ^ |β| * (1 + x) ^ β) := by gcongr
+    _ = _ := by ring
+
+/-- **Infinite mass at `-1`.** For `β ≤ -1` the Jacobi measure of every interval `(-1, b)` with
+`-1 < b` is infinite. -/
+theorem jacobiMeasure_Ioo_neg_one_eq_top (α : ℝ) (hβ : β ≤ -1) {b : ℝ} (hb : -1 < b) :
+    jacobiMeasure α β (Ioo (-1) b) = ∞ := by
+  rw [← jacobiMeasure_Ioo_one_eq_top hβ α (neg_lt.1 hb),
+    ← lintegral_indicator_one measurableSet_Ioo, ← lintegral_indicator_one measurableSet_Ioo,
+    ← lintegral_comp_neg_jacobiMeasure]
+  refine lintegral_congr fun x ↦ ?_
+  simp only [indicator, mem_Ioo, neg_lt_neg_iff, neg_lt (a := x), and_comm, Pi.one_apply]
+
+/-- **Divergence at `1`.** For `α ≤ -1`, the integral against the Jacobi measure of a function that
+is continuous from the left and nonzero at `1` is infinite. -/
+theorem lintegral_jacobiMeasure_eq_top_of_ne_zero_one (hα : α ≤ -1) (β : ℝ) {f : ℝ → ℝ≥0∞}
+    (hf : ContinuousWithinAt f (Iio 1) 1) (h : f 1 ≠ 0) : ∫⁻ x, f x ∂jacobiMeasure α β = ∞ := by
+  obtain ⟨c, hc0, hc⟩ := exists_between (pos_iff_ne_zero.2 h)
+  obtain ⟨a, ha, hsub⟩ := (mem_nhdsLT_iff_exists_Ioo_subset).1 (hf.eventually (lt_mem_nhds hc))
+  refine top_unique ?_
+  calc ∞ = c * jacobiMeasure α β (Ioo a 1) := by
+        rw [jacobiMeasure_Ioo_one_eq_top hα β ha, ENNReal.mul_top hc0.ne']
+    _ = ∫⁻ _ in Ioo a 1, c ∂jacobiMeasure α β := (setLIntegral_const _ _).symm
+    _ ≤ ∫⁻ x in Ioo a 1, f x ∂jacobiMeasure α β :=
+        setLIntegral_mono' measurableSet_Ioo fun x hx ↦ (hsub hx).le
+    _ ≤ _ := setLIntegral_le_lintegral _ _
+
+/-- **Divergence at `-1`.** For `β ≤ -1`, the integral against the Jacobi measure of a function that
+is continuous from the right and nonzero at `-1` is infinite. -/
+theorem lintegral_jacobiMeasure_eq_top_of_ne_zero_neg_one (α : ℝ) (hβ : β ≤ -1) {f : ℝ → ℝ≥0∞}
+    (hf : ContinuousWithinAt f (Ioi (-1)) (-1)) (h : f (-1) ≠ 0) :
+    ∫⁻ x, f x ∂jacobiMeasure α β = ∞ := by
+  rw [← lintegral_comp_neg_jacobiMeasure]
+  exact lintegral_jacobiMeasure_eq_top_of_ne_zero_one hβ α
+    (hf.comp continuous_neg.continuousWithinAt fun x hx ↦ neg_lt_neg hx) h
 
 /-! ### Exponential moments and polynomials -/
 

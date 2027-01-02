@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
@@ -13,6 +14,7 @@ import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.ODE.Sturm
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.HalfAngle
 import TauCeti.RingTheory.Polynomial.Jacobi.Derivative
 
 /-!
@@ -28,6 +30,10 @@ angle `θ`, by a multiple of `1 / n`.
 
 ## Main results
 
+* `Polynomial.hasDerivAt_sin_rpow_mul_cos_rpow_mul_eval_cos` and
+  `Polynomial.hasDerivAt_deriv_sin_rpow_mul_cos_rpow_mul_eval_cos_jacobi`: the function `u` is twice
+  differentiable where `sin θ ≠ 0`, with its first derivative and, by the Jacobi equation, its
+  second.
 * `Polynomial.deriv_deriv_sin_rpow_mul_cos_rpow_mul_eval_cos_jacobi`: the normal form of the Jacobi
   equation in the angle.
 * `Polynomial.exists_mem_Ioo_eval_cos_jacobi_eq_zero`: a zero of `θ ↦ Pₙ^{(α,β)} (cos θ)` in every
@@ -59,18 +65,6 @@ private theorem hasDerivAt_sin_rpow_mul_cos_rpow (a b : ℝ) {θ : ℝ} (hS : si
     (h2.cos.rpow_const (p := b) (Or.inl hC))) using 1
   rw [rpow_sub_one hS, rpow_sub_one hC]
   field_simp
-  ring
-
-/-- The first derivative of the normal form of `θ ↦ Pₙ^{(α,β)} (cos θ)`. -/
-private theorem hasDerivAt_normalForm (a b : ℝ) (p : ℝ[X]) {θ : ℝ} (hS : sin (θ / 2) ≠ 0)
-    (hC : cos (θ / 2) ≠ 0) :
-    HasDerivAt (fun θ ↦ sin (θ / 2) ^ a * cos (θ / 2) ^ b * p.eval (cos θ))
-      (sin (θ / 2) ^ a * cos (θ / 2) ^ b *
-        ((a / 2 * (cos (θ / 2) / sin (θ / 2)) - b / 2 * (sin (θ / 2) / cos (θ / 2))) *
-          p.eval (cos θ) - sin θ * (derivative p).eval (cos θ))) θ := by
-  refine ((hasDerivAt_sin_rpow_mul_cos_rpow a b hS hC).fun_mul
-    ((Polynomial.hasDerivAt p (cos θ)).comp θ (hasDerivAt_cos θ))).congr_deriv ?_
-  simp only [Function.comp_apply]
   ring
 
 /-- The second derivative of the normal form of `θ ↦ Pₙ^{(α,β)} (cos θ)`, by the Jacobi equation. -/
@@ -124,11 +118,21 @@ private theorem hasDerivAt_deriv_normalForm (α β : ℝ) (n : ℕ) {θ : ℝ} (
     (α + 1 / 2) * (β + 1 / 2) / 2 * P * hct - (α + 1 / 2) * P' * hcs + (β + 1 / 2) * P' * hts +
     P'' * hs)
 
-/-- Where the sine does not vanish, neither the sine nor the cosine of the half angle does. -/
-private theorem sin_half_ne_zero_and_cos_half_ne_zero {θ : ℝ} (hθ : sin θ ≠ 0) :
-    sin (θ / 2) ≠ 0 ∧ cos (θ / 2) ≠ 0 := by
-  rw [← mul_div_cancel₀ θ two_ne_zero, sin_two_mul] at hθ
-  exact ⟨right_ne_zero_of_mul (left_ne_zero_of_mul hθ), right_ne_zero_of_mul hθ⟩
+/-- **The first derivative of a weighted polynomial in the angle.** Where `sin θ ≠ 0`, in particular
+on `(0, π)`, the function `θ ↦ sin (θ / 2) ^ a * cos (θ / 2) ^ b * p (cos θ)` is differentiable, for
+all real exponents `a`, `b` and every polynomial `p`. For `a = α + 1 / 2`, `b = β + 1 / 2` and
+`p = Pₙ^{(α,β)}` it is the normal form of the Jacobi polynomial. -/
+theorem hasDerivAt_sin_rpow_mul_cos_rpow_mul_eval_cos (a b : ℝ) (p : ℝ[X]) {θ : ℝ}
+    (hθ : sin θ ≠ 0) :
+    HasDerivAt (fun θ ↦ sin (θ / 2) ^ a * cos (θ / 2) ^ b * p.eval (cos θ))
+      (sin (θ / 2) ^ a * cos (θ / 2) ^ b *
+        ((a / 2 * (cos (θ / 2) / sin (θ / 2)) - b / 2 * (sin (θ / 2) / cos (θ / 2))) *
+          p.eval (cos θ) - sin θ * (derivative p).eval (cos θ))) θ := by
+  obtain ⟨hS, hC⟩ := TauCeti.sin_ne_zero_iff_sin_half_ne_zero_and_cos_half_ne_zero.1 hθ
+  refine ((hasDerivAt_sin_rpow_mul_cos_rpow a b hS hC).fun_mul
+    ((Polynomial.hasDerivAt p (cos θ)).comp θ (hasDerivAt_cos θ))).congr_deriv ?_
+  simp only [Function.comp_apply]
+  ring
 
 /-- Where `sin θ ≠ 0` the first derivative of the normal form is the function that
 `hasDerivAt_deriv_normalForm` differentiates. -/
@@ -138,11 +142,14 @@ private theorem deriv_normalForm_eventuallyEq (a b : ℝ) (p : ℝ[X]) {θ : ℝ
         ((a / 2 * (cos (θ / 2) / sin (θ / 2)) - b / 2 * (sin (θ / 2) / cos (θ / 2))) *
           p.eval (cos θ) - sin θ * (derivative p).eval (cos θ)) := by
   filter_upwards [continuous_sin.continuousAt.eventually_ne hθ] with τ hτ
-  exact (hasDerivAt_normalForm a b p (sin_half_ne_zero_and_cos_half_ne_zero hτ).1
-    (sin_half_ne_zero_and_cos_half_ne_zero hτ).2).deriv
+  exact (hasDerivAt_sin_rpow_mul_cos_rpow_mul_eval_cos a b p hτ).deriv
 
-/-- The derivative of the normal form has the derivative given by the Jacobi equation. -/
-private theorem hasDerivAt_deriv_sin_rpow_mul_cos_rpow_mul_eval_cos_jacobi (α β : ℝ) (n : ℕ)
+/-- **The normal form of the Jacobi equation in the angle, with differentiability** (Szegő,
+(4.24.2)): where `sin θ ≠ 0`, the derivative of
+`u θ = sin (θ / 2) ^ (α + 1 / 2) * cos (θ / 2) ^ (β + 1 / 2) * Pₙ^{(α,β)} (cos θ)` is differentiable
+with derivative `-Q θ * u θ`, where
+`Q θ = (n + (α + β + 1) / 2)² + (1/4 - α²) / (4 sin² (θ / 2)) + (1/4 - β²) / (4 cos² (θ / 2))`. -/
+theorem hasDerivAt_deriv_sin_rpow_mul_cos_rpow_mul_eval_cos_jacobi (α β : ℝ) (n : ℕ)
     {θ : ℝ} (hθ : sin θ ≠ 0) :
     HasDerivAt (deriv fun θ ↦ sin (θ / 2) ^ (α + 1 / 2) * cos (θ / 2) ^ (β + 1 / 2) *
         (jacobi α β n).eval (cos θ))
@@ -150,8 +157,8 @@ private theorem hasDerivAt_deriv_sin_rpow_mul_cos_rpow_mul_eval_cos_jacobi (α �
           (1 / 4 - β ^ 2) / (4 * cos (θ / 2) ^ 2)) *
         (sin (θ / 2) ^ (α + 1 / 2) * cos (θ / 2) ^ (β + 1 / 2) *
           (jacobi α β n).eval (cos θ)))) θ :=
-  (hasDerivAt_deriv_normalForm α β n (sin_half_ne_zero_and_cos_half_ne_zero hθ).1
-    (sin_half_ne_zero_and_cos_half_ne_zero hθ).2).congr_of_eventuallyEq
+  have h := TauCeti.sin_ne_zero_iff_sin_half_ne_zero_and_cos_half_ne_zero.1 hθ
+  (hasDerivAt_deriv_normalForm α β n h.1 h.2).congr_of_eventuallyEq
     (deriv_normalForm_eventuallyEq _ _ _ hθ)
 
 /-- **The normal form of the Jacobi equation in the angle** (Szegő, (4.24.2)): where
@@ -206,8 +213,8 @@ theorem exists_mem_Ioo_eval_cos_jacobi_eq_zero (α β : ℝ) (n : ℕ) {s t : �
         (jacobi α β n).eval (cos θ)) hst
     (fun θ _ ↦ hasDerivAt_const θ 1) (fun _ _ ↦ one_pos) (fun θ _ ↦ (hd θ).differentiableAt)
     (fun θ _ ↦ by rw [hd']; exact (hdd θ).differentiableAt)
-    (fun θ hθ ↦ (hasDerivAt_normalForm _ _ _ (sin_half_ne_zero_and_cos_half_ne_zero (hsub hθ)).1
-      (sin_half_ne_zero_and_cos_half_ne_zero (hsub hθ)).2).differentiableAt)
+    (fun θ hθ ↦ (hasDerivAt_sin_rpow_mul_cos_rpow_mul_eval_cos _ _ _
+      (hsub hθ)).differentiableAt)
     (fun θ hθ ↦ (hasDerivAt_deriv_sin_rpow_mul_cos_rpow_mul_eval_cos_jacobi α β n
       (hsub hθ)).differentiableAt)
     (fun θ _ ↦ by rw [hd', (hdd θ).deriv]; ring)
