@@ -9,7 +9,9 @@ public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import Mathlib.CategoryTheory.Monoidal.Tor
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
+import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 import Mathlib.CategoryTheory.Abelian.Projective.Extend
+import Mathlib.CategoryTheory.Localization.Bousfield
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.ChangeOfRings
 import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Map
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.Basic
@@ -39,6 +41,8 @@ of `P`, whose homology computes the left derived functors.
   degrees.
 * `TauCeti.isZero_homology_derivedExtendScalars_single_iff`: its cohomology in degree `-n` vanishes
   exactly when `Tor_n^R(M, S)` does.
+* `RingHom.isIso_derivedExtendScalarsSingleHom_app_iff`: the canonical comparison from derived to
+  ordinary extension of scalars on a module is invertible exactly when all higher Tor groups vanish.
 -/
 
 public section
@@ -111,3 +115,43 @@ theorem isZero_homology_derivedExtendScalars_single_iff (n : ℕ) :
   exact (IsZero.iff_id_eq_zero _).2 ((ModuleCat.restrictScalars f).map_injective (h.eq_of_src _ _))
 
 end TauCeti
+
+namespace RingHom
+
+open TauCeti DerivedCategory
+
+variable {R S : Type u} [CommRing R] [CommRing S] (f : R →+* S)
+  [HasDerivedCategory.{w} (ModuleCat.{u} R)] [HasDerivedCategory.{w'} (ModuleCat.{u} S)]
+  (M : ModuleCat.{u} R)
+
+/-- Derived extension of scalars agrees with ordinary extension on a module exactly when all its
+positive Tor groups with the target ring vanish. The map tested here is the canonical comparison. -/
+theorem isIso_derivedExtendScalarsSingleHom_app_iff :
+    IsIso ((f.derivedExtendScalarsSingleHom.{u, w, w'} 0).app M) ↔
+      ∀ n : ℕ, IsZero (((Tor (ModuleCat.{u} R) (n + 1)).obj M).obj
+        ((ModuleCat.restrictScalars.{u} f).obj (ModuleCat.of S S))) := by
+  let X := (derivedExtendScalars.{u, w, w'} f).obj ((singleFunctor _ 0).obj M)
+  let φ := (f.derivedExtendScalarsSingleHom.{u, w, w'} 0).app M
+  simp only [← isZero_homology_derivedExtendScalars_single_iff.{w, w'}]
+  constructor
+  · intro h n
+    exact IsZero.of_iso (isZero_of_isGE
+      ((singleFunctor _ 0).obj ((ModuleCat.extendScalars f).obj M)) 0 _ (by lia))
+      ((homologyFunctor _ _).mapIso (asIso φ))
+  intro h
+  have : X.IsLE 0 := (isLE_iff _ _).2 fun _ hi ↦
+    isZero_homology_derivedExtendScalars_single f M hi
+  have : X.IsGE 0 := by
+    refine (isGE_iff _ _).2 fun i hi ↦ ?_
+    obtain ⟨n, rfl⟩ := Int.exists_eq_neg_ofNat hi.le
+    cases n with
+    | zero => lia
+    | succ n => exact h n
+  obtain ⟨N, ⟨e⟩⟩ := X.exists_iso_singleFunctor_obj_of_isGE_of_isLE 0
+  refine (ObjectProperty.isLocal_iff_isIso (singleFunctor (ModuleCat.{u} S) 0).essImage φ
+    ⟨N, ⟨e.symm⟩⟩ ((singleFunctor _ 0).obj_mem_essImage _)).mp ?_
+  rw [← Functor.isoClosure_eq_essImage, ObjectProperty.isoClosure_isLocal]
+  rintro _ ⟨L, rfl⟩
+  exact f.bijective_precomp_derivedExtendScalarsSingleHom_app M 0 L
+
+end RingHom
