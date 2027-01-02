@@ -34,8 +34,8 @@ a_G = Hom_ℤ(X*_k(G), ℝ)
 takes its values: an element `a ∈ a_G` pairs with a character `χ` to the real number `a χ`, and
 the pairing is additive in `χ`. It carries the module topology, the finest topology making it a
 topological real vector space. When `X*_k(G)` is finitely generated, `a_G` is finite-dimensional
-and this is its topology as a finite-dimensional real vector space. The dimension of `a_G` is the
-rank of `X*_k(G)`.
+and this is its topology as a finite-dimensional real vector space. When `X*_k(G)` has finite rank,
+the dimension of `a_G` is that rank.
 
 A bialgebra map `φ : H' → H`, the coordinate map of a homomorphism `G → G'`, pulls characters of
 `G'` back to characters of `G`; precomposition with this pullback is the linear map
@@ -62,7 +62,8 @@ left inverse of it is continuous.
   character, when the characters are finitely generated; `a_G` is then finite-dimensional.
 * `TauCeti.RealCharacterSpace.forall_apply_eq_zero_iff`: every element of `a_G` vanishes on a
   character exactly when the character has finite order.
-* `TauCeti.RealCharacterSpace.finrank_eq`: `a_G` has dimension the rank of `X*_k(G)`.
+* `TauCeti.RealCharacterSpace.finrank_eq`: `a_G` has dimension the rank of `X*_k(G)`, when this
+  rank is finite.
 
 ## References
 
@@ -359,8 +360,9 @@ theorem forall_apply_eq_zero_iff {χ : GroupLike k H} :
     exact this.resolve_left (Nat.cast_ne_zero.2 hn.ne')
 
 variable (k H) in
-/-- **The dimension of `a_G`** is the rank of the group of characters `X*_k(G)`. If the rank is
-infinite, both sides are zero. -/
+/-- **The dimension of `a_G`.** When the group of characters `X*_k(G)` has finite rank, the dimension
+of `a_G` is that rank. When the rank is infinite, `a_G` is infinite-dimensional, and both `finrank`s
+are zero by convention. -/
 theorem finrank_eq :
     finrank ℝ (RealCharacterSpace k H) = finrank ℤ (Additive (GroupLike k H)) :=
   -- `a_G` is the dual of the real vector space `ℝ ⊗ X*_k(G)`.

@@ -27,7 +27,8 @@ such as the identity component of the centre of `G(K ⊗ ℝ)`, the two quotient
 
 * `TauCeti.AdelicPoints.rationalSplitSubgroup`: the subgroup `G(K) A_G(ℝ)^0` of `G(𝔸_K)`, with
   `TauCeti.AdelicPoints.mem_rationalSplitSubgroup_iff`. It is closed
-  (`TauCeti.AdelicPoints.isClosed_rationalSplitSubgroup`).
+  (`TauCeti.AdelicPoints.isClosed_rationalSplitSubgroup`), and for reductive `G` it is the preimage
+  of `G(K)` in `G(𝔸_K)^1` (`TauCeti.AdelicPoints.comap_normOneProj`).
 * `TauCeti.AdelicPoints.normOneQuotientHomeomorph`: the homeomorphism
   `G(K) \ G(𝔸_K)^1 ≃ₜ G(K) A_G(ℝ)^0 \ G(𝔸_K)`.
 * `TauCeti.AdelicPoints.normOneQuotientHomeomorph_op_smul`: it is equivariant.
@@ -77,22 +78,35 @@ theorem rationalSplitSubgroup_eq_range [Subsingleton (GroupLike K H)] :
     rationalSplitSubgroup H = (diagonal (𝓞 K) K H).range := by
   rw [rationalSplitSubgroup_def, splitComponent_eq_bot, sup_bot_eq]
 
+variable (H) in
+/-- The subgroup `G(K) A_G(ℝ)^0` of `G(𝔸_K)` is closed. -/
+instance isClosed_rationalSplitSubgroup :
+    IsClosed (rationalSplitSubgroup H : Set (AdelicPoints (𝓞 K) K H)) := by
+  obtain ⟨p, hp_mem, hp_self, hp_one⟩ := exists_splitComponent_retraction H
+  -- Dividing by the retraction `p` onto `A_G(ℝ)^0` maps exactly `G(K) A_G(ℝ)^0` to `G(K)`.
+  have h : (rationalSplitSubgroup H : Set (AdelicPoints (𝓞 K) K H)) =
+      (fun x ↦ x * (p x)⁻¹) ⁻¹' Set.range (diagonal (𝓞 K) K H) := by
+    ext x
+    rw [SetLike.mem_coe, mem_rationalSplitSubgroup_iff]
+    constructor
+    · rintro ⟨γ, a, ha, rfl⟩
+      exact ⟨γ, by simp [hp_self a ha, hp_one _ (diagonal_mem_normOne γ)]⟩
+    · rintro ⟨γ, hγ⟩
+      exact ⟨γ, p x, hp_mem x, by simp [hγ]⟩
+  rw [h]
+  exact (isClosed_range_diagonal K H).preimage (by fun_prop)
+
 variable (hH : reductiveCommHopfAlgProperty K H)
 
-private theorem comap_normOneProj :
+/-- The preimage of `G(K)` under the projection `G(𝔸_K) → G(𝔸_K)^1` is `G(K) A_G(ℝ)^0`. -/
+@[simp]
+theorem comap_normOneProj :
     (rationalSubgroupOfNormOne K H).comap (normOneProj hH) = rationalSplitSubgroup H := by
   have h : rationalSubgroupOfNormOne K H = (diagonal (𝓞 K) K H).range.map (normOneProj hH) := by
     refine le_antisymm (fun x hx ↦ ⟨x, hx, normOneProj_coe hH x⟩) ?_
     rintro _ ⟨_, ⟨γ, rfl⟩, rfl⟩
     exact ⟨γ, congrArg Subtype.val (normOneProj_coe hH ⟨_, diagonal_mem_normOne γ⟩).symm⟩
   rw [h, Subgroup.comap_map_eq, ker_normOneProj, rationalSplitSubgroup_def]
-
-include hH in
-/-- For `G` connected reductive, the subgroup `G(K) A_G(ℝ)^0` of `G(𝔸_K)` is closed. -/
-theorem isClosed_rationalSplitSubgroup :
-    IsClosed (rationalSplitSubgroup H : Set (AdelicPoints (𝓞 K) K H)) := by
-  rw [← comap_normOneProj hH, Subgroup.coe_comap]
-  exact (isClosed_rationalSubgroupOfNormOne K H).preimage (isQuotientMap_normOneProj hH).continuous
 
 /-- **Two forms of the automorphic quotient.** For a connected reductive group `G` over a number
 field `K`, the inclusion of `G(𝔸_K)^1` in `G(𝔸_K)` induces a homeomorphism
@@ -121,7 +135,7 @@ theorem normOneQuotientHomeomorph_symm_mk (x : AdelicPoints (𝓞 K) K H) :
 
 /-- The inverse homeomorphism `G(K) A_G(ℝ)^0 \ G(𝔸_K) ≃ₜ G(K) \ G(𝔸_K)^1` carries right translation
 by `g` to right translation by the norm-one component of `g`. -/
-@[simp]
+-- Not a `simp` lemma, for the reason given at `normOneQuotientHomeomorph_op_smul`.
 theorem normOneQuotientHomeomorph_symm_op_smul (g : AdelicPoints (𝓞 K) K H)
     (q : orbitRel.Quotient (rationalSplitSubgroup H) (AdelicPoints (𝓞 K) K H)) :
     (normOneQuotientHomeomorph hH).symm (MulOpposite.op g • q) =

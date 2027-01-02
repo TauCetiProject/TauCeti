@@ -296,6 +296,43 @@ theorem splitComponent_inf_normOne : splitComponent H ⊓ normOne K H = ⊥ := b
   rw [toAdd_eq_zero.1 ha, map_one]
 
 variable (H) in
+/-- **The split component is a retract of `G(𝔸_K)`**: there is a continuous homomorphism from
+`G(𝔸_K)` to itself with values in `A_G(ℝ)^0` which is the identity on `A_G(ℝ)^0` and trivial on
+`G(𝔸_K)^1`. This holds for every affine group `G` of finite type. -/
+theorem exists_splitComponent_retraction : ∃ p : AdelicPoints (𝓞 K) K H →ₜ* AdelicPoints (𝓞 K) K H,
+    (∀ x, p x ∈ splitComponent H) ∧ (∀ x ∈ splitComponent H, p x = x) ∧
+      ∀ x ∈ normOne K H, p x = 1 := by
+  let V := RealCharacterSpace K (H ⧸ (FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal H).toIdeal)
+  have : ContinuousSMul ℝ V := IsModuleTopology.toContinuousSMul ℝ V
+  have hd : (Module.finrank ℚ K : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Module.finrank_pos.ne'
+  -- A linear left inverse `L` of the injective map `a_S → a_G` for the split centre `S`.
+  obtain ⟨L, hL⟩ := LinearMap.exists_leftInverse_of_injective
+    (RealCharacterSpace.map (Bialgebra.Quotient.mkBialgHom (R := K)
+      (FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal H).toIdeal))
+    (LinearMap.ker_eq_bot.2 <| RealCharacterSpace.map_injective_of_forall_exists_pow
+      (FiniteTypeCommHopfAlgCat.isCentralSplitTorus_splitCenterDefiningIdeal
+        H).exists_mapGroupLike_eq_pow)
+  let L' : RealCharacterSpace K H →ₗ[ℝ] V := (Module.finrank ℚ K : ℝ)⁻¹ • L
+  have hL' (v : V) : L' (RealCharacterSpace.map (Bialgebra.Quotient.mkBialgHom _)
+      ((Module.finrank ℚ K : ℝ) • v)) = v := by
+    rw [LinearMap.map_smul, LinearMap.map_smul, LinearMap.smul_apply, smul_inv_smul₀ hd]
+    exact LinearMap.congr_fun hL v
+  let p : AdelicPoints (𝓞 K) K H →ₜ* AdelicPoints (𝓞 K) K H :=
+    { toMonoidHom := ((splitCenterExp H).comp
+        (AddMonoidHom.toMultiplicative L'.toAddMonoidHom)).comp (harishChandra K H)
+      continuous_toFun := continuous_splitCenterExp.comp <| continuous_ofAdd.comp <|
+        (IsModuleTopology.continuous_of_linearMap L').comp <|
+          continuous_toAdd.comp (continuous_harishChandra K H) }
+  have hp (x) : p x = splitCenterExp H (.ofAdd (L' (harishChandra K H x).toAdd)) := rfl
+  refine ⟨p, fun x ↦ ?_, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
+  · rw [hp, ← range_splitCenterExp]
+    exact ⟨_, rfl⟩
+  · obtain ⟨a, rfl⟩ := range_splitCenterExp.ge hx
+    rw [hp, harishChandra_splitCenterExp, toAdd_ofAdd, hL', ofAdd_toAdd]
+  · rw [← ker_harishChandra, MonoidHom.mem_ker] at hx
+    rw [hp, hx, toAdd_one, map_zero, ofAdd_zero, map_one]
+
+variable (H) in
 /-- **A group without rational characters has trivial split component.** -/
 theorem splitComponent_eq_bot [Subsingleton (GroupLike K H)] : splitComponent H = ⊥ := by
   simpa only [normOne_eq_top, inf_top_eq] using splitComponent_inf_normOne H

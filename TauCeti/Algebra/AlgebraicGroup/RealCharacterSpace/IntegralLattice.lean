@@ -136,6 +136,11 @@ private def integralLatticeEquiv [Finite ι] (b : Basis ι ℤ (CharactersModTor
     integralLattice k H ≃ (Submodule.span ℤ (range (Pi.basisFun ℝ ι))).toAddSubgroup :=
   (coordEquiv b).toEquiv.subtypeEquiv fun _ ↦ mem_integralLattice_iff_coordEquiv b
 
+private theorem coe_integralLatticeEquiv_apply [Finite ι]
+    (b : Basis ι ℤ (CharactersModTorsion k H)) (l : integralLattice k H) :
+    (integralLatticeEquiv b l : ι → ℝ) = coordEquiv b l := by
+  simp [integralLatticeEquiv]
+
 end Coordinates
 
 section Measure
@@ -170,10 +175,8 @@ private theorem isAddFundamentalDomain_coordCLE (μ : Measure (RealCharacterSpac
     ((coordCLE k H).continuous.measurable.measurePreserving μ).quasiMeasurePreserving
     e.symm.bijective fun v a ↦ ?_
   have hv : coordCLE k H (e.symm v) = v := by
-    have he (l : integralLattice k H) : (e l : _ → ℝ) = coordCLE k H l := by
-      rw [coordCLE, LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology]
-      exact congrArg Subtype.val (Equiv.subtypeEquiv_apply _ _ l)
-    rw [← he, e.apply_symm_apply]
+    rw [coordCLE, LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology,
+      ← coe_integralLatticeEquiv_apply, e.apply_symm_apply]
   simp only [AddSubgroup.vadd_def, vadd_eq_add, map_add, hv]
 
 /-- The integral lattice has a fundamental domain in `a_G`. -/
@@ -201,9 +204,8 @@ theorem _root_.MeasureTheory.IsAddFundamentalDomain.integralLatticeHaar_eq_one
     integralLatticeHaar k H D = 1 := by
   have h := (coordCLE k H).symm.toHomeomorph.measurableEmbedding.map_apply volume
     (coordCLE k H ⁻¹' ZSpan.fundamentalDomain (Pi.basisFun ℝ _))
-  rw [hD.measure_eq (isAddFundamentalDomain_coordCLE k H _), integralLatticeHaar]
-  refine h.trans ?_
-  rw [ContinuousLinearEquiv.coe_toHomeomorph, ← preimage_comp, (coordCLE k H).self_comp_symm,
+  rw [ContinuousLinearEquiv.coe_toHomeomorph] at h
+  rw [hD.measure_eq (isAddFundamentalDomain_coordCLE k H _), integralLatticeHaar, h, ← preimage_comp, (coordCLE k H).self_comp_symm,
     preimage_id, ZSpan.fundamentalDomain_pi_basisFun, Real.volume_pi_Ico]
   simp
 
