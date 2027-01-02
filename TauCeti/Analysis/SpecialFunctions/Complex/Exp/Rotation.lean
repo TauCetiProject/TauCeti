@@ -31,6 +31,13 @@ ray `arg z = φ`, which governs the flatness of the exponentials of an irregular
 * `Complex.im_mul_exp_nonneg_of_mem_Icc`: a number on or to the left of the lines at angles `a` and
   `b`, where `b < a + π`, is on or to the left of every line at an angle in `[a, b]`.
 * `Complex.im_mul_exp_add_pi`: rotation by a further half turn changes the sign.
+* `Complex.exp_I_mul_add_pi`: shifting the argument of `exp (I * z)` by `π` negates it.
+* `Complex.exp_I_mul_add_pi_div_two`: shifting the argument of `exp (I * z)` by `π / 2` multiplies
+  it by `I`.
+* `Complex.exp_two_I_mul_add_pi`: shifting the argument of `exp (2 * I * z)` by `π` leaves it
+  unchanged.
+* `Complex.exp_two_I_mul_add_pi_div_two`: shifting the argument of `exp (2 * I * z)` by `π / 2`
+  negates it.
 * `Complex.exists_mem_Ioo_re_mul_exp_neg`: near a direction where `re (w exp (-i r φ))` is not
   positive there is one where it is negative.
 * `Complex.sub_le_pi_div_of_forall_re_mul_exp_pos`: an open arc on which `re (w exp (-i r φ))` is
@@ -74,6 +81,31 @@ theorem im_mul_exp_add_pi (w : ℂ) (x : ℝ) :
   simp only [mul_im, exp_ofReal_mul_I_re, exp_ofReal_mul_I_im, Real.cos_neg, Real.sin_neg,
     Real.sin_add_pi, Real.cos_add_pi]
   ring
+
+/-- Shifting the argument of `exp (I * z)` by `π` negates the exponential. -/
+@[simp]
+theorem exp_I_mul_add_pi (z : ℂ) :
+    exp (I * (z + π)) = -exp (I * z) := by
+  rw [show I * (z + π) = I * z + π * I by ring, exp_add_pi_mul_I]
+
+/-- Shifting the argument of `exp (I * z)` by `π / 2` multiplies the exponential by `I`. -/
+@[simp]
+theorem exp_I_mul_add_pi_div_two (z : ℂ) :
+    exp (I * (z + π / 2)) = I * exp (I * z) := by
+  rw [show I * (z + π / 2) = I * z + π / 2 * I by ring, exp_add, exp_pi_div_two_mul_I, mul_comm]
+
+/-- Shifting the argument of `exp (2 * I * z)` by `π` leaves the exponential unchanged. -/
+@[simp]
+theorem exp_two_I_mul_add_pi (z : ℂ) :
+    exp (2 * I * (z + π)) = exp (2 * I * z) := by
+  rw [show 2 * I * (z + π) = 2 * I * z + 2 * π * I by ring]
+  exact exp_periodic _
+
+/-- Shifting the argument of `exp (2 * I * z)` by `π / 2` negates the exponential. -/
+@[simp]
+theorem exp_two_I_mul_add_pi_div_two (z : ℂ) :
+    exp (2 * I * (z + π / 2)) = -exp (2 * I * z) := by
+  rw [show 2 * I * (z + π / 2) = 2 * I * z + π * I by ring, exp_add_pi_mul_I]
 
 variable {r : ℝ} {w : ℂ} {a b : ℝ}
 
