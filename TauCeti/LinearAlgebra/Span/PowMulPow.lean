@@ -11,7 +11,7 @@ import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Ring
 
 /-!
-# Spans of monomials in two elements under a shear
+# Spans of monomials in two elements
 
 Let `u` and `y` be elements of a commutative semiring `A` with a compatible `R`-module structure,
 for instance a commutative `R`-algebra. The products `u ^ i y ^ j` with `i + j < n` span the values
@@ -28,6 +28,8 @@ plane curve are transported between coordinate systems.
 
 ## Main results
 
+* `TauCeti.span_pow_mul_pow_le_one`: the monomials of total degree at most one span
+  `span R {1, u, y}`.
 * `TauCeti.add_smul_pow_mul_pow_mem_span`: `(u + c • y) ^ i y ^ j` lies in the span of the
   products `u ^ a y ^ b` with `a + b = i + j`.
 * `TauCeti.span_add_smul_pow_mul_pow`: for a ring `R`, the products `(u + c • y) ^ i y ^ j` and
@@ -39,6 +41,26 @@ public section
 namespace TauCeti
 
 open Submodule
+
+/-- The monomials `u ^ i * y ^ j` of total degree at most one span the same submodule as
+`1`, `u` and `y`. -/
+@[simp]
+theorem span_pow_mul_pow_le_one {R A : Type*} [Semiring R] [Semiring A] [Module R A]
+    (u y : A) :
+    span R ((fun p : ℕ × ℕ ↦ u ^ p.1 * y ^ p.2) '' {p | p.1 + p.2 ≤ 1}) =
+      span R {1, u, y} := by
+  congr 1
+  ext w
+  constructor
+  · rintro ⟨⟨i, j⟩, hij, rfl⟩
+    simp only [Set.mem_ofPred_eq] at hij
+    obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ : (i = 0 ∧ j = 0) ∨ (i = 1 ∧ j = 0) ∨
+        (i = 0 ∧ j = 1) := by omega
+    all_goals simp
+  · rintro (rfl | rfl | rfl)
+    · exact ⟨(0, 0), by simp, by simp⟩
+    · exact ⟨(1, 0), by simp, by simp⟩
+    · exact ⟨(0, 1), by simp, by simp⟩
 
 section Semiring
 
