@@ -28,8 +28,10 @@ For `a ≠ 0` the map `φ` is injective, so it realizes the transferred quadrati
 `y ↦ Tr_{L/K}(a y²)` inside `(Kˢ)²`. For `a = 0` both the map and the form are zero.
 
 The two coordinates correspond to the two embeddings of the quadratic extension into `Kˢ`, namely
-`σ` and `s ∘ σ`. For `a ≠ 0` this realization is the plane on which the induced Kummer
-representation acts in the computation of the Evens norm of a Kummer class.
+`σ` and `s ∘ σ`. For `a ∈ Lˣ` the computation of the Evens norm of the Kummer class of `a` uses
+the induced Kummer representation `ρ_a` in these coordinates: applying `g ∈ G_K` to both
+coordinates gives `g(φ(y)) = ρ_a(g)ᵀ φ(y)` (`TauCeti.kummerPoint_galois`, proved downstream). Here
+the matrix `ρ_a(g)ᵀ` acts on the ambient space `(Kˢ)²`.
 
 ## Main definitions
 
