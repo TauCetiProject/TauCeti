@@ -15,7 +15,8 @@ Lebesgue integral against `Measure.dirac a` is bounded above by `f a`. Moreover,
 measurable function integrates against a finite sum of point masses by summing its values at the
 corresponding points, with multiplicities retained. When singletons are measurable, any function
 integrates over a measurable set against an arbitrary weighted sum of point masses by summing its
-weighted values at the points in the set.
+weighted values at the points in the set. If the weights have countable support, the set need not be
+measurable.
 
 Over any set, a function that is finite at `a` has a finite integral against a finite multiple of
 `Measure.dirac a`, and additional mass at `a`, even infinite, does not change the integral of a
@@ -54,6 +55,29 @@ theorem setLIntegral_sum_smul_dirac {ι X : Type*} [MeasurableSpace X] [Measurab
   classical
   rw [Measure.restrict_sum _ hA, lintegral_sum_measure,
     tsum_subtype (x ⁻¹' A) fun i ↦ c i * f (x i)]
+  refine tsum_congr fun i ↦ ?_
+  by_cases hi : x i ∈ A <;> simp [setLIntegral_dirac, hi]
+
+/-- Integrating over any set `A` against a weighted sum of Dirac measures whose weights have
+countable support sums the weighted values at the points in `A`. Neither the function nor the set
+need be measurable. -/
+theorem setLIntegral_sum_smul_dirac_of_countable_support {ι X : Type*} [MeasurableSpace X]
+    [MeasurableSingletonClass X] {c : ι → ℝ≥0∞} (hc : (Function.support c).Countable) (x : ι → X)
+    (f : X → ℝ≥0∞) (A : Set X) :
+    ∫⁻ y in A, f y ∂(Measure.sum fun i ↦ c i • Measure.dirac (x i)) =
+      ∑' i : x ⁻¹' A, c i * f (x i) := by
+  classical
+  have := hc.to_subtype
+  -- Only the countably many points of positive weight contribute to the measure.
+  have h0 : (Measure.sum fun i : ↥(Function.support c)ᶜ ↦ c i • Measure.dirac (x i)) = 0 :=
+    Measure.sum_eq_zero.2 fun i ↦ by simp [Function.notMem_support.1 i.property]
+  rw [← Measure.sum_add_sum_compl (Function.support c), h0, add_zero,
+    Measure.restrict_sum_of_countable, lintegral_sum_measure,
+    tsum_subtype (x ⁻¹' A) fun i ↦ c i * f (x i),
+    ← tsum_subtype_eq_of_support_subset (s := Function.support c)
+      (f := (x ⁻¹' A).indicator fun i ↦ c i * f (x i))
+      (Set.support_indicator.trans_subset <| Set.inter_subset_right.trans <|
+        Function.support_mul_subset_left _ _)]
   refine tsum_congr fun i ↦ ?_
   by_cases hi : x i ∈ A <;> simp [setLIntegral_dirac, hi]
 

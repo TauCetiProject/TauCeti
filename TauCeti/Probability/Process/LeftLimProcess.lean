@@ -145,8 +145,9 @@ theorem leftLimProcess_eq_pred [PredOrder ι] (X : ι → Ω → E) (t : ι) :
 theorem leftLimProcess_nat (X : ℕ → Ω → E) (n : ℕ) : leftLimProcess X n = X (n - 1) := by
   rw [leftLimProcess_eq_pred, Order.pred_eq_sub_one]
 
-/-- The value of the left-limit process at time `t` depends only on the path up to time `t`. -/
-theorem leftLimProcess_congr {Y : ι → Ω → E} {ω' : Ω} (h : ∀ s ≤ t, X s ω = Y s ω') :
+/-- The value of the left-limit process at time `t` depends only on the path up to time `t`, even
+for processes on different sample spaces. -/
+theorem leftLimProcess_congr {Ω' : Type*} {Y : ι → Ω' → E} {ω' : Ω'} (h : ∀ s ≤ t, X s ω = Y s ω') :
     leftLimProcess X t ω = leftLimProcess Y t ω' := by
   by_cases hcov : ∃ s, s ⋖ t
   · obtain ⟨s, hs⟩ := hcov

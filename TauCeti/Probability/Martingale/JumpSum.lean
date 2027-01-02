@@ -8,7 +8,9 @@ module
 public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Topology.Order.Cadlag
 public import Mathlib.Topology.Order.LeftRightLim
+public import TauCeti.Probability.Martingale.Local.SquareIntegrable
 public import TauCeti.Probability.Process.Jump.SqSum
+import TauCeti.Probability.Process.LocalProperty.Path
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.Probability.Martingale.Difference.Hilbert
@@ -50,6 +52,18 @@ moreover conditionally complete, `jumpSqSum M t` is almost everywhere measurable
 (`MeasureTheory.aemeasurable_jumpSqSum`), and the real-valued sum `(jumpSqSum M t).toReal` is
 integrable if `M t - M ⊥` is square integrable
 (`MeasureTheory.Martingale.integrable_toReal_jumpSqSum`).
+
+By localization, the sums of the squared jumps of a locally square-integrable martingale are also
+almost surely finite at all times (`TauCeti.IsLocallySquareIntegrable.ae_forall_jumpSqSum_lt_top`).
+
+## Provenance
+
+`TauCeti.IsLocallySquareIntegrable.ae_forall_jumpSqSum_lt_top` has a prior formalization by Rémy
+Degenne in brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0: declaration
+`IsLocallySquareIntegrable.ae_jumpSqSum_ne_top` in
+`BrownianMotion/MartingaleStructure/QuadraticVariation.lean`. Both proofs localize; the one here
+does so through `Locally.ae_of_ae`.
 
 ## References
 
@@ -273,3 +287,33 @@ theorem integrable_toReal_jumpSqSum {ι : Type*} [ConditionallyCompleteLinearOrd
 end JumpSqSum
 
 end MeasureTheory.Martingale
+
+open MeasureTheory ProbabilityTheory
+
+namespace TauCeti.IsLocallySquareIntegrable
+
+variable {ι Ω H : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+  [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ι mΩ}
+  (𝕜 : Type*) [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [NormedSpace ℝ H]
+  [CompleteSpace H] {M : ι → Ω → H}
+
+include 𝕜
+
+/-- For a locally square-integrable martingale with values in a Hilbert space, almost surely the sum
+of the squared jumps up to time `t` is finite for every `t`. -/
+theorem ae_forall_jumpSqSum_lt_top (hM : IsLocallySquareIntegrable M ℱ P) :
+    ∀ᵐ ω ∂P, ∀ t, jumpSqSum M t ω < ∞ := by
+  have hcongr (N : ι → Ω → H) (ω : Ω) (t : ι) :
+      jumpSqSum (fun s (_ : Unit) ↦ N s ω) t () = jumpSqSum N t ω :=
+    jumpSqSum_congr (X := fun s (_ : Unit) ↦ N s ω) (Y := N) (ω := ()) (ω' := ω) fun _ _ ↦ rfl
+  have h : ProbabilityTheory.Locally
+      (fun N : ι → Ω → H ↦ ∀ᵐ ω ∂P, ∀ t, jumpSqSum (fun s (_ : Unit) ↦ N s ω) t () < ∞) ℱ M P :=
+    (isLocallySquareIntegrable_iff.1 hM).mono fun N hN ↦ by
+      simp only [hcongr]
+      exact hN.martingale.ae_forall_jumpSqSum_lt_top 𝕜
+        (fun t ↦ (hN.memLp_two t).sub (hN.memLp_two ⊥)) (ae_of_all _ hN.isCadlag)
+  simpa only [hcongr] using h.ae_of_ae (p := fun f t ↦ jumpSqSum (fun s (_ : Unit) ↦ f s) t () < ∞)
+    fun k ↦ ⟨k, fun f g hfg hf ↦
+      (jumpSqSum_congr (Y := fun s (_ : Unit) ↦ g s) fun _ hs ↦ hfg hs).symm.trans_lt hf⟩
+
+end TauCeti.IsLocallySquareIntegrable
