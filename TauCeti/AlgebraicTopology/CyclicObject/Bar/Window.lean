@@ -118,6 +118,7 @@ lemma flatMap_window (f : a ⟶ b) : (List.finRange (a.len + 1)).flatMap (window
   rw [show periodicExtension FreeMonoid.of = fun i ↦ FreeMonoid.of (periodicExtension id i) from
     (comp_periodicExtension (d := b.len + 1) FreeMonoid.of id).symm, FreeMonoid.prod_map_of,
     FreeMonoid.toList_ofList] at h
+  rw [List.flatMap_def]
   refine Eq.trans ?_ h
   exact congrArg List.flatten (List.map_congr_left fun j _ ↦ (toList_barMap_of f j).symm)
 

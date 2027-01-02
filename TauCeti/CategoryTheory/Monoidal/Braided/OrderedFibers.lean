@@ -41,8 +41,8 @@ then multiplying the results is multiplying all factors
 
 * `TauCeti.tensorPowMulFibers_comp`: compatibility with composition.
 * `TauCeti.tensorPowMulFibers_naturality`: compatibility with homomorphisms of monoid objects.
-* `TauCeti.tensorPowMulFibers_succ`, `TauCeti.tensorPowMulFibers_of_length_eq_two`,
-  `TauCeti.tensorPowMulFibers_of_length_eq_zero`: the maps for order-preserving maps of sets, in
+* `TauCeti.tensorPowMulFibers_succ`, `TauCeti.tensorPowMulFibers_eq_mul_whiskerRight`,
+  `TauCeti.tensorPowMulFibers_eq_one_whiskerRight`: the maps for order-preserving maps of sets, in
   terms of the multiplication and the unit of `M`.
 * `TauCeti.tensorPowMulFibers_rotate`: the map for a cyclic rotation is the cyclic shift.
 
@@ -149,18 +149,28 @@ lemma tensorPowMulFibers_tensorPowLift_id [IsCommMonObj M] (L : Fin m → List (
 
 /-! ### Order-preserving fibers and the cyclic rotation -/
 
+/-- The first fiber and the other ones together have `n` elements. -/
+private lemma length_zero_add_length_flatMap_succ {L : Fin (m + 1) → List (Fin n)}
+    (h : List.finRange n = (List.finRange (m + 1)).flatMap L) :
+    (L 0).length + (((List.finRange m).map Fin.succ).flatMap L).length = n := by
+  rw [← List.length_append, ← List.flatMap_cons, ← List.finRange_succ, ← h, List.length_finRange]
+
 /-- Let the fibers `L` and the fibers `L₀` each concatenate to `0, 1, 2, …` in increasing order. If
-the first fiber of `L` has one element, and its other fibers have the lengths of the fibers `L₀`,
-multiplying along `L` leaves the first factor unchanged and multiplies the others along `L₀`. -/
+the fibers of `L` other than the first one have the lengths of the fibers `L₀`, the first one has one
+element, and multiplying along `L` leaves the first factor unchanged and multiplies the others along
+`L₀`. -/
 lemma tensorPowMulFibers_succ {L : Fin (m + 1) → List (Fin (n + 1))} {L₀ : Fin m → List (Fin n)}
     (h : List.finRange (n + 1) = (List.finRange (m + 1)).flatMap L)
-    (h₀ : List.finRange n = (List.finRange m).flatMap L₀) (hL : (L 0).length = 1)
+    (h₀ : List.finRange n = (List.finRange m).flatMap L₀)
     (hL₀ : ∀ j, (L j.succ).length = (L₀ j).length) :
     tensorPowMulFibers M L (.of_eq h) = M ◁ tensorPowMulFibers M L₀ (.of_eq h₀) := by
   have hl : ((List.finRange m).flatMap L₀).length = n := by rw [← h₀, List.length_finRange]
   have e : (((List.finRange m).map Fin.succ).flatMap L).length = n := by
     refine Eq.trans ?_ hl
     simp only [List.flatMap_map, List.length_flatMap, hL₀]
+  have hL : (L 0).length = 1 := by
+    have := length_zero_add_length_flatMap_succ h
+    omega
   rw [tensorPowMulFibers_eq_tensorPowMulBlocks M L h,
     tensorPowMulFibers_eq_tensorPowMulBlocks M L₀ h₀,
     ← tensorPowMulBlocks_congr M (N := (List.finRange m).map Fin.succ) (L := L) _ e (by simp) hl,
@@ -168,29 +178,36 @@ lemma tensorPowMulFibers_succ {L : Fin (m + 1) → List (Fin (n + 1))} {L₀ : F
   · simp only [← List.finRange_succ]
   · exact List.forall₂_map_left_iff.2 (List.forall₂_same.2 fun j _ ↦ hL₀ j)
 
-/-- If the fibers concatenate to `0, …, n + 1` in increasing order, the first one has two elements
-and the others have one, multiplying along the fibers multiplies the first two factors. -/
-lemma tensorPowMulFibers_of_length_eq_two {L : Fin (n + 1) → List (Fin (n + 2))}
-    (h : List.finRange (n + 2) = (List.finRange (n + 1)).flatMap L) (hL : (L 0).length = 2)
+/-- If the fibers concatenate to `0, …, n + 1` in increasing order and all but the first one have
+one element, the first one has two, and multiplying along the fibers multiplies the first two
+factors. -/
+lemma tensorPowMulFibers_eq_mul_whiskerRight {L : Fin (n + 1) → List (Fin (n + 2))}
+    (h : List.finRange (n + 2) = (List.finRange (n + 1)).flatMap L)
     (hL' : ∀ j : Fin n, (L j.succ).length = 1) :
     tensorPowMulFibers M L (.of_eq h) = (α_ M M (tensorPow M n)).inv ≫ μ ▷ tensorPow M n := by
   have e : (((List.finRange n).map Fin.succ).flatMap L).length = n := by
     simp [List.flatMap_map, List.length_flatMap, hL']
+  have hL : (L 0).length = 2 := by
+    have := length_zero_add_length_flatMap_succ h
+    omega
   rw [tensorPowMulFibers_eq_tensorPowMulBlocks M L h, ← tensorHom_id,
     ← tensorPowMulBlocks_eq_id M L ((List.finRange n).map Fin.succ)
       (List.forall_mem_map.2 fun j _ ↦ hL' j) e (by simp),
     ← tensorPowMulBlocks_cons_of_length_eq_two M L (j := 0) _ hL]
   simp only [← List.finRange_succ]
 
-/-- If the fibers concatenate to `0, …, n - 1` in increasing order, the first one is empty and the
-others have one element, multiplying along the fibers inserts the unit of `M` as the first
-factor. -/
-lemma tensorPowMulFibers_of_length_eq_zero {L : Fin (n + 1) → List (Fin n)}
-    (h : List.finRange n = (List.finRange (n + 1)).flatMap L) (hL : (L 0).length = 0)
+/-- If the fibers concatenate to `0, …, n - 1` in increasing order and all but the first one have
+one element, the first one is empty, and multiplying along the fibers inserts the unit of `M` as the
+first factor. -/
+lemma tensorPowMulFibers_eq_one_whiskerRight {L : Fin (n + 1) → List (Fin n)}
+    (h : List.finRange n = (List.finRange (n + 1)).flatMap L)
     (hL' : ∀ j : Fin n, (L j.succ).length = 1) :
     tensorPowMulFibers M L (.of_eq h) = (λ_ (tensorPow M n)).inv ≫ η ▷ tensorPow M n := by
   have e : (((List.finRange n).map Fin.succ).flatMap L).length = n := by
     simp [List.flatMap_map, List.length_flatMap, hL']
+  have hL : (L 0).length = 0 := by
+    have := length_zero_add_length_flatMap_succ h
+    omega
   rw [tensorPowMulFibers_eq_tensorPowMulBlocks M L h,
     ← Category.id_comp ((λ_ (tensorPow M n)).inv ≫ _),
     ← tensorPowMulBlocks_eq_id M L ((List.finRange n).map Fin.succ)
@@ -210,12 +227,19 @@ lemma listTensorPermIso_perm_append_singleton_hom_listTensorConstIso_hom {ι : T
     tensorPowShiftIso_hom, listTensorConstIso_cons, whiskerLeftIso_hom,
     BraidedCategory.braiding_naturality_right_assoc]
 
-/-- **The cyclic rotation.** If the fibers are `[n], [0], …, [n - 1]`, multiplying along them is the
+/-- **The cyclic rotation.** If the fibers after the first one are `[0], …, [n - 1]`, the first one is
+`[n]`, and multiplying along them is the
 inverse of the cyclic shift `tensorPowShiftIso M n`: the last factor becomes the first one. -/
-lemma tensorPowMulFibers_rotate {L : Fin (n + 1) → List (Fin (n + 1))} (h₀ : L 0 = [Fin.last n])
+lemma tensorPowMulFibers_rotate {L : Fin (n + 1) → List (Fin (n + 1))}
     (hL : ∀ j : Fin n, L j.succ = [j.castSucc])
     (h : (List.finRange (n + 1)).Perm ((List.finRange (n + 1)).flatMap L)) :
     tensorPowMulFibers M L h = (tensorPowShiftIso M n).inv := by
+  have h₀ : L 0 = [Fin.last n] := by
+    have h' := (List.Perm.of_eq List.finRange_succ_last.symm).trans h
+    rw [List.finRange_succ, List.flatMap_cons, List.flatMap_map] at h'
+    simp only [hL, ← List.map_eq_flatMap] at h'
+    exact List.perm_singleton.1 ((List.perm_append_right_iff _).1
+      (List.perm_append_comm.trans h')).symm
   have e : (List.finRange (n + 1)).flatMap L =
       Fin.last n :: (List.finRange n).map Fin.castSucc := by
     rw [List.finRange_succ, List.flatMap_cons, List.flatMap_map, h₀, List.singleton_append,
